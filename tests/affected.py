@@ -43,7 +43,7 @@ ONLY = {"tests/affected.py": ("affected",),  # this map: it changes which checks
         "app/backend/slot.py": ("slot",),
         "tests/progress.py": ("progress", "slot"),  # (the suite's progress line: what is printed while it runs, never what a check does; slot runs the suite)
         "scripts/readme-shots.py": ("repo", "docs"),  # (takes the README's pictures: no check runs it, and it changes none)
-        "app/cli/launcher.py": ("package",), "app/cli/desktop.py": ("package",), "scripts/package.py": ("package",)}  # the machine's slots: when a run starts and its line in out/TEST-TIME.md, never what a check does
+        }  # the machine's slots: when a run starts and its line in out/TEST-TIME.md, never what a check does
 EXAMPLES = ("slides/", "presentations/")  # the tool's two example presentations (browser-check walks them)
 DOCS = ("repo", "docs")  # what a change outside the code runs at least: the repository's own checks
 PY_ROOTS = ("app/backend", "tests", "scripts", "format", "app")  # where `import x` is found: the tool's own, the checks' helpers, format/x.py, app/x/ (a package)

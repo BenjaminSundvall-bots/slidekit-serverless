@@ -14,7 +14,7 @@ fully offline; file over app (plain files he owns, readable without the tool). B
 preferred to server-side where it costs nothing.
 
 ## Run and test
-- `./install` once (safe to repeat), then `./run`; `./run --help` lists the other ways. `./uninstall` asks first.
+- The tool is the hosted pages (README); locally `node tests/server/static.mjs 8790 /tool/`. `./install`, `./run`, `./uninstall`, the launcher and the packages were removed 2026-12-26 (the Python server stays as the checks' reference: `tests/server/ref.sh`).
 - `./slide --help`: the commands (`new`, `export`, `check`, `validate`, `shot`, `bench`, `library`, `examples`).
 - After a change, run only the checks it touches: `./slide check --affected`, or one by name with
   `uv run --quiet --with playwright==1.64.1 python -B tests/<x>-check.py`. `--quick` is the core; the full
@@ -28,7 +28,7 @@ preferred to server-side where it costs nothing.
 - Which check covers what: `docs/CHECKS.md`. How the suite works: `tests/README.md`. Times: `./slide check --time`.
 
 ## Where things are
-- `install`, `run`, `uninstall`, `slide`: the entry points. Everything they create is listed in `.project.toml`.
+- `slide`, `convert`: the command line (Python). `sw.js`, `index.html`, `404.html`, `start.js`: what starts the browser version.
 - `app/`: the pages, each with a README naming its files (`cli/` has none): `core/` (what the pages share), `editor/`,
   `library/` (what `./run` opens), `viewer/` (presenting, Read, exports), `theme/` (draws a talk: themes,
   layouts), `cli/`. They are served at `/core/…`, `/editor/…` (`deck.tool_file()`); no page loads another's files.

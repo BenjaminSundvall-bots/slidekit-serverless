@@ -2,7 +2,6 @@
 on Linux, macOS and Windows:
 
     slide-deck [run] [<presentation>] [--port N] [--library PATH] …   serve the library and open it
-    slide-deck launcher [<presentation>] [--port N] [--library PATH]  the same in a small window: closing it stops the server (a desktop's menu entry)
     slide-deck new <name> [--from <old> [--copy]]                     a new presentation (<topic>/<name>: a slide)
     slide-deck slide [<command> …]                                    the slides and presentations (./slide)
     slide-deck export <name> [--pdf|--pptx|--beamer] …                one file to share (./slide export)
@@ -101,12 +100,6 @@ def main(argv=None):
         return install(args[1:])
     if args and args[0] == "uninstall":
         return uninstall()
-    if args and args[0] == "launcher":  # app/cli/launcher.py, a process of its own as the rest
-        env = {**os.environ, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-        command = [sys.executable, "-B", os.path.join(ROOT, "app", "cli", "launcher.py"), *args[1:]]
-        if os.name == "posix":  # (the launcher is this process: a signal to the menu's command reaches its window, never an orphan)
-            os.execve(sys.executable, command, env)
-        return subprocess.call(command, env=env)
     if args and args[0] == "slide":  # as ./slide: bare is list
         return script("deck.py", args[1:] or ["list"])
     if args and args[0] in COMMANDS:

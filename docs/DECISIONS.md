@@ -3667,3 +3667,10 @@ are. One long `docs/MANUAL.md`: 30,000 words in one file is the same wall in ano
 - Rejected: git's smart HTTP through a CORS proxy (a third party would see the token and the library); isomorphic-git (a dependency of 300 kB where `git.js` already is the repository); the Contents API alone, file by file (no history in common with a real clone).
 - Open: never yet run against GitHub itself (only against `tests/server/github-mock.mjs`, a stand-in over real git; reading was held against the real API). To be tried with a real token on an empty private repository: that GitHub keeps a commit's time zone and message as sent (if not, the push stops with words before moving anything). The token can be read by any script of the same site (other pages under the same `name.github.io`, and a slide's own code where slides run code).
 - Who: Benjamin (the decision), Claude (serverless).
+
+## 2026-12-26 — The local install is removed
+
+- Decision: `install`, `run`, `uninstall`, the launcher window (`app/cli/launcher.py`, `desktop.py`), the packages (`scripts/package.py`, `package-check`) and `.gitlab-ci.yml` are gone. The tool is the hosted pages.
+- Kept: the Python backend and `./slide`, because `./convert` (PowerPoint, Beamer) runs on them and the browser backend is checked against the Python server (`tests/server/ref.sh`). `slide-deck install` in `app/cli/main.py`, `.project.toml`, `pyproject.toml` and the docs that describe installing are left as they were and are now stale.
+- Reason: Benjamin, 2026-12-26: everything should work from the browser.
+- Who: Benjamin (the decision), Claude (serverless).

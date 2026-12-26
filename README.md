@@ -52,19 +52,13 @@ planned commands stamped SOON.
 
 ## Install
 
-With [uv](https://docs.astral.sh/uv/) on Linux, macOS or Windows:
+Open <https://benjaminsundvall-bots.github.io/slidekit-serverless/> in a browser: nothing to install.
+The library page offers to make your library, kept in the browser, with the pitch and the tutorial in
+it. Open the tutorial and change things. History → Sync keeps a library in a GitHub repository.
 
-```
-uv tool install git+https://gitlab.liu.se/ailab-tools/slide-tool.git
-slide-deck
-```
-
-Your browser opens the library page, which offers to make your library (a folder, `~/slides`)
-with the pitch and the tutorial in it. Open the tutorial and change things. The
-[Install page](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/) has the other ways
-(pipx, a clone, and a .deb and an Arch package on the
-[latest release](https://gitlab.liu.se/ailab-tools/slide-tool/-/releases/permalink/latest)) and
-how to remove it.
+The local install (the Python server, the launcher window, the .deb and Arch packages) was removed on
+2026-12-26; the Python that is left is the command line (`./slide`, `./convert` for PowerPoint and
+Beamer) and the reference the browser backend is checked against.
 
 ## Where to read more
 
