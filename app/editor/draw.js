@@ -72,7 +72,9 @@
       svg.innerHTML = '<line x1="0" y1="0" x2="0" y2="0"></line>';
       return svg;
     })() : host.el("div", { className: "draw-ghost" });
-    const hint = host.el("div", { className: "edit-ui draw-hint" }, `Drag on the slide to draw ${(SHAPES.concat(LINES).find(([k]) => k === kind) || [kind, kind])[1].toLowerCase()}. Shift: square or straight. Esc stops.`);
+    // (On a phone the tap comes first: it puts one of the usual size there.)
+    const named = (SHAPES.concat(LINES).find(([k]) => k === kind) || [kind, kind])[1].toLowerCase();
+    const hint = host.el("div", { className: "edit-ui draw-hint" }, document.documentElement.classList.contains("ws-phone") ? `Tap the slide to put the ${named} there, or drag on it to draw one.` : `Drag on the slide to draw ${named}. Shift: square or straight. Esc stops.`);
     veil.append(ghost);
     document.body.append(veil, hint);
     const r = slide.getBoundingClientRect();

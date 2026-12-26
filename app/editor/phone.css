@@ -1,0 +1,145 @@
+/* phone.css: the editor on a phone (html.ws-phone: under 600 px wide or under 520 px high, workspace.js). Nothing here
+   reaches a wider window. The slide is the work and stands at the top, as wide as the screen; what the screen has left
+   is the speaker notes; the tools are at the bottom, under the thumb: the strip of slides (phone.js) and the row of tools
+   (toolbar.js's own row, moved there). workspace.js's fit() says where things go:
+     --ws-top   the bar's height (one row of 52 px)        --ws-foot  the row of tools at the bottom
+     --ph-rest  where the room beside the slide begins: under it (html.ph-stacked, a phone upright) or at its right
+                (html.ph-side, a phone on its side)        --ph-strip the strip of slides' height (upright only)
+   and phone.js: --ph-keys, what the on-screen keyboard covers; html.ph-keys while it is up; html.ph-float while the
+   tools of what is selected (the floating toolbar, docked here) take the strip's place. */
+html.ws-phone { --ph-keys: 0px; --ph-low: var(--ph-strip, 0px); --ph-dock: 48px; --ph-docked: 0px; touch-action: manipulation; }
+html.ws-phone.ph-float { --ph-low: var(--ph-dock); --ph-docked: var(--ph-dock); }
+html.ws-phone.ph-keys:not(.ph-float) { --ph-low: 0px; }
+html.ws-phone body { overflow: hidden; overscroll-behavior: none; }
+html.ws-phone .edit-ui :is(button, a, input, select, [role="button"]) { touch-action: manipulation; }
+
+/* ---------------------------------------------------------------- the bar: the mark (back to the library), the name, Present, ⋮ */
+html.ws-phone.workspace .edit-bar { height: 52px; padding: 0 var(--ui-space-1); gap: var(--ui-space-1); z-index: 62; }
+html.ws-phone.ws-drawer .edit-bar .ws-mark { order: -2; padding: var(--ui-space-1); min-width: 44px; min-height: 44px; box-sizing: border-box; justify-content: center; }
+html.ws-phone .edit-bar .ws-mark :is(img, svg) { width: 32px; height: 32px; }
+/* The name has the room: two lines before it is cut, and the whole of it is the place to tap to rename. */
+html.ws-phone .edit-bar .ws-title-row { height: auto; min-height: 44px; display: flex; align-items: center; }
+html.ws-phone.ws-drawer .edit-bar .ws-talk {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere;
+  line-height: 1.2; padding: var(--ui-space-1); font-size: var(--ui-size-body);
+}
+html.ws-phone .edit-bar .ws-talk-edit { flex: 1 1 auto; min-width: 0; margin: 0; }
+html.ws-phone .edit-ui input.ws-talk-input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: var(--ui-size-heading); /* (16 px: under 16 px a phone's browser zooms the page to the box) */ }
+html.ws-phone .edit-bar .ws-rename-file { display: none; } /* (the folder's name: Rename… in the File menu) */
+html.ws-phone.ws-drawer .edit-bar .ws-present { padding: 0 var(--ui-space-3); height: 44px; }
+html.ws-phone.ws-drawer .edit-bar .ws-present-more { height: 44px; }
+/* Upright there is no room for Present's ▾: its ways to present are in ⋮ (View). */
+html.ph-stacked .edit-bar .ws-present-more { display: none; }
+html.ph-stacked .edit-ui .ws-present { border-radius: var(--ui-radius); }
+html.ws-phone .edit-bar .mb-fold { min-width: 44px; min-height: 44px; }
+
+/* ---------------------------------------------------------------- the row of tools, at the bottom */
+html.ws-phone.workspace .edit-context {
+  top: auto; bottom: 0; height: calc(52px + env(safe-area-inset-bottom, 0px)); padding: 0 var(--ui-space-2) env(safe-area-inset-bottom, 0px);
+  border-bottom: 0; border-top: var(--ui-line-width) solid var(--ui-line); background: var(--ui-bar);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; gap: var(--ui-space-1);
+  transform: translateY(calc(-1 * var(--ph-keys)));
+}
+/* (Its start is laid out with the rest, so the order can be a phone's: Undo, Redo, New slide, what the selection has,
+   then Search and the format painter.) */
+html.ws-phone.workspace .edit-context .tb-start { display: contents; }
+html.ws-phone .edit-context .tb-start > [data-tool="undo"] { order: 1; }
+html.ws-phone .edit-context .tb-start > [data-tool="redo"] { order: 2; }
+html.ws-phone .edit-context .tb-start > .tb-sep { order: 3; flex: none; }
+html.ws-phone .edit-context .tb-start > .tb-new { order: 4; flex: none; }
+html.ws-phone.workspace .edit-context .tb-context { order: 5; flex: none; max-width: none; overflow: visible; }
+html.ws-phone .edit-context .tb-start > [data-tool="menu-search"] { order: 6; }
+html.ws-phone .edit-context .tb-start > [data-tool="painter"] { order: 7; }
+html.ws-phone .edit-context .tb-start > .tb-sep ~ .tb-sep { display: none; }
+/* More to the right: the row's end fades (phone.js marks a row that scrolls further). */
+html.ws-phone .edit-context.ph-more, html.ws-phone .edit-float.ph-more, html.ws-phone .ph-strip.ph-more {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+/* The list of slides' button: at the bottom left, before the strip of slides (upright) or the row of tools (on its side). */
+html.ws-phone .ws-list-button {
+  position: fixed; left: 0; bottom: var(--ws-foot, 52px); z-index: 2; width: 52px; height: var(--ph-strip, 52px); box-sizing: border-box; padding: 0;
+  border: 0; border-top: var(--ui-line-width) solid var(--ui-line); border-right: var(--ui-line-width) solid var(--ui-line); border-radius: 0;
+  background: var(--ui-bar); color: var(--ui-text); font-size: var(--ui-size-title); line-height: 1; align-items: center; justify-content: center;
+}
+html.ph-side .ws-list-button { bottom: 0; height: var(--ws-foot, 52px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html.ph-side.workspace .edit-context { left: 52px; }
+html.ph-stacked:is(.ph-float, .ph-keys, .paneling, .slide-versions, .commenting, .chatting, .handout-focus) .ws-list-button { display: none; }
+html.ph-side.ph-keys .ws-list-button { display: none; }
+
+/* ---------------------------------------------------------------- the strip of slides (phone.js) */
+.ph-strip { display: none; }
+html.ph-stacked .ph-strip {
+  position: fixed; z-index: 59; left: 52px; right: 0; bottom: var(--ws-foot, 52px); height: var(--ph-strip); box-sizing: border-box;
+  display: flex; align-items: flex-start; gap: var(--ui-space-2); padding: 6px var(--ui-space-2) 0;
+  background: var(--ui-bar); border-top: var(--ui-line-width) solid var(--ui-line);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; 
+}
+html.ph-stacked:is(.ph-float, .ph-keys, .handout-focus) .ph-strip { display: none; }
+.ph-strip::-webkit-scrollbar, html.ws-phone .edit-context::-webkit-scrollbar, html.ws-phone .edit-float::-webkit-scrollbar { display: none; }
+.edit-ui .ph-slide {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 0; margin: 0; padding: 2px; border: 0; border-radius: var(--ui-radius);
+  background: none; color: var(--ui-muted); font: var(--ui-size-caption)/1.1 var(--ui-font); font-variant-numeric: tabular-nums;
+}
+.ph-pic { position: relative; display: block; width: 76px; height: var(--ph-pic-h, 43px); overflow: hidden; border-radius: var(--ui-radius-small); background: var(--ui-raised); box-shadow: var(--ui-slide-pic, 0 0 0 1px var(--ui-line)); pointer-events: none; }
+.ph-pic > .ws-thumb { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.ph-slide.current { color: var(--ui-text); background: var(--ui-picked); font-weight: 700; }
+.ph-slide.current .ph-pic { box-shadow: 0 0 0 2px var(--ui-accent); }
+.ph-slide.hidden .ph-pic { opacity: 0.45; }
+.edit-ui .ph-add { flex: none; width: 48px; height: var(--ph-pic-h, 43px); min-height: 0; margin: 2px 0 0; padding: 0; border: var(--ui-line-width) dashed var(--ui-line); border-radius: var(--ui-radius-small); background: none; color: var(--ui-text-soft); font-size: var(--ui-size-title); line-height: 1; }
+
+/* ---------------------------------------------------------------- the speaker notes: the room the slide leaves */
+html.ws-phone.workspace .edit-notes { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; height: auto; z-index: 58; }
+html.ph-stacked.workspace .edit-notes { left: 0; right: 0; top: var(--ph-rest); bottom: calc(var(--ws-foot) + var(--ph-low) + var(--ph-keys)); }
+html.ph-side.workspace .edit-notes { left: var(--ph-rest); right: 0; top: var(--ws-top); bottom: calc(var(--ws-foot) + var(--ph-docked) + var(--ph-keys)); border-top: 0; border-left: var(--ui-line-width) solid var(--ui-line); }
+html.ws-phone.workspace .edit-notes[hidden] { display: none; }
+html.ws-phone .edit-notes .notes-grip { display: none; } /* (nothing to drag: the notes have what the slide leaves) */
+html.ws-phone.workspace .edit-notes .script-head { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; min-height: 44px; padding: 0 0 0 var(--ui-space-4); border: 0; background: none; font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-muted); }
+html.ws-phone .edit-notes .script-head b { flex: none; color: var(--ui-text-soft); }
+html.ws-phone .edit-notes .script-head span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-caption); }
+html.ws-phone .edit-ui.edit-notes .notes-fold { flex: none; border: 0; background: none; color: var(--ui-text-soft); font-size: var(--ui-size-label); padding: 0 var(--ui-space-2); }
+html.ws-phone .edit-ui.edit-notes .notes-cue { grid-area: 1 / 2; position: static; align-self: center; margin-right: var(--ui-space-2); padding: 0 var(--ui-space-2); font-size: var(--ui-size-label); }
+html.ws-phone.workspace .edit-notes .notes-area { grid-area: 2 / 1 / 3 / 3; padding: 0 var(--ui-space-4) var(--ui-space-3); font-size: var(--ui-size-heading); line-height: 1.45; }
+/* Folded: its head alone, over the strip; the slide's desk shows between. */
+html.ph-stacked.notes-folded.workspace .edit-notes { top: auto; }
+html.ph-stacked:is(.paneling, .slide-versions, .commenting, .chatting) .edit-notes { visibility: hidden; }
+
+/* ---------------------------------------------------------------- what is selected: its tools docked over the row, never on the slide */
+html.ws-phone .edit-float {
+  left: 0 !important; right: 0; top: auto !important; bottom: calc(var(--ws-foot, 52px) + var(--ph-keys)); z-index: 61; height: var(--ph-dock); box-sizing: border-box;
+  align-items: center; gap: var(--ui-space-1); padding: 0 var(--ui-space-2); border-radius: 0; border-width: var(--ui-line-width) 0 0; box-shadow: none; background: var(--ui-bar);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; opacity: 1;
+}
+html.ws-phone .edit-float.far:not(:focus-within) { opacity: 1; }
+/* (On its side the slide has the screen's height: the tools dock under the notes beside it.) */
+html.ph-side .edit-float { left: var(--ph-rest) !important; border-left: var(--ui-line-width) solid var(--ui-line); }
+html.ws-phone .edit-float > * { flex: none; }
+/* No moving by hand on a phone (workspace.js): no Manual and Auto buttons on the slide, no handle to turn. */
+html.ws-phone .edit-box.edit-box :is(.edit-mode, .edit-rotate) { display: none; }
+/* The Header and Footer rows beside the slide: Insert → Header and footer… on a phone, and the Layout panel's switches. */
+html.ws-phone .ft-edges { display: none; }
+
+/* ---------------------------------------------------------------- a side panel: a sheet under the slide, which stays in view */
+html.ph-stacked :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-stacked.workspace aside.hp {
+  left: 0; right: 0; width: auto; top: calc(var(--ph-rest) / var(--menu-zoom, 1)); bottom: calc((var(--ws-foot) + var(--ph-docked) + var(--ph-keys)) / var(--menu-zoom, 1));
+  border-left: 0; border-top: var(--ui-line-width) solid var(--ui-line); z-index: 60;
+}
+html.ph-side :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-side.workspace aside.hp { bottom: calc((var(--ws-foot) + var(--ph-docked) + var(--ph-keys)) / var(--menu-zoom, 1)); }
+html.ws-phone .sp-panel .sp-close { min-width: 44px; min-height: 44px; font-size: var(--ui-size-title); }
+
+/* ---------------------------------------------------------------- the list of slides: a drawer the screen's whole height */
+html.ws-phone .ws-list { top: 0; bottom: 0; width: min(300px, 86vw); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html.ws-phone .edit-toast { bottom: calc(var(--ws-foot, 52px) + var(--ph-low) + var(--ph-keys) + var(--ui-space-2)); }
+
+/* ---------------------------------------------------------------- the Layout button's gallery: a sheet over the row of tools, two tiles a row */
+html.ws-phone .edit-gallery {
+  left: 0 !important; right: 0; top: auto !important; bottom: var(--ws-foot, 52px); max-height: calc(100% - var(--ws-foot, 52px) - var(--ws-top, 52px) - var(--ui-space-2)); box-sizing: border-box;
+  overflow-y: auto; overscroll-behavior: contain; border-radius: var(--ui-radius-dialog) var(--ui-radius-dialog) 0 0; border-width: var(--ui-line-width) 0 0;
+}
+html.ph-stacked .edit-gallery { max-height: calc(100% - var(--ws-foot, 52px) - var(--ph-rest)); }
+html.ws-phone .edit-gallery .sp-picker .sp-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+html.ws-phone .edit-gallery .sp-picker .sp-card .layout-pic { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+html.ws-phone .edit-gallery .sp-picker .sp-card-name { max-width: 100%; }
+/* Drawing a shape (draw.js): the finger draws, the page does not move; its hint over the bars. */
+html.ws-phone .draw-veil { touch-action: none; }
+html.ws-phone .draw-hint { bottom: calc(var(--ws-foot, 52px) + var(--ph-low) + var(--ui-space-2)); width: max-content; max-width: calc(100% - var(--ui-space-4)); box-sizing: border-box; text-align: center; }

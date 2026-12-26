@@ -51,10 +51,12 @@
   const phone = () => innerWidth < 600 || innerHeight < 520;
   const LIST = () => (drawer() ? 0 : 200 * scale());
   // The bar (title and menus, 64 px) and the row of tools (40 px); taller where a finger taps (workspace.css: --ws-top).
-  const TOP = () => (matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
+  // (A phone's bar is one row of 52 px, and its row of tools is at the bottom, under the thumb: phone.css.)
+  const TOP = () => (phone() ? 52 : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
   // The side panel's rail at the right and the status bar at the bottom; neither on a phone.
   const RAIL = () => (phone() ? 0 : 68 * scale()); // (the rail's width: layout.css .sp-rail, workspace.css --ws-rail)
-  const FOOT = () => (phone() ? 0 : (matchMedia("(any-pointer: coarse)").matches ? 44 : 24) * scale()); // (by touch its buttons are 44 px, as every control)
+  // (On a phone the foot is the row of tools, 52 px and what the screen's own edge takes: measured, as phone.css draws it.)
+  const FOOT = () => (phone() ? Math.round((document.querySelector(".edit-context") || document.body).getBoundingClientRect().height) || 52 * scale() : (matchMedia("(any-pointer: coarse)").matches ? 44 : 24) * scale()); // (by touch its buttons are 44 px, as every control)
   const orientation = () => "side";
   // The row straight over the slide (Benjamin's mockup, 2026-12-09): the header's edge button on its left (footer.js, 20 px),
   // the slide's name centred (editor.js, placeName), its id on the right; 20 px at ui.scale. None on a phone.
@@ -68,7 +70,8 @@
       if (phone()) setTimeout(() => {
         try {
           if (root.classList.contains("coding")) api.toggleCode();
-          if (!fit.told) { fit.told = true; api.toast("A small screen: choose and type on a slide, its notes, its layout, the order of slides. Moving and resizing things, and the code, are on a larger screen."); }
+          // (Said once in this browser, not at every opening: a phone is where the page is opened most often.)
+          if (!fit.told && !panel.phoneTold) { fit.told = panel.phoneTold = true; keep(); api.toast("A small screen: choose and type on a slide, its notes, its layout, the order of slides. Moving and resizing things, and the code, are on a larger screen."); }
         } catch (error) { /* not ready yet: said next time */ }
       }, 1500);
     }
@@ -81,11 +84,17 @@
     // (Where a panel beside the slide would leave it too little room, the panel takes the whole width over it.)
     // The side panel (panel.js: Themes, Layout…) and the chat are 300 px beside the slide (cohesion audit 12: one width).
     const paneled = root.classList.contains("paneling") || root.classList.contains("slide-versions") || root.classList.contains("commenting"); // (this slide's versions and the Comments panel: panels too)
-    const side = paneled ? (room < 700 ? room : 300 * scale())
+    // A phone (phone.css): the slide at the top, as wide as the screen, and what is left under it for the speaker notes,
+    // the strip of slides and a side panel, which opens there as a sheet with the slide still in view (`stacked`); on its
+    // side, the slide at the left as tall as the room and the notes or a panel in the column beside it.
+    const small = phone(), strip = small && !lone ? Math.round(72 * scale()) : 0;
+    const wideK = (innerWidth - 8) / view.config.width, roomTall = innerHeight - TOP() - FOOT() - 8;
+    const stacked = small && roomTall - view.config.height * wideK >= 110 + strip;
+    const side = stacked ? 0 : paneled ? (room < 700 && !small ? room : Math.min(room, 300 * scale()))
       : chatting && !(coding && !below) ? (room < 700 ? room : 300 * scale())
       : coding && !below ? (room < 760 ? room : Math.round(Math.max(280, Math.min(room - 240, room * (panel.share || core.pref("editor.split.beside", 0.36)))))) : 0;
     // (On a short screen, a phone on its side, the notes take at most a quarter of the height: the slide comes first.)
-    const under = root.classList.contains("noting") ? Math.min(window.SlideManuscript.notesHeight(), innerHeight < 520 ? Math.round(innerHeight * 0.25) : Infinity)
+    const under = small ? 0 : root.classList.contains("noting") ? Math.min(window.SlideManuscript.notesHeight(), innerHeight < 520 ? Math.round(innerHeight * 0.25) : Infinity)
       : root.classList.contains("notes-folded") ? 30 : 0;
     const top = TOP() + ROW(); // the bar and the row of tools under it, and the row over the slide (its header button, name and id)
     const tall = innerHeight - top - under - FOOT();
@@ -105,12 +114,24 @@
     // (Under the slide stands its Footer row, as the Header row stands over it: `low` keeps air between that row and
     // the speaker notes or the status bar, at every interface size. It costs the slide 14 px of height at most.)
     const low = phone() ? 0 : Math.round(14 * scale());
-    const pad = phone() ? 4 : side || code ? 10 : 16, x = LIST(), y = top, w = room - side - 2 * pad, h = tall - code - 2 * pad - low;
+    const pad = phone() ? 4 : side || code ? 10 : 16, x = LIST(), y = top;
+    let w = room - side - 2 * pad, h = tall - code - 2 * pad - low;
     const k = Math.max(0.1, Math.min(w / view.config.width, h / view.config.height));
+    // (A phone's slide is not centred in the room: its room is cut to the slide's own size, at the top or at the left,
+    // and what is left is said to phone.css: --ph-rest, where the notes and a sheet begin, and --ph-strip.)
+    if (small) {
+      if (stacked) h = Math.min(h, Math.ceil(view.config.height * k)); else if (!side) w = Math.min(w, Math.ceil(view.config.width * k));
+      const rest = stacked ? y + h + 2 * pad : innerWidth - (w + 2 * pad) >= 200 ? w + 2 * pad : innerWidth;
+      root.style.setProperty("--ph-rest", rest + "px");
+      root.style.setProperty("--ph-strip", (stacked ? strip : 0) + "px");
+      root.style.setProperty("--ws-top", TOP() + "px");
+    } else if (root.style.getPropertyValue("--ph-rest")) for (const name of ["--ph-rest", "--ph-strip", "--ws-top"]) root.style.removeProperty(name);
+    if (root.classList.contains("ph-stacked") !== stacked) root.classList.toggle("ph-stacked", stacked);
+    if (root.classList.contains("ph-side") !== (small && !stacked)) root.classList.toggle("ph-side", small && !stacked);
     // Zoomed (zoom.js): the stage is larger or smaller than Fit, moved about, and clipped to the room.
     const z = { ...(window.SlideZoom ? window.SlideZoom.place({ x: x + pad, y: y + pad, w, h }, k, view.config.width, view.config.height)
       : { left: x + pad + (w - Math.floor(view.config.width * k)) / 2, top: y + pad + (h - Math.floor(view.config.height * k)) / 2, width: Math.floor(view.config.width * k), height: Math.floor(view.config.height * k) }) };
-    const roomW = room - side, roomH = tall - code;
+    const roomW = small && !stacked && !side ? w + 2 * pad : room - side, roomH = stacked ? h + 2 * pad : tall - code;
     if (window.SlideZoom) window.SlideZoom.setRoom({ x, y, w: roomW, h: roomH });
     const zoomed = window.SlideZoom && window.SlideZoom.zoomed();
     // A slide's name of several lines (editor.js, nameExtra; Benjamin, 2026-12-10): the row grows by them and the slide
@@ -1036,6 +1057,8 @@
     if (came && came.said) api.toast(came.said);
     // The page loaded again after a change made in the list: the keys go on working there.
     if (came) ui.list.focus();
+    // A phone's own parts (phone.js): the strip of slides, the on-screen keyboard, a swipe on the slide.
+    if (window.SlidePhone) { window.SlidePhone.start(); fit(); }
   }
 
   window.SlideWorkspace = { start, present: presentNow, fit: () => fit() }; // (fit: editor.js, a slide's name taking more or fewer lines)

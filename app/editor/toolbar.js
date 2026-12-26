@@ -555,7 +555,9 @@
       const look = getComputedStyle(row), gap = parseFloat(look.columnGap) || 0, others = [...row.children].filter((kid) => kid !== ui.context && kid.offsetParent);
       const inner = row.clientWidth - (parseFloat(look.paddingLeft) || 0) - (parseFloat(look.paddingRight) || 0);
       const zone = getComputedStyle(ui.context), own = (parseFloat(zone.marginLeft) || 0) + (parseFloat(zone.marginRight) || 0);
-      return inner - own - others.reduce((sum, kid) => { const s = getComputedStyle(kid); return sum + kid.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0) + gap; }, 0) - 8;
+      const free = inner - own - others.reduce((sum, kid) => { const s = getComputedStyle(kid); return sum + kid.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0) + gap; }, 0) - 8;
+      // (A phone's row scrolls sideways, phone.css: the zone may run past the screen's edge, folded to a button a group.)
+      return document.documentElement.classList.contains("ws-phone") ? Math.max(free, Math.round(row.clientWidth * 1.4)) : free;
     };
     const fits = () => !row || !row.clientWidth || ui.context.scrollWidth <= room();
     draw(true);

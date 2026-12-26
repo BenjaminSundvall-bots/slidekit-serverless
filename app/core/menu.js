@@ -161,6 +161,9 @@
       const b = event.target.closest && event.target.closest("button.sd-row");
       if (!b || b.parentElement !== el || !now) return;
       if (document.activeElement !== b) b.focus({ preventScroll: true });
+      // (A finger does not point, it taps: its submenu opens at the tap's click, below. Opened here, at the press, a
+      // submenu that came to lie under the finger took that same tap as a choice of one of its own rows.)
+      if (event.pointerType === "touch") return;
       const at = now.stack.indexOf(el);
       if (now.stack[at + 1] && now.stack[at + 1].opener === b) return;
       closeFrom(at + 1);
