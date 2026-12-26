@@ -127,8 +127,9 @@ self.addEventListener("message", (event) => {
   if (event.data !== "slide-deck:warm") return;
   warmed = warmed || (async () => {
     const cache = await caches.open(CACHE), todo = Object.keys(BUILD.files).filter((file) => WARM.test(file) && BUILD.files[file] < 2 * 1024 * 1024);
+    todo.sort((a, b) => a.startsWith("app/viewer/") - b.startsWith("app/viewer/")).reverse();  // (the editor's first, the viewer's last)
     const one = async () => { for (let file; (file = todo.pop());) { const url = new URL(file.split("/").map(encodeURIComponent).join("/"), SCOPE).href; try { if (!(await cache.match(url))) await toolFile(url); } catch (e) { return; } } };
-    await Promise.all([one(), one(), one(), one()]);
+    await Promise.all([one(), one(), one(), one(), one(), one()]);
   })();
   event.waitUntil(warmed);
 });
