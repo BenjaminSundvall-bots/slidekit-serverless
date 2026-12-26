@@ -40,7 +40,7 @@
   const mode = async () => String((await S.deck.settings()).history || "").toLowerCase() === "manual" ? "manual" : "automatic";
   const TOUCHED = new Map();  // the entries the stand-in was told of: entry → {began, last} (in memory only)
   const STAND_IN = {
-    // "" or why nothing was recorded (deck.record: no git here, or nothing in Manual mode).
+    // "" or why nothing was recorded (deck.record; nothing in Manual mode).
     commit_now: async (paths, _items, action, detail = "") => await mode() === "manual" ? "" : S.deck.record(paths, `${action} ${detail}`),
     // [kind, id, title] of a slide, from its key (the title is its folder: history.human_title is not here).
     slide_item: async (slide, text = null) => {

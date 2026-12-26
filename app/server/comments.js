@@ -123,7 +123,7 @@
     return path;
   };
 
-  /** Who writes a comment: the library's git user name, else nothing. (No git here: nothing.) */
+  /** Who writes a comment: the library's git user name, else nothing. (user.name in the library's .git/config.) */
   comments.author = async () => {
     const [ok, name] = await S.deck.git(await S.deck.slides_dir(), "config", "user.name");
     return ok ? strip(name) : "";

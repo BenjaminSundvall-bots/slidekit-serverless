@@ -16,6 +16,7 @@ Each file is one Python file carried over, function for function, with the same 
 | `routes/<area>.js` | `routes/<area>.py`: the handlers, `S.routes.<area>.<name>` |
 | `deck-*.js` | `deck.py`, in parts; all of them fill `S.deck` |
 | `<name>.js` | `<name>.py` (`looks`, `prefs`, `ids`, `places`, …): `S.<name>` |
+| `git.js` | the `git` program Python ran, as far as the tool runs it: `S.git` |
 
 No build step and no modules: every file is a plain script that adds to `self.SlideServer`, as the pages' own
 files add to `SlideCore`. `sw.js` loads them with `importScripts`; `tests/server/harness.mjs` loads them in Node.
@@ -84,9 +85,12 @@ non-ASCII as `\uXXXX` unless `ensure_ascii=False`, and so does this. `json.loads
 an error Python would not have caught. Where Python relied on a `KeyError`/`TypeError`/`ValueError` being raised
 by the language (a missing key, `int("x")`), JavaScript gives `undefined` or `NaN`: test for it and throw.
 
-**No processes, no threads.** `deck.git(…)` is there and always answers `[false, "…"]`, as on a computer without
-git: carry the code that calls it over as it is, and it takes the path Python took without git. (The version
-history and syncing get a browser-native home later; do not invent one.) Any other program (`fc-list`, a file
+**No processes, no threads.** `deck.git(…)` is there: `git.js` is git as far as the tool runs it (`S.git.run(folder,
+…arguments)` → `[worked, output]`, with git's exit status and words), over a real repository in the library's folder
+(`.git`: loose objects, refs, a version 2 index; packs are read). Carry the code that calls git over as it is. An
+invocation `git.js` does not know answers `[false, "git: '…' is not supported in the browser"]`, as does everything
+with a remote (syncing comes later, through GitHub's web API, on `S.git`'s object store): add the invocation to
+`git.js`, checked against real git, rather than work around it. Any other program (`fc-list`, a file
 dialog, a browser) is not there: take the path Python took when it was missing, and say so in a comment. Locks go
 away. A background loop (`history.start`, `pictures`, `sync.start`) is not started: keep the function that does one
 round, leave the thread out, and say `// (no thread here: …)`.

@@ -5,7 +5,7 @@
 // Everything here works on explicit folders, never on deck.HOME, so a second library is read and
 // written without disturbing the one that is open. Each library keeps its own history: a copy is
 // one commit in the library it went to; a move is that commit plus one in the library it left
-// ("a delete there and an add here"). (There is no git here: commit() says "" as in a library without history.)
+// ("a delete there and an add here").
 //
 // Ids: a slide keeps its id when the library it goes to has no slide with that id; when it has one
 // with the very same slide.html, that slide is used (a presentation copied twice does not double its
@@ -417,14 +417,15 @@
   };
 
   /** One commit in that library of exactly these paths (added, changed or gone). "" when done or
-   *  when the library keeps no history (no git), else why not. (No git here: always "".) */
+   *  when the library keeps no history (it is no git repository), else why not.
+   *  (Python ran git itself here and read both of its outputs; S.git.exec gives them.) */
   libraries.commit = async (root_, paths, subject, body) => {
-    if (!(await S.deck.git(root_, "rev-parse", "--git-dir"))[0]) return "";
+    if ((await S.git.exec(root_, "rev-parse", "--git-dir")).status) return "";
     const relative = paths.map((p) => py.path.relpath(p, root_));
-    await S.deck.git(root_, "add", "-A", "--", ...relative);
-    const [done, said] = await S.deck.git(root_, "commit", "-q", "-m", `${subject}\n\n${body}\n\n${libraries.TRAILER}`, "--", ...relative);
-    const lines = String(said).trim().split("\n").filter(Boolean);
-    return done || String(said).includes("nothing") ? "" : (lines.length ? lines : ["git said no"]).slice(-1)[0];
+    await S.git.exec(root_, "add", "-A", "--", ...relative);
+    const done = await S.git.exec(root_, "commit", "-q", "-m", `${subject}\n\n${body}\n\n${libraries.TRAILER}`, "--", ...relative);
+    const lines = done.stderr.trim().split(/\r\n|\r|\n/).filter((line, i, all) => line || i < all.length - 1);
+    return done.status === 0 || (done.stdout + done.stderr).includes("nothing") ? "" : (done.stderr.trim() ? lines : ["git said no"]).slice(-1)[0];
   };
 
   /** Copies (or moves) a thing from one library to another, with a commit in each library that

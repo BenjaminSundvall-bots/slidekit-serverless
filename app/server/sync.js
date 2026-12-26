@@ -1,4 +1,4 @@
-// sync.py carried over, as far as it stands without git: the library's git as the History panel shows it (5e,
+// sync.py carried over, as far as it stands without a remote: the library's git as the History panel shows it (5e,
 // 2026-12-01): status, the upstream, push and pull, the commit list, restoring, and syncing by itself.
 //
 // Setting an upstream is the opt-in to syncing: with one, and with auto-sync on (library.json
@@ -6,12 +6,13 @@
 // and pushed a minute after the last commit. Off, the panel has Push and Pull buttons. The tool pushes only to
 // the upstream the user set, and only while auto-sync is on or when Push is pressed.
 //
-// (There is no git in the browser: deck.top_of answers null and deck.git [false, …]. Every function here is
-// Python's, and takes the path Python took in a library that is not a git repository: status() says so, brief()
-// says there is no upstream, the buttons answer "No upstream is set", the commit list is empty. Where a function's
-// later part could only run with a repository (after "if not remote: return"), that part is left out and named at
-// the end of this file. Syncing gets a browser-native home later (GitHub through its web API); nothing of it is
-// invented here.)
+// (The library's repository is real and git is app/server/git.js, which does everything but talk to another
+// repository: `@{u}`, remote, fetch, push and ls-remote answer [false, "git: '…' is not supported in the browser"].
+// Every function here is Python's, and takes the path Python took in a repository that has no upstream: status()
+// tells the branch and what is uncommitted, brief() says there is no upstream, the buttons answer "No upstream is
+// set", the commit list is the library's. Where a function's later part could only run with an upstream (after
+// "if not remote: return"), that part is left out and named at the end of this file. Syncing gets a browser-native
+// home later (GitHub through its web API, on git.js's object store); nothing of it is invented here.)
 (function (root) {
   "use strict";
   const S = root.SlideServer, py = S.py, fs = S.fs;
@@ -20,7 +21,7 @@
   /** text.splitlines() */
   const lines = (text) => { const out = String(text).split(/\r\n|\r|\n/); if (out.length && out[out.length - 1] === "") out.pop(); return out; };
 
-  // (In memory only: a worker that is stopped starts again with these. Without git nothing ever sets them but go_on,
+  // (In memory only: a worker that is stopped starts again with these. Without an upstream nothing ever sets them but go_on,
   // wake and set_settings, which set what they already are.)
   sync.STATE = { paused: false, conflict: null, error: "", pushed: 0.0, pulled: 0.0, thread: null, after_pull: [], resting: null };
   Object.defineProperty(sync, "PUSH_DELAY", { get: () => Number((S.env || {}).SLIDE_DECK_PUSH_DELAY || "60"), enumerable: true, configurable: true });
@@ -30,11 +31,12 @@
 
   /** git in the library; [it worked, its output or its error]. Never asks for a password: a
    *  remote that wants one fails at once, with a plain error.
-   *  (Here: [false, deck.NO_GIT], top() being null; were it not, deck.git answers false too.) */
+   *  (Python's deck.git(…, either=True): when git fails, its error, or with none, what it printed.) */
   sync.git = async (...arguments_) => {
     const where = await sync.top();
     if (!where) return [false, S.deck.NO_GIT];
-    return S.deck.git(where, ...arguments_);
+    const done = await S.git.exec(where, ...arguments_);
+    return [done.status === 0, (done.status === 0 ? done.stdout : done.stderr || done.stdout).replace(/\r\n?/g, "\n")];
   };
 
   /** A git error as a sentence a person can act on. */
@@ -90,14 +92,14 @@
 
   /** The open library is in the tool's own git repository (a clone showing its examples, which is
    *  what opens when no library is set): its upstream is the tool's, where a developer's commits go
-   *  by hand. Nothing here ever fetches into it, pulls or pushes it. (No repository here: never.) */
+   *  by hand. Nothing here ever fetches into it, pulls or pushes it. (The hosted tool's folder is no repository: never.) */
   sync.own = async () => {
     const where = await sync.top(), tool = await S.deck.top_of(S.deck.ROOT);
     return !!(where && tool && py.path.normpath(where) === py.path.normpath(tool));
   };
 
   /** [remote, branch name on it] of the checked-out branch's upstream, or [null, null]: always
-   *  none for the tool's own repository, so that nothing below syncs it. (And always none here.) */
+   *  none for the tool's own repository, so that nothing below syncs it. (And always none here: git.js has no `@{u}`.) */
   sync.upstream = async () => {
     if (await sync.own()) return [null, null];
     const [known, out] = await sync.git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
@@ -169,7 +171,7 @@
 
   /** The library's upstream, set from the panel: tested first, then the remote "origin" (made or
    *  changed), and the first push with tracking. {"ok", "error", "status"}.
-   *  (Here the test never passes: its answer says there is no git repository.) */
+   *  (Here the test never passes: its answer says that ls-remote is not supported in the browser.) */
   sync.set_upstream = async (url) => {
     url = (url || "").trim();
     sync.wake();
@@ -222,7 +224,7 @@
     sync.wake();
     const [remote] = await sync.upstream();
     if (!remote) return { ok: false, error: "No upstream is set." };
-    // (not reached without git: the fetch, the look for conflicts, the rebase or merge)
+    // (not reached without an upstream: the fetch, the look for conflicts, the rebase or merge)
     return { ok: false, error: "Syncing is not in the browser version yet." };
   };
 
@@ -232,7 +234,7 @@
     sync.wake();
     const conflict = sync.STATE.conflict;
     if (!conflict) return { ok: false, error: "Nothing is waiting to be resolved." };
-    // (not reached without git: the merge with the choices)
+    // (not reached without an upstream: the merge with the choices)
     return { ok: false, error: "Syncing is not in the browser version yet." };
   };
 
@@ -246,8 +248,7 @@
   /** The library's commits, newest first: {"id", "short", "time", "subject", "auto", "pushed",
    *  "items": [{"kind", "id", "path", "file", "title"}]}. what: all, manual, slide (value: a slide's key or id),
    *  presentation (value: its name).
-   *  (Here: a slide or a presentation that is not there is refused as in Python, and the list is empty, as
-   *  where git log does not answer. Reading git's log into the list is not carried over.) */
+   *  (Nothing is ever pushed from here, there being no upstream: "pushed" is false.) */
   sync.log = async (what = "all", value = "", n = 200) => {
     let paths = [];
     const top = await sync.top();
@@ -259,15 +260,65 @@
       const file = await S.deck.presentation_path(value);
       paths = ["--", top ? py.path.relpath(file, top) : file];
     }
-    const [known] = await sync.git("log", `-${Math.trunc(n)}`, "--name-only", "--format=%x1e%H%x1f%h%x1f%at%x1f%s%x1f%(trailers:key=Slide-Deck,valueonly,separator=%x2C)%x1f%b%x1d", ...paths);
+    const [known, out] = await sync.git("log", `-${Math.trunc(n)}`, "--name-only", "--format=%x1e%H%x1f%h%x1f%at%x1f%s%x1f%(trailers:key=Slide-Deck,valueonly,separator=%x2C)%x1f%b%x1d", ...paths);
     if (!known) return [];
-    return [];  // (not reached without git)
+    const [remote] = await sync.upstream();
+    const waiting = new Set(remote ? (await sync.unpushed()).map(([sha]) => sha) : []);
+    const by_folder = new Map();
+    for (const s of await S.deck.all_slides()) by_folder.set(await S.deck.folder_of(s), s);
+    const named = new Map();
+    /** What the panel shows for a slide or a presentation: its title, never its id (cohesion audit 8). */
+    const title_of = async (kind, key) => {
+      const k = kind + "\0" + key;
+      if (!named.has(k)) {
+        try {
+          named.set(k, kind === "slide" ? await S.deck.slide_title(await S.deck.read_slide(key), await S.deck.users_of(key)) : ((await S.deck.load(key)).title || ""));
+        } catch (e) {  // (a file gone since: the id stands in. Python: except Exception)
+          if (!(e instanceof S.PyError)) throw e;
+          named.set(k, "");
+        }
+      }
+      return named.get(k);
+    };
+    const out_list = [];
+    for (const block of out.split("\x1e").slice(1)) {
+      const cut = block.indexOf("\x1d"), head = cut < 0 ? block : block.slice(0, cut), names = cut < 0 ? "" : block.slice(cut + 1);
+      const fields = [];
+      let rest = head;
+      for (let i = 0; i < 5 && rest.includes("\x1f"); i++) { fields.push(rest.slice(0, rest.indexOf("\x1f"))); rest = rest.slice(rest.indexOf("\x1f") + 1); }  // head.split("\x1f", 5)
+      fields.push(rest);
+      const [sha, short, at, subject, trailer, text] = fields.concat(["", "", "", "", "", ""]).slice(0, 6);
+      // The readable part is the body's first line (the tool's own: the title; one's own: what one wrote, often nothing).
+      const first = lines(text).find((line) => line.trim() && !line.startsWith("Slide-Deck"));
+      const title = first === undefined ? "" : first.trim();
+      const auto = trailer.includes("auto");
+      if (what === "manual" && auto) continue;
+      const items = [];
+      for (const name of lines(names).map((line) => line.trim()).filter(Boolean)) {
+        const parts = name.split("/");
+        if (parts[0] === "slides" && parts.length >= 4) {
+          const folder = parts.slice(1, 3).join("/");
+          const slide = by_folder.has(folder) ? by_folder.get(folder) : null;
+          items.push({ kind: "slide", id: slide ? await S.deck.id_of(slide) : folder, path: slide || "", file: name, title: slide ? await title_of("slide", slide) : "" });
+        } else if (parts[0] === "presentations" && name.endsWith(".json")) {
+          const talk = parts.length >= 3 ? parts[1] : parts[parts.length - 1].slice(0, -5);
+          items.push({ kind: "presentation", id: await S.deck.presentation_id(talk), path: talk, file: name, title: await title_of("presentation", talk) });
+        }
+      }
+      const seen = new Set(), unique = [];
+      for (const item of items) {
+        const k = item.kind + "\0" + item.id;
+        if (!seen.has(k)) { seen.add(k); unique.push(item); }
+      }
+      out_list.push({ id: sha, short, time: parseInt(at || "0", 10), subject, title: auto ? title : "", auto, pushed: !!remote && !waiting.has(sha), items: unique });
+    }
+    return out_list;
   };
 
   /** A slide or a presentation as it was in `commit`, written back as a new commit (never a
    *  rewrite). kind: "slide" (ident: its key or id) or "presentation" (ident: its name).
-   *  (Here no version can be read: the answer is Python's for a commit that has no such file. Python named the
-   *  file from the folder the server was started in when there was no repository; here from the library.) */
+   *  (Python named the file from the folder the server was started in when there was no repository; here from
+   *  the library.) */
   sync.restore = async (commit, kind, ident) => {
     if (!/^[0-9a-f]{4,40}$/.test(commit || "")) return { ok: false, error: "Which version? (a commit id)" };
     let key, path;
@@ -302,7 +353,7 @@
     const config = await sync.settings();
     const [remote] = await sync.upstream();
     if (!config.auto || !remote || sync.STATE.paused || await S.deck.git_busy(S.deck.HOME)) return "";
-    return "";  // (not reached without git: the fetch, pull and push of a turn)
+    return "";  // (not reached without an upstream: the fetch, pull and push of a turn)
   };
 
   /** (no thread here: Python's loop called tick() every `period` seconds; nothing is started.) */
@@ -310,6 +361,6 @@
 })(typeof self !== "undefined" ? self : globalThis);
 // Not carried over (all of it git at work, reached only with an upstream; it gets a browser-native home later):
 // conflicts, in_the_way, abort, here_now, rest; what pull() did after "No upstream is set" (fetch, the look for
-// conflicts, rebase or merge, the after_pull hooks), what resolve() did with a conflict waiting, what log() made of
-// git's output, what tick() did with an upstream; the watcher's thread (start); STATE's lock; git()'s timeout and
-// its environment (no password asked for).
+// conflicts, rebase or merge, the after_pull hooks), what resolve() did with a conflict waiting, what tick() did
+// with an upstream; the watcher's thread (start); STATE's lock; git()'s timeout and its environment (no password
+// asked for).

@@ -77,8 +77,7 @@
    *  Since 2026-12-01 every commit is new: nothing is ever amended, squashed or rebased, and
    *  nothing is pushed. The editor's saves are gathered into entries by history, which
    *  calls this once per entry. In a library whose history is "manual" (library.json), nothing is
-   *  committed unless `by_hand` (the user's "Save version…", or a command they ran).
-   *  (There is no git here: top_of answers null, and this says NO_GIT, as on a computer without git.) */
+   *  committed unless `by_hand` (the user's "Save version…", or a command they ran). */
   deck.record = async (paths, message, by_hand = false) => {
     paths = [...new Set(paths)].filter(Boolean);
     if (!paths.length) return "";
@@ -115,8 +114,7 @@
   };
 
   /** The versions of a slide file, newest first, from git log: every commit that changed it,
-   *  through renames and moves (also the move into the library), whoever made the commit.
-   *  (No git here: {"git": false, "reason": NO_GIT, "versions": []}.) */
+   *  through renames and moves (also the move into the library), whoever made the commit. */
   deck.slide_history = async (slide) => {
     const path = await deck.slide_path(slide);
     const [directory, base] = py.path.split(path);
@@ -486,7 +484,6 @@
       // The slide's folder goes, with what git has of it (it can be brought back from the
       // history). A file git does not have (a heavy video) is not deleted: it could not be
       // brought back. It stays in the folder, which is no slide any more without its slide.html.
-      // (No git here, as on a computer without it: every file goes but a heavy one.)
       const folder = py.path.dirname(path);
       for (const relative of [deck.SLIDE_FILE, ...await deck.own_files(folder)]) {
         const file = py.path.join(folder, relative);
@@ -543,8 +540,7 @@
   };
 
   /** Files a deletion removed, as they were in `commit` (the library's last commit before it),
-   *  written back; a slide's or presentation's folder is made again. Returns the files written.
-   *  (No git here: "this library keeps no versions (git), so nothing can be brought back".) */
+   *  written back; a slide's or presentation's folder is made again. Returns the files written. */
   deck.bring_back = async (commit, paths) => {
     if (!/^[0-9a-f]{4,40}$/.test(commit || "")) throw new S.DeckError("which version? (a commit id)");
     let top = await deck.top_of(deck.HOME);
@@ -600,7 +596,7 @@
 
   /** The slide file's newest version-history entry (when it began, its last save, how many saves
    *  it holds) and when the one before it was made, as Unix times; {} without git. For the
-   *  editor's save indicator. (No git here: {}.) */
+   *  editor's save indicator. */
   deck.latest_versions = async (path) => {
     const [known, out] = await deck.git(py.path.dirname(path), "log", "-2", "--format=%at%x1f%ct%x1f%B%x1e", "--", py.path.basename(path));
     const entries = known ? out.split("\x1e").filter((e) => strip(e)).map((e) => strip_of(e, "\n")) : [];
@@ -991,11 +987,9 @@
 
   /** Make a library: a folder with slides/ and presentations/, its settings (library.json), a
    *  .gitignore for what does not belong in history (the picture cache, exports, heavy media)
-   *  and media.json; with `tutorial` it starts with a copy of the tutorial, otherwise empty. Then the tool's
-   *  settings file names it as the library to open. A folder that is a library already is only named. Returns what
-   *  was done, as sentences.
-   *  (In Python it was made a git repository of its own with one first commit; there is no git here, and the
-   *  sentences say what they said on a computer without it.)
+   *  and media.json, as a git repository of its own with one first commit; with `tutorial` it starts with a copy
+   *  of the tutorial, otherwise empty. Then the tool's settings file names it as the library to open. A folder that
+   *  is a library already is only named. Returns what was done, as sentences.
    *  `path`: a library here is a folder under /lib. A plain name ("talks") is /lib/talks; a path under /lib is
    *  itself; any other path (a page may still send one of a disk, "~/slides") is /lib/<its last part>; nothing
    *  is the default library. The check that the folder is outside the tool's own is kept, though no folder under
@@ -1031,7 +1025,7 @@
     deck.HOME = path;
     try {
       await deck.media_sync();
-      const has_git = false;  // shutil.which("git"): no other program is here
+      const has_git = !!S.git;  // shutil.which("git"): git is app/server/git.js here
       if (fresh && !has_git) {
         said.push("git is not installed, so the library keeps no versions yet; install git and run `git init` in it to start its history");
       } else if (fresh) {
@@ -1172,7 +1166,6 @@
   // Not carried over: print_listing, shown, main (the command line: printing, argparse); the part of
   // library_adopt after its checks (git clone, filter-branch, fetch, merge and the removal from the tool's folder:
   // other programs, a temporary folder and a writable tool folder, none of which is here; the function says what
-  // Python said when the first of them failed); library_init's `git init` and first commit are written as they were
-  // and never run (no git: the sentence about git not being installed is said, as on such a computer); save_asset's
+  // Python said when the first of them failed); save_asset's
   // temporary file (.upload-<process id>-…: the bytes are compared and written once).
 })(typeof self !== "undefined" ? self : globalThis);

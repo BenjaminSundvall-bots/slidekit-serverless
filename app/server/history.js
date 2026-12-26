@@ -22,11 +22,9 @@
 // Manual to Automatic commits what manual mode left as one automatic entry; from Automatic to
 // Manual, the open entries are committed first. Nothing is ever rewritten.
 //
-// (In the browser there is no git: deck.git always answers [false, …], deck.top_of null and deck.record
-// deck.NO_GIT, so everything here behaves as on a computer without git. The entries are still kept, journaled,
-// swept and closed, and the messages still built: the browser-native history that comes later takes them from
-// here. ENTRIES is in memory only: a service worker that is stopped loses it, and the journal file is what the
-// next start() recovers, closing what was open.)
+// (In the browser git is app/server/git.js, over a real repository in the library's folder; a library that is
+// no repository behaves as on a computer without git. ENTRIES is in memory only: a service worker that is stopped
+// loses it, and the journal file is what the next start() recovers, closing what was open.)
 (function (root) {
   "use strict";
   const S = root.SlideServer, py = S.py, fs = S.fs;
@@ -162,7 +160,7 @@
     return ["slide", (await S.deck.id_of(slide)) || await S.deck.folder_of(slide), text ? await history.human_title(text) : await S.deck.folder_of(slide)];
   };
 
-  /** A file's text as the last commit has it; null when it has none. (No git here: always null.) */
+  /** A file's text as the last commit has it; null when it has none. */
   history.committed_text = async (path) => {
     const top = await S.deck.top_of(await fs.isdir(py.path.dirname(path)) ? py.path.dirname(path) : S.deck.HOME);
     if (!top) return null;
@@ -257,7 +255,7 @@
   };
 
   /** The library's files the tool keeps that have changes not committed: slides, presentations,
-   *  themes, layouts, media.json (never anything else of the repository). (No git here: none.) */
+   *  themes, layouts, media.json (never anything else of the repository). */
   history.uncommitted = async () => {
     const top = await S.deck.top_of(S.deck.HOME);
     if (!top) return [];

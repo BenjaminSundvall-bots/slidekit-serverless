@@ -122,7 +122,6 @@
    *  commits behind it; a copy committed as it was made is followed back (--follow) to its original's first commit,
    *  and only when its own path came is it the newer. (The paths' order would choose otherwise, which from 2.0 is a
    *  random id's.)
-   *  (Here git never answers, so this is the file's time: [time, Infinity, Infinity].) */
   deck.created = async (slide) => {
     const path = py.path.join(await deck.slides_dir(), slide);
     const where = py.path.dirname(path);
@@ -443,9 +442,13 @@
    *  with none, what it printed). `env`: the environment it runs in (None: this one).
    *  GIT_OPTIONAL_LOCKS=0: a `git status` (the History panel's, a save's) never takes the index's lock
    *  for itself, so that it cannot make a merge, checkout or commit running beside it fail.
-   *  (There is no git in a browser, and no other program: this answers as Python did on a computer without git,
-   *  and every caller takes the path it took there. The version history gets a browser-native home later.) */
-  deck.git = async (directory, ...arguments_) => [false, "git is not available in the browser"];
+   *  (There is no git program in a browser: app/server/git.js is git as far as the tool runs it, over a real
+   *  repository in the library's folder. What it does not do, anything with a remote among it, answers
+   *  [false, "git: '…' is not supported in the browser"]. Line ends are made "\n", as Python's text mode did.) */
+  deck.git = async (directory, ...arguments_) => {
+    const [worked, output] = await S.git.run(directory, ...arguments_);
+    return [worked, String(output).replace(/\r\n?/g, "\n")];
+  };
 
   /** The top folder of the git repository `where` is in, or null. */
   deck.top_of = async (where) => {
@@ -473,8 +476,7 @@
    *  {path from there: YYYY-MM-DD}]. A file with changes not yet committed, or not yet in git
    *  at all, counts as changed today. Worked out once and kept until HEAD or the set of
    *  uncommitted files changes (looked at once for each state of the files: fs.generation), so that showing a talk
-   *  stays fast. Without git: [null, {}], and the files' own times are used instead.
-   *  (Which is what it always answers here, deck.git being what it is.) */
+   *  stays fast. Without git: [null, {}], and the files' own times are used instead. */
   deck.change_dates = async () => {
     const _CHANGES = deck._CHANGES, generation = fs.generation;
     if (_CHANGES.at !== 0 && _CHANGES.generation === generation) return [_CHANGES.top, _CHANGES.dates];

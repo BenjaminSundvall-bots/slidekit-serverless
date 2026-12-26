@@ -67,6 +67,16 @@ window.SlideExport = (() => {
       await writable.close();
       answer.path = where.handle.name;
       answer.file = where.handle.name;
+    } else if (answer.download) {
+      // The browser version (app/server/): the file is kept in this browser's own storage, where no file manager
+      // shows it, so the browser downloads it. (Fetched first and handed over from memory: a download straight from
+      // the address is one the service worker answers, and Chromium cancels it.)
+      const blob = await (await fetch(`/api/exported?path=${encodeURIComponent(answer.copy || answer.path)}`)).blob();
+      const link = h("a", { href: URL.createObjectURL(blob), download: answer.file, hidden: true });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     }
     said(answer, toast);
     return answer;

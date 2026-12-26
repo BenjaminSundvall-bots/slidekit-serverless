@@ -1,6 +1,6 @@
 // routes/convert.py carried over, reduced: import and export.
-// - POST /api/export (the HTML export) is carried over by itself later: until S.html_out is there, the answer
-//   says so (501). The handler hands the request to it as soon as it is.
+// - POST /api/export (the HTML export) is S.html_out's (html_out.js: post_export there is the rest of this file's
+//   post_export, with the `deck.py export` it ran). A PDF is refused there: nothing here prints one.
 // - PowerPoint and Beamer (POST /api/convert, export and import alike; app/convert/ in Python) stay a separate
 //   command-line tool: the answer says so (400).
 // - GET /api/measure (the measuring page, which only those converters need) is refused the same way, after a
@@ -54,8 +54,8 @@
 
   routes.post_export = async (h, context) => {
     // Export (2026-12-01): one kind of file, with or without the speaker notes; HTML or PDF; pictures
-    // shrunk if asked. (Python ran `deck.py export` as a program. Here the export is S.html_out's, when that is
-    // carried over: post_export(h, context) → the answer, given what this handler was given.)
+    // shrunk if asked. (Python ran `deck.py export` as a program. Here the export is S.html_out's (html_out.js):
+    // post_export(h, context) → the answer, given what this handler was given.)
     if (!context.name) return h.send_json({ error: "say which presentation" }, 400);
     const made = S.html_out && S.html_out.post_export;
     if (made) return made(h, context);
@@ -63,4 +63,4 @@
   };
 })(typeof self !== "undefined" ? self : globalThis);
 // Not carried over: converters, convert_now, beamer_zip, beside, import_now (app/convert/, the PowerPoint and Beamer
-// converters: a separate command-line tool); post_export's flags and the `deck.py export` it ran (S.html_out, later).
+// converters: a separate command-line tool). post_export's flags and the `deck.py export` it ran are in html_out.js.

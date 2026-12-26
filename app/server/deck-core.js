@@ -191,7 +191,7 @@
 
   deck.SERVING = { commit: "" };  // the commit the server was started at, in Python; nothing sets it here
 
-  /** Which build the tool runs from, for a report of a problem. There is no git here, so nothing of Python's
+  /** Which build the tool runs from, for a report of a problem. The hosted tool's folder is no git repository, so nothing of Python's
    *  "a20cc806 with changes, its server started at …": it is the id the hosted files were built with
    *  (self.SLIDE_BUILD.id, which build.js writes), else what a BUILD file in the tool's folder says; "" when nothing says. */
   deck.tool_build = async () => {
@@ -422,7 +422,7 @@
 
   /** Why nothing may be written and recorded now: a merge, rebase, cherry-pick, revert or bisect
    *  is going on in the repository at `where`, which is someone's work half done. "" when none is.
-   *  (There is no git here: top_of and git answer as on a computer without it, and this says "".) */
+   *  (Nothing here starts one; real git may have left one in a library it was used on.) */
   deck.git_busy = async (where) => {
     const top = await deck.top_of(where);
     if (!top) return "";

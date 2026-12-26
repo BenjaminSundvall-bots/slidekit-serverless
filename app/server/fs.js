@@ -43,8 +43,10 @@
   }
 
   // The origin's private file system, through the calls a service worker has (no sync handles there).
+  // Each call to it takes milliseconds, and a folder is found by walking down from the top, one call a level: the
+  // folders' handles are kept (`dirs`, by path) once found, and forgotten when the folder or one above it is removed.
   class OpfsStore {
-    constructor(top) { this.top = top; }
+    constructor(top) { this.top = top; this.dirs = new Map(); }
     static async usable() {
       try {
         if (!root.navigator || !navigator.storage || !navigator.storage.getDirectory) return false;
@@ -57,8 +59,15 @@
       } catch (e) { return false; }
     }
     async dir(parts, create) {
-      let at = await navigator.storage.getDirectory();
-      for (const part of [...parts_of(this.top), ...parts]) at = await at.getDirectoryHandle(part, { create: !!create });
+      const key = parts.join("/"), kept = this.dirs.get(key);
+      if (kept) return kept;
+      let at;
+      if (parts.length) at = await (await this.dir(parts.slice(0, -1), create)).getDirectoryHandle(parts[parts.length - 1], { create: !!create });
+      else {
+        at = await navigator.storage.getDirectory();
+        for (const part of parts_of(this.top)) at = await at.getDirectoryHandle(part, { create: !!create });
+      }
+      this.dirs.set(key, at);
       return at;
     }
     async handle(rel, create) {
@@ -77,12 +86,19 @@
     async del(rel) {
       const p = parts_of(rel);
       try { await (await this.dir(p.slice(0, -1))).removeEntry(p[p.length - 1], { recursive: true }); } catch (e) { /* not there */ }
+      const gone = p.join("/");
+      for (const key of [...this.dirs.keys()]) if (key === gone || key.startsWith(gone + "/")) this.dirs.delete(key);
     }
     async stat(rel) {
       const p = parts_of(rel);
-      try { await this.dir(p, !p.length); return { dir: true, size: 0, mtime: 0 }; } catch (e) { /* a file, or nothing */ }
-      const file = await this.get(rel);
-      return file ? { dir: false, size: file.data.size, mtime: file.mtime } : null;
+      if (!p.length) { await this.dir(p, true); return { dir: true, size: 0, mtime: 0 }; }
+      if (this.dirs.has(p.join("/"))) return { dir: true, size: 0, mtime: 0 };
+      // A file is asked for first: the browser's answer says whether nothing is there (NotFoundError) or a folder is.
+      let parent;
+      try { parent = await this.dir(p.slice(0, -1)); } catch (e) { return null; }
+      try { const file = await (await parent.getFileHandle(p[p.length - 1])).getFile(); return { dir: false, size: file.size, mtime: file.lastModified / 1000 }; }
+      catch (e) { if (e && e.name === "NotFoundError") return null; }
+      try { await this.dir(p); return { dir: true, size: 0, mtime: 0 }; } catch (e) { return null; }
     }
     async list(rel) {
       let dir;
@@ -209,9 +225,15 @@
 
   /** The file's bytes. OSError when it is not there. */
   fs.read = async (path) => {
-    const [store, rel] = find(path), found = store && await store.get(rel);
-    if (!found) throw S.not_found(path);
-    return as_bytes(found.data);
+    const [store, rel] = find(path);
+    // (The browser's file system hands out a file that can no longer be read once it is written again: a read
+    // that meets a save asks for the file once more.)
+    for (let attempt = 0; ; attempt++) {
+      const found = store && await store.get(rel);
+      if (!found) throw S.not_found(path);
+      try { return await as_bytes(found.data); }
+      catch (e) { if (e instanceof S.PyError || attempt >= 4) throw e; await py.sleep(0.01 * (attempt + 1)); }
+    }
   };
   /** The file as a Blob, for an answer that sends a large file or a part of it without reading it all. */
   fs.blob = async (path) => {
