@@ -1,6 +1,15 @@
 import { h, openDialog, toast, store, askConfirm } from './util.js';
 import * as GH from './github.js';
 
+// Opens GitHub's new-token form with the name, expiry and permissions filled in.
+// Which repositories the token covers still has to be chosen on that page.
+const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
+  name: 'Slide Editor',
+  description: 'Lets the slide editor read and save decks in the repositories selected below.',
+  expires_in: '90',
+  contents: 'write',
+}).toString();
+
 export const autoBackupOn = () => store.get('auto-backup') !== 'off';
 
 function tokenRow(onChange) {
@@ -9,8 +18,8 @@ function tokenRow(onChange) {
     h('label', null, 'GitHub token'),
     h('div', { class: 'row' }, input,
       h('button', { onclick: () => { GH.setToken(input.value); toast('Token saved on this device'); onChange && onChange(); } }, 'Save')),
-    h('p', { class: 'hint' }, 'Create a fine-grained token limited to the repositories you want, with "Contents: Read and write". ',
-      h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, 'Create one on GitHub')));
+    h('p', { class: 'hint' }, 'Create a fine-grained token: under "Repository access" pick the repositories you want. The "Contents: Read and write" permission is filled in for you. ',
+      h('a', { href: TOKEN_URL, target: '_blank', rel: 'noopener' }, 'Create one on GitHub')));
 }
 
 async function busy(button, fn) {
