@@ -5,7 +5,8 @@ import * as GH from './github.js';
 // Which repositories the token covers still has to be chosen on that page.
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
   name: 'Slide Editor',
-  description: 'Lets the slide editor read and save decks in the repositories selected below.',
+  description: 'For Slide Editor. Steps: 1) Under "Repository access" choose "Only select repositories" and pick your slide libraries. '
+    + '2) Leave "Contents" on "Read and write". 3) Click "Generate token", copy it and paste it into Slide Editor.',
   expires_in: '90',
   contents: 'write',
 }).toString();
