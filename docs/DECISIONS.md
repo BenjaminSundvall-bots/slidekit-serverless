@@ -3674,3 +3674,9 @@ are. One long `docs/MANUAL.md`: 30,000 words in one file is the same wall in ano
 - Kept: the Python backend and `./slide`, because `./convert` (PowerPoint, Beamer) runs on them and the browser backend is checked against the Python server (`tests/server/ref.sh`). `slide-deck install` in `app/cli/main.py`, `.project.toml`, `pyproject.toml` and the docs that describe installing are left as they were and are now stale.
 - Reason: Benjamin, 2026-12-26: everything should work from the browser.
 - Who: Benjamin (the decision), Claude (serverless).
+
+## 2026-12-26 — The `./slide` command is removed
+
+- Decision: the `slide` script is gone; the one command line left is `./convert DIR import|export` (PowerPoint, Beamer), on a library folder on a computer. The Python behind it (`app/cli/main.py`, `app/backend/`, `app/convert/`) stays until the converter is cut loose from it; the documents and Python checks that name `./slide` are stale.
+- Reason: Benjamin, 2026-12-26: the browser does the rest.
+- Who: Benjamin (the decision), Claude (serverless).

@@ -57,8 +57,7 @@ The library page offers to make your library, kept in the browser, with the pitc
 it. Open the tutorial and change things. History → Sync keeps a library in a GitHub repository.
 
 The local install (the Python server, the launcher window, the .deb and Arch packages) was removed on
-2026-12-26; the Python that is left is the command line (`./slide`, `./convert` for PowerPoint and
-Beamer) and the reference the browser backend is checked against.
+2026-12-26; the Python that is left is the converter (`./convert` for PowerPoint and Beamer) and the reference the browser backend is checked against.
 
 ## Where to read more
 
