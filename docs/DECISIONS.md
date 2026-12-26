@@ -3637,3 +3637,13 @@ are. One long `docs/MANUAL.md`: 30,000 words in one file is the same wall in ano
 - Visible: a menu's current choice is ticked rather than coloured; the pen bar's ⋯ opens from its button's left edge; the library's ⋯ menu has the editor menus' look (rows, rules, the light hover) and its keys.
 - Rejected: the selection bar on Bar now (above); a Customize screen on the library page (only the editor has one; the library's bars have nothing to arrange); new class names (every check that finds a menu would change twice, once now and once when they move to one fixture.py helper).
 - Who: Benjamin (the split), RELAY (the brief), Claude (slide-home).
+
+## 2026-12-26 — The tool runs without a server: the backend in a service worker
+
+- Decision: the tool is hosted as static files (GitHub Pages) and needs nothing installed. The pages are unchanged; `sw.js` answers the addresses the Python server answered, with the backend carried over function by function to `app/server/` (same names, checked answer by answer against Python with `tests/server/`). A library is kept in the browser (OPFS, IndexedDB as fallback). Version history is still git's: `app/server/git.js` knows the commands the tool runs and keeps a real repository in the library's folder, with the same hashes as git. The HTML export runs in the browser. PowerPoint and Beamer conversion is not in the web editor: it stays the Python command-line tool (`./convert`, which is `./slide import` and `./slide export`).
+- Reason: Benjamin, 2026-12-26: any device with a browser, free hosting, no install, and the old editor kept whole rather than rebuilt feature by feature.
+- Not yet: syncing a library with GitHub (so a browser's library reaches a computer, and `./convert`), slide pictures, PDF, chat. The Python backend stays for now as the converter's base and as the reference the browser backend is checked against.
+- Open for Benjamin: slides run no script here, as in 0.5 (`sanitize`), though the first brief for the web editor asked for slides that can run code.
+- Published without LiU's logo files and without `docs/screenshots/` (some show the logo), so the manual's pictures are missing.
+- Rejected: rewriting the editor on the prototype's storage (the prototype is kept in `prototype/`); compiling Python to the browser (Pyodide: about 10 MB to start and no git either); a hosted server (people's files on someone else's machine).
+- Who: Benjamin (the decision), Claude (serverless).

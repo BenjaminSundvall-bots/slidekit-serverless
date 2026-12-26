@@ -1,0 +1,11 @@
+#!/bin/sh
+# convert: PowerPoint and Beamer, to and from a slide library, from the command line. The web editor does not
+# convert; this does, on a library that is a folder on this computer (a clone of the library's repository).
+# Python 3.10 or later, nothing to install. It is the tool's own `./slide import` and `./slide export`.
+#   ./convert import talk.pptx | talk.tex [--library DIR]     a presentation from a PowerPoint or Beamer file
+#   ./convert export NAME --pptx | --beamer [--library DIR]   a presentation as a PowerPoint file or a Beamer .tex
+here=$(cd "$(dirname "$0")" && pwd)
+case "$1" in
+  import|export) exec "$here/slide" "$@" ;;
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
