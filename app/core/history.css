@@ -1,0 +1,93 @@
+/* history.css: the History panel (core/history.js), at the right of the library page and the
+   editor; the whole width on a phone. In the pages' colours (--ui-*). */
+.hp {
+  position: fixed; z-index: 96; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); box-sizing: border-box; display: flex; flex-direction: column;
+  background: var(--ui-raised); color: var(--ui-text); border-left: var(--ui-line-width) solid var(--ui-line); box-shadow: -10px 0 40px var(--ui-shadow);
+  font: var(--ui-size-body)/1.4 var(--ui-font); outline: none;
+}
+.hp-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px var(--ui-space-3); border-bottom: var(--ui-line-width) solid var(--ui-line); }
+.hp-head b { font-size: var(--ui-size-heading); }
+.hp-gap { flex: 1; }
+.hp button { font: inherit; color: var(--ui-text); background: var(--ui-bar); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); padding: var(--ui-space-1) 10px; cursor: pointer; }
+.hp button:hover { border-color: var(--ui-muted); }
+.hp button:focus-visible, .hp input:focus-visible, .hp a:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+.hp button.hp-main { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+.hp button.hp-icon { width: 32px; padding: var(--ui-space-1) 0; background: transparent; border-color: transparent; }
+.hp-body { flex: 1; min-height: 0; overflow: auto; padding: var(--ui-space-2) 14px var(--ui-space-6); }
+.hp h4 { margin: 16px 0 6px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.hp p { margin: 4px 0; }
+.hp-line { font-size: var(--ui-size-body); }
+.hp-counts { color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
+.hp-quiet { color: var(--ui-muted); font-size: var(--ui-size-label); }
+.hp-warn { color: var(--ui-warn); }
+.hp-said { margin: 0; padding: 7px 14px; background: var(--ui-picked); }
+.hp-said.bad { background: color-mix(in srgb, var(--ui-danger) 16%, transparent); }
+.hp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+.hp-url { flex: 1 1 220px; min-width: 0; padding: 5px var(--ui-space-2); font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.hp-interval { width: 56px; padding: 2px var(--ui-space-1); font: inherit; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.hp-choice { display: inline-flex; align-items: center; gap: var(--ui-space-1); margin-right: 12px; cursor: pointer; }
+.hp-conflict { margin: 10px 0; padding: 10px var(--ui-space-3); border: var(--ui-line-width) solid var(--ui-warn); border-radius: var(--ui-radius-dialog); background: color-mix(in srgb, var(--ui-warn) 10%, transparent); }
+.hp-file { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; margin: 6px 0; }
+.hp-file code { flex: 1 1 100%; font-size: var(--ui-size-label); }
+.hp-filters { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); margin-bottom: 6px; }
+.hp-filters button.on { border-color: var(--ui-accent); background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.hp-commit { display: grid; grid-template-columns: 78px 10px minmax(0, 1fr) auto; align-items: center; gap: 2px var(--ui-space-2); padding: 6px var(--ui-space-1); border-bottom: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 8%, transparent); }
+.hp-commit.mine { background: var(--ui-picked); }
+.hp-commit.mine .hp-subject { font-weight: 700; color: var(--ui-text); }
+.hp-commit.auto .hp-subject { color: var(--ui-text-soft); }
+.hp-when { color: var(--ui-muted); font-size: var(--ui-size-caption); white-space: nowrap; }
+.hp-dot { width: 8px; height: 8px; border-radius: var(--ui-round); border: 1.5px solid var(--ui-warn); box-sizing: border-box; }
+.hp-dot.pushed { background: var(--ui-ok); border-color: var(--ui-ok); }
+.hp-subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); }
+.hp-badge { display: inline-block; padding: 0 6px; border-radius: var(--ui-radius); font: 700 var(--ui-size-caption)/1.6 var(--ui-font); font-style: normal; color: var(--ui-muted); border: var(--ui-line-width) solid var(--ui-line); }
+.hp-badge.mine { color: var(--ui-accent-ink); background: var(--ui-accent); border-color: var(--ui-accent); }
+.hp-items { grid-column: 3 / 4; display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--ui-size-caption); }
+.hp-items a { color: var(--ui-accent-text); text-decoration: none; }
+.hp-items a:hover { text-decoration: underline; }
+.hp button.hp-restore { grid-column: 4; grid-row: 1 / 3; padding: 2px var(--ui-space-2); font-size: var(--ui-size-caption); }
+.hp button.hp-run { display: block; width: 100%; margin: 4px 0; text-align: left; color: var(--ui-muted); background: transparent; border-style: dashed; }
+@media (any-pointer: coarse) {
+  .hp button, .hp-url, .hp-interval { min-height: 44px; min-width: 44px; }
+  .hp-choice input, .hp-file input { width: 22px; height: 22px; }
+  .hp-items a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+.hp-what { color: var(--ui-muted); }
+
+/* The clock's dropdown (history.js, menu): recent versions under the clock, as Google Slides'
+   version history menu; flat rows, a highlight on hover, focus or the one shown. */
+.hm {
+  position: fixed; z-index: 97; width: min(380px, calc(100vw - 16px)); max-height: min(560px, calc(100vh - 70px)); box-sizing: border-box; display: flex; flex-direction: column;
+  background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+  font: var(--ui-size-body)/1.4 var(--ui-font); outline: none; overflow: hidden;
+}
+/* The same list as the editor's rail panel (embed()): in the side panel's body, not floating. */
+.hm.hm-in { position: static; z-index: auto; width: auto; max-height: none; flex: 1; min-height: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.hm.hm-in .hm-body { overflow: visible; padding: 0; }
+.hm.hm-in .hm-foot { padding: 6px 0; }
+.hm.hm-in :is(.hm-row:not(.on):hover, .hm-row:not(.on):focus-within, button.hm-all:hover) { background: var(--ui-hover); } /* (a side panel's rows, not a menu's) */
+.hm-head { flex: none; padding: 10px 14px var(--ui-space-1); font-size: var(--ui-size-body); }
+.hm-body { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 6px; }
+.hm h4 { margin: 10px 8px 2px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.hm-note { margin: 2px 8px 4px; color: var(--menu-note); font-size: var(--menu-note-size); }
+.hm-head + .hm-note { padding: 0 6px var(--ui-space-2); }
+.hm-note.bad { color: var(--ui-warn); }
+.hm-said { margin: 4px 10px; padding: 6px 10px; border-radius: var(--ui-radius); font-size: var(--ui-size-label); background: var(--ui-picked); }
+.hm-said.bad { background: color-mix(in srgb, var(--ui-danger) 16%, transparent); }
+.hm-row { display: flex; align-items: center; gap: 6px; border-radius: var(--menu-row-radius); }
+.hm-row:hover, .hm-row:focus-within, .hm button.hm-all:hover { background: var(--menu-row-hover); }
+.hm-row.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.hm button { font: inherit; color: var(--ui-text); cursor: pointer; }
+.hm button.hm-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--menu-row-pad); text-align: left; background: transparent; border: 0; border-radius: var(--menu-row-radius); }
+.hm button.hm-pick:disabled { cursor: default; }
+.hm-pick b { font-weight: 700; font-size: var(--ui-size-label); }
+.hm-pick small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-soft); font-size: var(--ui-size-caption); }
+.hm button.hm-restore { flex: none; margin-right: 6px; padding: var(--menu-button-pad); font-size: var(--ui-size-label); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); visibility: hidden; }
+.hm-row:hover .hm-restore, .hm-row:focus-within .hm-restore, .hm-row.on .hm-restore { visibility: visible; }
+.hm-row.on .hm-restore { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+.hm-foot { flex: none; padding: 6px; border-top: var(--ui-line-width) solid var(--ui-line); }
+.hm button.hm-all { width: 100%; padding: 7px var(--ui-space-2); text-align: left; background: transparent; border: 0; border-radius: var(--menu-row-radius); font-weight: 700; }
+.hm button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+@media (any-pointer: coarse) {
+  .hm button { min-height: 44px; }
+  .hm button.hm-restore { visibility: visible; }
+}

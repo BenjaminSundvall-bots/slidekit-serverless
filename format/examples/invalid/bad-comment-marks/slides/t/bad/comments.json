@@ -1,0 +1,5 @@
+{
+  "comments": [
+    { "id": "c1", "text": "Here", "kind": "todo", "marks": [{ "kind": "circle", "points": [[100, 100], [300, 200]] }] }
+  ]
+}

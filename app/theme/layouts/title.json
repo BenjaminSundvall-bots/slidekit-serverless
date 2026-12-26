@@ -1,0 +1,25 @@
+{
+  "name": "title",
+  "label": "Title",
+  "slots": [
+    {
+      "x": 64,
+      "y": 220,
+      "w": 1152,
+      "h": 140,
+      "default": "heading"
+    },
+    {
+      "x": 64,
+      "y": 380,
+      "w": 1152,
+      "h": 200
+    }
+  ],
+  "positioned": false,
+  "header": false,
+  "footer": false,
+  "css": [
+    ".reveal section.title .slide-body { justify-content: center; }"
+  ]
+}

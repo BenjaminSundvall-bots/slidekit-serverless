@@ -1,0 +1,5 @@
+# Each slide's own picture: drawn again when missing, never in git.
+slides/**/thumbnail.png
+# Each presentation's exported copy: made again by Export, never in git.
+presentations/*/exports/
+.cache/

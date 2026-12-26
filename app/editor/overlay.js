@@ -1,0 +1,203 @@
+// overlay.js: the layout overlay, a debugging view as front-end developers use one (the Library
+// track's item 3 of 0.2). Thin coloured outlines over the slide in the editor: every element's
+// box (blue, named by its tag), the text's line boxes (green), the layout's places with their
+// names (orange, dashed), and the slide's margins (a pink band) with the margin and gap sizes said
+// in a corner. It is a layer of its own over the page, never in the slide: nothing of it is saved,
+// and Present, Read and exports never load this file. Shift+F9 (editor.layout-overlay, as
+// PowerPoint's gridlines) or the button in the bar turn it on and off, remembered in this browser.
+(() => {
+  const core = window.SlideCore;
+  const KEY = "editor.overlay"; // (on or off as it was left: a preference, kept by core.choose)
+  // Not slide content: notes, and the editor's own helpers, which it puts inside the slide's
+  // <section> (the selection frame and its handles, the marquee, snap guides, connector ports,
+  // the places shown while dragging, the frames of things also chosen, line-up previews, drawing
+  // ghosts); outlined, they read as "div" and their labels garble the real ones (Benjamin,
+  // 2026-12-03). Named one by one: the slide's own elements also get edit- classes while chosen,
+  // typed in or dragged (edit-chosen, edit-typing), and those must stay outlined.
+  const HELPERS = ".edit-ui, .edit-box, .edit-ports, .edit-marquee, .edit-slot, .edit-standin, .edit-handle, .tb-ghost, .draw-ghost, .ov-box";
+  const SKIP = "aside, script, style, .notes, template, " + HELPERS;
+  const TEXT = "h1, h2, h3, h4, h5, h6, p, li, td, th, blockquote, figcaption, dt, dd";
+  const MATHS = ".katex";
+  let on = false, layer = null, button = null, frame = 0;
+  const slots = {}; // layout name -> its places (x, y, w, h in slide px), fetched once
+
+  const remembered = () => core.pref(KEY, false) === true;
+  const remember = () => core.choose(KEY, on);
+  const editor = () => (window.SlideEditor && window.SlideEditor.internal) || null;
+
+  function box(cls, x, y, w, h, label) {
+    const b = core.h("div", { className: "ov-box " + cls }, label ? core.h("span", {}, label) : null);
+    Object.assign(b.style, { left: x + "px", top: y + "px", width: Math.max(0, w) + "px", height: Math.max(0, h) + "px" });
+    layer.append(b);
+    return b;
+  }
+
+  async function slotsOf(name) {
+    if (slots[name] === undefined) {
+      slots[name] = null;
+      try { slots[name] = ((await core.get(`/api/look?kind=layout&name=${encodeURIComponent(name)}`)).data || {}).slots || []; } catch (error) { slots[name] = []; }
+      schedule();
+    }
+    return slots[name] || [];
+  }
+
+  // Labels never overlap: each tries its usual place, then the others its kind has, and is left
+  // out when none is free (the box itself stays). Earlier labels win: the places first, then the
+  // elements in the slide's order.
+  const PLACES = { "ov-slot": ["", "at-bottom"], "ov-el": ["", "at-in", "at-below"] };
+  function placeLabels() {
+    const taken = [], bounds = layer.getBoundingClientRect();
+    const legend = layer.querySelector(".ov-legend");
+    if (legend) taken.push(legend.getBoundingClientRect());
+    const hits = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    for (const label of layer.querySelectorAll(".ov-box > span")) {
+      const kind = Object.keys(PLACES).find((c) => label.parentElement.classList.contains(c));
+      let free = null;
+      for (const place of PLACES[kind] || [""]) {
+        label.className = place;
+        const r = label.getBoundingClientRect();
+        const inside = r.left >= bounds.left - 0.5 && r.right <= bounds.right + 0.5 && r.top >= bounds.top - 0.5 && r.bottom <= bounds.bottom + 0.5;
+        if (inside && !taken.some((t) => hits(r, t))) { free = r; break; }
+      }
+      if (free) taken.push(free); else label.remove();
+    }
+  }
+
+  // The text's line boxes in `el`: one per line, from its text alone (an inline element's own
+  // boxes would outline every span inside it). An equation drawn by KaTeX is one box, its drawing
+  // (.katex-html) without the hidden MathML copy beside it. Pieces on one line are joined when
+  // they share most of their height, so an equation taller than the words around it joins them.
+  function lineBoxes(el) {
+    const pieces = [], range = document.createRange();
+    const seen = (rects) => pieces.push(...[...rects].filter((r) => r.width && r.height));
+    (function walk(node) {
+      for (const child of node.childNodes) {
+        if (child.nodeType === 3) { if (child.data.trim()) { range.selectNodeContents(child); seen(range.getClientRects()); } }
+        else if (child.nodeType !== 1 || child.matches(SKIP)) continue;
+        else if (child.matches(MATHS)) {
+          // KaTeX's pieces (.base) are inline blocks with the formula's real height; the hidden MathML is left out.
+          const bases = child.querySelectorAll(":scope > .katex-html > .base");
+          if (bases.length) bases.forEach((b) => seen(b.getClientRects())); else seen((child.querySelector(":scope > .katex-html") || child).getClientRects());
+        }
+        else if (!child.matches(TEXT)) walk(child); // a list inside a point has lines of its own
+      }
+    })(el);
+    const rows = [];
+    for (const r of pieces) {
+      const row = rows.find((o) => Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top) > 0.5 * Math.min(o.bottom - o.top, r.height));
+      if (row) Object.assign(row, { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right), top: Math.min(row.top, r.top), bottom: Math.max(row.bottom, r.bottom) });
+      else rows.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    }
+    return rows;
+  }
+
+  const nameOf = (el) => el.localName + (el.classList.length ? "." + [...el.classList].filter((c) => !/^(present|past|future|edit-|selected|chosen)/.test(c))[0] : "").replace(/\.undefined$/, "");
+
+  function draw() {
+    frame = 0;
+    if (!layer) return;
+    layer.replaceChildren();
+    const api = editor();
+    const section = (api && api.slideShown && api.slideShown()) || document.querySelector(".reveal .slides section.present");
+    // While a thing is dragged or resized (never on a plain select: Benjamin, 2026-12-02), the
+    // layout's places and margins show faintly, gone on release; the full overlay stays Shift+F9's.
+    // Only for a thing placed by the layout (a drag between its places): a thing placed by hand is
+    // dragged with the smart guides alone, no areas (Benjamin, 2026-12-03).
+    const dragging = document.documentElement.classList.contains("edit-dragging");
+    const ed = window.SlideEditor && window.SlideEditor.host;
+    const byLayout = dragging && !!ed && ed.dragging === "flow";
+    const faint = !on && dragging;
+    layer.hidden = !(on || faint) || !section || document.documentElement.classList.contains("presenting");
+    layer.classList.toggle("ov-faint", faint);
+    if (layer.hidden) return;
+    const rect = section.getBoundingClientRect();
+    const view = window.SlideDeck && window.SlideDeck.config;
+    const k = rect.width / ((view && view.width) || 1280);
+    Object.assign(layer.style, { left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px" });
+    const at = (r) => [r.left - rect.left, r.top - rect.top, r.width, r.height];
+    // The layout: the slide's class that names one (the editor's own rule), else plain.
+    const names = ((window.SLIDE_LOOKS && window.SLIDE_LOOKS.layouts) || []).map((l) => l.name);
+    const layout = names.find((name) => section.classList.contains(name)) || "plain";
+    const places = (slots[layout] === undefined ? (slotsOf(layout), []) : slots[layout] || []).filter((s) => [s.x, s.y, s.w, s.h].every((v) => typeof v === "number"));
+    // The margins: what the layout's places leave free at the slide's edges (else the slide's own
+    // padding), as a band inside its edge.
+    const W = rect.width / k, H = rect.height / k, style = getComputedStyle(section);
+    const pad = places.length
+      ? [Math.min(...places.map((s) => s.y)), W - Math.max(...places.map((s) => s.x + s.w)), H - Math.max(...places.map((s) => s.y + s.h)), Math.min(...places.map((s) => s.x))].map((p) => Math.max(0, p))
+      : ["Top", "Right", "Bottom", "Left"].map((side) => parseFloat(style["padding" + side]) || 0);
+    if (pad.some(Boolean) && (on || byLayout)) {
+      const m = box("ov-margin", 0, 0, rect.width, rect.height);
+      m.style.borderWidth = pad.map((p) => p * k + "px").join(" ");
+    }
+    // The layout's places, with their numbers.
+    if (on || byLayout) for (const s of places) box("ov-slot", s.x * k, s.y * k, s.w * k, s.h * k, faint ? "" : String(s.name));
+    // Smart guides (editor/areas.js) draw while a thing is dragged, with the full outlines on too: each drawer gets the layer, the slide's box and its scale.
+    if (document.documentElement.classList.contains("edit-dragging")) for (const fn of dragDrawers) { try { fn({ layer, rect, k, section }); } catch (error) { /* a guide not drawn */ } }
+    if (faint) return;
+    // Every element's box: the slide's own children and those of its body, one level deeper for a group.
+    const body = section.querySelector(":scope > .slide-body");
+    const elements = [...section.children, ...(body ? body.children : [])].filter((el) => el !== body && !el.matches(SKIP));
+    for (const el of elements) {
+      const r = el.getBoundingClientRect();
+      if (r.width || r.height) box("ov-el", ...at(r), nameOf(el));
+      if (el.matches("div, figure")) for (const inner of el.children) {
+        if (inner.matches(SKIP)) continue;
+        const q = inner.getBoundingClientRect();
+        if (q.width || q.height) box("ov-el ov-inner", ...at(q));
+      }
+    }
+    // The text's line boxes.
+    let lines = 0;
+    for (const el of section.querySelectorAll(TEXT)) {
+      if (el.closest(SKIP) || el.closest(MATHS) || lines > 400) continue;
+      for (const r of lineBoxes(el)) { box("ov-line", r.left - rect.left, r.top - rect.top, r.right - r.left, r.bottom - r.top); lines += 1; }
+    }
+    // What the numbers are, in slide px (the theme's own units).
+    const gap = getComputedStyle(body || section);
+    const gaps = [...new Set([gap.rowGap, gap.columnGap].filter((g) => g && g !== "normal" && parseFloat(g)).map((g) => Math.round(parseFloat(g))))];
+    layer.append(core.h("div", { className: "ov-legend" }, `${layout} · margins ${pad.map(Math.round).join(" ")}` + (gaps.length ? ` · gap ${gaps.join(" ")}` : "") + " (slide px)"));
+    placeLabels();
+  }
+  const dragDrawers = [];
+  const schedule = () => { if ((on || (layer && !layer.hidden) || document.documentElement.classList.contains("edit-dragging")) && !frame) frame = requestAnimationFrame(draw); };
+
+  function toggle(force) {
+    on = force === undefined ? !on : Boolean(force);
+    remember();
+    if (button) { button.classList.toggle("on", on); button.setAttribute("aria-pressed", String(on)); }
+    if (on) schedule(); else if (layer) { layer.hidden = true; layer.replaceChildren(); }
+  }
+
+  function start() {
+    layer = core.h("div", { className: "edit-ui ov-layer", hidden: true, "aria-hidden": "true" });
+    document.body.append(layer);
+    // The button, beside the bar's other views (before its free room).
+    const bar = document.querySelector(".edit-bar");
+    button = core.h("button", { type: "button", className: "tb ov-button", "data-tool": "layout-overlay", "aria-label": "Layout outlines",
+      title: `Layout outlines: every element's box, the text's lines, the layout's places, margins and gaps; only here, never when presenting (${core.keys.label("editor.layout-overlay")})` });
+    button.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="1"/><rect x="5" y="6" width="5" height="8"/><rect x="12" y="6" width="3" height="4"/></svg>';
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => toggle());
+    if (bar) { const gap = bar.querySelector(".tb-gap"); if (gap) gap.before(button); else bar.append(button); }
+    document.addEventListener("keydown", (event) => {
+      if (core.keys.is(event, "editor.layout-overlay")) { event.preventDefault(); event.stopPropagation(); toggle(); }
+    }, true);
+    // Drawn again after every change of the slide, a move, typing, a resize of the window, another slide.
+    const api = editor();
+    if (api && api.onRefresh) api.onRefresh(schedule);
+    if (window.Reveal) { window.Reveal.on("slidechanged", schedule); window.Reveal.on("resize", schedule); }
+    addEventListener("resize", schedule);
+    // While something is dragged (the editor marks the page edit-dragging), drawn again at most once
+    // a frame, so the outlines move with it; and once more when it is let go.
+    document.addEventListener("pointermove", () => { if (document.documentElement.classList.contains("edit-dragging")) schedule(); }, { capture: true, passive: true });
+    document.addEventListener("pointerup", schedule, { capture: true, passive: true });
+    new MutationObserver(schedule).observe(document.querySelector(".reveal") || document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style", "class"] });
+    new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
+    if (remembered()) toggle(true);
+    core.onPrefs(() => { if (remembered() !== on) toggle(remembered()); }); // (switched in another window, or in the file)
+  }
+
+  // onDrag(fn): smart guides (core 5) draw into the faint layer while a thing is dragged or resized.
+  // redraw: after an animation (a glide changes no attribute, so the observers miss its end).
+  window.SlideOverlay = { start, toggle, on: () => on, onDrag: (fn) => dragDrawers.push(fn), redraw: () => schedule() };
+})();

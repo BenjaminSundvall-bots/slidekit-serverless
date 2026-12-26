@@ -1,0 +1,28 @@
+{
+  "id": "bright-ledger",
+  "title": "An introduction",
+  "meta": {
+    "short_title": "Intro",
+    "author": "A. Teacher",
+    "event": "Example day",
+    "date": "auto"
+  },
+  "theme": {
+    "name": "example-dark"
+  },
+  "outline": [
+    {"slide": "amber-lantern"},
+    {"section": "Basics", "items": [
+      {"slide": "brisk-otter"},
+      {"slide": "quiet-meadow", "transition": "fade"},
+      {"slide": "silver-harbor"}
+    ]},
+    {"section": "Media", "items": [
+      {"slide": "calm-falcon"},
+      {"slide": "steady-comet"},
+      {"section": "Inside media", "items": [
+        {"slide": "gentle-harp"}
+      ]}
+    ]}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "slide-tool",
+  "description": "The Claude skill that comes with slide-deck, the slide tool in this repository.",
+  "owner": {"name": "Benjamin Sundvall"},
+  "plugins": [
+    {
+      "name": "slide-deck",
+      "description": "Know-how for slide-deck: presentations as plain files, made and changed with ./slide (./slide new, ./slide shot and the rest).",
+      "version": "0.5.0",
+      "category": "productivity",
+      "keywords": ["slides", "presentations"],
+      "source": "./plugin"
+    }
+  ]
+}

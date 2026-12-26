@@ -1,0 +1,51 @@
+{
+  "title": "Catppuccin Latte",
+  "mode": "light",
+  "source": "https://catppuccin.com/palette",
+  "tokens": {
+    "bg": "#e6e9ef",
+    "sunken": "#dce0e8",
+    "bar": "#eff1f5",
+    "raised": "#ffffff",
+    "desk": "#dadde4",
+    "line": "rgba(76, 79, 105, 0.18)",
+    "shadow": "rgba(76, 79, 105, 0.18)",
+    "text": "#41445a",
+    "text-soft": "#484a5d",
+    "muted": "#535566",
+    "faint": "#515362",
+    "accent": "#7f2bee",
+    "accent-ink": "#ffffff",
+    "accent-text": "#7f2bee",
+    "focus": "#8839ef",
+    "ok": "#2d701e",
+    "warn": "#ac4001",
+    "danger": "#c40e35",
+    "danger-strong": "#d20f39",
+    "code-tag": "#0a55ea",
+    "code-value": "#2d701e"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  },
+  "nudged": {
+    "raised": "not in the palette: white, so that buttons stand out from the bars (base #eff1f5)",
+    "text": "#4c4f69 is 5.17:1 on desk (needs 5.5); darkened to #41445a",
+    "text-soft": "#5c5f77 is 4.05:1 on desk (needs 5.5); darkened to #484a5d",
+    "muted": "#6c6f85 is 3.73:1 on sunken (needs 5.5); darkened to #535566",
+    "faint": "#7c7f93 is 2.99:1 on sunken (needs 5.5); darkened to #515362",
+    "accent": "#8839ef is 4.09:1 on sunken (needs 4.5); darkened to #7f2bee",
+    "warn": "#fe640b is 2.25:1 on sunken (needs 4.5); darkened to #ac4001",
+    "ok": "#40a02b is 2.53:1 on sunken (needs 4.5); darkened to #2d701e",
+    "danger": "#d20f39 is 4.1:1 on sunken (needs 4.5); darkened to #c40e35",
+    "code-tag": "#1e66f5 is 3.71:1 on sunken (needs 4.5); darkened to #0a55ea",
+    "code-value": "#40a02b is 2.53:1 on sunken (needs 4.5); darkened to #2d701e",
+    "desk": "#ccd0da gives the text 6.18:1 (needs 7); lightened to #dadde4"
+  }
+}

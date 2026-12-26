@@ -1,0 +1,15 @@
+/* The insert popup (quickinsert.js): a small searchable list near the pointer or the text cursor. */
+.qi-pop {
+  position: fixed; z-index: 210; width: 280px; box-sizing: border-box; padding: var(--menu-pad);
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+}
+.edit-ui .qi-input { width: 100%; box-sizing: border-box; font-size: var(--ui-size-body); padding: 6px 9px; }
+.qi-list { display: flex; flex-direction: column; margin-top: 4px; max-height: 300px; overflow-y: auto; }
+.edit-ui button.qi-row { display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; padding: var(--menu-row-pad); border-radius: var(--menu-row-radius); text-align: left; background: transparent; border-color: transparent; color: var(--ui-text); }
+.edit-ui button.qi-row svg { flex: none; width: 16px; height: 16px; }
+.edit-ui button.qi-row span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-ui button.qi-row small { flex: none; font-size: var(--ui-size-caption); color: var(--menu-note); }
+.edit-ui button.qi-row:hover:not(:disabled) { background: var(--menu-row-hover); border-color: transparent; }
+.edit-ui button.qi-row.at { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.edit-ui button.qi-row.soon { color: var(--ui-muted); }
+.qi-empty { margin: 6px 8px; font-size: var(--menu-note-size); color: var(--menu-note); }

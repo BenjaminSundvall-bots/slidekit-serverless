@@ -1,0 +1,36 @@
+<section id="hasty-flume" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>Try it in two minutes</h2></div>
+  </div>
+  <div data-area="2">
+    <div class="el el-code">
+      <pre><code class="language-bash" data-trim>
+# try it without installing (needs Python 3.10+ and uv)
+uvx --from git+https://gitlab.liu.se/ailab-tools/slide-tool slide-deck
+  </code></pre>
+    </div>
+  </div>
+  <div class="el el-picture" style="position:absolute; left:80px; top:325px; width:680px"><img src="welcome.webp" alt="The tool's first page in the browser: a welcome that offers to make a folder for your slides, with the examples in it"></div>
+  <div class="el el-text" style="position:absolute; left:800px; top:335px; width:400px"><p class="size-s">Your browser opens and offers to make a folder for your slides, with <b>this pitch</b> and a tutorial in it.</p></div>
+  <div class="el el-text" style="position:absolute; left:800px; top:520px; width:400px"><p class="size-s tone-muted">Version 0.2, free (MIT licence). Tell me what breaks.</p></div>
+  <aside class="lecture-notes">
+    <p>The command on the slide is easier to copy on a computer than on a phone. It's also in the README at <a href="https://gitlab.liu.se/ailab-tools/slide-tool">gitlab.liu.se/ailab-tools/slide-tool</a>.</p>
+    <p><strong>To keep it</strong> instead of only trying it, install it once with <code>uv tool install git+https://gitlab.liu.se/ailab-tools/slide-tool</code>. After that you start it with <code>slide-deck</code>.</p>
+    <p><strong>What you install.</strong> slide-deck is a Python package with one command, <code>slide-deck</code>. You install it with uv or pipx (or from a clone, with <code>./install</code> and <code>./run</code>). The first run downloads reveal.js and KaTeX. After that the tool doesn't need the internet.</p>
+    <p><strong>The first run.</strong> The tool opens a page in your browser and offers to make your library. That's a folder of your own (<code>~/slides</code>, unless you pick another) with this pitch and a tutorial in it. You can open them, change them and take slides from them.</p>
+    <p><strong>Two things are optional</strong></p>
+    <ul>
+      <li>With git installed, the tool keeps the old versions of your slides.</li>
+      <li>With uv and a browser of the Chrome family (Chrome, Chromium or Edge), the tool shows small pictures of your slides and makes PDFs. If you have none, it offers once to download a Chromium of its own, about 150 MB.</li>
+    </ul>
+    <p><strong>Which computers.</strong> I build and test version 0.2 on Linux. Windows and macOS should work, but I haven't tried them by hand, so I'd love to hear how it goes there.</p>
+    <p><strong>Removing it.</strong> <code>slide-deck uninstall</code> shows you what the tool created. It never removes your slides.</p>
+    <p><strong>If you want to look before you install anything:</strong> this pitch is on the web at <a href="https://ailab-tools.gitlab-pages.liu.se/slide-tool/">ailab-tools.gitlab-pages.liu.se/slide-tool</a>. It's an exported file, like the one you'd hand out.</p>
+    <p><strong>What comes after 0.2</strong> is in the tool's <code>ROADMAP.md</code>: 0.3 tidies the code and writes the docs, 0.4 brings PowerPoint, Google Slides and Beamer files in and out, and later versions are about presenting, lectures, working with AI and editing together.</p>
+  </aside>
+  <aside class="notes">
+    <p>You get it with one line. Your browser opens with this page, and it makes a folder for your slides, with this very pitch and a tutorial in it. Open it, change it, steal my slides.</p>
+    <p>It's version 0.2, so tell me what breaks. <i>Leave at 5:17. The closing slide is next.</i> [next]</p>
+    <p><i>If asked about Windows or a Mac: it should run, since it's Python and a browser, but I've only tried Linux by hand. If asked how to remove it: slide-deck uninstall, which never touches your slides.</i></p>
+  </aside>
+</section>

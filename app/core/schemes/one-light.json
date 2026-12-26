@@ -1,0 +1,47 @@
+{
+  "title": "One Light",
+  "mode": "light",
+  "source": "https://github.com/atom/atom/tree/master/packages/one-light-syntax and one-light-ui (Atom's One Light)",
+  "tokens": {
+    "bg": "#eaeaeb",
+    "sunken": "#e5e5e6",
+    "bar": "#fafafa",
+    "raised": "#ffffff",
+    "desk": "#dbdbdc",
+    "line": "rgba(56, 58, 66, 0.18)",
+    "shadow": "rgba(56, 58, 66, 0.16)",
+    "text": "#232324",
+    "text-soft": "#383a42",
+    "muted": "#4f525e",
+    "faint": "#565861",
+    "accent": "#1056ef",
+    "accent-ink": "#ffffff",
+    "accent-text": "#1056ef",
+    "focus": "#3b75f2",
+    "ok": "#387137",
+    "warn": "#895e01",
+    "danger": "#c32b1d",
+    "danger-strong": "#ca1243",
+    "code-tag": "#c32b1d",
+    "code-value": "#387137"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  },
+  "nudged": {
+    "faint": "#696c77 is 4.16:1 on sunken (needs 5.5); darkened to #565861",
+    "accent": "#4078f2 is 3.22:1 on sunken (needs 4.5); darkened to #1056ef",
+    "focus": "#4078f2 is 2.93:1 on desk (needs 3); darkened to #3b75f2",
+    "warn": "#986801 is 3.87:1 on sunken (needs 4.5); darkened to #895e01",
+    "ok": "#50a14f is 2.55:1 on sunken (needs 4.5); darkened to #387137",
+    "danger": "#e45649 is 2.91:1 on sunken (needs 4.5); darkened to #c32b1d",
+    "code-tag": "#e45649 is 2.91:1 on sunken (needs 4.5); darkened to #c32b1d",
+    "code-value": "#50a14f is 2.55:1 on sunken (needs 4.5); darkened to #387137"
+  }
+}

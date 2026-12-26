@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""A stand-in for Claude Code's `claude -p`, so that the chat checks run offline and for free.
+
+It takes the flags the editor gives (app/backend/claude_code.py: -p, --output-format stream-json,
+--session-id or --resume, …), reads the message from its standard input, and answers in
+stream-json as the real one does: an init line, the answer in pieces, the whole answer, a result.
+It keeps a transcript in $CLAUDE_CONFIG_DIR/projects/<the folder, escaped>/<session>.jsonl in
+the form the real one has, so that what is read from there can be checked too.
+
+What it does is said in the message:
+  write <path> <text>   writes <text> into <path> (relative to the folder it runs in) first, as a Write
+  replace <path> <old> => <new>   changes the first <old> in <path> to <new>, as an Edit
+  delete <path> <text>  takes out the lines of <path> that hold <text>, as an Edit
+  (Writes are refused as the real one refuses them: in dontAsk mode outside the Edit(//…/**) and
+  Write(//…/**) rules it is allowed, in auto mode outside the folder it runs in; in both, under a
+  --disallowed-tools rule of that form.)
+  [wait]                waits while the file $FAKE_CLAUDE_GATE exists (at most 60 s) before answering
+  [fail]                ends with an error
+Every call is written as one JSON line to $FAKE_CLAUDE_LOG when that is set: its arguments and the message.
+Run without -p (as `fake-claude --resume <id>` in a terminal) it only waits on the gate.
+"""
+import datetime
+import json
+import os
+import re
+import sys
+import time
+import uuid
+
+args = sys.argv[1:]
+
+
+def value(flag):
+    return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else None
+
+
+def say(data):
+    sys.stdout.write(json.dumps(data) + "\n")
+    sys.stdout.flush()
+
+
+def gate():
+    stop = time.time() + 60
+    while os.environ.get("FAKE_CLAUDE_GATE") and os.path.exists(os.environ["FAKE_CLAUDE_GATE"]) and time.time() < stop:
+        time.sleep(0.05)
+
+
+home = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+folder = os.path.join(home, "projects", re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(os.getcwd())))
+sid = value("--session-id") or value("--resume") or str(uuid.uuid4())
+transcript = os.path.join(folder, sid + ".jsonl")
+
+if "-p" not in args and "--print" not in args:
+    gate()
+    sys.exit(0)
+
+message = sys.stdin.read()
+if os.environ.get("FAKE_CLAUDE_LOG"):
+    with open(os.environ["FAKE_CLAUDE_LOG"], "a", encoding="utf-8") as f:
+        f.write(json.dumps({"args": args, "message": message, "cwd": os.getcwd()}) + "\n")
+
+if value("--resume") and not os.path.exists(transcript):
+    say({"type": "result", "subtype": "error_during_execution", "is_error": True, "session_id": sid, "result": f"No conversation found with session ID: {sid}"})
+    sys.exit(1)
+if value("--session-id") and os.path.exists(transcript):
+    print(f"Error: Session ID {sid} is already in use.", file=sys.stderr)
+    sys.exit(1)
+
+now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")  # noqa: E731
+os.makedirs(folder, exist_ok=True)
+with open(transcript, "a", encoding="utf-8") as f:
+    f.write(json.dumps({"type": "user", "sessionId": sid, "timestamp": now(), "message": {"role": "user", "content": message}}) + "\n")
+
+started = time.time()
+say({"type": "system", "subtype": "init", "session_id": sid, "cwd": os.getcwd(), "tools": value("--tools") or ""})
+if "[wait]" in message:
+    gate()
+tools, denied = [], []
+# Writes are allowed as the real one allows them in dontAsk mode: only where an Edit(//…/**) or Write(//…/**) rule says.
+def listed(flag):
+    found = args[args.index(flag) + 1:] if flag in args else []
+    return found[:next((i for i, a in enumerate(found) if a.startswith("--")), len(found))]
+
+
+def prefixes(rules):
+    return [m.group(1) for r in rules for m in [re.fullmatch(r"(?:Edit|Write)\(//(.*)/\*\*\)", r)] if m]
+
+
+inside, refused = prefixes(listed("--allowed-tools")), prefixes(listed("--disallowed-tools"))
+auto = value("--permission-mode") == "auto"
+
+
+def under(target, prefix):
+    return os.path.realpath(target).startswith("/" + prefix.rstrip("/") + "/")
+
+
+def allowed(target):
+    # auto: anything in the folder it runs in, but what a --disallowed-tools rule refuses; dontAsk: only what an allow rule names.
+    if any(under(target, p) for p in refused):
+        return False
+    if auto:
+        return os.path.realpath(target).startswith(os.path.realpath(os.getcwd()) + os.sep)
+    return any(under(target, p) for p in inside)
+
+
+def write(target, text, name):
+    block = {"type": "tool_use", "id": "toolu_" + uuid.uuid4().hex[:12], "name": name, "input": {"file_path": target, "content": text}}
+    tools.append(block)
+    say({"type": "assistant", "session_id": sid, "parent_tool_use_id": None, "message": {"role": "assistant", "content": [block]}})
+    if not allowed(target):
+        denied.append(target)
+        return
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+for path, text in re.findall(r"^write (\S+) (.*)$", message, re.M):
+    write(os.path.join(os.getcwd(), path), text.replace("\\n", "\n") + "\n", "Write")
+# replace <path> <old text> => <new text>: one line's text changed, as an Edit
+for path, old, new in re.findall(r"^replace (\S+) (.*?) => (.*)$", message, re.M):
+    target = os.path.join(os.getcwd(), path)
+    with open(target, encoding="utf-8") as f:
+        text = f.read()
+    write(target, text.replace(old, new.replace("\\n", "\n"), 1), "Edit")
+# delete <path>: a line holding this text taken out
+for path, old in re.findall(r"^delete (\S+) (.*)$", message, re.M):
+    target = os.path.join(os.getcwd(), path)
+    with open(target, encoding="utf-8") as f:
+        kept = [line for line in f.read().splitlines(keepends=True) if old not in line]
+    write(target, "".join(kept), "Edit")
+last = message.strip().splitlines()[-1] if message.strip() else ""
+answer = (f"You said: {last}" + (f"\n\nI wrote {len(tools) - len(denied)} file{'s' if len(tools) - len(denied) != 1 else ''}." if tools else "")
+          + (f"\n\nI was not allowed to write {', '.join(os.path.relpath(d) for d in denied)}." if denied else ""))
+for piece in re.findall(r"\S+\s*", answer):
+    say({"type": "stream_event", "session_id": sid, "parent_tool_use_id": None,
+         "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": piece}}})
+    time.sleep(0.01)
+say({"type": "assistant", "session_id": sid, "parent_tool_use_id": None, "message": {"role": "assistant", "content": [{"type": "text", "text": answer}]}})
+with open(transcript, "a", encoding="utf-8") as f:
+    f.write(json.dumps({"type": "assistant", "sessionId": sid, "timestamp": now(), "message": {"role": "assistant", "content": tools + [{"type": "text", "text": answer}]}}) + "\n")
+failed = "[fail]" in message
+say({"type": "result", "subtype": "error_during_execution" if failed else "success", "is_error": failed, "session_id": sid,
+     "result": "the stub was asked to fail" if failed else answer, "duration_ms": int((time.time() - started) * 1000), "total_cost_usd": 0.0123})
+sys.exit(1 if failed else 0)

@@ -1,0 +1,8 @@
+{
+  "id": "good-pres",
+  "title": "Fine",
+  "outline": [
+    {"slide": "good-slide"},
+    {"slide": "bad-slide"}
+  ]
+}

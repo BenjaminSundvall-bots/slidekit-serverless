@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentation</title>
+<link rel="icon" type="image/svg+xml" href="/core/icons/present.svg">
+<link rel="alternate icon" type="image/png" sizes="32x32" href="/core/icons/present.png">
+<!-- deck.css first: its first line names the cascade's layers in their order; reveal.js's own CSS goes in the lowest. -->
+<link rel="stylesheet" href="/theme/deck.css">
+<link rel="stylesheet" href="/vendor/reveal.js/dist/reset.css?layer=vendor">
+<link rel="stylesheet" href="/vendor/reveal.js/dist/reveal.css?layer=vendor">
+</head>
+<body>
+<!-- The viewer: ./run serves this page for every /presentations/<name>/, in the mode its address
+     names (?present, ?study, ?single, ?audience; viewer/viewer.js), and ./slide export writes the same
+     page into one file. deck.js draws the talk; a mode's own files are fetched only in that mode. -->
+<script src="/vendor/reveal.js/dist/reveal.js"></script>
+<script src="/viewer/viewer.js"></script>
+<script src="/core/sanitize.js"></script>
+<script src="/theme/deck.js"></script>
+</body>
+</html>

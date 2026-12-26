@@ -1,0 +1,36 @@
+/* The one warning before anything is deleted for good (core/delete.js): a SlideCore.ask question (chrome.css
+   .core-ask, zoomed by ui.scale in the editor as the other questions are) with what goes as pictures, and the
+   others that lose it as a list in the menus' look (--menu-*). */
+dialog.core-ask.dw { width: min(640px, calc((100vw - 32px) / var(--menu-zoom, 1))); max-height: calc((100vh - 32px) / var(--menu-zoom, 1)); box-sizing: border-box; }
+.dw .dw-things { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; max-height: 32vh; overflow: auto; }
+.dw .dw-thing { display: flex; flex-direction: column; gap: var(--ui-space-1); margin: 0; min-width: 0; }
+.dw .dw-thing figcaption { display: flex; align-items: baseline; gap: 6px; max-width: 176px; font-size: var(--ui-size-label); font-weight: 700; }
+.dw .dw-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dw .dw-id { flex: none; font: 400 var(--ui-size-caption)/1.2 ui-monospace, monospace; color: var(--menu-note); }
+.dw .dw-pic { display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ui-radius-small); background: var(--ui-sunken);
+  box-shadow: 0 0 0 1px var(--ui-line); }
+.dw .dw-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.dw .dw-pic > :not(img, .dw-pic-words) { width: 100%; height: 100%; box-sizing: border-box; box-shadow: none; border-radius: 0; }
+.dw .dw-pic-words { padding: var(--ui-space-1) 6px; font-size: var(--ui-size-caption); color: var(--menu-note); text-align: center; overflow: hidden; }
+.dw p.dw-goes { margin: 4px 0 8px; }
+.dw p.dw-heading { margin: 10px 0 4px; font-weight: 700; color: var(--ui-danger); }
+.dw .dw-users { list-style: none; margin: 0 0 8px; padding: var(--menu-pad); max-height: 30vh; overflow: auto;
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); }
+.dw .dw-users li { display: flex; align-items: center; gap: 10px; padding: var(--menu-row-pad); border-radius: var(--menu-row-radius); }
+.dw .dw-users li + li { border-top: var(--menu-sep); border-radius: 0; }
+.dw .dw-users .dw-pic { flex: none; }
+.dw .dw-user { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--ui-space-2); min-width: 0; }
+.dw .dw-user a { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--ui-accent-text); text-decoration: none; }
+.dw .dw-user a .dw-name { text-decoration: underline; }
+.dw .dw-where { color: var(--menu-note); font-size: var(--menu-note-size); }
+.dw p.dw-then { margin: 4px 0 8px; }
+.dw p.dw-none { margin: 4px 0 8px; color: var(--ui-ok, inherit); }
+.dw p.dw-keeps { margin-top: 6px; }
+/* A phone: the pictures smaller, the buttons a row each, Cancel last at the bottom (the safe one under the thumb). */
+@media (max-width: 520px) {
+  dialog.core-ask.dw { padding: var(--ui-space-4); }
+  .dw .dw-thing .dw-pic { width: 132px !important; }
+  .dw .dw-thing figcaption { max-width: 132px; }
+  .dw .core-ask-choices { flex-direction: column-reverse; align-items: stretch; }
+  .dw .core-ask-choices > .button:first-child { margin-right: 0; }
+}

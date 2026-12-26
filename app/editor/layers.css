@@ -1,0 +1,33 @@
+/* layers.css: the Layers panel (editor/layers.js), and what hiding and locking do on the slide while editing. */
+.ly-list { position: relative; list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.ly-head { margin: 10px 0 3px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-muted); }
+.ly-head small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+.ly-empty { font-size: var(--ui-size-caption); color: var(--ui-faint); padding: var(--ui-space-1) var(--ui-space-2); }
+.ly-row { display: flex; align-items: center; gap: var(--ui-space-1); padding: 3px var(--ui-space-1) 3px 6px; border-radius: var(--ui-radius); color: var(--ui-text); cursor: grab; touch-action: none; user-select: none; min-height: 28px; }
+.ly-row:hover { background: var(--ui-hover); }
+.ly-row.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.ly-row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.ly-row.dragging { opacity: 0.55; cursor: grabbing; }
+.ly-row.member { margin-left: 18px; }
+.ly-row.member[data-depth="2"] { margin-left: 36px; }
+.ly-row.member[data-depth="3"] { margin-left: 54px; }
+.ly-row.member[data-depth="4"] { margin-left: 72px; }
+.ly-row.gone .ly-name { opacity: .5; font-style: italic; }
+.ly-grip { flex: none; color: var(--ui-faint); font-size: var(--ui-size-caption); letter-spacing: -2px; }
+.ly-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; font-size: var(--ui-size-label); line-height: 1.25; }
+.ly-name b { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ly-name small { color: var(--ui-muted); font-size: var(--ui-size-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-ui .ly-name input { font: var(--ui-size-label)/1.2 var(--ui-font); width: 100%; box-sizing: border-box; padding: 2px var(--ui-space-1); }
+.edit-ui .ly-b { flex: none; border: 0; background: none; color: var(--ui-muted); padding: 3px; border-radius: var(--ui-radius); line-height: 0; opacity: 0; }
+.edit-ui .ly-b svg { width: 16px; height: 16px; }
+.edit-ui .ly-row:hover .ly-b, .edit-ui .ly-row:focus-within .ly-b, .edit-ui .ly-b.set, .edit-ui .ly-b:focus-visible { opacity: 1; }
+.edit-ui .ly-b.set { color: var(--ui-accent-text); }
+.edit-ui .ly-b:hover { color: var(--ui-text); background: var(--ui-hover); }
+.ly-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--ui-accent); pointer-events: none; z-index: 2; }
+/* On the slide, while editing: hidden while editing (not in the file), and locked things let clicks through. */
+html.editing .reveal .slides .edit-unseen, html.editing .reveal .slides .edit-unseen * { visibility: hidden !important; }
+html.editing .reveal .slides [data-locked], html.editing .reveal .slides [data-locked] * { pointer-events: none !important; }
+@media (pointer: coarse) {
+  .ly-row { min-height: 44px; }
+  .edit-ui .ly-b { opacity: 1; min-width: 36px; min-height: 36px; }
+}

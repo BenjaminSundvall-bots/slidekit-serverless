@@ -1,0 +1,32 @@
+/* export.css: the Export dialog and the note after an export (core/export.js), in the pages' colours. */
+.ex-dialog {
+  position: fixed; z-index: 97; left: 50%; top: 12vh; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: var(--ui-space-4) 18px; background: var(--ui-raised); color: var(--ui-text);
+  border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-dialog); box-shadow: 0 20px 60px var(--ui-shadow); font: var(--ui-size-body)/1.4 var(--ui-font);
+}
+.ex-dialog h3 { margin: 0 0 4px; font-size: var(--ui-size-heading); }
+.ex-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+.ex-label { min-width: 6em; color: var(--ui-text-soft); }
+.ex-quiet { color: var(--ui-muted); font-size: var(--ui-size-label); }
+.ex-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ex-dialog [hidden] { display: none !important; } /* (PowerPoint and Beamer: the rows that are HTML and PDF's own) */
+.ex-shared { margin: 0; }
+.ex-dialog input, .ex-dialog select, .ex-dialog button { font: inherit; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); padding: 5px var(--ui-space-2); }
+.ex-dialog input[type="checkbox"] { padding: 0; accent-color: var(--ui-accent); }
+.ex-dialog select { max-width: 100%; flex: 1 1 260px; }
+.ex-text { flex: 1 1 200px; min-width: 0; }
+.ex-where { font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace !important; }
+.ex-num { width: 80px; }
+.ex-dialog button { background: var(--ui-bar); cursor: pointer; }
+.ex-dialog button.ex-main { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+.ex-advanced summary { cursor: pointer; color: var(--ui-text-soft); }
+.ex-advanced[open] { display: flex; flex-direction: column; gap: var(--ui-space-2); }
+.ex-foot { display: flex; justify-content: flex-end; gap: var(--ui-space-2); margin-top: 4px; }
+.ex-done { position: fixed; z-index: 97; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2);
+  max-width: min(720px, calc(100vw - 24px)); padding: 9px var(--ui-space-3); background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line);
+  border-radius: var(--ui-radius-dialog); box-shadow: 0 8px 26px var(--ui-shadow); font: var(--ui-size-label)/1.4 var(--ui-font); }
+.ex-done button { font: inherit; color: var(--ui-text); background: var(--ui-bar); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); padding: 3px 10px; cursor: pointer; }
+.ex-done .ex-x { border-color: transparent; background: transparent; }
+/* Print: the PDF in a frame nobody sees, whose print() opens the system's print dialog. */
+iframe.ex-print { position: fixed; left: -20px; top: -20px; width: 10px; height: 10px; border: 0; opacity: 0; pointer-events: none; }
+@media (any-pointer: coarse) { .ex-dialog input, .ex-dialog select, .ex-dialog button, .ex-done button { min-height: 44px; } .ex-dialog input[type="checkbox"] { width: 22px; height: 22px; } }

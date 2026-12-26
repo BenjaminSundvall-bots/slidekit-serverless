@@ -1,0 +1,65 @@
+{
+  "name": "two-col",
+  "label": "Two columns",
+  "slots": [
+    {
+      "x": 64,
+      "y": 36,
+      "w": 1152,
+      "h": 96,
+      "default": "heading"
+    },
+    {
+      "x": 64,
+      "y": 148,
+      "w": 552,
+      "h": 536
+    },
+    {
+      "x": 664,
+      "y": 148,
+      "w": 552,
+      "h": 536
+    }
+  ],
+  "positioned": false,
+  "header": true,
+  "footer": true,
+  "css": [
+    "/* two-col: the heading across the top, then the things under it side by side, taken in turn left and right; with its areas in the file, each area's things one after another in its column. */",
+    ".reveal section.two-col .slide-body {",
+    "  display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); align-content: center; align-items: center;",
+    "  justify-items: start; text-align: left;",
+    "}",
+    ".reveal section.two-col .slide-body:has(> .el-text:nth-child(1 of :not([style*=\"position:absolute\"], [style*=\"position: absolute\"])) > :is(h1, h2, h3):first-child) { grid-template-rows: var(--rows-over, auto) 1fr; align-content: stretch; }",
+    "/* More than one row under the heading (three things or more, or two in one area): each row as tall as its things, from the top; one 1fr row would take all the room and leave a gap after the first thing of each column (Benjamin, 2026-12-04). */",
+    ".reveal section.two-col:not([data-flow]) .slide-body:has(> .el-text:nth-child(1 of :not([style*=\"position:absolute\"], [style*=\"position: absolute\"])) > :is(h1, h2, h3):first-child):is(:has(> :nth-child(4 of :not([style*=\"position:absolute\"], [style*=\"position: absolute\"], aside, script, style, [data-meta]))), :has(> [data-in-area=\"1\"] ~ [data-in-area=\"1\"]), :has(> [data-in-area=\"2\"] ~ [data-in-area=\"2\"]), :has(> [data-in-area=\"3\"] ~ [data-in-area=\"3\"])) { grid-template-rows: auto; grid-auto-rows: auto; align-content: start; }",
+    ".reveal section.two-col .slide-body > .el-text:nth-child(1 of :not([style*=\"position:absolute\"], [style*=\"position: absolute\"])):has(> :is(h1, h2, h3):first-child) { grid-column: 1 / -1; }",
+    ".reveal section.two-col .slide-body > :is(.el-chart, .el-video, .video-box) { justify-self: center; }",
+    "/* (a video has no width of its own to take in a column: it was drawn 0 px wide) */",
+    ".reveal section.two-col .slide-body > .video-box:not([style*=\"width\"], [data-w]) { width: 100%; }",
+    "/* (a picture's thing is the column's width, its picture centred in it: deck.css) */",
+    ".reveal section.two-col .slide-body > .el-picture { justify-self: stretch; align-self: auto; align-items: center; }",
+    "/* Code, tables and quotes fill their column's width, not its height (deck.css stretches them across a column of the slide). */",
+    ".reveal section.two-col .slide-body > :is(.el-code, .el-table, .el-text:where(:has(> blockquote:only-child))) { align-self: center; justify-self: stretch; }",
+    "/* <section class=\"two-col top\">: both columns start at the top instead of the middle (a long list beside a short one, a tall table). */",
+    ".reveal section.two-col.top .slide-body { align-items: start; }",
+    ".reveal section.two-col.top .slide-body > :is(.el-code, .el-table, .el-text:where(:has(> blockquote:only-child)), .el-picture, .el-chart, .el-video, .video-box) { align-self: start; }",
+    "/* A stack's sizes in a grid (docs/TEXT-AND-LAYOUT.md): Fill across is the column's width, Fill along the column's height. */",
+    ".reveal .slides section.two-col .slide-body > [data-w=\"fill\"]:not([style*=\"position\"]) { align-self: auto; justify-self: stretch; }",
+    ".reveal .slides section.two-col .slide-body > [data-h=\"fill\"]:not([style*=\"position\"]) { align-self: stretch; }",
+    "/* Layout areas (docs/TEXT-AND-LAYOUT.md §7): a slide that has them says which column each thing is in; the grid packs densely, so each column's things line up row by row as they did when the grid took them in turn. */",
+    ".reveal section.two-col[data-layout] .slide-body { grid-auto-flow: dense; }",
+    ".reveal section.two-col .slide-body > [data-in-area=\"1\"] { grid-column: 1 / -1; }",
+    "/* (More than the heading in the area over the columns, up to three things: the columns, when the text runs on, stand under all of them.) */",
+    ".reveal section.two-col .slide-body:has(> [data-in-area=\"1\"] ~ [data-in-area=\"1\"]) { --rows-over: auto auto; --row-under: 3; }",
+    ".reveal section.two-col .slide-body:has(> [data-in-area=\"1\"] ~ [data-in-area=\"1\"] ~ [data-in-area=\"1\"]) { --rows-over: auto auto auto; --row-under: 4; }",
+    ".reveal section.two-col .slide-body > [data-in-area=\"2\"] { grid-column: 1; }",
+    ".reveal section.two-col .slide-body > [data-in-area=\"3\"] { grid-column: 2; }",
+    "/* The text runs on from the left column into the right (data-continues on area 2: theme/deck.js flow, which marks the section data-flow). */",
+    ".reveal section.two-col[data-flow] .slide-body { align-items: start; }",
+    "/* Each column a stack of its own: its things share one cell and theme/deck.js (flow) moves each under the one before (--flow-y), so a tall thing in one column leaves no gap in the other. */",
+    ".reveal section.two-col[data-flow] .slide-body > [data-in-area=\"2\"], .reveal section.two-col[data-flow] .slide-body > [data-in-area=\"3\"] { grid-row: 1; align-self: start; translate: 0 var(--flow-y, 0px); }",
+    ".reveal section.two-col[data-flow] .slide-body:has(> .el-text:nth-child(1 of :not([style*=\"position:absolute\"], [style*=\"position: absolute\"])) > :is(h1, h2, h3):first-child) > :is([data-in-area=\"2\"], [data-in-area=\"3\"]) { grid-row: var(--row-under, 2); }"
+  ]
+}

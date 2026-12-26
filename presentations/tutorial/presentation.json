@@ -1,0 +1,64 @@
+{
+  "id": "quaint-lathe",
+  "title": "slide-deck: a tutorial",
+  "meta": {
+    "short_title": "slide-deck tutorial",
+    "date": "auto",
+    "event": "the tool's own demo"
+  },
+  "theme": {
+    "name": "liu",
+    "colour": "blue"
+  },
+  "outline": [
+    {"slide": "civic-zebra"},
+    {"slide": "west-wolf"},
+    {"section": "Getting started", "items": [
+      {"slide": "breezy-carp"},
+      {"slide": "funny-prism"},
+      {"slide": "icy-chick"},
+      {"slide": "fleet-parrot"}
+    ]},
+    {"section": "Building a presentation", "items": [
+      {"slide": "regal-lily"},
+      {"section": "Choosing and changing", "items": [
+        {"slide": "tall-raft"},
+        {"slide": "outer-palm"},
+        {"slide": "sandy-stream"},
+        {"slide": "tender-inlet", "hidden": true},
+        {"slide": "fond-helmet"}
+      ]},
+      {"slide": "green-dune"}
+    ]},
+    {"section": "Slides", "items": [
+      {"slide": "hidden-marsh"},
+      {"slide": "solid-radish"},
+      {"slide": "minty-torch"},
+      {"slide": "ivory-swan"},
+      {"slide": "grassy-drum"},
+      {"slide": "witty-yak"},
+      {"slide": "tangy-moth"},
+      {"slide": "tough-coral"},
+      {"slide": "direct-cricket"},
+      {"slide": "empty-garnet"}
+    ]},
+    {"section": "Script", "items": [
+      {"slide": "ideal-acorn"},
+      {"slide": "major-anchor"}
+    ]},
+    {"section": "Presenting live", "items": [
+      {"slide": "polar-flag"},
+      {"slide": "fleet-parrot"},
+      {"slide": "dainty-wombat"}
+    ]},
+    {"section": "Sharing", "items": [
+      {"slide": "lush-grove"},
+      {"slide": "light-lily"}
+    ]},
+    {"section": "History and safety", "items": [
+      {"slide": "shiny-ocean"},
+      {"slide": "cloudy-garden"}
+    ]},
+    {"slide": "plucky-copper"}
+  ]
+}

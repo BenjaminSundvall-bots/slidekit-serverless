@@ -1,0 +1,11 @@
+{
+  "name": "blank",
+  "label": "Blank",
+  "slots": [],
+  "positioned": false,
+  "header": true,
+  "footer": true,
+  "css": [
+    "/* blank: no areas, no title, no placeholders; everything on it is placed by hand (a thing the editor finds in the flow when the layout is chosen is placed by hand where it is drawn). */"
+  ]
+}

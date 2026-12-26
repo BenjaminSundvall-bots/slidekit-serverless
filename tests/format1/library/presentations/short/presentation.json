@@ -1,0 +1,18 @@
+{
+  "id": "plain-sparrow",
+  "title": "A short one",
+  "meta": {
+    "date": "2026-12-01"
+  },
+  "theme": {
+    "name": "generic"
+  },
+  "header": false,
+  "transition": "fade",
+  "outline": [
+    {"slide": "amber-lantern"},
+    {"slide": "velvet-acorn"},
+    {"slide": "cosy-lantern"},
+    {"slide": "brisk-otter", "hidden": true}
+  ]
+}

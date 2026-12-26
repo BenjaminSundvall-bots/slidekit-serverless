@@ -1,0 +1,87 @@
+% A course presentation in a common Beamer theme (Madrid), in sections with a contents slide at each one's start,
+% a figure with a caption, a table and a description list. A sample of the round-trip check
+% (tests/roundtrip-check.py); its picture is made by tests/convert_samples.py.
+\documentclass{beamer}
+\usetheme{Madrid}
+\usecolortheme{whale}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title[Field Ecology]{Field Ecology}
+\subtitle{Week 2: Sampling a Habitat}
+\author[A. Teacher]{A. Teacher}
+\institute[Biology]{Department of Biology}
+\date{September 2024}
+
+\AtBeginSection[]{
+  \begin{frame}{Outline}
+    \tableofcontents[currentsection]
+  \end{frame}
+}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\section{Why sample}
+
+\begin{frame}{Counting everything is impossible}
+  \begin{itemize}
+    \item A meadow holds millions of plants
+    \item We count a part and estimate the whole
+    \item The part must be chosen \textbf{at random}
+  \end{itemize}
+\end{frame}
+
+\subsection{Words we use}
+
+\begin{frame}{Words we use}
+  \begin{description}
+    \item[Population] every individual of a species in the area
+    \item[Sample] the individuals we count
+    \item[Quadrat] a square frame laid on the ground
+  \end{description}
+\end{frame}
+
+\section{How to sample}
+
+\begin{frame}{The site}
+  \begin{figure}
+    \includegraphics[width=0.6\textwidth]{map}
+    \caption{The meadow, with the ten quadrats marked.}
+  \end{figure}
+\end{frame}
+
+\begin{frame}{What we found}
+  \begin{table}
+    \begin{tabular}{lrr}
+      \toprule
+      Species & Count & Per m$^2$ \\
+      \midrule
+      Clover & 412 & 41.2 \\
+      Daisy & 128 & 12.8 \\
+      Buttercup & 64 & 6.4 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\section{What it tells us}
+
+\begin{frame}{From the sample to the meadow}
+  \begin{block}{The estimate}
+    Population $\approx$ mean count per quadrat $\times$ the meadow's area in quadrats.
+  \end{block}
+  \begin{itemize}
+    \item More quadrats, a better estimate
+    \item Report the uncertainty too
+  \end{itemize}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,44 @@
+{
+  "title": "Dracula",
+  "mode": "dark",
+  "source": "https://draculatheme.com/contribute (the official palette; the darker backgrounds are those of Dracula's own editor themes)",
+  "tokens": {
+    "bg": "#282a36",
+    "sunken": "#191a21",
+    "bar": "#21222c",
+    "raised": "#343746",
+    "desk": "#44475a",
+    "line": "rgba(248, 248, 242, 0.14)",
+    "shadow": "rgba(0, 0, 0, 0.5)",
+    "text": "#f8f8f2",
+    "text-soft": "#e2e2dc",
+    "muted": "#bfbfb9",
+    "faint": "#a9b2cd",
+    "accent": "#bd93f9",
+    "accent-ink": "#282a36",
+    "accent-text": "#bd93f9",
+    "focus": "#ff79c6",
+    "ok": "#50fa7b",
+    "warn": "#ffb86c",
+    "danger": "#ff7979",
+    "danger-strong": "#ee0000",
+    "code-tag": "#ff79c6",
+    "code-value": "#f1fa8c"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  },
+  "nudged": {
+    "text-soft": "not in the palette: the foreground #f8f8f2 a little dimmer",
+    "muted": "not in the palette: the foreground dimmed further (the palette's comment colour is used for faint)",
+    "faint": "#6272a4 is 2.51:1 on raised (needs 5.5); lightened to #a9b2cd",
+    "danger": "#ff5555 is 3.75:1 on raised (needs 4.5); lightened to #ff7979",
+    "danger-strong": "white on #ff5555 is 3.14:1 (needs 4.5); darkened to #ee0000"
+  }
+}

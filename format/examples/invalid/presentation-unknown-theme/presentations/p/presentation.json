@@ -1,0 +1,12 @@
+{
+  "id": "good-pres",
+  "title": "Fine",
+  "outline": [
+    {
+      "slide": "good-slide"
+    }
+  ],
+  "theme": {
+    "name": "nowhere"
+  }
+}

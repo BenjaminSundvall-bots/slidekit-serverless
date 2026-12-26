@@ -1,0 +1,29 @@
+<section id="valid-dog" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>Now there's one slide, and my talks point to it</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:205px; width:300px; height:90px"><svg class="shape" data-shape="rounded" data-fill="panel" data-stroke="muted" data-width="2" data-text="Lecture 3" data-size="26" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:325px; width:300px; height:90px"><svg class="shape" data-shape="rounded" data-fill="panel" data-stroke="muted" data-width="2" data-text="Robots 2026" data-size="26" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:445px; width:300px; height:90px"><svg class="shape" data-shape="rounded" data-fill="panel" data-stroke="muted" data-width="2" data-text="Guest talk" data-size="26" aria-hidden="true"></svg></div>
+  <div class="el el-line" style="position:absolute; left:395px; top:250px; width:440px; height:85px"><svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,0" data-to="1,1" aria-hidden="true"></svg></div>
+  <div class="el el-line" style="position:absolute; left:395px; top:369px; width:440px; height:2px"><svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,0.5" data-to="1,0.5" aria-hidden="true"></svg></div>
+  <div class="el el-line" style="position:absolute; left:395px; top:405px; width:440px; height:85px"><svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,1" data-to="1,0" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:850px; top:265px; width:350px; height:210px"><svg class="shape" data-shape="rect" data-fill="background" data-stroke="accent" data-width="5" data-text="How robots|see" data-size="38" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:850px; top:482px; width:350px; height:36px"><svg class="shape" data-shape="rect" data-fill="none" data-stroke="none" data-text="the only copy" data-size="20" data-color="muted" aria-hidden="true"></svg></div>
+  <div class="el el-shape fragment" data-fragment-index="0" style="position:absolute; left:1100px; top:240px; width:120px; height:46px"><svg class="shape" data-shape="rounded" data-fill="ok" data-stroke="none" data-text="fixed" data-size="22" data-color="background" aria-hidden="true"></svg></div>
+  <div class="el el-text fragment" data-fragment-index="0" style="position:absolute; left:80px; top:575px; width:1120px"><p class="size-l">I fix it once, and <b class="tone-accent">all three talks have the fix.</b></p></div>
+  <aside class="lecture-notes">
+    <p>In slide-deck every slide is its own small folder. It holds a short HTML file and the pictures the slide uses. A presentation doesn't contain any slides. It's a short list that says which slides to show, in which order.</p>
+    <p>Each slide has a two-word name, like <code>quiet-otter</code>, and it keeps that name for good. That's how a presentation points to it.</p>
+    <p><strong>Why this helps.</strong> A slide that three talks show is still one file. If you fix it while working on any of the three, the other two get the fix too. Pointing to a slide is the normal way to reuse it. You make a copy only when one talk really needs its own version.</p>
+    <p><strong>In the files</strong>, each arrow in the picture is one line in the presentation's file: <code>{"slide": "quiet-otter"}</code>. The names are picked at random from about a million pairs of ordinary words. A talk uses the name and never the folder's path, so you can move or rename a slide's folder and nothing breaks.</p>
+    <p><strong>Where a slide is used.</strong> In the editor's status bar, next to the slide's file, a small number says how many talks show it. Click it (or Slide → Where is this slide used…) to see each place and open the slide there.</p>
+    <p><strong>Not built yet:</strong> a section that follows a section in another talk as slides are added to it.</p>
+  </aside>
+  <aside class="notes">
+    <p>Start with the five copies. Now there's one slide, in one place, and my talks just point to it. Three talks, one slide. [pause]</p>
+    <p>[step] I fix the typo once, and all three talks have the fix. <i>Leave at 1:04.</i> [next]</p>
+    <p><i>If asked "what if an old talk should keep the old version": give that talk its own copy. The editor asks before a change shows up in other talks, and every old version is kept.</i></p>
+  </aside>
+</section>

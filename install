@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# install: sets up everything slide-deck needs that does not come from git. Safe to run again.
+# usage: ./install [--chromium|--no-chromium]   (a private browser for slide pictures, or none; else asked once)
+# It fetches the pinned reveal.js and KaTeX builds into vendor/ (versions and checksums are in
+# app/backend/fetch-vendor.py), so presentations work offline apart from embedded web video.
+# Everything it creates is listed in .project.toml ([[installed]]), so ./uninstall can remove it.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+command -v python3 >/dev/null || { echo "install: python3 is needed (3.10 or newer)" >&2; exit 1; }
+python3 -B app/backend/fetch-vendor.py "$PWD"
+# Your slides live in a library of their own, outside this folder (default ~/slides).
+# Asked only in a terminal, and only when no library is set yet; ./slide library init does it later.
+python3 -B app/backend/deck.py library init --ask
+# Pictures of slides (the library page, the PDF, an export's filmstrip) need a browser: a Chrome,
+# Chromium or Edge already installed is used; without one, a private Chromium (about 150 MB) is
+# offered once. --chromium downloads it without asking, --no-chromium never asks (app/backend/browsers.py).
+python3 -B app/backend/browsers.py install "$@"
+# On Linux, slide-deck in the desktop's menu, with its icon: the entry starts this clone's launcher (app/cli/desktop.py).
+python3 -B app/cli/desktop.py install
+
+echo "install: done; start with ./run"

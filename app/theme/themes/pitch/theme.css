@@ -1,0 +1,21 @@
+/* The slide-deck pitch's theme: Generic light, plus a small QR code in the footer's right slot.
+   The code is this theme's logo (follow-along.svg) and opens the pitch's Follow along slide,
+   https://ailab-tools.gitlab-pages.liu.se/slide-tool/#formal-note. It sits in the bottom right
+   corner, in the slide's margin, so it stays clear of what a slide holds. A presentation puts the
+   repository's address in the centre slot ("footer": {"center": "…"} in its file).
+   To change where the code leads, replace follow-along.svg with another QR code. */
+
+.deck-chrome .chrome-logo {
+  display: block; position: absolute; right: -70px; bottom: -14px; width: 111px; height: 111px;
+  content: var(--logo-light);
+}
+
+/* A citing slide's footnotes stop short of the code, which reaches about 45 px into the content's right margin. */
+/* (references.css loads after this file, only when a slide cites: hence the longer selector.) */
+.reveal .slides section .slide-body > .deck-footnotes { right: calc(var(--pad-right) + 50px); }
+
+/* The address also on title and section slides (their layouts leave the footer off: --keep-footer keeps it); no
+   code on them, and nothing on the closing slide, which shows the address itself. */
+.reveal section:is(.title, .section) { --keep-footer: flex; }
+.reveal section:is(.title, .section) .chrome-footer { color: rgba(255, 255, 255, 0.82); }
+.reveal section:is(.title, .section) .chrome-logo { display: none; }

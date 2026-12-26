@@ -1,0 +1,10 @@
+{
+  "formatVersion": "2.0",
+  "media": {
+    "max_mb": 10,
+    "patterns": [
+      "*.mp4",
+      "*.webm"
+    ]
+  }
+}

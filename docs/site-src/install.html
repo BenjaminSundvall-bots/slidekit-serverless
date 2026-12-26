@@ -1,0 +1,27 @@
+<h1>Install</h1>
+<p>slide-deck runs on Linux, macOS and Windows. You need Python 3.10 or newer and
+<a href="https://docs.astral.sh/uv/">uv</a> (or pipx).</p>
+<ol>
+  <li>Install it:
+    <pre>uv tool install git+https://gitlab.liu.se/ailab-tools/slide-tool.git</pre>
+    With pipx: <code>pipx install git+https://gitlab.liu.se/ailab-tools/slide-tool.git</code>.</li>
+  <li>Start it:
+    <pre>slide-deck</pre>
+    Your browser opens. The first time, it offers to make your library, a folder in <code>~/slides</code>.</li>
+</ol>
+<p>The first start downloads reveal.js and KaTeX once; after that it works offline.
+Two things are optional: git keeps your versions, and a Chrome, Chromium or Edge draws pictures of your slides.</p>
+<h2>A package for a Linux desktop</h2>
+<p>The <a href="https://gitlab.liu.se/ailab-tools/slide-tool/-/releases/permalink/latest">latest release</a> has a
+<a href="https://gitlab.liu.se/ailab-tools/slide-tool/-/releases/permalink/latest/downloads/slide-deck.deb">.deb</a>
+for Ubuntu and Debian and an
+<a href="https://gitlab.liu.se/ailab-tools/slide-tool/-/releases/permalink/latest/downloads/slide-deck.pkg.tar.zst">Arch package</a>.
+Install the file you downloaded with <code>sudo apt install ./</code> and its name, or <code>sudo pacman -U</code> and its name.
+They hold reveal.js and KaTeX, so nothing is fetched, and they put slide-deck in the desktop's menu.</p>
+<h2>From a clone</h2>
+<pre>git clone https://gitlab.liu.se/ailab-tools/slide-tool.git
+cd slide-tool
+./install
+./run</pre>
+<h2>Remove it</h2>
+<p><code>slide-deck uninstall</code> lists what the tool made and asks first. It never touches your library.</p>

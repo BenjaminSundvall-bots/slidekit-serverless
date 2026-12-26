@@ -1,0 +1,24 @@
+/* text.css: the size box and a link's card (editor/text.js); the colour picker is core/colour.css. */
+
+/* − [24 ▾] +: one control, as Google Slides' size box. */
+.tx-size { display: inline-flex; align-items: center; gap: 0; }
+.tx-size-input {
+  width: 3.4em; height: 28px; box-sizing: border-box; padding: 0 var(--ui-space-1); text-align: center; font: inherit; font-size: var(--ui-size-label); font-variant-numeric: tabular-nums;
+  color: var(--ui-text); background: transparent; border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent); border-radius: var(--ui-radius) 0 0 var(--ui-radius);
+}
+.tx-size-input:focus { outline: 2px solid var(--ui-accent); outline-offset: -1px; }
+.tx-size .tx-size-more {
+  width: 18px; min-width: 0; height: 28px; padding: 0; font-size: var(--ui-size-caption); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent);
+  border-left: 0; border-radius: 0 var(--ui-radius) var(--ui-radius) 0; background: transparent;
+}
+.edit-float .tx-size-input { height: 26px; }
+.edit-float .tx-size .tx-size-more { height: 26px; }
+
+
+/* A link's card: where it goes, Open link, Edit, Remove. */
+.tx-link-card {
+  position: fixed; z-index: 80; display: flex; align-items: center; gap: 6px; max-width: min(520px, 92vw); padding: 6px var(--ui-space-2);
+  background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); font-size: var(--ui-size-label);
+}
+.tx-link-where { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-accent-text); padding-right: var(--ui-space-1); }
+.edit-ui.tx-link-card button { flex: none; padding: var(--menu-button-pad); font-size: var(--ui-size-label); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); }

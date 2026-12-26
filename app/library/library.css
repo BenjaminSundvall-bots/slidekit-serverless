@@ -1,0 +1,401 @@
+/* library.css: the library page (library/library.js): the presentations and the slide library. */
+:root {
+  color-scheme: dark;
+  --bg: var(--ui-bg); --panel: var(--ui-bar); --line: var(--ui-line); --text: var(--ui-text); --muted: var(--ui-muted); --accent: var(--ui-accent);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--ui-size-heading)/1.45 var(--ui-font); }
+/* The preference ui.scale: the whole page larger or smaller. */
+body { zoom: var(--ui-scale, 1); }
+header.top {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--ui-space-4);
+  padding: var(--ui-space-3) 28px; background: color-mix(in srgb, var(--ui-bg) 94%, transparent); border-bottom: var(--ui-line-width) solid var(--line);
+}
+/* The tool's mark (a placeholder until 1.0, core/icons/). */
+header.top .logo { flex: none; display: block; width: 44px; height: 44px; margin-right: -6px; }
+/* One row (library audit item 3): the tabs, a wide search, New, Import (on Presentations), View ▾, then the History clock and the cog. */
+header.top { flex-wrap: nowrap; }
+#search { flex: 1 1 260px; min-width: 120px; max-width: 560px; margin-left: 12px; }
+.new-button, .import-button { flex: none; }
+.view-wrap { position: relative; flex: none; margin-left: auto; }
+.view-menu { position: absolute; right: 0; top: calc(100% + 6px); }
+.view-menu[hidden] { display: none; }
+.menu-check { display: flex; gap: 9px; align-items: center; font-size: var(--ui-size-body); cursor: pointer; white-space: nowrap; }
+.menu-check input { accent-color: var(--ui-accent-text); margin: 0; }
+#status { margin: 6px 0 0; color: var(--muted); font-size: var(--ui-size-label); display: flex; flex-wrap: wrap; gap: var(--ui-space-1) 14px; align-items: center; }
+#status:empty, #status:has(#count:empty):has(#where:empty) { display: none; }
+#count { color: var(--muted); font-size: var(--ui-size-label); }
+.other-close { margin-left: auto; padding: 2px 10px; font-size: var(--ui-size-heading); line-height: 1; }
+.other-none { color: var(--muted); font-size: var(--ui-size-body); }
+#search {
+  padding: var(--ui-space-2) var(--ui-space-3); font: inherit; color: inherit;
+  background: var(--panel); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius);
+}
+#search:focus, button:focus-visible, select:focus-visible, a:focus-visible, th:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { padding: var(--ui-space-2) 28px 60px; }
+button, .button, select {
+  font: inherit; font-size: var(--ui-size-body); color: var(--text); background: var(--panel); border: var(--ui-line-width) solid var(--line);
+  border-radius: var(--ui-radius); padding: 5px 11px; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.button.primary { background: var(--accent); border-color: var(--ui-accent-text); color: var(--ui-accent-ink); font-weight: 700; }
+button:hover, select:hover, .button:hover { border-color: var(--muted); }
+h2.part { margin: 22px 0 8px; font-size: var(--ui-size-body); font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+.error { color: var(--ui-danger); font-size: var(--ui-size-body); margin: 8px 0 0; }
+.empty { color: var(--muted); padding: 30px 0; }
+/* An empty library: the two ways to begin. */
+.welcome { max-width: 620px; margin: 40px auto; padding: 28px var(--ui-space-8); text-align: center; background: var(--panel); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); }
+.welcome h2 { margin: 0 0 8px; color: var(--text); font-size: var(--ui-size-title); }
+.welcome .starts { display: flex; gap: var(--ui-space-3); justify-content: center; margin: 20px 0 12px; }
+.welcome .start { font-size: var(--ui-size-heading); padding: 9px 18px; }
+.welcome .hint { margin: 0; font-size: var(--ui-size-label); }
+/* The first run: make your library (library.js firstRun). */
+.start-mark { display: flex; justify-content: center; margin: 0 0 var(--ui-space-3); } /* the mark's animation, once (core.js icons.animated) */
+.first-run { max-width: 720px; margin: 24px auto; padding: var(--ui-space-6) 28px; background: var(--panel); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); }
+.first-run h2 { margin: 0 0 8px; color: var(--text); font-size: var(--ui-size-title); }
+.first-run-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 10px; }
+.first-run-row label { display: flex; flex: 1 1 260px; gap: var(--ui-space-2); align-items: center; }
+.first-run-row input { flex: 1; min-width: 0; font: inherit; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: var(--bg, transparent); color: var(--text); }
+.first-run-check { display: block; margin: 0 0 10px; }
+.first-run .hint { margin: 0; font-size: var(--ui-size-label); }
+.empty code, #toast code { font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
+
+/* Start a new presentation (library audit item 1): Blank, then one card per theme, as PowerPoint's home screen. */
+.start-strip { margin: 14px 0 18px; }
+.start-head { display: flex; align-items: center; gap: 10px; }
+.start-head h2 { margin: 0; font-size: var(--ui-size-body); font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+.start-fold { padding: 1px 9px; font-size: var(--ui-size-caption); color: var(--muted); background: transparent; }
+.start-cards { display: flex; gap: 14px; margin-top: 10px; overflow-x: auto; padding: var(--ui-space-1) 2px var(--ui-space-2); scrollbar-width: thin; }
+.start-card {
+  flex: none; display: flex; flex-direction: column; gap: 7px; width: 168px; padding: 0; background: none; border: 0;
+  color: var(--text); font-size: var(--ui-size-label); text-align: left; white-space: normal; cursor: pointer;
+}
+.start-card .theme-swatch, .start-blank {
+  width: 168px; height: 94.5px; border-radius: 7px; box-shadow: 0 0 0 1px var(--line); transition: box-shadow 0.12s;
+}
+.start-card .theme-swatch { padding: 10px 14px 10px 18px; }
+.start-card .theme-swatch b { font-size: 21px; }
+.start-card .theme-swatch span { font-size: 12px; }
+.start-card .theme-swatch i { width: 5px; }
+.start-blank { display: grid; place-items: center; background: #fff; }
+.start-blank span { font: 300 46px/1 var(--ui-font); color: var(--ui-accent-text); }
+.start-card:hover .theme-swatch, .start-card:hover .start-blank, .start-card:focus-visible .theme-swatch, .start-card:focus-visible .start-blank { box-shadow: 0 0 0 2px var(--accent); }
+.start-card:focus-visible { outline: none; }
+.start-card:disabled { cursor: progress; opacity: 0.6; }
+.start-card.busy { opacity: 1; }
+.start-card.busy .start-label::after { content: " · making it…"; color: var(--muted); }
+.start-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A short window (a phone held sideways): smaller cards, so the presentations still show without scrolling. */
+@media (max-height: 520px) {
+  /* The heading and Hide beside the cards, not above them: one row less (the first presentation stays in view on a phone held sideways). */
+  .start-strip { margin: 8px 0 10px; display: flex; align-items: center; gap: var(--ui-space-3); }
+  .start-head { flex: none; flex-direction: column; align-items: flex-start; gap: var(--ui-space-1); width: 92px; }
+  .start-head h2 { font-size: var(--ui-size-label); line-height: 1.2; }
+  .start-cards { flex: 1 1 auto; min-width: 0; margin-top: 0; gap: 10px; }
+  .start-card { width: 104px; gap: var(--ui-space-1); font-size: var(--ui-size-caption); }
+  .start-card .theme-swatch, .start-blank { width: 104px; height: 58.5px; }
+  .start-card .theme-swatch { padding: 6px 8px 6px 11px; }
+  .start-card .theme-swatch b { font-size: 14px; }
+  .start-card .theme-swatch span { font-size: 9px; }
+  .start-blank span { font-size: 30px; }
+  /* The tabs and Fonts… on one row that scrolls sideways, not two rows (the first presentation stays in view). */
+  header.top .tabs { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; min-width: 0; scrollbar-width: none; }
+  header.top .tabs button { flex: none; }
+}
+
+/* The list of talks: one line each, sorted by the column whose heading was clicked. */
+table.talks { width: 100%; border-collapse: collapse; }
+table.talks th {
+  padding: 7px 10px; text-align: left; font-size: var(--ui-size-label); font-weight: 700; color: var(--muted); border-bottom: var(--ui-line-width) solid var(--line);
+  cursor: pointer; user-select: none; white-space: nowrap;
+}
+table.talks th.sorted::after { content: " ▾"; }
+table.talks th.sorted.up::after { content: " ▴"; }
+table.talks td { padding: 9px 10px; border-bottom: var(--ui-line-width) solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
+tr.talk { cursor: pointer; }
+tr.talk:hover td, tr.talk.open td { background: var(--ui-sunken); }
+tr.talk .title { font-size: var(--ui-size-heading); font-weight: 700; }
+tr.talk .title a { color: inherit; text-decoration: none; }
+tr.talk .title a:hover { color: var(--ui-accent-text); }
+/* Slide 1's picture (library audit item 5): small at the row's start, large on a grid card. */
+.cover { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ui-sunken); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); box-shadow: 0 1px 3px var(--ui-shadow); }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; } /* (a 4:3 slide's picture whole, in the middle) */
+.cover-words { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px 10px; text-align: center; color: var(--muted); font-size: var(--ui-size-label); line-height: 1.25; overflow: hidden; }
+.talk-main { display: flex; align-items: center; gap: var(--ui-space-1) 14px; flex-wrap: wrap; }
+.row-pic { flex: none; display: block; width: 80px; }
+.row-pic .cover-words { font-size: 9px; padding: 2px var(--ui-space-1); }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px var(--ui-space-4); flex-wrap: wrap; margin: 6px 0 4px; }
+.list-head h2.part { margin: 8px 0; }
+.list-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-left: auto; min-width: 0; max-width: 100%; }
+.sort-by select { min-width: 0; max-width: 100%; }
+table.talks td.when { white-space: nowrap; }
+table.talks td.when.not-opened { color: var(--muted); }
+.sort-by { color: var(--muted); font-size: var(--ui-size-body); display: flex; gap: 6px; align-items: center; min-width: 0; }
+.view-switch { display: inline-flex; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); overflow: hidden; }
+.view-switch button { display: inline-flex; gap: 6px; align-items: center; border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: var(--ui-space-1) 10px; }
+.view-switch button + button { border-left: var(--ui-line-width) solid var(--line); }
+.view-switch button[aria-pressed="true"] { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+/* The grid: a card per presentation, about the size of the Start cards and larger where there is room. */
+.talk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px 18px; margin-top: 8px; }
+.talk-card { min-width: 0; cursor: pointer; }
+.card-pic { display: block; }
+.card-pic .cover { border-radius: var(--ui-radius); transition: box-shadow 0.12s; }
+.talk-card:hover .cover, .talk-card:focus-within .cover, .talk-card.open .cover { box-shadow: 0 0 0 2px var(--accent); border-color: transparent; }
+.card-foot { display: flex; gap: 6px; align-items: flex-start; margin-top: 8px; }
+.card-text { flex: 1; min-width: 0; }
+.card-title { display: block; font-weight: 700; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-title:hover { color: var(--ui-accent-text); }
+.card-meta { color: var(--muted); font-size: var(--ui-size-label); }
+.talk-card .export-latest { margin-left: 0; }
+.talk-card.archived .card-title { color: var(--muted); }
+.talk-card .row-more { flex: none; padding: 2px 9px; font-weight: 700; background: transparent; border-color: transparent; }
+.talk-card .row-more:hover, .talk-card .row-more:focus-visible { border-color: var(--line); }
+.card-detail { grid-column: 1 / -1; padding: var(--ui-space-1) 14px 18px; background: var(--ui-sunken); border-radius: var(--ui-radius-dialog); }
+tr.talk .chapters { color: var(--muted); font-size: var(--ui-size-label); max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr.talk.archived .title { color: var(--muted); }
+tr.talk .actions { display: flex; gap: 6px; justify-content: flex-end; }
+tr.talk .row-more { padding-left: 10px; padding-right: 10px; font-weight: 700; letter-spacing: 0.05em; }
+/* View ▾, a small form of checkboxes (its look: core/chrome.css --menu-*; a thing's ⋯ menu is core/menu.js's). */
+.view-menu {
+  position: absolute; z-index: 20; min-width: 230px; padding: var(--menu-pad); display: flex; flex-direction: column;
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+}
+.view-menu :is(button, .menu-check) { text-align: left; border-color: transparent; background: none; padding: var(--menu-row-pad); border-radius: var(--menu-row-radius); font-size: var(--ui-size-body); }
+.view-menu :is(button:hover, button:focus-visible, .menu-check:hover, .menu-check:focus-within) { background: var(--menu-row-hover); outline: none; }
+.view-menu hr { margin: var(--menu-sep-margin); border: 0; border-top: var(--menu-sep); }
+#where .make-own { margin-left: 6px; padding: 2px 10px; font: var(--ui-size-label) var(--ui-font); }
+tr.detail td { padding: 0 10px 22px; background: var(--ui-sunken); }
+.mark { margin-left: 8px; padding: 1px 6px; border-radius: var(--ui-radius); background: var(--ui-line); color: var(--text); font-size: var(--ui-size-caption); }
+
+/* A talk's slides, shown when it is opened. Thumbnails are 206 px wide whatever the window. */
+.slides { display: grid; grid-template-columns: repeat(auto-fill, 206px); gap: var(--ui-space-4); margin-top: 14px; }
+.slides.words-view { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+h3.chapter { margin: 18px 0 -6px; font-size: var(--ui-size-body); font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+.slide { min-width: 0; }
+.slide .frame { position: relative; }
+.shared {
+  flex: none; padding: 1px 6px; border-radius: var(--ui-radius); background: var(--ui-accent); color: var(--ui-accent-ink); font-size: var(--ui-size-caption); line-height: 1.5;
+  white-space: nowrap; cursor: help;
+}
+.frame .shared { position: absolute; left: 6px; top: 6px; box-shadow: 0 1px 4px var(--ui-shadow); }
+.thumb {
+  position: relative; display: block; aspect-ratio: 16 / 9; background: #000; border: var(--ui-line-width) solid var(--line);
+  border-radius: var(--ui-radius); overflow: hidden;
+}
+.thumb iframe, .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+/* A live frame is laid out at the pictures' 480x270 and scaled to the 204 px inside the border;
+   reveal.js lays a slide out wrongly in a window as small as the thumbnail itself. */
+.thumb iframe { width: 480px; height: 270px; transform: scale(0.425); transform-origin: 0 0; }
+.thumb:hover { border-color: var(--ui-accent-text); }
+/* Where no picture can be drawn: the slide's words, until the card has been in view a moment and the slide is shown live. */
+.thumb-words {
+  position: absolute; inset: 0; padding: var(--ui-space-2) 10px; overflow: hidden; background: var(--panel); color: var(--muted);
+  font-size: var(--ui-size-caption); line-height: 1.35;
+}
+.thumb-words b { display: block; margin-bottom: 3px; color: var(--text); font-size: var(--ui-size-label); font-weight: 700; }
+.words {
+  display: block; height: 104px; padding: 2px var(--ui-space-3) 10px; overflow: hidden; color: inherit; text-decoration: none;
+  background: var(--panel); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); margin-bottom: 6px;
+}
+.words:hover { border-color: var(--ui-accent-text); }
+.words .text { display: block; color: var(--muted); font-size: var(--ui-size-label); line-height: 1.4; }
+.slide .label { display: flex; gap: var(--ui-space-2); margin: 7px 0 5px; font-size: var(--ui-size-body); line-height: 1.3; }
+.slide .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.slide .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide .where { margin: -2px 0 5px; color: var(--muted); font-size: var(--ui-size-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(760px, 92vw);
+  padding: 10px var(--ui-space-4); background: var(--ui-raised); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); font-size: var(--ui-size-body);
+  box-shadow: var(--ui-float);
+}
+#toast[hidden] { display: none; }
+#toast.bad { border-color: var(--ui-danger); }
+
+/* Selection (2026-12-03), as in a file manager: a selected card or row is tinted and outlined; the bar at
+   the bottom says how many and offers what applies. The toast rises above the bar while it shows. */
+.pickable { user-select: none; -webkit-user-select: none; }
+.pickable:focus { outline: none; }
+.pickable:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+tr.pickable.selected td { background: var(--ui-picked); }
+tr.pickable.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.talk-card.selected .cover { box-shadow: var(--ui-picked-ring); border-color: transparent; }
+.talk-card.selected .card-foot { background: var(--ui-picked); border-radius: var(--ui-radius); }
+.picked-bar {
+  /* (width: max-content: a fixed box at left 50% is otherwise only half the window wide before it wraps.) */
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; width: max-content; max-width: calc(100vw - 32px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) 10px var(--ui-space-2) var(--ui-space-4);
+  background: var(--ui-raised); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); box-shadow: 0 8px 30px var(--ui-shadow);
+}
+.picked-bar[hidden] { display: none; }
+.picked-count { font-weight: 700; margin-right: 6px; white-space: nowrap; }
+.picked-bar .picked-clear { background: transparent; border-color: transparent; padding-left: 10px; padding-right: 10px; }
+body.picking main { padding-bottom: 80px; }
+body.picking #toast { bottom: 84px; }
+
+/* The two tabs: the presentations, and the slide library. */
+.tabs { display: flex; gap: 2px; }
+.tabs button { font-size: var(--ui-size-heading); font-weight: 700; padding: 5px var(--ui-space-3); background: transparent; border-color: transparent; color: var(--muted); }
+.tabs button.on { color: var(--ui-on-ink); background: var(--ui-on-fill); border-color: transparent; }
+[hidden] { display: none !important; }
+
+/* The slide library: one line per slide file, under its topic. */
+h2.topic { font-size: var(--ui-size-body); font-weight: 700; color: var(--text); }
+/* No controls under every slide (library audit item 7): a ⋯ that shows on hover or focus, always by touch. */
+.card-more {
+  position: absolute; right: 6px; top: 6px; padding: 0 9px; line-height: 26px; font-weight: 700; opacity: 0;
+  background: var(--ui-raised); box-shadow: 0 1px 4px var(--ui-shadow); transition: opacity 0.1s;
+}
+.slide:hover .card-more, .card-more:focus-visible, .card-more[aria-expanded="true"] { opacity: 1; }
+tr.lib .row-more { padding-left: 10px; padding-right: 10px; font-weight: 700; opacity: 0; }
+tr.lib:hover .row-more, tr.lib .row-more:focus-visible { opacity: 1; }
+tr.lib { cursor: pointer; }
+tr.lib:hover td { background: var(--ui-sunken); }
+.button.danger { background: var(--ui-danger-strong); border-color: var(--ui-danger-strong); color: var(--ui-danger-ink); font-weight: 700; }
+.library-ask p { margin: 0 0 8px; color: var(--text); }
+.library-ask .hint { color: var(--muted); font-size: var(--ui-size-caption); }
+.choose-list { display: flex; flex-direction: column; gap: var(--ui-space-1); max-height: 50vh; overflow: auto; margin: 10px 0 4px; }
+.choose-one { display: flex; align-items: center; gap: var(--ui-space-3); text-align: left; white-space: normal; padding: 6px 10px; background: transparent; }
+.choose-one:hover, .choose-one:focus-visible { background: var(--ui-sunken); }
+.choose-one .cover { flex: none; width: 72px; }
+.choose-one .cover-words { font-size: 8px; }
+h2.topic small { font: var(--ui-size-label) var(--ui-font); color: var(--muted); }
+table.library td { padding: 6px 10px; }
+tr.lib .title { font-size: var(--ui-size-body); font-weight: 700; color: inherit; text-decoration: none; }
+tr.lib .title:hover { color: var(--ui-accent-text); }
+tr.lib .actions { display: flex; gap: 6px; justify-content: flex-end; }
+tr.lib.unused .lib-uses { color: var(--muted); font-style: italic; }
+.lib-uses { font-size: var(--ui-size-label); color: var(--muted); max-width: 46ch; }
+.lib-uses a { color: var(--text); text-decoration: none; }
+.lib-uses a:hover { color: var(--ui-accent-text); }
+.lib-pic { width: 96px; padding-right: 0; }
+.lib-thumb { display: block; width: 96px; height: 54px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: #000; }
+#where { color: var(--muted); font-size: var(--ui-size-label); }
+/* A topic of the slide library: renamed or moved with all its slides (a folder of slides/). */
+h2.part.topic .topic-rename { margin-left: 8px; padding: 1px var(--ui-space-2); font-size: var(--ui-size-caption); font-weight: 400; opacity: 0.6; }
+h2.part.topic:hover .topic-rename, h2.part.topic .topic-rename:focus-visible { opacity: 1; }
+
+/* ---------------------------------------------------------------- every size (5c)
+   The page follows the room it has (a container query on main, so the zoom of ui.scale counts):
+   below about 1100 px the tables become one card per row, and the slide pictures share the width. */
+main { container: lib / inline-size; }
+.tabs { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  header.top { position: static; padding: 10px var(--ui-space-4); gap: var(--ui-space-2) 10px; }
+  header.top .logo { display: none; } /* (it would take a row of its own above the tabs) */
+  main { padding: var(--ui-space-2) var(--ui-space-4) 60px; }
+  .tabs button { font-size: var(--ui-size-heading); padding: 5px 9px; }
+}
+/* Below about 1100 px New… and Import… say only that (the tab says what is new; Import presentation… beside New since
+   2026-12-09); below 1000 px the one row (still one at 1000: library-check) has no room for a wide search: the search,
+   New… and Import… take a row of their own under the tabs. */
+@media (max-width: 1100px) {
+  .new-button .wide, .import-button .wide { display: none; }
+}
+@media (max-width: 999px) {
+  header.top { flex-wrap: wrap; gap: var(--ui-space-2) 10px; }
+  #search { order: 5; flex: 1 1 160px; max-width: none; margin-left: 0; }
+  .new-button, .import-button { order: 6; }
+  header.top::after { content: ""; order: 4; flex-basis: 100%; height: 0; margin-bottom: -8px; } /* (the break before the second row, no gap of its own) */
+  /* (Shorter of room, as at 844 px with ui.scale 1.5, the tabs wrap onto a line of their own rather than run under View ▾.) */
+  header.top .tabs { min-width: min-content; }
+}
+@media (max-width: 900px) {
+  .tabs button { font-size: var(--ui-size-heading); padding: 5px 9px; }
+}
+/* (1200: the full table with Export and the latest copy's link, and 44 px touch buttons, needs about 1180 px.) */
+@container lib (max-width: 1200px) {
+  table.talks, table.talks tbody, table.library, table.library tbody { display: block; }
+  table.talks thead, table.library thead { display: none; }
+  tr.talk { display: grid; grid-template-columns: repeat(3, auto) minmax(0, 1fr); align-items: baseline; gap: 2px 14px; padding: 10px 6px; border-bottom: var(--ui-line-width) solid var(--line); }
+  tr.talk td { display: block; padding: 0; border: 0; color: var(--muted); font-size: var(--ui-size-label); }
+  tr.talk td:nth-child(1) { grid-column: 1 / -1; color: var(--text); font-size: inherit; }
+  tr.talk td:nth-child(2)::after { content: " slides"; }
+  tr.talk td:nth-child(3) { grid-column: 1 / -1; order: 5; }
+  tr.talk td:nth-child(3) .chapters { max-width: none; }
+  tr.talk td:nth-child(5) { grid-column: 1 / -1; order: 6; margin-top: 6px; }
+  tr.talk .actions, tr.lib .actions { justify-content: flex-start; flex-wrap: wrap; }
+  tr.detail { display: block; }
+  tr.detail td { display: block; padding: 0 6px 18px; }
+  .slides { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--ui-space-3); }
+  tr.lib { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); padding: 10px 0; border-bottom: var(--ui-line-width) solid var(--line); }
+  tr.lib td { display: block; padding: 0; border: 0; }
+  tr.lib td.lib-pic { grid-row: 1 / 3; }
+  tr.lib td:last-child { grid-column: 1 / -1; }
+  .lib-uses { max-width: none; }
+}
+/* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
+@media (any-pointer: coarse) {
+  button, .button, select, #search { min-height: 44px; }
+  tr.talk .row-more, .talk-card .row-more { min-width: 44px; }  .menu-check { min-height: 44px; }
+  .button { display: inline-flex; align-items: center; }
+  h2.part.topic .topic-rename, .card-more, tr.lib .row-more { opacity: 1; }
+  .card-more { min-height: 44px; min-width: 44px; }
+}
+.export-latest { margin-left: 10px; font-size: var(--ui-size-caption); color: var(--muted); text-decoration: none; white-space: nowrap; }
+.export-latest:hover { color: var(--ui-accent-text); text-decoration: underline; }
+.export-latest.export-pdf { margin-left: 4px; }
+.export-latest-pair { white-space: nowrap; }
+
+/* Several libraries (library/libraries.js): another library beside the open one. */
+#libraries.on { border-color: var(--ui-accent-text); color: var(--ui-accent-text); }
+.badge { display: inline-block; padding: 1px var(--ui-space-2); border-radius: var(--ui-round); border: var(--ui-line-width) solid var(--accent); color: var(--ui-accent-text); font-size: var(--ui-size-caption); }
+body.side-by-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); grid-template-rows: auto 1fr; }
+body.side-by-side > header.top { grid-column: 1 / -1; }
+#other { padding: var(--ui-space-3) 18px 60px; border-left: var(--ui-line-width) solid var(--line); background: var(--panel); overflow: auto; max-height: calc(100vh - 60px); position: sticky; top: 0; }
+#other[hidden] { display: none; }
+#other h3 { margin: 16px 0 6px; font-size: var(--ui-size-label); color: var(--muted); font-weight: 700; text-transform: none; }
+#other .hint { font-size: var(--ui-size-label); color: var(--muted); }
+.other-head { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-items: center; }
+.other-head label { display: flex; gap: 6px; align-items: center; flex: 1 1 200px; min-width: 0; }
+.other-head select { flex: 1; min-width: 0; font: inherit; }
+.other-list { list-style: none; margin: 0; padding: 0; }
+.other-list li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 30px; padding: 3px 6px; border-radius: var(--ui-radius); }
+.other-list li:hover, .other-list li:focus-within { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.other-title { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.other-extra { color: var(--muted); font-size: var(--ui-size-caption); }
+.other-acts { display: flex; gap: 2px; opacity: 0; }
+.other-list li:hover .other-acts, .other-list li:focus-within .other-acts { opacity: 1; }
+@media (hover: none) { .other-acts { opacity: 1; } }
+.other-act { padding: 3px var(--ui-space-2); border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-accent-text); font: inherit; font-size: var(--ui-size-label); cursor: pointer; }
+.other-act:hover, .other-act:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.button.small { padding: 2px var(--ui-space-2); font-size: var(--ui-size-caption); }
+@media (max-width: 700px) {
+  body.side-by-side { display: block; }
+  #other { border-left: 0; border-top: var(--ui-line-width) solid var(--line); max-height: none; position: static; }
+}
+.other-ask { max-width: 520px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); background: var(--panel); color: var(--text); padding: 20px 22px; }
+.other-ask::backdrop { background: var(--ui-scrim); }
+.other-ask h2 { margin: 0 0 8px; font-size: var(--ui-size-title); }
+/* One order for every question (cohesion audit 16): Cancel first, at the left; the main action last, at the right. */
+.other-ask-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); margin-top: 14px; }
+.other-ask-buttons > .button:first-child:not(:last-child) { margin-right: auto; }
+/* Delete presentations…: the heading stays in sight, the slides scroll inside (cohesion audit 17). */
+.delete-talks .del-scroll { max-height: min(50vh, 420px); overflow: auto; overscroll-behavior: contain; }
+.other-ask input[type="checkbox"] { accent-color: var(--ui-accent-text); }
+/* Archived (2026-12-03): a section of its own at the bottom of the list, with its count, folded or open. */
+.archived-part { margin-top: 28px; padding-top: 10px; border-top: var(--ui-line-width) solid var(--line); }
+.archived-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-1) 14px; margin-bottom: 8px; }
+.archived-toggle { padding: var(--ui-space-1) 10px var(--ui-space-1) 6px; background: transparent; border-color: transparent; font-size: var(--ui-size-heading); font-weight: 700; color: var(--text); }
+.archived-toggle:hover { border-color: var(--line); }
+.archived-arrow { display: inline-block; width: 1em; color: var(--muted); }
+.archived-head .hint { color: var(--muted); font-size: var(--ui-size-label); }
+.archived-part .talk-card .cover { opacity: 0.8; }
+/* Delete presentations (2026-12-03): their slides as pictures, a box each to delete it too; Archive beside Delete. */
+.delete-talks { width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 48px); }
+.delete-talks .del-group h3 { margin: 14px 0 6px; font-size: var(--ui-size-body); color: var(--muted); }
+.del-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 46vh; overflow: auto; padding: 2px; }
+.del-slide { display: flex; flex-direction: column; gap: var(--ui-space-1); padding: 6px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); cursor: pointer; font-size: var(--ui-size-label); min-width: 0; }
+.del-slide:has(input:checked) { border-color: var(--ui-danger); background: color-mix(in srgb, var(--ui-danger) 8%, transparent); }
+.del-pic { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ui-radius); background: var(--ui-sunken); }
+.del-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.del-line { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.del-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.del-where { color: var(--muted); font-size: var(--ui-size-caption); }
+.del-slide.elsewhere .del-where { color: var(--text); font-weight: 700; }
+.link-button { padding: 0; border: 0; background: none; color: var(--ui-accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
+/* New presentation: a title, the file name folded away. */
+.new-talk { width: min(560px, calc(100vw - 32px)); max-width: none; }
+.new-talk-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.new-talk-field > span:first-child { font-weight: 700; font-size: var(--ui-size-label); }
+.new-talk-field input[type="text"] { font: inherit; padding: 7px 9px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: var(--bg, transparent); color: var(--text); }
+.new-talk-more summary { cursor: pointer; font-size: var(--ui-size-label); color: var(--muted, inherit); }
+.new-talk-error { color: var(--ui-danger); margin: 8px 0 0; }

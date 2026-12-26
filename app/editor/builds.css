@@ -1,0 +1,48 @@
+/* builds.css: the Events panel and the click numbers on the slide (editor/builds.js). */
+.bo-tools { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.bo-list { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.bo-row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: var(--ui-radius); color: var(--ui-text); cursor: grab; touch-action: none; user-select: none; }
+.bo-row:hover { background: var(--ui-hover); }
+.bo-row.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.bo-row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.bo-row.dragging { opacity: 0.55; cursor: grabbing; }
+.bo-row.with { padding-left: 18px; }
+/* The events that wait for something other than a click, below the numbered ones. */
+.bo-row.waits .bo-num::before { content: "•"; color: var(--ui-muted); }
+/* Those a thing on the slide starts (a click on it, the pointer over it), apart under a line of their own: not clicks. */
+.bo-apart { margin: 8px 0 2px; padding: 6px 6px 0; border-top: var(--ui-line-width) solid var(--ui-line, color-mix(in srgb, var(--ui-text) 15%, transparent)); font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.bo-grip { flex: none; color: var(--ui-faint); font-size: var(--ui-size-caption); letter-spacing: -2px; }
+.bo-num { flex: none; min-width: 18px; text-align: center; font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-accent-text); }
+.bo-what { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; font-size: var(--ui-size-label); }
+.bo-what b { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-what small { color: var(--ui-muted); font-size: var(--ui-size-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A row reads as a sentence: the trigger, a colon, the actions as labels, a "+". */
+.bo-sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 3px var(--ui-space-1); min-width: 0; }
+.bo-colon { color: var(--ui-muted); margin-left: -7px; }
+.edit-ui .bo-sentence .bo-act { max-width: calc(100% - 34px); }
+.edit-ui .bo-when, .edit-ui .bo-act, .edit-ui .bo-plus { font: var(--ui-size-caption)/1.25 var(--ui-font); color: var(--ui-text); border: var(--ui-line-width) solid transparent; background: none; border-radius: var(--ui-radius); padding: 2px 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.edit-ui .bo-when { font-weight: 700; }
+.edit-ui .bo-act { background: var(--ui-hover); }
+.edit-ui .bo-act.missing { color: var(--ui-danger); }
+.edit-ui .bo-plus { color: var(--ui-muted); padding: 2px 7px; }
+/* A second click edits: the trigger and the labels answer only on the row selected (the first click selects it). */
+.bo-row:not(.on) .bo-sentence button { pointer-events: none; }
+.bo-row.on .bo-sentence button { border-color: color-mix(in srgb, var(--ui-text) 22%, transparent); cursor: pointer; }
+.bo-row.on .bo-sentence button:hover { background: color-mix(in srgb, var(--ui-text) 12%, transparent); }
+.bo-broken b { color: var(--ui-danger); }
+.edit-ui .bo-add-event { margin-top: 6px; font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-accent-text); background: none; border: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-accent) 50%, transparent); border-radius: var(--ui-radius); padding: 6px var(--ui-space-2); width: 100%; text-align: left; cursor: pointer; }
+.edit-ui .bo-drop { flex: none; border: 0; background: none; color: var(--ui-muted); font-size: var(--ui-size-heading); line-height: 1; padding: 2px 6px; border-radius: var(--ui-radius); }
+.edit-ui .bo-drop:hover { color: var(--ui-text); background: var(--ui-hover); }
+.bo-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--ui-accent); pointer-events: none; }
+/* The click numbers beside each event's things on the slide, while the panel is open. */
+.bo-badges { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.bo-badge { position: absolute; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: var(--ui-radius-dialog); background: var(--ui-accent); color: var(--ui-accent-ink); font: 700 var(--ui-size-caption)/20px var(--ui-font); text-align: center; box-shadow: 0 1px 4px var(--ui-shadow); }
+.bo-badge.on { outline: 2px solid var(--ui-slide-frame); }
+.reveal .slides section .edit-bo-hover { outline: 2px dashed var(--ui-slide-frame); outline-offset: 3px; }
+/* Pointing at a thing on the slide ("On a click on…", a new action). */
+:root.edit-bo-pointing .reveal .slides section, :root.edit-bo-pointing .reveal .slides section * { cursor: crosshair !important; }
+@media (pointer: coarse) {
+  .bo-row { min-height: 44px; }
+  .edit-ui .bo-drop { min-width: 44px; min-height: 44px; }
+  .edit-ui .bo-when, .edit-ui .bo-act, .edit-ui .bo-plus { min-height: 36px; }
+}

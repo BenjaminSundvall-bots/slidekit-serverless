@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "slide-deck/layout.schema.json",
+  "title": "layout JSON",
+  "description": "A layout: layouts/<name>.json. A slide picks it with its <section class=\"<name>\">.",
+  "x-format-version": "2.0",
+  "type": "object",
+  "required": ["name", "slots"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Its name: the file's, and the class a slide gives its <section>." },
+    "label": { "type": "string" },
+    "positioned": { "type": "boolean", "description": "Whether its slots are placed at their x, y, w, h (true) or flow (false)." },
+    "header": { "$ref": "#/$defs/frame", "description": "Whether slides in this layout show the header (the section bar): true where the theme puts it, false off, or a box {x, y, w, h} in slide pixels. Missing: as the built-in layout of its name (or the one it was copied from), else true." },
+    "footer": { "$ref": "#/$defs/frame", "description": "Whether slides in this layout show the footer (and the theme's rule over it): true, false or a box, as header." },
+    "slots": {
+      "type": "array",
+      "description": "Its areas, in order: the first is area 1 of a slide in the layout (data-area=\"1\"), the next 2. An area has no name and no type, and takes any thing.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "default": { "enum": ["heading", "text", "picture"], "description": "What a new slide in the layout has in the area; nothing without it. The area with a heading is the title's: a changed layout puts the slide's heading there." },
+          "continues": { "type": "integer", "minimum": 1, "description": "The number of the area that what runs past this one's bottom goes on in (a slide's data-continues)." },
+          "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" }, "h": { "type": "number" },
+          "box": { "type": "array", "items": { "type": "number", "minimum": -0.5, "maximum": 1.5 }, "minItems": 4, "maxItems": 4, "description": "Its proportional box, x y w h: fractions of the room inside the theme's margins (the layout editor's), so it fits every theme; x, y, w and h are then its box at the default margins. A slide in the layout copies it into its area's data-box." }
+        },
+        "additionalProperties": false
+      }
+    },
+    "css": { "type": "array", "items": { "type": "string" }, "description": "Its CSS, a line each. It is free CSS and assumes the renderer's structure (.reveal section…): see SPEC.md, Rendering." }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "frame": {
+      "anyOf": [
+        { "type": "boolean" },
+        { "type": "object", "required": ["x", "y", "w", "h"], "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" }, "h": { "type": "number" } }, "additionalProperties": false }
+      ]
+    }
+  }
+}

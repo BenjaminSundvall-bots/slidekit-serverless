@@ -1,0 +1,30 @@
+<section id="chic-mound" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>Type maths as LaTeX, right on the slide</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-picture" style="position:absolute; left:80px; top:185px; width:550px"><img src="equation.webp" alt="An equation being edited on the slide: its LaTeX in a field above it, buttons for fractions, roots and sums, and the symbol search finding \int for the word integral"></div>
+  <div class="el el-shape" style="position:absolute; left:655px; top:325px; width:70px; height:50px"><svg class="shape" data-shape="arrow" data-fill="accent" data-stroke="none" aria-hidden="true"></svg></div>
+  <div class="el el-text" style="position:absolute; left:760px; top:215px; width:440px"><p class="size-s tone-muted">On the slide</p></div>
+  <div class="el el-text" style="position:absolute; left:745px; top:290px; width:455px"><p class="size-l">\[ \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi} \]</p></div>
+  <div class="el el-text" style="position:absolute; left:80px; top:545px; width:1120px"><p class="size-s">It works offline, in the handout and in the slide notes. In the file it stays plain text.</p></div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:664px; width:32px; height:32px"><svg class="shape" data-shape="ellipse" data-fill="accent" data-stroke="none" data-text="3" data-size="18" data-color="background" aria-hidden="true"></svg></div>
+  <div class="el el-text" style="position:absolute; left:122px; top:666px; width:500px"><p class="size-xs tone-muted">It works like the tools you know</p></div>
+  <aside class="lecture-notes">
+    <p>If you write papers in LaTeX, you already know how to write maths here. You type the same thing you'd type in the paper, and the slide shows the formula.</p>
+    <p><strong>How you type it.</strong> An equation is part of the text. Insert → Equation puts one at the cursor while you type, and a field opens above it for the LaTeX. The slide redraws the formula with every key, so you see a mistake right away, and a mistake is said in plain words while the last good drawing stays. Tab goes back to the text. Later, when the cursor reaches the equation it's selected whole, and Tab opens its LaTeX again. "On its own line" makes it a centred line of its own.</p>
+    <p><strong>When you don't remember the command.</strong> The field has buttons for fractions, roots, powers, sums, integrals and matrices, and a search: "integral" finds <code>\int</code>, "approximately" finds <code>\approx</code>, "real numbers" finds <code>\mathbb{R}</code>. That's the picture.</p>
+    <p>In the slide's file, maths in a line of text goes between <code>\( \)</code>, and maths on a line of its own between <code>\[ \]</code>. A single dollar sign is left alone, so a slide can mention prices.</p>
+    <p><strong>It works everywhere the slide goes.</strong> The tool has its own copy of KaTeX, the program that draws the formulas. So maths shows up in a lecture hall without Wi-Fi, in the one file you hand out, and in the PDF. It works in slide notes like this one too: \( \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi} \). That's a good place for a derivation that doesn't fit on the slide.</p>
+    <p><strong>Compared with PowerPoint and Google Slides.</strong> Current PowerPoint also accepts LaTeX typed into its equation editor, so typing LaTeX isn't the difference. Google Slides has no equation editor of its own. What you get here is maths that works offline, shows up in the handout and in slide notes like this one, and is plain text in the slide's file, where you can search it and compare versions.</p>
+    <p><strong>What it can't do.</strong> KaTeX knows the maths part of LaTeX: fractions, sums, integrals, matrices, aligned equations, Greek letters and so on. It doesn't load LaTeX packages, so TikZ drawings and your own <code>.sty</code> files don't work. A figure made in TikZ goes in as a picture.</p>
+    <p><strong>Not built yet:</strong> importing Beamer slides, planned for version 0.4. References from BibTeX are built, and they're the next slide.</p>
+    <p>The number in the corner is the third of the five things: it works like the tools you know. For maths, the tool you know is LaTeX.</p>
+  </aside>
+  <aside class="notes">
+    <p>No more formulas as screenshots. You type LaTeX right on the slide, and you see the formula while you type. Forgot a command? Type "integral" and it finds it. It works offline, and in the handout too. That's number three. <i>Leave at 2:36.</i> [next]</p>
+    <p><i>With the tester slide shown, it comes next. Otherwise the next slide is References from BibTeX.</i></p>
+    <p><i>If asked "PowerPoint takes LaTeX too": yes, you can type LaTeX in its equation editor. Here the maths also works offline, in the handout and in the slide notes, and it's plain text in the file.</i></p>
+    <p><i>If asked "all of LaTeX?": the maths, yes. Packages and TikZ, no. If asked about Beamer: importing it is planned for version 0.4, not built.</i></p>
+  </aside>
+</section>

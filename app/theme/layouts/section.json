@@ -1,0 +1,25 @@
+{
+  "name": "section",
+  "label": "Section header",
+  "slots": [
+    {
+      "x": 64,
+      "y": 260,
+      "w": 1152,
+      "h": 120,
+      "default": "heading"
+    },
+    {
+      "x": 64,
+      "y": 400,
+      "w": 1152,
+      "h": 160
+    }
+  ],
+  "positioned": false,
+  "header": true,
+  "footer": false,
+  "css": [
+    ".reveal section.section .slide-body { justify-content: center; }"
+  ]
+}

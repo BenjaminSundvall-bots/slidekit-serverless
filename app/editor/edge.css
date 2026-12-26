@@ -1,0 +1,14 @@
+/* The slide's edge over what sticks out of it (edge.js): the room the slide sits in, clipped, with
+   the outside of the slide dimmed toward the desk's colour, and a thin red border round the whole
+   slide while a selected thing crosses its edge. */
+/* In the editor what sticks out of the slide is shown (reveal.css clips .reveal; presenting, the
+   pictures and exports still do). */
+html.editing body > .reveal { overflow: visible; }
+.edge-layer {
+  position: fixed; z-index: 7; pointer-events: none; overflow: hidden;
+  top: var(--ws-top, 0px); bottom: var(--ws-foot, 0px); left: var(--ws-list, 0px); right: calc(var(--ws-panel, 0px) + var(--ws-rail, 0px));
+}
+.edge-layer[hidden] { display: none; }
+.edge-frame { position: absolute; box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--ui-desk) 62%, transparent); }
+.edge-border { position: absolute; inset: -1px; border: var(--ui-line-width) solid var(--ui-slide-guide); }
+.edge-border[hidden] { display: none; }

@@ -1,0 +1,25 @@
+/* Where a slide is used (uses.js): the bar's "Used in N" panel, its places and its likely copies. (Its surface: .tb-pop, editor.css.) */
+.tb-pop.us-pop {
+  z-index: 80; width: min(420px, calc(100vw - 16px)); max-height: min(70vh, 560px); overflow: auto; box-sizing: border-box;
+  padding: 10px var(--ui-space-3); gap: 2px; font: var(--ui-size-label)/1.3 var(--ui-font);
+}
+.us-head { display: flex; align-items: center; gap: var(--ui-space-2); }
+.us-head b { flex: 1; }
+.us-pop button.us-close { border: 0; background: none; color: var(--ui-muted); font-size: var(--ui-size-title); line-height: 1; padding: 2px 6px; cursor: pointer; }
+.us-path { color: var(--ui-muted); font: var(--ui-size-caption) ui-monospace, Menlo, Consolas, monospace; margin-bottom: 4px; overflow-wrap: anywhere; }
+.us-label { margin-top: 8px; color: var(--ui-muted); font-size: var(--ui-size-caption); font-weight: 700; }
+.us-talk { margin-top: 4px; font-weight: 700; font-size: var(--ui-size-label); }
+.us-pop button.us-row {
+  display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; min-height: 30px; padding: var(--menu-row-pad); border: 0; border-radius: var(--menu-row-radius);
+  background: none; color: inherit; font: inherit; font-size: var(--ui-size-label); text-align: left; cursor: pointer;
+}
+.us-pop button.us-row:hover, .us-pop button.us-row:focus-visible { background: var(--menu-row-hover); outline: none; }
+.us-pop button.us-row.here { font-weight: 700; }
+.us-where { flex: 1; }
+.us-go { color: var(--menu-note); font-size: var(--ui-size-caption); }
+.us-note { margin: 2px 0 4px; color: var(--menu-note); font-size: var(--menu-note-size); line-height: 1.35; }
+.us-copy { display: grid; gap: 3px; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); margin-top: 4px; }
+.us-copy-name { font-size: var(--ui-size-label); overflow-wrap: anywhere; }
+.us-copy-name span, .us-copy-uses { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.us-pop button.us-instead { justify-self: start; padding: var(--menu-button-pad); font: inherit; font-size: var(--ui-size-label); cursor: pointer;
+  color: var(--ui-text); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); }

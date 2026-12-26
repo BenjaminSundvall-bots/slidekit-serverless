@@ -1,0 +1,823 @@
+/* deck.css: what every presentation has in common, the base every theme builds on: reveal.js's
+   own theme files are not used, because each embeds 0.5 MB of fonts and this one uses the fonts
+   already on the computer. A theme (theme/themes/<name>/, or the library's themes/<name>/)
+   gives the values below as custom properties (app/backend/looks.py makes them from its theme.json)
+   and adds its own CSS; the layouts are files of their own (theme/layouts/, or the library's
+   layouts/), loaded between this file and the theme's. The values here are what is used when
+   a theme does not say. A talk picks its theme, light or dark and an accent colour in its
+   presentation file: "theme": {"name": "generic-dark", "accent": "#ff7a59"}. */
+
+/* The cascade (Benjamin, 2026-12-09; docs/TEXT-AND-LAYOUT.md, "Four levels"): for every property, highest first, the
+   formatting on the element itself, its text style, the theme, the tool's defaults. Done with CSS cascade layers, named
+   once here, in this order: a later layer wins over an earlier one whatever its selectors' weight, and CSS outside
+   every layer (the pages' own: the editor's marks, Read, the Presenter view) wins over them all, as does an element's
+   style attribute.
+   vendor   reveal.js's and KaTeX's own CSS (served with ?layer=vendor; an export wraps them the same way)
+   app      this file: the tool's defaults
+   theme    the layouts' CSS (looks.py, layouts_css), then the theme's values and its theme.css (theme_css): one layer,
+            so between a layout and the theme it is as it always was (the weightier selector, then the later file),
+            and a theme still restyles a layout
+   styles   the theme's text styles (Normal text, Title, Heading …: looks.py, styles_css)
+   manual   what the slide's file says about one thing, as a class or attribute the editor writes (a colour, a size,
+            a fill, Fill and Fixed, a place by hand, hidden): below, and deck.js's rules for its values (#deck-fills)
+   No !important in any of them: in a layer it would turn the order round. */
+@layer vendor, app, theme, styles, manual;
+
+@layer app {
+
+:root {
+  --accent: #5bb8ff;
+  --muted: #9aa0a6;
+  --panel: #1b1e24;
+  --background: #111317;
+  --text: #e8eaed;
+  --heading: #ffffff;
+  --font: Inter, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif; /* (the generic theme's; Inter comes with the tool, its faces declared by a theme naming it) */
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  /* reveal.js reads these two for its overlays (help, overview). */
+  --r-overlay-element-bg-color: 240, 240, 240;
+  --r-overlay-element-fg-color: 0, 0, 0;
+}
+
+html, body, .reveal-viewport { background: var(--background); }
+.reveal { font-family: var(--font-body, var(--font)); font-size: var(--type-base, 34px); font-weight: 400; color: var(--text); }
+/* Selected text: white on dark blue, or dark on white, whichever block stands out most from the slide's background, never the
+   theme's accent (LiU's title slide is its accent). Worked out here, with no script, since an exported file has this too: the
+   background's luminance from its own red, green and blue; 0.285 is where the two blocks stand out alike, 3 to 1. A slide
+   given a colour of its own in its file has reveal.js's class for dark or light. (While editing, editor.js looks at what
+   is behind the very text: editor.css.) */
+.reveal ::selection { background: var(--selection, #0a3f9e); }
+:root:not(.editing) .reveal ::selection { color: var(--selection-text, #ffffff); } /* (while editing the words keep their own colour under the interface's blue: editor.css) */
+@supports (color: color(from red srgb-linear r g b)) {
+  .reveal .slides section { --behind: var(--slide-background, var(--background)); --dark: clamp(0, (0.285 - 0.2126 * r - 0.7152 * g - 0.0722 * b) * 100000, 1);
+    --selection: color(from var(--behind) srgb-linear calc(0.003 + 0.997 * var(--dark)) calc(0.05 + 0.95 * var(--dark)) calc(0.342 + 0.658 * var(--dark)));
+    --selection-text: color(from var(--behind) srgb-linear calc(1 - 0.994 * var(--dark)) calc(1 - 0.993 * var(--dark)) calc(1 - 0.991 * var(--dark))); }
+}
+.reveal .slides section.has-light-background { --selection: #0a3f9e; --selection-text: #ffffff; }
+.reveal .slides section:is(.has-dark-background, .bg-dark) { --selection: #ffffff; --selection-text: #111317; }
+.reveal .slides section { line-height: 1.35; }
+
+/* Text */
+.reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+  margin: 0 0 0.55em; color: var(--heading); font-family: var(--font-heading, var(--font)); font-weight: 650;
+  line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: break-word;
+}
+.reveal h1 { font-size: var(--type-h1, 2.3em); }
+.reveal h2 { font-size: var(--type-h2, 1.45em); }
+.reveal h3 { font-size: var(--type-h3, 1.15em); }
+.reveal h4 { font-size: var(--type-h4, 1em); }
+.reveal p { margin: 0.6em 0; }
+/* The text styles Subtitle and Caption (format SPEC 5, classes on a <p>): the tool's look, under the theme's and
+   the theme's text styles (looks.py, styles_css). */
+.reveal p.subtitle { margin: 0 0 0.6em; font-size: 1.2em; line-height: 1.25; color: var(--muted); }
+.reveal p.caption { margin: 0.3em 0; font-size: 0.6em; line-height: 1.3; color: var(--muted); }
+.reveal strong, .reveal b { font-weight: 700; color: var(--heading); }
+/* Formats on top of a colour keep it (Benjamin, 2026-12-04: coloured text made bold turned black): bold and a link
+   inside text coloured by hand (a tone-* class, a colour in its style, a highlight) take that colour, whichever came
+   first; a highlight of one's own keeps the text's colour too (the browser's mark is black). A plain <mark> keeps
+   the browser's look. (.slides: above a theme's rule for bold on dark slides.) */
+.reveal .slides :is([class*="tone-"], [style^="color"], [style*=" color"], [style*=";color"], mark) :is(b, strong, a) { color: inherit; }
+.reveal mark:is([style*="background"]) { color: inherit; }
+.reveal em, .reveal i { font-style: italic; }
+/* A link in a text is one run: the link's colour and one underline, whatever bold, italic or underline
+   is inside it (Benjamin, 2026-12-03: parts were the heading's black and an underline inside drew a
+   second line). A colour given by hand to part of it still shows; a theme may give links its own look. */
+.reveal a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.14em; }
+.reveal a :is(b, strong, i, em, u, s, small, sub, sup, code, kbd) { color: inherit; }
+.reveal a u { text-decoration: none; }
+.reveal small { font-size: 0.65em; }
+.reveal sup { vertical-align: super; font-size: smaller; }
+.reveal sub { vertical-align: sub; font-size: smaller; }
+.reveal ul, .reveal ol { display: inline-block; text-align: left; margin: 0 0 0 1.1em; }
+.reveal ul { list-style: disc; }
+/* (A numbered list with numbers of its own, the format's <ol type>, letters or roman numbers, is drawn as the browser
+   draws type: a selector cannot tell type="a" from "A" in HTML.) */
+.reveal ol:not([type]) { list-style: decimal; }
+.reveal ul ul, .reveal ol ol, .reveal ul ol, .reveal ol ul { display: block; margin-left: 1.2em; font-size: 0.9em; }
+.reveal li { margin: 0.3em 0; }
+/* A list mark's colour, the one way (format SPEC): --mark, the accent without it. An item's own is in its style (an
+   import from PowerPoint, whose marks are in their words' colour); a theme with other marks sets the variable on
+   .reveal or its lists (currentColor: the item's colour), never a ::marker colour of its own. It inherits, so an item
+   inside one with a mark colour has it too unless it says its own. */
+.reveal li::marker { color: var(--mark, var(--accent)); }
+/* A bullet one or two levels in (Tab while typing in the editor): the same as a list inside a list. */
+.reveal li.level-2 { margin-left: 1.2em; font-size: 0.9em; list-style-type: circle; }
+.reveal li.level-3 { margin-left: 2.4em; font-size: 0.81em; list-style-type: square; }
+.reveal ol > li.level-2 { list-style-type: lower-alpha; }
+.reveal ol > li.level-3 { list-style-type: lower-roman; }
+.reveal blockquote {
+  width: 75%; margin: 0.8em auto; padding: 0.3em 0.9em; text-align: left; font-style: italic;
+  border-left: 5px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0;
+}
+.reveal table { margin: 0.6em auto; border-collapse: collapse; font-size: 0.85em; }
+.reveal th, .reveal td { padding: 0.25em 0.7em; text-align: left; border-bottom: 1px solid var(--muted); }
+.reveal th { font-weight: 700; color: var(--heading); }
+/* A list in a cell is a block: inline, its last line would be the cell's baseline and push the row's other cells down. */
+.reveal :is(th, td) > :is(ul, ol) { display: block; }
+/* A cell's list marks are in its words' colour, as PowerPoint draws a table's (2026-12-08), not the accent: the item's
+   colour (an older import put its words' colour on the item), unless the item says its own --mark. */
+.reveal :is(th, td) li { --mark: currentColor; }
+/* A table made with Insert ▸ Table (class deck-table): the theme's header, bands and borders. Plain
+   <table>s keep the look above. "plain-rows" takes the bands away. */
+.reveal table.deck-table { min-width: 50%; border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent); }
+.reveal table.deck-table[style*="width"] { min-width: 0; }  /* (a table given a width, by hand or by an import, has that width: SPEC, the box is in the style) */
+.reveal table.deck-table th { background: var(--accent); color: var(--background); border-bottom: 0; }
+.reveal table.deck-table td { border-bottom: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); }
+/* An empty cell (a new table's) stays a line tall (the table is half the slide wide at least). */
+.reveal table.deck-table :is(th, td):empty::after { content: "\200b"; }
+.reveal table.deck-table:not(.plain-rows) tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel) 70%, transparent); }
+/* A shape or line drawn in the editor (editor/draw.js): inline SVG whose colours are the theme's
+   roles, written on its geometry; its outline may reach over its box. */
+.reveal svg.shape { overflow: visible; }
+.reveal svg.shape[data-crop] { overflow: hidden; } /* a cropped shape shows only the part in its box */
+.reveal svg.shape .label { font-family: var(--font-body, var(--font)); font-weight: 600; }
+.reveal tbody tr:last-child td { border-bottom: none; }
+/* Displayed maths (\[ \]): half KaTeX's own 1em above and below, so an equation sits with the text
+   around it rather than apart from it (Benjamin, 2026-12-03). */
+.reveal .katex-display { margin: 0.5em 0; }
+
+/* Pictures, video, code */
+.reveal img, .reveal video, .reveal iframe { max-width: 100%; max-height: 560px; }
+.reveal img, .reveal video { margin: 0.3em 0; border-radius: 10px; }
+.reveal pre { width: 100%; margin: 0.6em auto; text-align: left; font: 0.6em/1.3 var(--mono); }
+.reveal code { font-family: var(--mono); tab-size: 2; }
+/* Code blocks: reveal.js's highlight plugin (highlight.js, from vendor/) marks the tokens, and
+   their colours are the theme's code palette ("code" in theme.json), as custom
+   properties --code-<role>. Without one, monokai's. A block may name another style
+   (class="code-style-github" on its <pre>) or set single roles (style="--code-keyword: #d00"),
+   and its <code> may name its language (class="language-python"); without, it is detected. */
+.reveal pre code {
+  display: block; max-height: 520px; overflow: auto; padding: 0.9em 1.1em; border-radius: 10px;
+  background: var(--code-background, #272822); color: var(--code-text, #f8f8f2);
+}
+/* As tall as its lines: reveal.css gives a highlighted block min-height: 100% of its <pre>,
+   which with the padding outside it hung about 50 px of background under the last line, over
+   whatever came next. */
+.reveal pre code.hljs { min-height: 0; box-sizing: border-box; }
+.reveal pre code .hljs-keyword, .reveal pre code .hljs-tag, .reveal pre code .hljs-selector-tag, .reveal pre code .hljs-literal,
+.reveal pre code .hljs-strong, .reveal pre code .hljs-name { color: var(--code-keyword, #f92672); }
+.reveal pre code .hljs-code { color: var(--code-code, #66d9ef); }
+.reveal pre code :is(.hljs-attribute, .hljs-symbol, .hljs-regexp, .hljs-link) { color: var(--code-attribute, #bf79db); }
+.reveal pre code :is(.hljs-string, .hljs-bullet, .hljs-subst, .hljs-emphasis, .hljs-selector-attr, .hljs-selector-pseudo, .hljs-addition,
+  .hljs-template-tag, .hljs-template-variable) { color: var(--code-string, #a6e22e); }
+.reveal pre code :is(.hljs-title, .hljs-section) { color: var(--code-title, var(--code-string, #a6e22e)); }
+.reveal pre code .hljs-type { color: var(--code-type, var(--code-string, #a6e22e)); }
+.reveal pre code :is(.hljs-built_in, .hljs-builtin-name) { color: var(--code-builtin, var(--code-string, #a6e22e)); }
+.reveal pre code .hljs-variable { color: var(--code-variable, var(--code-string, #a6e22e)); }
+.reveal pre code .hljs-number { color: var(--code-number, var(--code-text, #f8f8f2)); }
+.reveal pre code :is(.hljs-comment, .hljs-quote, .hljs-deletion) { color: var(--code-comment, #75715e); }
+.reveal pre code .hljs-meta { color: var(--code-meta, var(--code-comment, #75715e)); }
+.reveal pre code :is(.hljs-class .hljs-title, .hljs-title.class_) { color: var(--code-class, #ffffff); }
+.reveal pre code :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag, .hljs-title, .hljs-section, .hljs-type, .hljs-selector-id) { font-weight: bold; }
+.reveal :not(pre) > code { background: var(--panel); border-radius: 6px; padding: 0.08em 0.3em; font-size: 0.9em; }
+
+/* reveal.js's own parts */
+.reveal .controls, .reveal .progress { color: var(--accent); }
+/* (reveal.js's own arrows, white on a slide with a dark background of its own and black on a light one, which its
+   weightier rules gave them before its CSS sat under this file's) */
+.reveal.has-dark-background .controls { color: #fff; }
+.reveal.has-light-background .controls { color: #000; }
+.reveal .progress { background: rgba(128, 128, 128, 0.25); }
+/* Bottom left, so the number does not sit under the navigation arrows. */
+.reveal .slide-number { right: auto; left: 10px; background: transparent; color: var(--muted); font: 15px var(--font); }
+
+/* Helpers a slide can use by class name. */
+.reveal .meta { color: var(--muted); font-size: 0.7em; }
+.reveal .small { font-size: 0.75em; }
+.reveal .left { text-align: left; }
+.reveal .accent { color: var(--accent); }
+
+.reveal .panel { background: var(--panel); border-radius: 12px; padding: 0.7em 0.9em; }
+
+/* What <youtube-video> turns into: a 16:9 frame. */
+.reveal .video-box {
+  position: relative; width: 1010px; max-width: 100%; aspect-ratio: 16 / 9; margin: 0 auto;
+  background: #000; border-radius: 12px; overflow: hidden; color: #fff; font-size: 0.6em;
+}
+.reveal .video-box iframe, .reveal .video-box img, .reveal .video-box a {
+  display: block; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0;
+}
+.reveal .video-box img { object-fit: cover; opacity: 0.55; }
+.reveal .video-box a { position: relative; color: #fff; text-decoration: none; }
+.reveal .video-box .play {
+  position: absolute; left: 50%; top: 50%; width: 132px; height: 92px; margin: -46px 0 0 -66px;
+  border-radius: 24px; background: rgba(17, 19, 23, 0.85);
+}
+.reveal .video-box .play::after {
+  content: ""; position: absolute; left: 52px; top: 26px;
+  border-style: solid; border-width: 20px 0 20px 34px; border-color: transparent transparent transparent #fff;
+}
+.reveal .video-box .caption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 0.9em 1em 0.8em; text-align: center; font-size: 1.5em;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+}
+.reveal .video-box .caption small { font-size: 0.6em; opacity: 0.85; }
+/* Its poster (format SPEC: poster on <youtube-video>, a picture of the slide's own): shown in the player's place, with the
+   play mark, until the video plays (deck.js, expandVideos); the player is under it, and a click on it plays. */
+/* (It fills the player's box, stretched as PowerPoint draws a video's poster frame.) */
+.reveal .video-box img.poster { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: fill; opacity: 1; }
+.reveal .video-box .poster-cover { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; cursor: pointer; }
+.reveal .video-box.played .poster-cover { display: none; }
+/* A sound where its player cannot play (a preview, a thumbnail, a PDF): the player's bar, a sound mark and the file's name. */
+.reveal .audio-box {
+  position: relative; box-sizing: border-box; width: 300px; max-width: 100%; height: 54px; min-height: 54px; padding: 0 16px 0 46px; display: flex; align-items: center;
+  border-radius: 27px; background: #f1f3f4; color: #202124; font: 18px/1.2 system-ui, sans-serif; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23202124' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.5h3l4-3.5v12l-4-3.5h-3z'/%3E%3Cpath d='M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 16px center; background-size: 22px;
+}
+/* The same bar where the sound plays (deck.js, soundBars): its player inside it and out of sight, the bar a button, its
+   mark two bars while it plays. */
+.reveal .audio-box > audio:not(.edit-player) { display: none; } /* (.edit-player: the editor's own, over the bar) */
+.reveal .audio-box.plays { cursor: pointer; }
+.reveal .audio-box.plays:focus-visible { outline: 3px solid var(--accent, #1a73e8); outline-offset: 2px; }
+.reveal .audio-box.playing { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23202124'%3E%3Crect x='5' y='4' width='3.5' height='12' rx='1'/%3E%3Crect x='11.5' y='4' width='3.5' height='12' rx='1'/%3E%3C/svg%3E"); }
+.reveal audio { max-width: 100%; }
+/* Another slide shown small, as a way to it (<figure class="slide-link">, made by pasting its id). */
+.reveal figure.slide-link { width: 32%; margin: 0.4em 0; }
+.reveal figure.slide-link a { display: block; color: inherit; text-decoration: none; }
+.reveal figure.slide-link img { display: block; width: 100%; height: auto; border: 1px solid var(--muted); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+.reveal figure.slide-link figcaption { margin-top: 0.3em; font-size: 0.55em; color: var(--muted); }
+/* … and live (data-embed="live", theme/embed.js): a window onto the slide as it is now, where the picture was. */
+/* The window lies over the picture (which shows until the frame has drawn); ‹ 1 / N › over its foot. */
+.reveal figure.slide-link.is-live { position: relative; }
+.reveal figure.slide-link .deck-live { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 16 / 9; z-index: 1; outline: none; }
+.reveal figure.slide-link .deck-live iframe { display: block; box-sizing: border-box; width: 100%; height: 100%; border: 1px solid var(--muted); border-radius: 6px; background: transparent; }
+.reveal figure.slide-link .deck-live:focus-visible iframe { outline: 3px solid var(--accent); outline-offset: 2px; }
+.reveal figure.slide-link .deck-live-steps { position: absolute; left: 50%; bottom: 0.4em; transform: translateX(-50%); display: flex; align-items: center; gap: 0.5em; padding: 0.15em 0.5em; font-size: 0.45em; color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 999px; }
+.reveal figure.slide-link .deck-live-step { font: inherit; font-size: 1.3em; line-height: 1; min-width: 1.6em; min-height: 1.4em; padding: 0 0.3em; color: inherit; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
+.reveal figure.slide-link .deck-live-step:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+.reveal figure.slide-link .deck-live-step:disabled { opacity: 0.35; cursor: default; }
+/* In the editor the window takes no clicks: the first selects the figure, as for any element. */
+html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.slide-link .deck-live * { pointer-events: none; }
+.reveal .video-missing { padding: 1.2em; border: 2px dashed var(--muted); border-radius: 12px; color: var(--muted); }
+/* A place of a talk whose slide the library does not have (app/backend/deck.py missing_text). */
+.reveal .slides section.missing-slide { outline: 3px dashed var(--muted); outline-offset: -28px; }
+.reveal .slides section.missing-slide code { font-size: 0.9em; }
+
+/* How a slide is laid out. Every slide is the full 1280x720 box. deck.js wraps the slide's
+   content in .slide-body, a column inside the slide's padding (--pad-*), and adds .deck-chrome:
+   the footer (.chrome-footer with three slots), a rule (.chrome-rule) and, in a talk with
+   chapters, the chapter bar. This neutral theme centres the content and shows a slide number;
+   a theme that sets --deck-frame: 1 fills the window and places the parts itself.
+   .slide-body is not positioned on purpose: an element that the editor has moved carries
+   position:absolute with left and top in slide pixels, measured from the slide's own corner
+   in every theme. */
+:root { --pad-top: 36px; --pad-right: 64px; --pad-bottom: 36px; --pad-left: 64px; --gap: 48px; }
+.reveal .slides section:not(.stack) { height: var(--slide-height, 720px); padding: 0; box-sizing: border-box; }
+.slide-body {
+  box-sizing: border-box; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left); text-align: center;
+}
+.slide-body > * { flex: 0 0 auto; max-width: 100%; }
+/* Things (format 2.0, docs/PLAN-0.5.md): each is a <div class="el el-<type>"> holding what it shows; the layout places
+   the wrapper. A thing holding one element draws it as that element standing alone drew it (so a slide in format 1
+   and the same slide wrapped are drawn alike); one holding several (text) is a box of them, as a text box is. */
+/* (As a flex or grid item it was: a block, its own formatting context, so a display equation's margins stay inside its
+   paragraph; of no weight, so a display of the app's or a layout's own wins.) */
+:where(.reveal .el > :not(table, span, a, b, i, em, strong):only-child) { display: flow-root; }
+/* A picture the layout places: its thing is as wide as the column and lines the picture up in it as the column lines
+   up its things, so the picture is sized against the column as it was standing alone (a drawing without a size of its
+   own, an SVG of only a viewBox, is as wide as the column; a thing as wide as its picture would be as wide as nothing). */
+.slide-body > .el-picture:not([style*="position:absolute"], [style*="position: absolute"], .deck-slot) { align-self: stretch; display: flex; flex-direction: column; align-items: inherit; }
+/* Code is one box, the card one sees: its thing is as wide as the longest line, at most the column (then the card
+   scrolls), and starts where the text does unless its column centres its things; with a width or a height set by
+   hand the card fills it. (The thing has the space above and below; the <pre> and its <code> have none.) */
+:is(.slide-body, .deck-area) > .el-code { width: fit-content; max-width: 100%; min-width: 0; }
+:is(.slide-body, .deck-area) > .el-code:not([style*="position:absolute"], [style*="position: absolute"], .deck-slot) { margin-top: 0.36em; margin-bottom: 0.36em; }
+.reveal .el-code > pre { width: auto; height: 100%; margin: 0; }
+.reveal .el-code > pre > code { box-sizing: border-box; height: 100%; }
+.reveal .el-code[style*="height:"] > pre > code { max-height: none; }
+/* A table is one box with its thing too: as wide as it needs (the theme's own look at least half the column), at most
+   the column, from where the text starts unless the column centres its things; a width set by hand is filled. */
+:is(.slide-body, .deck-area) > .el-table { width: fit-content; max-width: 100%; }
+:is(.slide-body, .deck-area) > .el-table:not([style*="width"]):has(> table.deck-table:not([style*="width"])) { min-width: 50%; }
+/* A table fills its box: given a height (Fixed or Fill), its rows share it (their shares are written by
+   editor/tables.js); the box is never lower or narrower than the cells' words need. */
+.reveal .el-table:is([style*="height"], [data-h="fill"]) > table { height: 100%; }
+.reveal .el-table[style*="height"] { display: table; } /* (a table's height is a least height, in Firefox too, which has no min-content there) */
+.reveal .el-table[style*="width"] { min-width: min-content; }
+:is(.slide-body, .deck-area) > .el-table:not([style*="position:absolute"], [style*="position: absolute"], .deck-slot) { margin-top: 0.5em; margin-bottom: 0.5em; }
+.reveal .el-table > table { width: 100%; margin: 0; }
+.reveal .el-table > table.deck-table { min-width: 0; }
+/* A quote is as wide as its column. */
+/* (Its thing a column of one item, so what it holds is stretched across it, or centred by its own margins, as it was.) */
+.slide-body > .el-text:where(:has(> blockquote:only-child)) { align-self: stretch; width: auto; }
+.slide-body > .el-text:where(:has(> blockquote:only-child)):not([style*="position:absolute"], [style*="position: absolute"], .deck-slot) { display: flex; flex-direction: column; }
+.slide-body > .el > blockquote:only-child { width: auto; }
+/* A video takes the room that is left under the heading and keeps 16:9. */
+.reveal .slide-body > .video-box { flex: 1 1 0; min-height: 0; width: auto; margin: 0; align-self: center; }
+.deck-chrome { position: absolute; inset: 0; pointer-events: none; }
+
+/* The footer. What it says is the theme's choice, as three strings with tokens that deck.js
+   fills for the talk and slide on screen: {title} {short_title} {author} {date} {event}
+   {n} {total} {chapter} {chapter_n} {chapters}; "logo" stands for the theme's logo. A talk
+   replaces single slots with "footer": {…} in its presentation file, a slide one slot with
+   data-footer-left (-center, -right) on its section. This neutral theme shows the
+   slide's number at the right and nothing else. */
+:root { --deck-footer-left: ""; --deck-footer-center: ""; --deck-footer-right: "{n} / {total}"; --deck-header: "chapters"; }
+.chrome-footer {
+  position: absolute; left: var(--pad-left); right: var(--pad-right); bottom: 9px; display: flex; align-items: center; gap: 16px;
+  font: 13px/1.2 var(--font); color: var(--muted);
+}
+.chrome-footer > span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chrome-footer .footer-left { text-align: left; }
+.chrome-footer .footer-center { flex: 0 1 auto; max-width: 50%; text-align: center; }
+.chrome-footer .footer-right { text-align: right; }
+.chrome-logo, .chrome-rule { display: none; }
+/* On a dark slide light ink; also as the footer's own --muted, so a theme's `.chrome-footer { color: var(--muted) }`
+   (its layer is over this one) still draws it light there, and a theme's own rule for dark slides still wins. */
+.reveal section.has-dark-background .chrome-footer { --muted: rgba(255, 255, 255, 0.8); color: rgba(255, 255, 255, 0.8); }
+/* A value of the talk shown inside a slide (<span data-meta="date"></span>): nothing where the talk has none. */
+.reveal [data-meta]:empty { display: none; }
+
+/* The chapter bar (deck.js, chapterBar): a slim line at the top of each slide of a talk that
+   has chapters. Every chapter's title, the current one emphasised, and under each a dot per
+   slide: filled for the slides already shown, larger and in the accent colour for the slide
+   on screen, hollow for those to come. A long chapter, or the other chapters of a long talk,
+   show a thin line instead of dots. Titles that do not fit end in an ellipsis. Not shown on
+   the title, section and statement layouts. */
+.reveal .chrome-chapters {
+  position: absolute; left: var(--pad-left); right: var(--pad-right); top: 10px; display: flex; align-items: flex-start; gap: 20px;
+  overflow: hidden; pointer-events: auto; font: 13px/1.15 var(--font); color: var(--muted); text-align: left;
+}
+/* The header is this bar and nothing else: one line of text with the dots tucked under it,
+   about 22 px. A talk without chapters has no header, and its slides use that room. */
+.reveal .chrome-chapters .chapter { flex: 0 1 auto; min-width: 2em; max-width: 260px; color: inherit; text-decoration: none; cursor: pointer; }
+.reveal .chrome-chapters .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reveal .chrome-chapters .current { color: var(--text); }
+.reveal .chrome-chapters .current .name { font-weight: 700; }
+.chrome-chapters .dots { display: flex; align-items: center; gap: 3px; height: 6px; margin-top: 2px; }
+.chrome-chapters .dots i { flex: 0 0 auto; box-sizing: border-box; width: 5px; height: 5px; border: 1px solid currentColor; border-radius: 50%; }
+.chrome-chapters .dots i.done { background: currentColor; }
+.chrome-chapters .dots i.current { width: 6px; height: 6px; background: var(--chapter-mark, var(--accent)); border-color: var(--chapter-mark, var(--accent)); }
+.chrome-chapters .line { display: block; width: 40px; max-width: 100%; height: 3px; margin-top: 4px; border-radius: 2px; overflow: hidden; background: rgba(128, 128, 128, 0.35); }
+.chrome-chapters .line i { display: block; height: 100%; background: currentColor; }
+.chrome-chapters .current .line i { background: var(--chapter-mark, var(--accent)); }
+.chrome-chapters.many { gap: 12px; }
+.chrome-chapters.many .chapter:not(.current) { flex: 0 0 auto; }
+.chrome-chapters.many .chapter:not(.current) .line { width: 18px; }
+.reveal section.has-dark-background .chrome-chapters { color: rgba(255, 255, 255, 0.7); --chapter-mark: #ffffff; }
+.reveal section.has-dark-background .chrome-chapters .current { color: #ffffff; }
+:root:not(.framed) .reveal section.has-header { --pad-top: 42px; }
+
+/* The overview of a talk with chapters (deck.js, chapterOverview): a row per chapter, its title
+   at the left, its slides from left to right. A slide is a copy of its section inside a box
+   that stands in for reveal's .slides and is scaled down; the rules below undo what reveal.js
+   does to sections that are not on screen. */
+.deck-overview {
+  position: fixed; inset: 0; z-index: 35; overflow: auto; padding: 26px 28px 84px; text-align: left; background: #15171c;
+}
+.overview-row { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+/* The panel sets no colour or font of its own: the copies of the slides must inherit the talk's. */
+.overview-title {
+  flex: 0 0 170px; overflow-wrap: anywhere; color: #e8eaed; font: 650 17px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+/* A chapter's slides wrap into a grid (as a slide sorter): ↑ ↓ then mean the slide above or below. */
+.overview-strip { display: flex; flex-wrap: wrap; gap: 14px; min-width: 0; padding: 6px; }
+/* A chapter inside a chapter: named beside the current chapter in the bar, and before its first slide in the overview's row. */
+.chrome-chapters .name .part { margin-left: 0.6em; font-size: 0.92em; font-weight: 400; opacity: 0.75; }
+.chrome-chapters .name .part::before { content: "› "; }
+.overview-part {
+  flex: 0 0 auto; align-self: stretch; display: flex; align-items: center; max-width: 22px; padding: 0 2px; border-left: 2px solid rgba(255, 255, 255, 0.35);
+  color: #c6cad1; font: 600 11px/1.1 system-ui, sans-serif; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden;
+}
+.slide-copy { position: relative; display: block; flex: 0 0 auto; overflow: hidden; border-radius: 6px; background: var(--background); }
+/* A copy is an <a> (deck.js, copyOf): its text takes the slide's colours, never the theme's link colour
+   (the editor's slide list drew all plain text blue, Benjamin 2026-12-03). */
+.slide-copy-back { position: absolute; inset: 0; background: center / cover no-repeat; }
+.reveal .slide-copy, .reveal .slide-copy:hover { color: inherit; text-decoration: none; }
+/* The marked slide (the arrows', Enter's): a thick accent outline. The slide on show: a white ring and
+   a white number, "now", seen apart from the mark (both when it is the marked one). Hover: a faint ring. */
+.overview-cell { cursor: pointer; outline: 4px solid transparent; outline-offset: 4px; }
+.overview-cell:hover { outline-color: rgba(255, 255, 255, 0.28); }
+.overview-cell.marked { outline-color: var(--accent); }
+.overview-cell.here { box-shadow: 0 0 0 3px #ffffff; }
+.overview-cell.here b { background: #ffffff; color: #111317; }
+.overview-cell.here b::before { content: "now · "; font-weight: 500; }
+/* The slide's own layers stay inside it (a picture placed with z-index: 2 covered the number); the number and caption sit above. */
+.overview-cell > .slides { z-index: 0; }
+.overview-cell b {
+  z-index: 1; position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 8px; background: rgba(17, 19, 23, 0.8);
+  color: #e8eaed; font: 600 11px/1.4 system-ui, sans-serif;
+}
+/* A talk without chapters (the speaker view's overview): one row, wrapped into a grid. */
+.deck-overview.flat .overview-title { display: none; }
+/* Searching it (deck.js, chapterOverview): the field at the top, the matches lit with their
+   title under them and the matched letters marked, the others dim. Nothing moves. */
+.overview-search {
+  position: sticky; top: -26px; z-index: 2; display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 52px; margin: -26px -28px 16px; padding: 0 28px;
+  background: #1d2027; border-bottom: 1px solid rgba(255, 255, 255, 0.14); color: #e8eaed; font: 500 18px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.overview-search.empty { background: transparent; border-bottom-color: transparent; }
+.overview-search.empty .overview-caret, .overview-search.empty .overview-label { visibility: hidden; }
+.overview-search.empty .overview-found { margin-left: 0; color: #8f97a1; }
+.overview-label { color: #9aa3ad; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.overview-query { font-weight: 650; white-space: pre; }
+.overview-caret { width: 2px; height: 1.1em; align-self: center; background: #e8eaed; animation: overview-caret 1s steps(1) infinite; }
+@keyframes overview-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .overview-caret { animation: none; } }
+.overview-found { margin-left: auto; color: #b7bdc6; font-size: 13px; }
+.overview-cell.dim { opacity: 0.22; filter: grayscale(0.7); }
+.overview-cell.dim:hover { opacity: 0.5; }
+.overview-caption { display: none; }
+.searching .overview-cell.hit .overview-caption {
+  display: block; z-index: 1; position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 34px 4px 7px; background: rgba(17, 19, 23, 0.88);
+  color: #e8eaed; font: 600 12px/1.3 system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+}
+.overview-caption mark { background: #ffd84d; color: #111317; border-radius: 2px; padding: 0 1px; }
+.overview-caption small { color: #b7bdc6; font-weight: 400; }
+.reveal .slide-copy .slides {
+  position: absolute; inset: auto; left: 0; top: 0; width: var(--slide-width, 1280px); height: var(--slide-height, 720px);
+  margin: 0; perspective: none; transform-origin: 0 0; pointer-events: none; zoom: 1;
+}
+.reveal .slide-copy .slides > section {
+  display: block; position: absolute; left: 0; top: 0; opacity: 1; visibility: visible;
+  transform: none; transition: none;
+}
+.reveal .slide-copy .fragment { opacity: 1; visibility: inherit; transform: none; }
+
+/* Layouts. A slide file that is one <section class="…"> picks a layout by its class; a file
+   without <section> is the plain layout, a heading and what follows it. Each layout is a file
+   of its own (theme/layouts/<name>.json, or the library's layouts/<name>.json), with its slots
+   and its CSS; the server puts them together (/theme/looks/layouts.css, app/backend/looks.py).
+
+   Its areas are numbered in the layout's order: a thing says its own in data-in-area (deck.js). */
+
+
+/* The control bar bottom right (deck.js, controlBar): the same dark pill in every theme, so it
+   reads on white and on dark slides alike; the highlight is the theme's accent colour. It is
+   sized in screen pixels, not slide pixels, and is shown by the class "shown". */
+.deck-controls {
+  position: fixed; right: 16px; bottom: 14px; z-index: 40; display: flex; gap: 2px; padding: 5px 7px;
+  background: rgba(34, 38, 46, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); backdrop-filter: blur(6px);
+  opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; cursor: default;
+}
+.deck-controls.shown { opacity: 1; visibility: visible; }
+.deck-controls button {
+  position: relative; display: grid; place-items: center; width: 38px; height: 34px; padding: 0; margin: 0;
+  border: 0; border-radius: 8px; background: none; color: #e8eaed; cursor: pointer;
+}
+.deck-controls svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.deck-controls button:hover, .deck-controls button:focus-visible, .deck-controls button.on { color: var(--accent); background: rgba(255, 255, 255, 0.08); }
+.deck-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.deck-controls button:disabled { color: #e8eaed; background: none; opacity: 0.32; cursor: default; }
+/* The tooltip: the action and its key, above the button so it never leaves the screen. */
+.deck-controls button::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+  padding: 5px 10px; white-space: nowrap; font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #ffffff;
+  background: rgba(22, 25, 31, 0.95); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
+  opacity: 0; visibility: hidden; transition: opacity 0.15s; pointer-events: none;
+}
+.deck-controls button:last-child::after { left: auto; right: -6px; transform: none; }
+.deck-controls button:hover::after, .deck-controls button:focus-visible::after { opacity: 1; visibility: visible; }
+@media print { .deck-controls { display: none; } }
+
+/* A slide's manuscript is for the handout, the student file and the speaker view; never on the slide. */
+.reveal aside.lecture-notes { display: none; }
+/* A slide's events list is read by events.js and the editor's panel. reveal.js's reset gives every aside
+   display: block, which beats the hidden attribute, so it is taken off the slide here. */
+.reveal aside.events { display: none; }
+
+/* While slides are changed faster than about seven a second (deck.js), nothing is animated,
+   so that the talk is on the slide asked for at once instead of sliding through the others. */
+:root.deck-rushing .reveal .slides section, :root.deck-rushing .reveal .backgrounds .slide-background,
+:root.deck-rushing .reveal .progress span { transition: none; }
+
+/* ?preview: the line that says the page shows an unsaved change of a shared slide. */
+.deck-preview-note {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 45; padding: 7px 14px; text-align: center;
+  font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111317; background: #ffd866;
+}
+
+/* ?thumb=N, the picker's thumbnails: nothing reacts. */
+:root.thumb, :root.thumb body { overflow: hidden; }
+:root.thumb .reveal { pointer-events: none; }
+
+@media print {
+  .reveal .backgrounds { background: var(--background); }
+}
+
+/* A snapshot (./slide export) says what it is, in a line that shows with the control bar; one that holds the speaker notes says so always. */
+.deck-about { position: fixed; left: 12px; bottom: 10px; z-index: 40; max-width: 60vw; padding: 3px 8px; border-radius: 6px; font: 11px/1.4 system-ui, sans-serif;
+  color: #c6cad1; background: rgba(20, 22, 27, 0.78); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.deck-controls.shown ~ .deck-about { opacity: 1; }
+.deck-about.private { opacity: 1; color: #fff; background: #b3261e; }
+@media print { .deck-about { display: none; } }
+/* Read has the line under its text: not twice, and never over its Contents (cohesion audit 19). */
+html.study-shell .deck-about { display: none; }
+
+/* A slide's handout text as it is read: on the handout page, in the paired PDF, and where it is
+   written, the editor's Handout focus. One set of rules, so that what is written looks like
+   what is read. Boxes (definition, theorem, proof, note) suit a lecture's manuscript. */
+.handout-text { color: var(--read-text, #1c1c1c); font: 17px/1.55 var(--serif, Georgia, "Noto Serif", "Times New Roman", serif); text-align: left; }
+.handout-text > :first-child { margin-top: 0; }
+.handout-text p, .handout-text ul, .handout-text ol, .handout-text blockquote { margin: 0 0 0.75em; }
+.handout-text ul, .handout-text ol { padding-left: 1.3em; }
+.handout-text h3 { margin: 0.2em 0 0.4em; font: 600 18px/1.3 var(--font, system-ui, sans-serif); }
+.handout-text h4 { margin: 0.2em 0 0.3em; font: 600 16px/1.3 var(--font, system-ui, sans-serif); }
+.handout-text blockquote { padding-left: 14px; border-left: 3px solid var(--read-line, #d9dde1); color: var(--read-muted, #5d646b); }
+.handout-text code { font: 0.88em var(--mono, ui-monospace, monospace); }
+.handout-text .katex-display { margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.handout-text strong, .handout-text b { font-weight: 700; }
+.handout-text em, .handout-text i { font-style: italic; }
+.handout-text ul { list-style: disc; }
+.handout-text ol { list-style: decimal; }
+.handout-text li { margin-bottom: 0.3em; }
+.handout-text img { display: block; max-width: 100%; height: auto; margin: 0.4em 0 0.8em; }
+.handout-text .box { margin: 0 0 0.9em; padding: 0.55em 0.9em 0.1em; border-left: 4px solid var(--read-accent, #1a5fb4); background: rgba(26, 95, 180, 0.06); }
+.handout-text .box::before { display: block; margin-bottom: 0.25em; font: 600 13px/1.3 var(--font, system-ui, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: var(--read-accent-ink, var(--read-accent, #1a5fb4)); }
+.handout-text .box.definition::before { content: "Definition"; }
+.handout-text .box.theorem::before { content: "Theorem"; }
+.handout-text .box.proof::before { content: "Proof"; }
+.handout-text .box.proof { border-left-color: var(--read-muted, #5d646b); background: transparent; }
+.handout-text .box.note::before { content: "Note"; }
+
+/* The window an audience watches while a speaker view steers it (deck.js): no pointer once it
+   rests for two seconds, and the black screen (B) is black. */
+html.deck-audience .reveal .pause-overlay { background: #000000; }
+html.deck-audience .reveal .pause-overlay .resume-button { display: none; }
+html.deck-white .reveal .pause-overlay { background: #ffffff; }
+/* Present on this screen only (?single): a slide's number typed, then Enter. */
+.deck-jump { position: fixed; left: 50%; bottom: 26px; z-index: 40; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px;
+  background: rgba(17, 19, 23, 0.9); color: #e8eaed; font: 600 15px/1.4 system-ui, sans-serif; pointer-events: none; }
+.deck-jump[hidden] { display: none; }
+/* A placeholder (a new slide's "Click to add text"): shown greyed only on the slide being edited, never presented, exported or in a thumbnail. */
+.reveal [data-placeholder] { display: none; }
+html.editing body > .reveal .slides [data-placeholder] { display: revert; color: color-mix(in srgb, currentColor 45%, transparent); font-style: italic; }
+/* A picture placeholder: a dashed box with a picture sign and "Click to add picture", drawn by the page (the file holds only <img data-placeholder>). */
+html.editing body > .reveal .slides img[data-placeholder] {
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 360'%3E%3Crect x='3' y='3' width='474' height='354' rx='14' fill='%238a8f98' fill-opacity='.08' stroke='%238a8f98' stroke-width='3' stroke-dasharray='12 9'/%3E%3Cg fill='none' stroke='%238a8f98' stroke-width='6' stroke-linejoin='round'%3E%3Crect x='190' y='118' width='100' height='76' rx='8'/%3E%3Cpath d='M196 186l28-30 22 20 14-12 24 22'/%3E%3C/g%3E%3Ccircle cx='266' cy='140' r='8' fill='%238a8f98'/%3E%3Ctext x='240' y='244' text-anchor='middle' font-family='system-ui,sans-serif' font-size='26' fill='%238a8f98'%3EClick to add picture%3C/text%3E%3C/svg%3E");
+  width: min(100%, 520px); max-width: 100%; aspect-ratio: 4 / 3; height: auto; cursor: pointer; object-fit: contain;
+}
+
+
+:root { --stack-gap: 0px; --pad-s: 0.2em 0.35em; --pad-m: 0.4em 0.65em; --pad-l: 0.75em 1.05em; }
+/* A chart (figure.chart; theme/chart.js draws it from its table, format SPEC, Charts): its title above, the drawing in
+   the rest of its box (as wide as its room where the layout places it), the table kept for those who read rather than
+   see it. The series' colours are the theme's, set here on the figure so they follow its --accent (a theme may set its
+   own --chart-1 … --chart-6). */
+.reveal figure.chart { --chart-1: var(--accent); --chart-2: var(--ok, #12805c); --chart-3: var(--alert, #d92d20); --chart-4: var(--muted);
+  --chart-5: var(--heading); --chart-6: color-mix(in srgb, var(--accent) 45%, var(--background)); margin: 0; display: flex; flex-direction: column; box-sizing: border-box; }
+.reveal figure.chart > figcaption { font-size: 0.8em; font-weight: bold; line-height: 1.3; margin: 0 0 0.3em; text-align: center; color: var(--heading, inherit); }
+.reveal figure.chart > svg.chart-drawn { display: block; width: 100%; flex: 1 1 auto; min-height: 0; font-family: inherit; overflow: visible; }
+.reveal figure.chart.chart-flow { width: 100%; max-width: 720px; } /* (its height then fits under a title on a 16:9 slide) */
+.reveal .el-chart:has(> figure.chart-flow) { width: 100%; max-width: 720px; } /* (the chart's wrapper is that box: format 2.0) */
+.reveal figure.chart.chart-flow > svg.chart-drawn { flex: none; height: auto; aspect-ratio: 800 / 480; }
+.reveal figure.chart:has(> svg.chart-drawn) > table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A contents list (div data-contents, filled by theme/deck.js): the sections, numbered, each a way to its first slide;
+   "current" marks the slide's own section and dims the others. */
+.reveal [data-contents] a { color: inherit; text-decoration: none; cursor: pointer; }
+.reveal [data-contents] li.current > a { color: var(--accent); font-weight: bold; }
+.reveal [data-contents] li.other { color: var(--muted); }
+/* A stack: the layout's area as a column of its things in file order (.slide-body, or a layout's
+   own areas), with the theme's even gap on top of each kind's own spacing (none by default).
+   Fill along a column shares the room left; Fill across it is the column's whole width; a Fixed
+   size is the px in the thing's style. A layout drawn as a grid says what Fill means there. */
+.slide-body { row-gap: var(--stack-gap); }
+/* A picture or video the layout places keeps its proportions (Benjamin, 2026-12-03): with one axis set (Fill or
+   Fixed) the other follows the picture, and when both are set, or the theme caps one, it fits inside its box,
+   never stretched. The tool's default, under the theme's layer, so a layout that covers its box on purpose (a
+   full-bleed picture, cropped) still says so. Placed by hand, a side handle may stretch it, as in PowerPoint. */
+:where(.reveal .slides section .slide-body) > :where(.el):where(:not([style*="position:absolute"], [style*="position: absolute"])) > :where(img, video) { object-fit: contain; }
+
+} /* app */
+
+/* What the slide's file says about one thing (the first of the four levels): over the theme, its layouts and its
+   text styles. With it, the few rules that fit the theme's look to where a thing stands (last in its box, a
+   footnote), as their heavier selectors did before the layers. */
+@layer manual {
+
+/* Where a thing stands, over the theme's spacing: a heading last in its box leaves no room under it. (Rules that fit
+   the theme's look to one place, as the slide's own settings do; with them a theme's broad `.reveal h2 { margin }`
+   draws as it did before the layers.) */
+/* A heading alone in its thing is last in its box when the thing is last in its own (format 2.0). */
+.reveal :is(h1, h2, h3):last-child:not(:where(.el > :only-child)), .reveal :where(.el:last-child) > :is(h1, h2, h3):only-child { margin-bottom: 0; }
+
+/* A list item's own --mark (in its style: manual formatting, the top level) also over a theme in a library that still
+   sets a ::marker colour of its own. The same mechanism as the one rule in the app layer, at the level it belongs to. */
+.reveal li[style*="--mark"]::marker { color: var(--mark); }
+
+/* A shape's own font (font-family in its style: manual formatting, the font list) reaches its words' label. */
+.reveal svg.shape[style*="font-family"] .label { font-family: inherit; }
+/* A table's own padding for its cells (format SPEC: --cell-pad in its style, as an imported table's cell margins). */
+.reveal table[style*="--cell-pad"] > * > tr > :is(th, td) { padding: var(--cell-pad); }
+/* A cell of paragraphs (Enter typed in it, format/SPEC.md) draws them as the lines of one: no space between them, so a
+   cell of <p>s looks as one of <br>s, and typing in a cell of words (one paragraph in the page only) moves nothing.
+   (A cell with a list, as an import writes it beside its paragraphs, keeps the paragraphs' spacing.) */
+.reveal :is(th, td):not(:has(> :is(ul, ol))) > p { margin: 0; }
+/* A picture's own corners (data-radius in px, 0 square, on its wrapper; deck.js gives each value its --box-radius): drawn
+   on the picture, as its shadow and soft edges are (deck.js, fills), so they hug it and not its margins. */
+.reveal .el-picture[data-radius] img { border-radius: var(--box-radius, 10px); }
+/* What the editor's toolbar writes, as classes of the theme rather than sizes and colour codes,
+   so that every talk in a theme looks alike and a theme can change them all.
+   Sizes: a step scale around the layout's own size. */
+.reveal .size-xs { font-size: var(--size-xs, 0.62em); }
+.reveal .size-s { font-size: var(--size-s, 0.8em); }
+.reveal .size-l { font-size: var(--size-l, 1.25em); }
+.reveal .size-xl { font-size: var(--size-xl, 1.6em); }
+.reveal .size-xxl { font-size: var(--size-xxl, 2.1em); }
+/* Colours: the theme's roles. */
+.reveal .tone-accent { color: var(--accent); }
+.reveal .tone-muted { color: var(--muted); }
+.reveal .tone-alert { color: var(--alert, #e5484d); }
+.reveal .tone-ok { color: var(--ok, #30a46c); }
+/* Every theme colour as a text colour and a highlight (the colour picker's Theme row, core/colour.js). */
+.reveal .tone-text { color: var(--text); }
+.reveal .tone-heading { color: var(--heading); }
+.reveal .tone-background { color: var(--background); }
+.reveal .tone-panel { color: var(--panel); }
+/* A colour given to a whole text is on its wrapper (format 2.0): a heading in it takes it over the theme's heading
+   colour; a colour of the heading's own still wins (no weight here). */
+:where(.reveal .el:is([class*="tone-"], [style^="color"], [style*=" color"], [style*=";color"])) > :where(h1, h2, h3, h4) { color: inherit; }
+.reveal mark:is(.mark-text, .mark-heading, .mark-background, .mark-panel, .mark-accent, .mark-muted, .mark-alert, .mark-ok) { color: inherit; }
+.reveal mark.mark-text { background: var(--text); }
+.reveal mark.mark-heading { background: var(--heading); }
+.reveal mark.mark-background { background: var(--background); }
+.reveal mark.mark-panel { background: var(--panel); }
+.reveal mark.mark-accent { background: var(--accent); }
+.reveal mark.mark-muted { background: var(--muted); }
+.reveal mark.mark-alert { background: var(--alert, #e5484d); }
+.reveal mark.mark-ok { background: var(--ok, #30a46c); }
+/* Fonts: the theme's roles. */
+.reveal .font-heading { font-family: var(--font-heading, var(--font)); font-weight: 650; }
+.reveal .font-serif { font-family: var(--serif, Georgia, "Noto Serif", serif); }
+.reveal .font-mono { font-family: var(--mono); }
+/* A slide's background, from the theme's colours (deck.js gives reveal.js the colour). */
+.reveal section.bg-accent { --slide-background: var(--accent); --text: #ffffff; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.78); }
+.reveal section.bg-dark { --slide-background: #111317; --text: #e8eaed; --heading: #ffffff; --muted: #9aa0a6; }
+.reveal section.bg-light { --slide-background: var(--panel); }
+.reveal section.bg-white { --slide-background: #ffffff; --text: #1d2127; --heading: #111317; --muted: #5a626d; }
+.reveal section:is(.bg-accent, .bg-dark, .bg-white) { color: var(--text); }
+/* (Either spelling: a slide written by hand, or a style the browser has written back, has the space.) */
+.reveal .slide-body :is([style*="position:absolute"], [style*="position: absolute"]) { flex: none; max-width: none; max-height: none; margin: 0; }
+/* A thing holding only placeholders (a new slide's "Click to add text") is not drawn, as they are not (the app layer):
+   it takes no room in a stack, presenting, in a thumbnail or an export; on the slide being edited it is. A list whose
+   items are all placeholders ("points", <ul><li data-placeholder>) counts as one: its wrapper would otherwise keep the
+   list's margins as room, and push what follows it down (in linked columns, over into the next column). */
+.reveal .el:has(> [data-placeholder], > :is(ul, ol) > [data-placeholder]):not(:has(> :not([data-placeholder], ul, ol), > :is(ul, ol) > :not([data-placeholder]))):not(html.editing body > .reveal .slides .el) { display: none; }
+/* Whether they show is the layout's ("header" and "footer" in its file, drawn by looks.py frame_css: off unless the slide
+   says data-header / data-footer="show"). A slide that leaves them off itself (<section data-footer="none">,
+   data-header="none"), whatever the layout and the theme say. */
+.reveal section.no-footer :is(.chrome-footer, .chrome-rule) { display: none; }
+.reveal section.no-header .chrome-chapters { display: none; }
+/* An element that the editor has moved keeps its place whatever the layout says. */
+.reveal .slides section .slide-body :is([style*="position:absolute"], [style*="position: absolute"]) { right: auto; bottom: auto; height: auto; }
+/* A thing placed by hand holding one element: the element fills the thing's box, with no margin of its own, as that
+   element placed by hand did (format 2.0). Not a video's box (deck.js, expandVideos and freeze): what it holds then is
+   its own drawing (the player, or a still's play mark, placed by the rules for .video-box), not the slide's element. */
+.reveal .slides section .slide-body .el:is([style*="position:absolute"], [style*="position: absolute"]):not(.el-group, .video-box, [data-valign], [data-block], [data-direction], [data-columns]) > :only-child { max-width: none; max-height: none; margin: 0; box-sizing: border-box; }
+.reveal .slides section .slide-body .el:is([style*="position:absolute"], [style*="position: absolute"]):is([style^="width:"], [style*=" width:"], [style*=";width:"]):not(.el-group, .video-box, [data-valign], [data-block], [data-direction], [data-columns]) > :only-child { width: 100%; }
+.reveal .slides section .slide-body .el:is([style*="position:absolute"], [style*="position: absolute"]):is([style^="height:"], [style*=" height:"], [style*=";height:"]):not(.el-group, .video-box, [data-valign], [data-block], [data-direction], [data-columns]) > :only-child { height: 100%; }
+/* Hidden on the slide (the Layers list, SPEC: Layers): drawn invisible, keeping its place in the layout; never shown. */
+.reveal .slides [data-hidden], .reveal .slides [data-hidden] * { visibility: hidden; }
+/* A group (the format's <div class="el el-group">): its members are placed by left and top from its corner,
+   so it is their containing box, placed by hand (its style) or by the layout (relative), with no
+   padding or border of its own to shift them. */
+.reveal .slides section .el-group { position: relative; padding: 0; border: 0; box-sizing: border-box; }
+/* Each thing on a slide is one layer, over or under another as a whole, lower in the file on top, as
+   in PowerPoint (format SPEC §3, Layers). Without it the parts of a text that are positioned (reveal.js's
+   links, KaTeX's equations) were painted with the things placed by hand while the plain words stayed
+   below them, so a picture over a text box covered its words and not its maths or links (Benjamin,
+   2026-12-03). */
+.reveal .slides section .slide-body > *, .reveal .slides section .el-group > * { isolation: isolate; }
+/* The layout is one layer: a thing placed by hand after any of the layout's things is in front of all
+   of them, also of what a layout lifts with a z-index of its own;
+   one before them all is behind. A wrapper holding only things placed by hand (a click step's
+   <div class="fragment">) counts as placed by hand; a flex or grid item takes a z-index unpositioned.
+   (The file keeps the layout's things together: the editor writes them so.) */
+.reveal .slides section .slide-body > :not([style*="position:absolute"], [style*="position: absolute"], aside, script, style, template,
+    :has(> :is([style*="position:absolute"], [style*="position: absolute"])):not(:has(> :not([style*="position:absolute"], [style*="position: absolute"]))))
+  ~ :is([style*="position:absolute"], [style*="position: absolute"],
+    :has(> :is([style*="position:absolute"], [style*="position: absolute"])):not(:has(> :not([style*="position:absolute"], [style*="position: absolute"])))) { z-index: 10; }
+/* Text boxes and stacks (format SPEC §3, docs/TEXT-AND-LAYOUT.md). Nothing here applies to a slide
+   that does not use the attributes, so every slide written before looks as it did.
+   A text thing's own settings, on its wrapper: where its text sits when the box is taller than the text
+   (data-valign), its background (data-fill: a role here, #rrggbb through --box-fill, set by theme/deck.js) and
+   the padding inside it (data-pad; a filled box gets m). */
+.reveal .el:is([data-valign="middle"], [data-valign="bottom"]) { display: flex; flex-direction: column; justify-content: center; }
+.reveal .el[data-valign="bottom"] { justify-content: flex-end; }
+/* (In a column its paragraphs are stretched to the box's width, and a list starts at its left edge, as in PowerPoint's boxes.) */
+.reveal .el[data-valign] > :is(ul, ol) { align-self: flex-start; }
+/* The way a text box's lines run (data-direction, 2026-12-06): down (PowerPoint's 90°, every letter turned), up (270°,
+   read from the bottom), vertical (East Asian: CJK letters upright, lines from right to left), stacked (letters upright,
+   one under another, lines from left to right as PowerPoint's Stacked). Up is sideways-lr where the browser has it, else down turned half round (its paragraphs only, so
+   the box's own turn stays the box's). Columns (data-columns, 2 or 3): side by side, 1 em apart, balanced. */
+.reveal .el[data-direction="down"] { writing-mode: vertical-rl; text-orientation: sideways; }
+.reveal .el[data-direction="up"] { writing-mode: sideways-lr; }
+@supports not (writing-mode: sideways-lr) {
+  .reveal .el[data-direction="up"] { writing-mode: vertical-rl; text-orientation: sideways; }
+  .reveal .el[data-direction="up"] > * { transform: rotate(180deg); }
+}
+.reveal .el[data-direction="vertical"] { writing-mode: vertical-rl; text-orientation: mixed; }
+.reveal .el[data-direction="stacked"] { writing-mode: vertical-lr; text-orientation: upright; }
+.reveal .el[data-columns] { display: block; column-gap: 1em; }
+.reveal .el:is([data-columns], [data-direction]) > :first-child { margin-top: 0; margin-block-start: 0; }
+/* (In a turned box the space between paragraphs is between its lines, across: not at the start of each line.) */
+.reveal .el[data-direction] > * { margin-top: 0; margin-bottom: 0; }
+.reveal .el[data-direction] > * + * { margin-block-start: 0.4em; }
+.reveal .el[data-columns="2"] { column-count: 2; }
+.reveal .el[data-columns="3"] { column-count: 3; }
+/* The box's look (2026-12-04), on the thing's wrapper: a fill (data-fill), a border (data-stroke: a role, none or
+   #rrggbb; data-width in px, 2 without it; data-dash: dash, dot or double, solid without it) and rounded corners
+   (data-radius in px, 10 without it while there is a fill or a border). A filled or bordered box is padded m unless
+   data-pad says otherwise. The values are set on the wrapper (and reach what it holds); the box is drawn on the
+   wrapper of text, or, for a thing holding one heading and nothing that makes it a box (alignment, a block, a
+   direction, columns), on the heading, its own spacing outside it, as a heading standing alone carried it. A picture,
+   a shape and a line draw their own (deck.css above, theme/deck.js). */
+.reveal .el[data-dash="dash"] { --box-dash: dashed; }
+.reveal .el[data-dash="dot"] { --box-dash: dotted; }
+.reveal .el[data-dash="double"] { --box-dash: double; }
+.reveal .el[data-fill="accent"] { --box-fill: var(--accent); }
+.reveal .el[data-fill="panel"] { --box-fill: var(--panel); }
+.reveal .el[data-fill="background"] { --box-fill: var(--background); }
+.reveal .el[data-fill="text"] { --box-fill: var(--text); }
+.reveal .el[data-fill="heading"] { --box-fill: var(--heading); }
+.reveal .el[data-fill="muted"] { --box-fill: var(--muted); }
+.reveal .el[data-fill="alert"] { --box-fill: var(--alert, #e5484d); }
+.reveal .el[data-fill="ok"] { --box-fill: var(--ok, #30a46c); }
+.reveal .el[data-stroke="accent"] { --box-stroke: var(--accent); }
+.reveal .el[data-stroke="panel"] { --box-stroke: var(--panel); }
+.reveal .el[data-stroke="background"] { --box-stroke: var(--background); }
+.reveal .el[data-stroke="text"] { --box-stroke: var(--text); }
+.reveal .el[data-stroke="heading"] { --box-stroke: var(--heading); }
+.reveal .el[data-stroke="muted"] { --box-stroke: var(--muted); }
+.reveal .el[data-stroke="alert"] { --box-stroke: var(--alert, #e5484d); }
+.reveal .el[data-stroke="ok"] { --box-stroke: var(--ok, #30a46c); }
+/* What the look is drawn on, named once: a thing (not a picture, a shape or a line, nor one holding a heading alone), or
+   the heading a thing holds alone. Each rule inside asks for the attribute on the thing: on the first itself, or on
+   what the heading stands in. (:where() adds no weight: a rule weighs what its attributes do.) */
+.reveal :is(
+  .el:where(:not(.el-picture, .el-shape, .el-line, :has(> :is(h1, h2, h3, h4):only-child):not([data-valign], [data-block], [data-direction], [data-columns]))),
+  .el:where(:has(> :is(h1, h2, h3, h4):only-child):not([data-valign], [data-block], [data-direction], [data-columns])) > :where(h1, h2, h3, h4)
+) {
+  &:is(:is([data-fill], [data-stroke]:not([data-stroke="none"])), :is([data-fill], [data-stroke]:not([data-stroke="none"])) > :is(h1, h2, h3, h4)) { box-sizing: border-box; padding: var(--pad-m); border-radius: var(--box-radius, 10px); }
+  &:is([data-fill], [data-fill] > :is(h1, h2, h3, h4)) { background: var(--box-fill, transparent); }
+  &:is([data-fill="none"], [data-fill="none"] > :is(h1, h2, h3, h4)) { background: none; }
+  &:is([data-stroke]:not([data-stroke="none"]), [data-stroke]:not([data-stroke="none"]) > :is(h1, h2, h3, h4)) { border: var(--box-width, 2px) var(--box-dash, solid) var(--box-stroke, var(--text)); }
+  &:is([data-pad], [data-pad] > :is(h1, h2, h3, h4)) { box-sizing: border-box; }
+  /* ([data-pad] twice: a padding chosen wins over the automatic m of a fill or border, :not() included.) */
+  &:is([data-pad][data-pad="none"], [data-pad][data-pad="none"] > :is(h1, h2, h3, h4)) { padding: 0; }
+  &:is([data-pad][data-pad="s"], [data-pad][data-pad="s"] > :is(h1, h2, h3, h4)) { padding: var(--pad-s); }
+  &:is([data-pad][data-pad="m"], [data-pad][data-pad="m"] > :is(h1, h2, h3, h4)) { padding: var(--pad-m); }
+  &:is([data-pad][data-pad="l"], [data-pad][data-pad="l"] > :is(h1, h2, h3, h4)) { padding: var(--pad-l); }
+  /* (A box's first line stands at its padding's edge, and its last; a heading alone keeps its own spacing.) */
+  &:where(.el):is([data-fill], [data-pad], [data-valign], [data-block]) > :first-child { margin-top: 0; }
+  &:where(.el):is([data-fill], [data-pad], [data-valign], [data-block]) > :last-child { margin-bottom: 0; }
+}
+/* A titled block (data-block: block, alert, example; Beamer's): its first paragraph or heading the title, bold in a bar
+   across the top in the accent (alert, ok), the rest on the panel unless the box has its own fill; padded as data-pad. */
+.reveal .el[data-block] { --block-y: 0.4em; --block-x: 0.65em; --block-title: var(--accent); box-sizing: border-box; border-radius: var(--box-radius, 10px); overflow: hidden; }
+.reveal .el[data-block]:not([data-fill]) { background: var(--panel); }
+.reveal .el[data-block="alert"] { --block-title: var(--alert, #e5484d); }
+.reveal .el[data-block="example"] { --block-title: var(--ok, #30a46c); }
+.reveal .el[data-block][data-pad="none"] { --block-y: 0px; --block-x: 0px; }
+.reveal .el[data-block][data-pad="s"] { --block-y: 0.2em; --block-x: 0.35em; }
+.reveal .el[data-block][data-pad="l"] { --block-y: 0.75em; --block-x: 1.05em; }
+.reveal .el[data-block][data-block] { padding: var(--block-y) var(--block-x); }
+.reveal .el[data-block] > :first-child { margin: calc(-1 * var(--block-y)) calc(-1 * var(--block-x)) max(var(--block-y), 0.2em); padding: max(var(--block-y), 0.2em) max(var(--block-x), 0.35em);
+  background: var(--block-title); color: var(--background); font-weight: bold; text-align: start; }
+.reveal .slides section .slide-body > [data-h="fill"]:not([style*="position:absolute"], [style*="position: absolute"]) { flex: 1 1 0; min-height: 0; }
+/* The one thing of a boxed area, drawn in the area's box (deck.js gives it --slot-left and the rest). */
+.reveal .slides section .slide-body > .deck-slot {
+  position: absolute; left: var(--slot-left); top: var(--slot-top); width: var(--slot-width); height: var(--slot-height);
+  max-width: none; max-height: none; margin: 0; box-sizing: border-box; object-fit: contain; overflow: hidden;
+}
+.reveal .slides section .slide-body > [data-w="fill"]:not([style*="position:absolute"], [style*="position: absolute"]) {
+  align-self: stretch; justify-self: stretch; width: auto; max-width: none;
+}
+.reveal .slides section .slide-body > :is([style^="width:"], [style*=" width:"], [style*=";width:"]):not([style*="position:absolute"], [style*="position: absolute"]) { max-width: none; }
+.reveal .slides section .slide-body > :is(.el-picture, .el-video)[data-h="fill"]:not([data-w], [style*="width:"]) { width: auto; max-width: 100%; }
+/* What a thing holding one element (not a box of its own: alignment, a block, a direction, columns) holds fills the
+   box the layout gives the thing, as that element standing alone filled it: a slot's, or the share of a stack it fills. */
+.reveal .slides section .slide-body > .deck-slot:not(.el-group, .video-box, [data-valign], [data-block], [data-direction], [data-columns]) > :only-child {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; box-sizing: border-box; object-fit: contain;
+}
+/* (Text in a slot is not cut at the slot's edge, and a list keeps the room its bullets stand in, as in the slide's body.) */
+.reveal .slides section .slide-body > .el-text.deck-slot { overflow: visible; }
+.reveal .slides section .slide-body > .el-text.deck-slot:not(.el-group, .video-box, [data-valign], [data-block], [data-direction], [data-columns]) > :is(ul, ol):only-child { width: calc(100% - 1.1em); margin-left: 1.1em; }
+.reveal .slides section .slide-body > .el[data-h="fill"]:not(.el-group, .video-box, [data-valign], [data-block], [data-direction], [data-columns]) > :only-child { height: 100%; }
+/* A layout area with a box of its own (docs/TEXT-AND-LAYOUT.md §7: a positioned layout's areas, or one
+   dragged on this slide), left, top, width and height in slide px in its style: a stack in that box.
+   A picture or video in it fills it, kept whole (as a positioned layout's slot always did); text stands
+   at its top. An area without a box is not drawn at all: deck.js puts its things in the slide body. */
+.reveal .slides section .slide-body > .deck-area {
+  position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start;
+  align-items: flex-start; text-align: left; margin: 0; row-gap: var(--stack-gap);
+}
+.reveal .slides section .slide-body > .deck-area > * { max-width: 100%; margin-left: 0; margin-right: 0; }
+.reveal .slides section .slide-body > .deck-area > .el:not(.el-group, [data-valign], [data-block], [data-direction], [data-columns]) > :only-child { margin-left: 0; margin-right: 0; }
+.reveal .slides section .slide-body > .deck-area > .el:not(.el-group, [data-valign], [data-block], [data-direction], [data-columns]) > :is(ul, ol):only-child { margin-left: 1.1em; }
+.reveal .slides section .slide-body > .deck-area > :is(.el-picture, .el-chart, .el-video, .el-shape, .el-line, .video-box) {
+  flex: 1 1 0; min-height: 0; width: 100%; max-height: none; margin: 0;
+}
+.reveal .slides section .slide-body > .deck-area > :is(.el-picture, .el-chart, .el-video, .el-shape, .el-line):not(.video-box) > :only-child {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; object-fit: contain;
+}
+.reveal .slides section .slide-body > .deck-area > [data-w="fill"] { align-self: stretch; width: auto; }
+.reveal .slides section .slide-body > .deck-area > [data-h="fill"] { flex: 1 1 0; min-height: 0; }
+
+} /* manual */
+
+/* Outside the layers: the page's own state, over everything on the slide. */
+html.deck-idle, html.deck-idle * { cursor: none; }

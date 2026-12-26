@@ -1,0 +1,18 @@
+/* Questions asked in the page (ask.js): a form in the editor's dialog, and Insert → Table…'s size grid. */
+.ask-dialog .ask-field { display: flex; flex-direction: column; gap: var(--ui-space-1); margin: 8px 0; }
+.ask-dialog .ask-field span { font-size: var(--ui-size-label); color: var(--ui-muted); }
+.edit-ui .ask-input { width: 100%; box-sizing: border-box; font-size: var(--ui-size-body); padding: 6px 9px; }
+.ask-grid {
+  position: fixed; z-index: 210; padding: 10px; box-sizing: border-box;
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+}
+.ask-grid-title { margin-bottom: 4px; font: var(--menu-head-font); color: var(--menu-head-ink); }
+.ask-grid-said { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; white-space: nowrap; color: var(--ui-text); }
+.ask-grid-said b { font-size: var(--ui-size-heading); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ask-grid-said small { font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.ask-grid-cells { display: grid; gap: 3px; width: max-content; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ask-grid-cell { box-sizing: border-box; width: 18px; height: 18px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-small); cursor: pointer; }
+.ask-grid-cell[hidden] { display: none; }
+.ask-grid-cell.on { background: var(--ui-on-fill); border-color: var(--ui-accent); color: var(--ui-on-ink); }
+.ask-grid-cell.on[data-rows="1"] { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+/* (The chosen block shows where the keys are: no ring round the whole grid.) */

@@ -1,0 +1,21 @@
+{
+  "title": "Bitforce fights",
+  "meta": {
+    "date": "2026-11-24"
+  },
+  "theme": {
+    "name": "liu",
+    "colour": "blue"
+  },
+  "outline": [
+    {"chapter": "Winners bracket", "items": [
+      {"slide": "winners-r1"},
+      {"slide": "winners-qf"},
+      {"slide": "winners-sf"},
+      {"slide": "winners-final"}
+    ]},
+    {"chapter": "Grand final", "items": [
+      {"slide": "grand-final"}
+    ]}
+  ]
+}

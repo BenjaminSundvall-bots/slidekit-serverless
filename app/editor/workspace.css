@@ -1,0 +1,520 @@
+/* workspace.css: the editor page (editor/workspace.js, outline.js). The bar across the
+   top, the list of slides at the left, the slide being edited in the room that is left. */
+
+html.workspace, html.workspace body { background: var(--ui-desk); }
+/* --ws-top: where the work begins, under the bar (46 px) and the row of tools for what is selected
+   (38 px); --ws-list: the list of slides' width. The bar, the row and the list are drawn at the
+   preference ui.scale (zoom), so these grow with it; workspace.js computes the same numbers. */
+html.workspace { --ws-top: calc(104px * var(--ui-scale, 1)); --ws-list: calc(200px * var(--ui-scale, 1)); --ws-rail: calc(68px * var(--ui-scale, 1)); /* (the rail's width, layout.css .sp-rail: its words at 12 px) */ --ws-foot: calc(24px * var(--ui-scale, 1)); }
+html.workspace body > .reveal { position: fixed; left: var(--ws-list); top: var(--ws-top); right: 0; bottom: 0; width: auto; height: auto; }
+html.workspace .deck-controls { display: none; }
+/* The slide is a sheet on the darker desk around it. */
+/* (A thin line round it too: a slide as dark as the desk, or as light, still has an edge.) */
+html.workspace body > .reveal { background: var(--background); box-shadow: 0 0 0 1px var(--ui-line), 0 2px 16px var(--ui-shadow); }
+/* The panel at the right: Script (the handout text; the speaker notes lie under the slide) or
+   Code, chosen on the tabs above it. workspace.js sets its width (--ws-panel) and the height of
+   the notes (--ws-notes), and gives the slide the room that is left. */
+.ws-tabs {
+  position: fixed; top: var(--ws-top); right: var(--ws-rail); width: var(--ws-panel); height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: var(--ui-space-1);
+  padding: 0 var(--ui-space-2); background: var(--ui-bar); border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); border-bottom: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent);
+}
+.ws-tabs button { padding: var(--ui-space-1) var(--ui-space-3); }
+.ws-tabs .edit-gap { flex: 1 1 auto; }
+html.workspace .edit-code { left: auto; right: var(--ws-rail); top: calc(var(--ws-top) + 36px); bottom: var(--ws-foot); width: var(--ws-panel); box-sizing: border-box; border-radius: 0; border-width: 0 0 0 1px; }
+html.workspace .edit-notes {
+  position: fixed; left: var(--ws-list); right: calc(var(--ws-panel) + var(--ws-rail)); bottom: var(--ws-foot); height: var(--ws-notes); box-sizing: border-box; display: flex; flex-direction: column;
+  background: var(--ui-bar); border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent);
+}
+html.workspace .edit-notes[hidden] { display: none; }
+html.workspace .edit-notes .script-head { border-top: 0; }
+html.workspace .edit-notes .notes-area { flex: 1 1 0; min-height: 0; max-height: none; }
+/* The strip is drawn in the scheme's own surfaces in every scheme (it was a yellow slip in the light ones): the sunken
+   surface of the strip itself, the scheme's text at full contrast, the placeholder in its muted colour. The yellow slip
+   stays where the notes lie on paper, in the slide notes' document (.hd-notes below). */
+html.workspace .edit-notes .notes-area { background: none; color: var(--ui-text); padding-right: 96px; }
+/* (the field is the whole panel: the text cursor says it is typed in; a focus ring 2 px outside it showed on two sides only, over the slide list, and the accent bar on its left read as a chapter's) */
+html.workspace .edit-notes .notes-area:focus, html.workspace .edit-notes .notes-area:focus-visible { outline: none; box-shadow: none; }
+html.workspace .edit-notes .notes-area.empty::before { color: var(--ui-muted); }
+/* Insert cue (manuscript.js), the strip's one button, slight in its top right corner. */
+.edit-ui.edit-notes .notes-cue { position: absolute; top: 7px; right: 14px; z-index: 1; padding: 2px 9px; font-size: var(--ui-size-caption); color: var(--ui-text-soft, var(--ui-muted)); background: none; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); }
+.edit-ui.edit-notes .notes-cue:hover, .edit-ui.edit-notes .notes-cue:focus-visible { color: var(--ui-text); background: var(--ui-raised); border-color: var(--ui-line); }
+html.notes-folded .edit-notes .notes-cue { display: none; }
+/* A cue (a marker of the format: [pause], [next], [step]) is a tinted chip in the scheme's accent, wherever notes are
+   written; the auto click stays filled (editor.css), told apart from the click that is only a reminder. */
+.notes-area .pause-chip:not(.auto) { color: var(--ui-text); background: var(--ui-picked); border-color: color-mix(in srgb, var(--ui-accent) 50%, transparent); }
+.hd-notes.notes-area .pause-chip:not(.auto) { color: #1c1c1c; }
+/* The strip's top edge, dragged for its height (manuscript.js): a short bar shows where to take it. */
+.notes-grip { position: absolute; left: 0; right: 0; top: -4px; height: 9px; cursor: row-resize; z-index: 2; touch-action: none; }
+.notes-grip::after { content: ""; position: absolute; left: calc(50% - 22px); top: 2px; width: 44px; height: 4px; border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-text) 32%, transparent); }
+.notes-grip:hover { background: var(--ui-hover); }
+.notes-grip:hover::after { background: var(--ui-accent); }
+.ws-divider { position: fixed; top: var(--ws-top); bottom: var(--ws-foot); right: calc(var(--ws-panel) + var(--ws-rail) - 3px); width: 7px; cursor: col-resize; z-index: 62; }
+/* The code pane below the slide (workspace.js chooses, or one's own choice): across the room
+   beside the list, over the notes strip, with its header and a divider to drag on top. */
+html.workspace.code-below .ws-tabs { top: auto; left: var(--ws-list); right: var(--ws-rail); width: auto; bottom: calc(var(--ws-foot) + var(--ws-notes) + var(--ws-code) - 36px); border-left: 0; border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); }
+html.workspace.code-below .edit-code { left: var(--ws-list); right: var(--ws-rail); top: auto; width: auto; bottom: calc(var(--ws-foot) + var(--ws-notes)); height: calc(var(--ws-code) - 36px); border-width: 0; }
+html.workspace.code-below .ws-divider { top: auto; left: var(--ws-list); right: var(--ws-rail); width: auto; bottom: calc(var(--ws-foot) + var(--ws-notes) + var(--ws-code) - 3px); height: 7px; cursor: row-resize; }
+.edit-ui .ws-tabs .ws-orient { padding: var(--ui-space-1) 9px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.ws-divider:hover { background: var(--ui-hover); }
+
+/* The editor's bar becomes the page's top bar. */
+html.workspace .edit-bar {
+  zoom: var(--ui-scale, 1); left: 0; right: 0; top: 0; width: auto; height: 64px; margin: 0; box-sizing: border-box; flex-wrap: nowrap; justify-content: flex-start;
+  padding: 0 10px; border-radius: 0; border-width: 0 0 1px; background: var(--ui-bar); box-shadow: none; overflow: hidden;
+}
+/* The talk's name is at the left already; the slide's file is said in Save's tooltip. */
+html.workspace .edit-bar :is(.edit-file, .edit-has) { display: none; }
+html.workspace .edit-bar .edit-shared { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+html.workspace .edit-bar button { white-space: nowrap; flex: none; }
+.edit-bar .tb-gap { flex: 1 1 auto; }
+/* The row of tools for what is selected (toolbar.js), under the bar and as wide as the room for
+   the slide; always there, so the slide does not move when the selection changes. */
+html.workspace .edit-context {
+  position: fixed; zoom: var(--ui-scale, 1); top: 64px; left: 0; right: 0; height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 2px;
+  padding: 0 10px; margin: 0; border: 0; border-bottom: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); border-radius: 0; background: var(--ui-raised); box-shadow: none; z-index: 61;
+}
+html.workspace .edit-context[hidden] { display: none; }
+html.workspace .edit-context .tb-context { flex: 0 1 auto; max-width: 100%; overflow: hidden; margin: 0; padding: 0; border: 0; }
+html.workspace .edit-context button { white-space: nowrap; flex: none; }
+.ws-back { flex: none; color: var(--ui-muted); text-decoration: none; white-space: nowrap; padding: var(--ui-space-1) 6px; border-radius: var(--ui-radius); }
+.ws-back:hover { color: var(--ui-text); background: var(--ui-hover); }
+.ws-talk { flex: 0 1 auto; min-width: 60px; max-width: 170px; margin: 0 8px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--ui-size-body); color: var(--ui-text); cursor: text; border-radius: var(--ui-radius); padding: 2px var(--ui-space-1); }
+.ws-talk:hover { background: var(--ui-hover); }
+/* Renaming in place (workspace.js): the title in a box, and quietly beside it, renaming the file too. */
+.ws-talk-edit { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 6px; margin: 0 8px 0 2px; }
+.edit-ui input.ws-talk-input { width: 260px; font-weight: 700; font-size: var(--ui-size-body); padding: 3px 6px; }
+.edit-ui .ws-rename-file { padding: 2px 6px; font-size: var(--ui-size-caption); color: var(--ui-muted); background: transparent; border-color: transparent; white-space: nowrap; }
+.edit-ui .ws-rename-file:hover { color: var(--ui-text); text-decoration: underline; }
+/* The slide on screen, in the bar's free room: its name, its path small and grey, where it is used. */
+/* (Only the room left over: the bar's own tools never give way to it.) */
+.edit-bar .tb-gap { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-start; overflow: hidden; }
+html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
+.ws-slide-info { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); min-width: 0; max-width: 100%; overflow: hidden; padding: 0 10px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+.edit-ui .ws-slide-path { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; font: var(--ui-size-caption) ui-monospace, monospace; color: var(--ui-faint); background: transparent; border: 0; }
+.edit-ui .ws-slide-path:hover { color: var(--ui-text-soft); }
+.edit-ui .ws-slide-used { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 0 3px; font-size: var(--ui-size-caption); color: var(--ui-muted); background: transparent; border: 0; white-space: nowrap; }
+.edit-ui .ws-slide-used.shared { color: var(--ui-warn); }
+.edit-ui .ws-slide-used:hover { text-decoration: underline; }
+.edit-ui .ws-present { margin-left: 8px; padding: 6px 14px; white-space: nowrap; }
+
+.edit-ui .ws-here { display: inline-flex; margin-left: 2px; padding: 5px 6px; color: var(--ui-muted); }
+/* The split buttons' ▾: joined to Present and to Export, as one button with two parts, the same
+   height (the bar's 5 px gap taken back by the negative margin). Each ▾ opens a menu. */
+.edit-ui .ws-present, .edit-ui .ws-present-more { box-sizing: border-box; height: 30px; }
+.edit-ui .ws-present { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* (-7px: the bar's 6px gap (layout.css) and the borders overlapping by one; -5px left a 1px seam once the gap grew.) */
+.edit-ui .ws-present-more { margin-left: -7px; padding: 0 7px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-accent-ink) 30%, transparent);
+  background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-size: var(--ui-size-caption); line-height: 1; align-items: center; }
+.edit-ui .ws-present-more:hover { filter: brightness(1.08); }
+.edit-ui .ws-present-more[aria-expanded="true"] { filter: brightness(1.08); }
+/* One gradient across the two (workspace.js sets --ws-split, their width together, while they stand side by side):
+   Present shows its left part, the ▾ its right. */
+.edit-ui button.ws-present, .edit-ui button.ws-present-more { background-size: var(--ws-split, 100%) 100%; background-repeat: no-repeat; }
+.edit-ui button.ws-present { background-position: left top; }
+.edit-ui button.ws-present-more { background-position: right top; }
+.ws-single { background: #000; }
+
+/* While the talk is shown in its own window, the presenter page lies over this one in a frame. */
+.ws-presenter { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90; background: var(--ui-sunken); }
+/* A slide this talk shows at several places. */
+.ws-times { display: block; margin-top: 2px; font: 700 var(--ui-size-caption)/1 var(--ui-font); color: var(--ui-warn); font-style: normal; cursor: help; }
+/* One slide of the library opened by itself: there is no outline to change. */
+.ws-list.lone :is(.ws-foot, .ws-gap, .ws-eye, .ws-side) { display: none; }
+/* Its side bar (alone.js): which presentations show it, and Add to a presentation. */
+.ws-list.lone .ws-scroll { flex: none; overflow: visible; }
+.ws-alone { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-3); font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+.ws-alone h3 { margin: 6px 0 8px; font-size: var(--ui-size-label); font-weight: 700; color: var(--ui-text); }
+.ws-alone ul { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ws-alone li a { display: flex; flex-direction: column; padding: 5px var(--ui-space-2); border-radius: var(--ui-radius); color: var(--ui-text); text-decoration: none; }
+.ws-alone li a:hover { background: var(--ui-hover); }
+.ws-alone-n { font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.ws-alone-hint { margin: 8px 0; line-height: 1.4; color: var(--ui-muted); }
+/* (Its actions as the side panel's flat rows, layout.css .sp-row: cohesion audit item 27.) */
+.ws-alone-acts { display: flex; flex-direction: column; gap: 2px; margin: 4px -4px 0; font-size: var(--ui-size-label); }
+.ws-alone-file { margin-top: 10px; color: var(--ui-muted); }
+.ws-alone-file summary { cursor: pointer; font-size: var(--ui-size-caption); }
+.ws-alone-file p { margin: 4px 0 0; font: var(--ui-size-caption)/1.5 ui-monospace, monospace; color: var(--ui-faint); word-break: break-all; }
+
+/* The list of slides. */
+.ws-list {
+  position: fixed; zoom: var(--ui-scale, 1); left: 0; top: 104px; bottom: 24px; width: 200px; box-sizing: border-box; display: flex; flex-direction: column;
+  background: var(--ui-bar); border-right: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); outline: none;
+}
+.ws-list:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-accent) 50%, transparent); outline: none; }
+.ws-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 6px var(--ui-space-2) var(--ui-space-3); }
+.ws-foot { flex: none; display: flex; flex-wrap: wrap; gap: 5px; padding: var(--ui-space-2); border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); }
+.ws-foot button { padding: var(--ui-space-1) 7px; font-size: var(--ui-size-caption); }
+.ws-group.chapter { margin: 0 0 var(--ui-space-2); padding: 0 0 var(--ui-space-1); background: var(--ui-bg); border-left: 3px solid var(--ui-accent); border-radius: var(--ui-radius); } /* (a chapter is a band: docs/DESIGN-LANGUAGE.md, Chapters) */
+.ws-group.locked { background: var(--ui-picked); }
+.ws-chapter { display: flex; align-items: center; gap: 6px; padding: 5px var(--ui-space-1) 3px var(--ui-space-2); cursor: grab; }
+.ws-chapter.current { background: var(--ui-on-fill); box-shadow: inset 3px 0 0 var(--ui-accent); border-radius: var(--ui-radius-small); color: var(--ui-on-ink); }
+.ws-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--ui-size-label); color: var(--ui-text); }
+.ws-from { flex: none; font-size: var(--ui-size-caption); color: var(--ui-accent-text); }
+.edit-ui .ws-more { flex: none; padding: 0 6px; border-color: transparent; background: none; color: var(--ui-muted); }
+/* Folding a section (review item 17): the caret before its name, a quarter turned when folded; only the header shows
+   then, with its number of slides. */
+.edit-ui .ws-caret { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: -4px; padding: 0;
+  border: 0; background: none; color: var(--ui-muted); cursor: pointer; transition: transform 120ms ease; }
+.edit-ui .ws-caret:hover { color: var(--ui-text); }
+.edit-ui .ws-caret svg { width: 14px; height: 14px; }
+.ws-folded > .ws-chapter .ws-caret { transform: rotate(-90deg); }
+.ws-fold-count { display: none; flex: none; font-size: var(--ui-size-caption); color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.ws-folded > .ws-chapter .ws-fold-count { display: inline; }
+.ws-group.ws-folded > :not(.ws-chapter) { display: none; }
+.edit-ui .ws-rename { flex: 1 1 auto; min-width: 0; padding: 2px 5px; font-size: var(--ui-size-label); }
+.ws-row { display: flex; align-items: flex-start; gap: 6px; padding: 3px var(--ui-space-1) 3px 6px; border-radius: var(--ui-radius); cursor: pointer; }
+.ws-row:hover { background: var(--ui-hover); }
+.ws-row.current { background: var(--ui-picked); } /* (a large selected thing: tinted, its picture ringed below) */
+/* Several slides chosen at once (Ctrl+click, Shift+click): what is done in the list is done to all of them. */
+.ws-row.chosen { background: color-mix(in srgb, var(--ui-warn) 16%, transparent); box-shadow: inset 3px 0 0 var(--ui-warn); }
+.ws-row.chosen.current { background: var(--ui-picked); }
+.ws-count { margin-left: auto; align-self: center; font-size: var(--ui-size-caption); color: var(--ui-warn); }
+/* A chapter inside a chapter is set in a little, with a line of its own. */
+.ws-group.chapter .ws-group.chapter { margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) 6px; background: var(--ui-bar); border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
+.ws-group.depth2 > .ws-chapter .ws-title { font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
+.ws-pick { display: flex; flex-direction: column; gap: var(--ui-space-1); max-height: 50vh; overflow: auto; }
+.edit-ui .ws-pick button { text-align: left; padding: 7px 10px; }
+.ws-row.current .ws-thumb { box-shadow: var(--ui-picked-ring); }
+.ws-row.hidden .ws-thumb { opacity: 0.35; }
+.ws-row.hidden b { color: var(--ui-faint); }
+.ws-side { flex: none; width: 22px; display: flex; flex-direction: column; align-items: center; gap: 3px; order: -1; padding-top: 2px; }
+.ws-side b { font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
+.edit-ui .ws-eye { display: inline-grid; place-items: center; padding: 0; width: 18px; height: 18px; line-height: 1; border-color: transparent; background: none; color: var(--ui-faint); font-size: var(--ui-size-caption); }
+.ws-row:not(.hidden):not(:hover) .ws-eye { visibility: hidden; }
+.ws-row.hidden .ws-eye { color: var(--ui-warn); }
+.ws-shared { font-style: normal; font-size: var(--ui-size-caption); color: var(--ui-accent-text); }
+.ws-shared svg, .ws-eye svg { display: block; }
+.ws-struck { text-decoration: line-through; color: var(--ui-faint); }
+.ws-thumb.reveal { position: relative; flex: none; width: 148px; height: auto; overflow: hidden; border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); pointer-events: none; }
+/* A picture out of sight is not styled, laid out or painted: the list of a long presentation is drawn again at
+   once after a new slide or a move (each picture is a whole copy of its slide). Its size is kept (outline.js). */
+.ws-thumb.reveal { content-visibility: auto; contain-intrinsic-size: auto 148px auto 83px; }
+.ws-thumb .slide-copy { border-radius: var(--ui-radius-small); }
+/* The gap between two slides: 11 px to click (it reaches 3 px into the rows around it, so the list is as
+   tall as before), the insertion line drawn in its middle: faint on hover, the accent when it is the line. */
+.ws-gap { position: relative; z-index: 1; height: 11px; margin: -3px 4px; cursor: default; }
+.ws-gap::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 3px; border-radius: var(--ui-radius-small); background: transparent; }
+.ws-gap:hover::before { background: var(--ui-hover); }
+.ws-gap.ws-insert::before, .ws-gap.ws-drop::before { background: var(--ui-accent); }
+.ws-group.ws-drop { outline: 2px solid var(--ui-accent); }
+/* Its buttons, centred on the line: icons only, small, so the line stays clickable on both sides of them. */
+.ws-gap-btns { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: none; gap: 2px; padding: 1px 2px; border-radius: var(--ui-radius); background: var(--ui-raised); box-shadow: 0 1px 4px var(--ui-shadow); }
+.ws-gap:hover .ws-gap-btns, .ws-gap.ws-insert .ws-gap-btns, .ws-gap-btns:focus-within { display: inline-flex; }
+.ws-list.dragging .ws-gap-btns { display: none; }
+.edit-ui .ws-gap-btn { display: grid; place-items: center; width: 20px; height: 17px; padding: 0; border: 0; border-radius: var(--ui-radius); background: transparent; color: var(--ui-text-soft); }
+.edit-ui .ws-gap-btn:hover, .edit-ui .ws-gap-btn:focus-visible { background: var(--ui-hover); color: var(--ui-text); }
+.ws-gap-btn svg { display: block; }
+/* With the insertion line, no slide is selected. */
+.ws-list.ws-lined .ws-row.chosen { background: none; box-shadow: none; }
+/* Asking where a section ends: what it would hold lit, a bar at its left, the end a line; nothing else reacts. */
+.ws-ending-hint { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-text); background: color-mix(in srgb, var(--ui-accent) 22%, var(--ui-raised)); border-bottom: var(--ui-line-width) solid var(--ui-accent); }
+.ws-ending-hint small { font-weight: 400; color: var(--ui-text-soft); }
+.ws-list.ws-ending .ws-scroll { cursor: pointer; }
+.ws-list.ws-ending .ws-gap-btns { display: none; }
+.ws-list.ws-ending .ws-row.current:not(.ws-in-new) { background: none; }
+.ws-list.ws-ending .ws-in-new { background: var(--ui-picked); box-shadow: inset 3px 0 0 var(--ui-accent); }
+.ws-list.ws-ending .ws-gap.ws-end::before { background: var(--ui-accent); height: 3px; }
+.ws-chapter.ws-naming { cursor: text; box-shadow: inset 3px 0 0 var(--ui-accent); }
+
+/* (The slide list's menu, .ws-menu, is a .tb-menu: editor.css.) */
+.ws-library .edit-sheet { width: min(680px, 94vw); }
+.edit-ui .ws-search { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: var(--ui-space-2) 10px; font-size: var(--ui-size-body); }
+.ws-found { max-height: 52vh; overflow: auto; }
+.ws-where { margin: 6px 0 2px; font-size: var(--ui-size-label); color: var(--ui-text-soft); min-height: 1.2em; }
+/* The match Find next is on, marked on its slide (the Highlight API: nothing is written into the page). */
+::highlight(ws-find) { background-color: var(--ui-accent); color: var(--ui-accent-ink); }
+/* Find and replace (workspace.js findDialog): a small box at the top right, over the slide's room and
+   left of the side panel, as Google Slides' (cohesion audit 26); its matches as flat rows. */
+.ws-find {
+  position: fixed; z-index: 90; top: calc(var(--ws-top, 84px) + 8px); right: calc(var(--ws-rail, 0px) + var(--ws-panel, 0px) + 12px);
+  width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - var(--ws-top, 84px) - var(--ws-foot, 0px) - 24px); box-sizing: border-box;
+  display: flex; flex-direction: column; background: var(--ui-raised); color: var(--ui-text);
+  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius-dialog); box-shadow: var(--ui-float);
+  font: var(--ui-size-label)/1.35 var(--ui-font);
+}
+.ws-find-head { padding: var(--ui-space-2) 6px var(--ui-space-1) var(--ui-space-3); }
+.ws-find-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 var(--ui-space-3) 10px; }
+.edit-ui .ws-find .ws-search { margin: 0; padding: 6px 9px; font-size: var(--ui-size-label); }
+.ws-find-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-2); }
+.ws-find .ws-where { margin: 0; font-size: var(--ui-size-caption); text-align: right; }
+.ws-find-acts { display: flex; gap: 6px; }
+.edit-ui .ws-find-acts button { flex: 1 1 auto; padding: 5px var(--ui-space-2); font-size: var(--ui-size-label); }
+.ws-find .ws-found { flex: 1 1 auto; min-height: 0; max-height: 46vh; overflow: auto; margin: 2px -6px 0; display: flex; flex-direction: column; gap: 1px; }
+.ws-found-said { margin: 4px 6px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.edit-ui button.ws-hit { display: flex; flex-direction: column; align-items: stretch; gap: 1px; width: 100%; padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-text); text-align: left; font: inherit; }
+.edit-ui button.ws-hit:hover { background: var(--ui-hover); border-color: transparent; box-shadow: none; }
+.ws-hit-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ws-hit-head i { flex: none; font-style: normal; font-size: var(--ui-size-caption); color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.ws-hit-head b { flex: 0 1 auto; min-width: 0; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-hit-head small { flex: none; margin-left: auto; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.ws-hit-text { font-size: var(--ui-size-caption); color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Reuse slides (outline.js, library): a grid of cards searched as one types. */
+.ws-reuse .edit-sheet.reuse-sheet { position: relative; width: min(1180px, 94vw); height: min(820px, 88vh); max-height: none; display: flex; flex-direction: column; gap: var(--ui-space-2); }
+.reuse-head { display: flex; align-items: baseline; gap: 10px; }
+.reuse-head h2 { margin: 0; }
+.reuse-head small { color: var(--ui-muted); font-size: var(--ui-size-label); }
+.edit-ui input.reuse-search { width: 100%; font-size: var(--ui-size-body); padding: var(--ui-space-2) 10px; }
+.reuse-chips { display: flex; gap: 5px; overflow-x: auto; flex: none; padding-bottom: 2px; scrollbar-width: thin; }
+.edit-ui .reuse-chip { flex: none; padding: 2px 9px; font-size: var(--ui-size-caption); border-radius: var(--ui-radius-dialog); color: var(--ui-text-soft); background: transparent; }
+.edit-ui .reuse-chip.on { border-color: var(--ui-accent); color: var(--ui-on-ink); background: var(--ui-on-fill); }
+.reuse-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--ui-space-3); align-content: start; padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); }
+.reuse-group { grid-column: 1 / -1; margin: 8px 0 0; font: 700 var(--ui-size-caption)/1.3 var(--ui-font); color: var(--ui-muted); }
+.reuse-none { grid-column: 1 / -1; color: var(--ui-muted); }
+.reuse-card { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 6px; border-radius: var(--ui-radius); border: var(--ui-line-width) solid transparent; cursor: pointer; outline: none; }
+.reuse-card:hover, .reuse-card.active { background: var(--ui-hover); }
+.reuse-card.active { border-color: color-mix(in srgb, var(--ui-accent) 60%, transparent); }
+.reuse-card > :first-child { box-shadow: var(--ui-slide-pic); }
+.reuse-card.chosen { background: var(--ui-picked); } .reuse-card.chosen > :first-child { box-shadow: var(--ui-picked-ring); }
+.reuse-card[data-order]:not([data-order=""])::after { content: attr(data-order); position: absolute; top: 10px; left: 10px; z-index: 2; min-width: 18px; padding: 1px 5px; border-radius: var(--ui-radius); text-align: center;
+  font: 700 var(--ui-size-caption)/1.4 var(--ui-font); color: var(--ui-accent-ink); background: var(--ui-accent); }
+/* File → Slide size… (workspace.js slideSize): the sizes in one grid, a row each (its look the menus' rows, --menu-*):
+   the radios, one column of names that never wrap, the descriptions in one column beside them; under the names where
+   the dialog is narrow. Custom's width and height stand in the descriptions' column under it. */
+.ws-size-box { container-type: inline-size; margin: 10px 0 4px; }
+.ws-size-list { display: grid; grid-template-columns: auto max-content minmax(0, 1fr); column-gap: 10px; row-gap: 2px; }
+.ws-size-choice { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: var(--menu-row-pad); border-radius: var(--menu-row-radius); cursor: pointer; }
+.ws-size-choice:hover { background: var(--menu-row-hover); }
+.ws-size-choice input { margin: 0; }
+.ws-size-name { font-weight: 700; white-space: nowrap; }
+.ws-size-note { color: var(--menu-note); font-size: var(--menu-note-size); }
+.ws-size-own { grid-column: 3; padding: 2px var(--ui-space-2) 6px 0; }
+.ws-size-fields { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px var(--ui-space-2); }
+.ws-size-fields label { white-space: nowrap; }
+.ws-size-fields input { box-sizing: border-box; width: 7ch; font: inherit; padding: 3px 6px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-sunken); color: var(--ui-text); text-align: right; }
+.ws-size-fields input[aria-invalid] { border-color: var(--ui-danger); outline-color: var(--ui-danger); }
+.ws-size-ratio { color: var(--menu-note); font-size: var(--menu-note-size); }
+.core-ask p.ws-size-wrong { margin: 5px 0 0; color: var(--ui-danger); font-size: var(--menu-note-size); }
+@container (max-width: 460px) {
+  .ws-size-list { grid-template-columns: auto minmax(0, 1fr); }
+  .ws-size-note, .ws-size-own { grid-column: 2; }
+}
+.reuse-pic { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ui-radius-small); background: var(--ui-raised); border: var(--ui-line-width) solid var(--ui-line); }
+.reuse-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; } /* (a slide of another size whole) */
+.reuse-pic.drawn img { opacity: 1; }
+.reuse-pic-text { position: absolute; inset: 8px; overflow: hidden; font-size: var(--ui-size-caption); line-height: 1.3; color: var(--ui-muted); }
+.reuse-pic-text b { display: block; margin-bottom: 3px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+.reuse-pic.drawn .reuse-pic-text { display: none; }
+.reuse-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); font-weight: 700; color: var(--ui-text); }
+.reuse-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-text); opacity: 0.8; }
+.reuse-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.reuse-path { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-muted); }
+.reuse-used { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
+.reuse-used.none { color: var(--ui-faint); }
+.reuse-used svg { display: block; }
+.reuse-card mark { background: var(--ui-picked); color: inherit; border-radius: var(--ui-radius-small); }
+.reuse-card.here .reuse-name::after { content: " · in this talk"; font-weight: 400; color: var(--ui-muted); }
+/* On hover or when it is the active card: its three actions, over the picture. */
+.reuse-actions { position: absolute; left: 6px; right: 6px; top: 6px; aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-bg) 72%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.reuse-card:hover .reuse-actions, .reuse-card.active:focus .reuse-actions, .reuse-card:focus-within .reuse-actions { opacity: 1; pointer-events: auto; }
+.edit-ui .reuse-actions button { min-width: 116px; padding: var(--ui-space-1) 10px; font-size: var(--ui-size-caption); }
+.reuse-status { color: var(--ui-muted); font-size: var(--ui-size-label); }
+/* Preview: the slide large, with its notes, over the grid. */
+.reuse-preview { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-radius: inherit; background: var(--ui-bar); overflow: auto; }
+.reuse-preview[hidden] { display: none; }
+.reuse-preview-head { display: flex; align-items: baseline; gap: 10px; }
+.reuse-preview-head small { color: var(--ui-muted); font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; }
+.reuse-preview > .reveal { position: relative; width: auto; height: auto; align-self: center; box-shadow: 0 4px 24px var(--ui-shadow); }
+.reuse-preview-none { align-self: center; padding: 60px; color: var(--ui-muted); }
+.reuse-preview-frame { align-self: center; width: min(820px, 62vw); aspect-ratio: 16 / 9; border: 0; background: #fff; box-shadow: 0 4px 24px var(--ui-shadow); pointer-events: none; }
+.reuse-preview-notes { max-width: 820px; align-self: center; width: 100%; }
+.reuse-preview-notes h4 { margin: 0 0 4px; font: 700 var(--ui-size-caption)/1.3 var(--ui-font); color: var(--ui-muted); }
+.reuse-preview-notes p { margin: 0; color: var(--ui-text-soft); white-space: pre-wrap; }
+
+/* The notes strip folded away: only its head. */
+html.notes-folded .edit-notes .notes-area { display: none; }
+
+/* The Handout focus (manuscript.js): the whole talk's handout as one document, beside the outline. */
+html.handout-focus body > .reveal { visibility: hidden; }
+html.handout-focus .edit-box, html.handout-focus .edit-notes { display: none; }
+.hd-doc { position: fixed; left: var(--ws-list); top: var(--ws-top); right: var(--ws-rail); bottom: var(--ws-foot); z-index: 40; overflow: auto; background: var(--ui-desk); } /* (the desk around the paper, as around the slide: in the pages' mode) */
+.hd-doc[hidden] { display: none; }
+html:not(.handout-focus) .hd-doc { display: none; }
+/* The page is paper whatever the pages' mode or the talk's theme, and everything on it is in its ink (as on the handout page). */
+.hd-page { --read-text: #1c1c1c; --read-muted: #5d646b; --read-line: #d9dde1; --read-accent-ink: color-mix(in srgb, var(--read-accent, var(--accent, #1a5fb4)) 55%, #000);
+  max-width: 1040px; margin: 24px auto 120px; padding: 34px 44px 60px; background: #ffffff; color: #1c1c1c; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18); border-radius: var(--ui-radius-small); }
+.hd-head { margin-bottom: 22px; padding-bottom: var(--ui-space-2); border-bottom: 3px solid var(--read-accent, var(--accent, #1a5fb4)); }
+.hd-head h1 { margin: 0 0 6px; font: 700 28px/1.2 var(--font, var(--ui-font), sans-serif); color: #1c1c1c; }
+.hd-head p { margin: 0; font: var(--ui-size-label)/1.4 var(--ui-font); color: #5d646b; }
+.hd-section { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--ui-space-6); padding: 18px 10px; margin: 0 -10px; border-radius: var(--ui-radius); }
+.hd-section + .hd-section { border-top: var(--ui-line-width) solid #eceef1; }
+.hd-section.current { background: #f5f9ff; }
+.hd-section.hidden .hd-shot { opacity: 0.45; }
+.hd-section.hidden .hd-title b { color: #5d646b; text-decoration: line-through; }
+.hd-side { position: relative; }
+.hd-shot.reveal { position: sticky; top: 12px; display: block; width: 200px; height: auto; padding: 0; overflow: visible; border: var(--ui-line-width) solid #d9dde1; border-radius: var(--ui-radius-small); background: none; cursor: pointer; }
+.hd-shot .slide-copy { pointer-events: none; }
+.hd-shot:hover { outline: 2px solid var(--ui-accent); }
+.hd-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; font: var(--ui-size-label)/1.3 var(--ui-font); color: #5d646b; }
+.hd-title b { color: #1c1c1c; font-size: var(--ui-size-body); }
+.hd-title small { color: #8a4f00; }
+.edit-ui .hd-history { margin-left: auto; padding: 1px var(--ui-space-2); font-size: var(--ui-size-caption); color: #5d646b; background: transparent; border-color: #d9dde1; }
+.hd-text { min-height: 2.2em; padding: var(--ui-space-1) var(--ui-space-2); margin: 0 -8px; border-radius: var(--ui-radius-small); outline: none; cursor: text; }
+.hd-text:hover { background: #f3f5f8; }
+.hd-text:focus { background: #fffef8; box-shadow: 0 0 0 2px var(--ui-accent); }
+/* An empty text says so in grey (manuscript.js sets the words): drawn by CSS only, never written to the file. */
+.hd-text, .notes-area { position: relative; }
+.hd-text.empty::before, .notes-area.empty::before {
+  content: attr(data-placeholder); position: absolute; left: 0; top: 0; padding: inherit; color: #646a71; font-style: italic; pointer-events: none; white-space: nowrap;
+}
+.notes-area.empty::before { color: var(--ui-muted); }
+.hd-again { margin: 4px 0; color: #5d646b; font: italic var(--ui-size-body)/1.45 var(--serif, Georgia, serif); }
+.hd-notes-box { display: none; margin-top: 10px; }
+.hd-doc.with-notes .hd-notes-box { display: block; }
+.hd-notes-box small { display: block; margin-bottom: 3px; font: 700 var(--ui-size-caption)/1.3 var(--ui-font); color: #6b5c0f; }
+.hd-notes.notes-area { padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-small); color-scheme: light; background: #fff8d6; color: #1c1c1c; } /* (on the handout's paper: the slip in both modes) */
+
+/* The Chat panel (chat.js): a chat with Claude Code about the talk, in the panel at the right
+   instead of Code. Its header names the chat (a menu to switch, rename, disconnect…), then the
+   turns, then the box to type in. */
+.ws-chat { display: none; }
+html.workspace.chatting .ws-chat {
+  /* (Zoomed by ui.scale, chrome.css: its place in the window's pixels divided by the zoom.) */
+  position: fixed; right: calc(var(--ws-rail) / var(--menu-zoom, 1)); top: calc((var(--ws-top) + 36px) / var(--menu-zoom, 1)); bottom: calc(var(--ws-foot) / var(--menu-zoom, 1));
+  width: calc(var(--ws-panel) / var(--menu-zoom, 1)); box-sizing: border-box; z-index: 60;
+  display: flex; flex-direction: column; background: var(--ui-bar); border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent);
+  font: var(--ui-size-label)/1.4 var(--ui-font); color: var(--ui-text);
+}
+/* (Its header and rows as the side panel's, layout.css .sp-head and .sp-row: cohesion audit item 12.) */
+.chat-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 10px 6px 14px; min-height: 22px; }
+.chat-title { font-size: var(--ui-size-body); font-weight: 700; }
+.edit-ui .chat-switch { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-body); font-weight: 700; margin-left: -8px; background: transparent; border-color: transparent; }
+.edit-ui .chat-switch:hover { background: var(--ui-hover); }
+.chat-body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: var(--ui-space-1) var(--ui-space-3) 14px; }
+.chat-turn { margin-bottom: 14px; }
+.chat-who { display: block; font-size: var(--ui-size-caption); font-weight: 700; letter-spacing: 0.02em; color: var(--ui-muted); margin-bottom: 2px; }
+.chat-user { background: var(--ui-raised); border-radius: var(--ui-radius); padding: 6px 10px; margin-bottom: 6px; }
+.chat-turn.outside .chat-user { border-left: 3px solid var(--ui-warn); }
+.chat-claude { padding: 2px 2px 0; }
+.chat-text p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-text p:last-child { margin-bottom: 0; }
+.chat-text code, .chat-note code, .chat-notice code { font: var(--ui-size-label)/1.3 ui-monospace, monospace; background: var(--ui-hover); padding: 1px var(--ui-space-1); border-radius: var(--ui-radius-small); overflow-wrap: anywhere; }
+.chat-text pre { font: var(--ui-size-label)/1.4 ui-monospace, monospace; background: var(--ui-sunken); padding: var(--ui-space-2); border-radius: var(--ui-radius); overflow-x: auto; margin: 0 0 8px; }
+.chat-tools { font-size: var(--ui-size-caption); color: var(--ui-muted); margin: 2px 0 6px; }
+.chat-tools summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-tools div { padding-left: 14px; overflow-wrap: anywhere; }
+.chat-meta { font-size: var(--ui-size-caption); color: var(--ui-faint); margin-top: 4px; }
+.chat-error { color: var(--ui-danger); margin: 4px 0; }
+.chat-changed { font-size: var(--ui-size-caption); color: var(--ui-ok); margin-top: 4px; overflow-wrap: anywhere; }
+.chat-busy { display: flex; align-items: center; gap: 6px; font-size: var(--ui-size-label); color: var(--ui-accent-text); margin: 4px 0 10px; }
+.chat-dot { width: 8px; height: 8px; border-radius: var(--ui-round); background: var(--ui-accent); animation: chat-pulse 1.2s ease-in-out infinite; }
+@keyframes chat-pulse { 50% { opacity: 0.3; } }
+.chat-clock { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.chat-queued { opacity: 0.65; border: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-text) 25%, transparent); border-radius: var(--ui-radius); padding: 6px 10px; margin-bottom: 8px; }
+.chat-note, .chat-notice { font-size: var(--ui-size-label); background: color-mix(in srgb, var(--ui-warn) 8%, transparent); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-warn) 25%, transparent); border-radius: var(--ui-radius); padding: 6px 10px; margin-bottom: 12px; }
+.chat-notice { background: var(--ui-picked); border-color: color-mix(in srgb, var(--ui-accent) 30%, transparent); }
+.chat-hint { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.chat-empty { color: var(--ui-text-soft); padding: var(--ui-space-2) 2px; }
+.chat-start { display: flex; flex-direction: column; gap: 3px; }
+.edit-ui .chat-primary { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+.edit-ui .chat-primary:hover { background: var(--ui-accent-fill); }
+.chat-heading { margin: 10px 2px 4px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-muted); }
+.chat-start .sp-row-text :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-sessions { display: flex; flex-direction: column; gap: 3px; }
+.chat-row { display: flex; align-items: center; gap: 6px; }
+.chat-row .chat-hint, .chat-row .edit-gap { flex: 1 1 auto; }
+.chat-paste { flex: 1 1 auto; min-width: 0; font: var(--ui-size-label) ui-monospace, monospace; padding: 5px 7px; background: var(--ui-sunken); color: var(--ui-text); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 18%, transparent); border-radius: var(--ui-radius); }
+.chat-form { flex: none; display: flex; flex-direction: column; gap: 6px; padding: var(--ui-space-2) 10px 10px; border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); }
+.chat-form[hidden] { display: none; }
+.chat-input { width: 100%; box-sizing: border-box; resize: vertical; min-height: 54px; max-height: 40vh; font: var(--ui-size-body)/1.4 var(--ui-font); padding: 7px 9px;
+  background: var(--ui-sunken); color: var(--ui-text); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 18%, transparent); border-radius: var(--ui-radius); }
+.chat-input:focus { outline: none; border-color: var(--ui-accent); }
+.chat-form.busy .chat-input { border-style: dashed; }
+.chat-menu { position: absolute; z-index: 70; min-width: 220px; max-width: calc(100% - 20px); display: flex; flex-direction: column; padding: var(--menu-pad);
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); }
+.edit-ui .chat-menu button { padding: var(--menu-row-pad); border-radius: var(--menu-row-radius); text-align: left; background: transparent; border-color: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-ui .chat-menu button:hover:not(:disabled) { background: var(--menu-row-hover); }
+.chat-menu hr { border: 0; border-top: var(--menu-sep); margin: var(--menu-sep-margin); }
+.chat-modes { display: inline-flex; margin-left: auto; flex: none; border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius); overflow: hidden; }
+.edit-ui .chat-modes button { padding: 3px 9px; font-size: var(--ui-size-caption); border: 0; border-radius: 0; background: transparent; color: var(--ui-muted); }
+.edit-ui .chat-modes button.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.chat-files summary { cursor: pointer; display: inline; }
+.chat-files div { padding-left: 14px; color: var(--ui-muted); overflow-wrap: anywhere; }
+.chat-changed.undone summary { text-decoration: line-through; opacity: 0.7; }
+.edit-ui .chat-undo { margin-left: 8px; padding: 1px var(--ui-space-2); font-size: var(--ui-size-caption); }
+.edit-ui .chat-picture { font-size: var(--ui-size-caption); padding: var(--ui-space-1) var(--ui-space-2); white-space: nowrap; }
+.edit-ui .chat-picture.on { border-color: var(--ui-accent); color: var(--ui-on-ink); background: var(--ui-on-fill); }
+
+/* Claude's suggestions (chat.js, app/backend/proposals.py): in the panel grouped by slide, each with
+   Accept and Discard; on the slide outlined by kind, the same colours as in the panel. */
+:root { --suggest-changed: #f0b429; --suggest-added: #3ecf8e; --suggest-removed: #ff6b6b; }
+.chat-suggestions { border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-accent) 35%, transparent); border-radius: var(--ui-radius-dialog); padding: var(--ui-space-2); margin: 4px 0 12px; background: var(--ui-picked); }
+.chat-suggest-head, .chat-piece-head, .chat-group-head { display: flex; align-items: center; gap: 6px; }
+.chat-suggest-head { margin-bottom: 6px; }
+.chat-suggest-head .edit-gap, .chat-piece-head .edit-gap { flex: 1 1 auto; }
+.chat-group { margin-top: 8px; }
+.chat-group-head { font-size: var(--ui-size-label); font-weight: 700; color: var(--ui-text-soft); margin-bottom: 4px; }
+.chat-group-head code { font: var(--ui-size-caption) ui-monospace, monospace; color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+.chat-piece { border-left: 3px solid var(--suggest-changed); background: var(--ui-raised); border-radius: 0 var(--ui-radius) var(--ui-radius) 0; padding: 5px var(--ui-space-2); margin-bottom: 6px; }
+.chat-piece.added, .chat-piece.new-file { border-left-color: var(--suggest-added); }
+.chat-piece.removed, .chat-piece.delete-file { border-left-color: var(--suggest-removed); }
+.chat-piece.conflict { background: color-mix(in srgb, var(--ui-warn) 7%, transparent); }
+.chat-piece-kind { font-size: var(--ui-size-caption); font-weight: 700; }
+.chat-piece-head button { padding: 2px 9px; font-size: var(--ui-size-caption); }
+.chat-piece-words { font-size: var(--ui-size-label); margin-top: 3px; }
+.chat-diff { margin-top: 4px; font: var(--ui-size-caption)/1.45 ui-monospace, monospace; max-height: 9.5em; overflow: auto; border-radius: var(--ui-radius-small); }
+.chat-diff div { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 var(--ui-space-1); }
+.chat-diff .del { background: color-mix(in srgb, var(--ui-danger) 13%, transparent); color: var(--ui-danger); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ui-danger) 50%, transparent); }
+.chat-diff .ins { background: color-mix(in srgb, var(--ui-ok) 13%, transparent); color: var(--ui-ok); }
+.chat-conflict { font-size: var(--ui-size-caption); color: var(--ui-warn); margin-top: 4px; }
+.chat-onslide {
+  position: fixed; top: calc(var(--ws-top) + 6px); left: 50%; transform: translateX(calc(-50% + var(--ws-list) / 2 - var(--ws-panel) / 2)); z-index: 63;
+  display: flex; align-items: center; gap: 6px; padding: 5px var(--ui-space-2) 5px var(--ui-space-3); border-radius: var(--ui-round); white-space: nowrap;
+  background: var(--ui-raised); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-accent) 50%, transparent); box-shadow: var(--ui-float); font: var(--ui-size-label) var(--ui-font); color: var(--ui-text);
+}
+.chat-onslide[hidden] { display: none; }
+.chat-onslide button { padding: 3px 10px; font-size: var(--ui-size-label); }
+.chat-dot-static { width: 8px; height: 8px; border-radius: var(--ui-round); background: var(--ui-accent); }
+.reveal [data-suggest] { outline: 3px solid var(--suggest-changed); outline-offset: 4px; border-radius: var(--ui-radius-small); }
+.reveal [data-suggest="added"] { outline-color: var(--suggest-added); }
+.reveal [data-suggest="removed"] { outline-color: var(--suggest-removed); outline-style: dashed; }
+/* A place of the talk whose slide is missing: a search to link it again (outline.js missing()). */
+.ws-relink { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(520px, 90vw); padding: var(--ui-space-3) 14px; background: var(--ui-raised); border: var(--ui-line-width) solid var(--ui-danger); border-radius: var(--ui-radius-dialog); box-shadow: var(--ui-float); color: var(--ui-text); font: var(--ui-size-body)/1.4 var(--ui-font); }
+.ws-relink p { margin: 4px 0 8px; color: var(--ui-text-soft); overflow-wrap: anywhere; }
+.ws-relink .ws-search { width: 100%; box-sizing: border-box; }
+.ws-relink-results { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; max-height: 220px; overflow: auto; }
+.ws-relink-hit { text-align: left; padding: 5px var(--ui-space-2); }
+.ws-relink-hit small { color: var(--ui-muted); font-family: var(--ui-mono, ui-monospace), monospace; }
+.ws-relink .edit-choices { margin-top: 8px; }
+
+/* ---------------------------------------------------------------- every size (5c)
+   Chosen by the room (workspace.js: ws-drawer below 1000 px, ws-phone below 600 px wide or 520 px
+   high), never by the device. In a drawer the list of slides slides in over the page from the left;
+   the bars scroll sideways when their buttons do not fit, rather than the page. */
+.ws-list-button, .ws-scrim { display: none; }
+html.ws-drawer { --ws-list: 0px; }
+html.ws-drawer .ws-list-button { display: inline-flex; flex: none; font-size: var(--ui-size-heading); padding: 2px 10px; }
+html.ws-drawer .ws-list { z-index: 80; transform: translateX(-102%); transition: transform 0.2s ease; box-shadow: 0 0 30px var(--ui-shadow); width: min(260px, 82vw); }
+html.ws-drawer.ws-list-open .ws-list { transform: none; }
+html.ws-drawer.ws-list-open .ws-scrim { display: block; position: fixed; inset: 0; z-index: 79; background: var(--ui-scrim); }
+html.ws-drawer .edit-context { left: 0; }
+html.ws-drawer .edit-bar, html.ws-drawer .edit-context { overflow-x: auto; scrollbar-width: none; }
+html.ws-drawer .edit-bar::-webkit-scrollbar, html.ws-drawer .edit-context::-webkit-scrollbar { display: none; }
+html.ws-drawer .edit-context { justify-content: flex-start; }
+html.ws-drawer .ws-slide-info { display: none; }
+html.ws-drawer .ws-talk { max-width: 30vw; }
+@media (prefers-reduced-motion: reduce) { html.ws-drawer .ws-list { transition: none; } }
+/* The reduced phone mode: no handles to drag, no code pane (its button says why). */
+html.ws-phone .edit-handle { display: none; }
+html.ws-phone [data-tool="code-view"], html.ws-phone .ws-back { display: none; }
+html.ws-phone .ws-present { margin-left: 4px; padding: 6px 10px; }
+/* A finger on the slide does not scroll or zoom the page: it chooses, types and (on a tablet) drags. */
+html.workspace body > .reveal { touch-action: none; }
+html.ws-phone body > .reveal { touch-action: manipulation; }
+/* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
+@media (any-pointer: coarse) {
+  html.workspace { --ws-top: calc(116px * var(--ui-scale, 1)); }
+  html.workspace .edit-bar { height: 72px; }
+  html.workspace .edit-context { top: 72px; height: 44px; }
+  .ws-list { top: 116px; }
+  .edit-ui button, .edit-ui select, .edit-ui .ws-back, .ws-list-button { min-height: 44px; min-width: 44px; }
+  .edit-ui .ws-eye { width: 44px; height: 44px; }
+  .ws-row:not(.hidden):not(:hover) .ws-eye { visibility: visible; }
+  .ws-foot button { padding: var(--ui-space-1) 10px; }
+}
+/* Where the bar scrolls (a narrow window), Present and the list of slides come first in the bar, so they are never scrolled away. */
+html.ws-drawer .edit-bar .ws-list-button { order: -3; }
+html.ws-drawer .edit-bar .ws-present { order: -2; margin-left: 0; }
+html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
+/* What is typed before a new slide is there (outline.js, typedAhead): it has the keyboard and is never seen. */
+.ws-ahead { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }

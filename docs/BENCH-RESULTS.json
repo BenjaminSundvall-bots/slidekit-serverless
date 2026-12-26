@@ -1,0 +1,2873 @@
+{
+ "bench": 1,
+ "data": 2,
+ "thresholds": 1,
+ "when": "2026-12-11T14:55:42+01:00",
+ "tool": {
+  "version": "0.5.0",
+  "commit": "7579b4b",
+  "dirty": false,
+  "ref": null
+ },
+ "machine": {
+  "system": "Linux 7.3.6-3-cachyos",
+  "processor": "Intel(R) Core(TM) Ultra 7 356H",
+  "cores": 16,
+  "memory_gb": 16.3,
+  "load": 0.26,
+  "python": "3.13.15"
+ },
+ "browsers": {
+  "chromium": "156.0.8078.4"
+ },
+ "playwright": "1.64.1",
+ "settings": {
+  "rounds": 5,
+  "repeats": 10,
+  "viewport": [
+   1366,
+   768
+  ],
+  "full": true,
+  "in_turn": true
+ },
+ "datasets": {
+  "one": {
+   "name": "one",
+   "slides": 1,
+   "talks": 1,
+   "form": "2.0",
+   "bytes": 474,
+   "hash": "2a663a6746e3feffd9d6a79a5bea39a9ed056238719a4cf5e5fab24306f86773"
+  },
+  "talk": {
+   "name": "talk",
+   "slides": 30,
+   "talks": 1,
+   "form": "2.0",
+   "bytes": 602822,
+   "hash": "e6eed87e413ab6669bca69ff0834aaacb92376c69c708d9abce44452b1724b9e"
+  },
+  "long": {
+   "name": "long",
+   "slides": 300,
+   "talks": 1,
+   "form": "2.0",
+   "bytes": 6000094,
+   "hash": "7c696828bc7102ca8d041b09a7aab88677e79facaf001007e477cdeba3721c35"
+  },
+  "library": {
+   "name": "library",
+   "slides": 1500,
+   "talks": 50,
+   "form": "2.0",
+   "bytes": 30120432,
+   "hash": "c27319c2aabad37fb3f8a9703cbbf25755a8aab1d3b3fc1b255412c006bd447d"
+  }
+ },
+ "seconds": 227.1,
+ "rows": [
+  {
+   "id": "size.tool",
+   "question": "size",
+   "what": "On disk: the tool's own files",
+   "data": null,
+   "browser": null,
+   "unit": "MB",
+   "scale": "disk",
+   "samples": [
+    10.626
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 10.626,
+   "low": 10.626,
+   "high": 10.626,
+   "p90": null,
+   "word": "small",
+   "unsteady": false
+  },
+  {
+   "id": "size.vendor",
+   "question": "size",
+   "what": "On disk: reveal.js with KaTeX (vendor/)",
+   "data": null,
+   "browser": null,
+   "unit": "MB",
+   "scale": "disk",
+   "samples": [
+    9.063399
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 9.063399,
+   "low": 9.063399,
+   "high": 9.063399,
+   "p90": null,
+   "word": "small",
+   "unsteady": false
+  },
+  {
+   "id": "size.fonts",
+   "question": "size",
+   "what": "On disk: the fonts that come with the tool (app/theme/fonts/)",
+   "data": null,
+   "browser": null,
+   "unit": "MB",
+   "scale": "disk",
+   "samples": [
+    2.561776
+   ],
+   "all": [],
+   "extra": {
+    "bytes": {
+     "Caladea": 111868,
+     "licences": 17396,
+     "Carlito": 435292,
+     "Inter": 288128,
+     "LiberationMono": 481176,
+     "LiberationSans": 599152,
+     "LiberationSerif": 582368,
+     "list": 46396
+    }
+   },
+   "error": null,
+   "median": 2.561776,
+   "low": 2.561776,
+   "high": 2.561776,
+   "p90": null,
+   "word": "small",
+   "unsteady": false
+  },
+  {
+   "id": "open.library",
+   "question": "opening",
+   "what": "Library page ready",
+   "data": "one",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    50.90000003576279,
+    50.200000047683716,
+    44.40000003576279,
+    47.89999997615814,
+    42.30000001192093
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     44,
+     44,
+     36,
+     40,
+     28
+    ],
+    "requests": [
+     11,
+     11,
+     11,
+     11,
+     10
+    ],
+    "kB": [
+     201.655,
+     201.655,
+     201.655,
+     201.655,
+     201.339
+    ],
+    "settled_ms": [
+     51,
+     52,
+     52,
+     52,
+     52
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 47.89999997615814,
+   "low": 42.30000001192093,
+   "high": 50.90000003576279,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "open.editor",
+   "question": "opening",
+   "what": "Editor ready",
+   "data": "one",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    153.4000000357628,
+    153.60000002384186,
+    171.19999998807907,
+    169.19999998807907,
+    145.69999998807907
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     160,
+     164,
+     180,
+     180,
+     156
+    ],
+    "requests": [
+     105,
+     105,
+     105,
+     105,
+     105
+    ],
+    "kB": [
+     2526.611,
+     2526.611,
+     2526.611,
+     2526.611,
+     2526.611
+    ],
+    "settled_ms": [
+     52,
+     51,
+     51,
+     51,
+     51
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 153.60000002384186,
+   "low": 145.69999998807907,
+   "high": 171.19999998807907,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "open.read",
+   "question": "opening",
+   "what": "Read ready (live)",
+   "data": "one",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    84.80000001192093,
+    79.5,
+    87.80000001192093,
+    89.80000001192093,
+    78.30000001192093
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     68,
+     68,
+     68,
+     68,
+     64
+    ],
+    "requests": [
+     21,
+     21,
+     21,
+     21,
+     21
+    ],
+    "kB": [
+     839.897,
+     839.897,
+     839.897,
+     839.897,
+     839.897
+    ],
+    "settled_ms": [
+     51,
+     52,
+     51,
+     52,
+     51
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 84.80000001192093,
+   "low": 78.30000001192093,
+   "high": 89.80000001192093,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "size.export",
+   "question": "size",
+   "what": "The exported file",
+   "data": "one",
+   "browser": null,
+   "unit": "MB",
+   "scale": "export",
+   "samples": [
+    1.205953
+   ],
+   "all": [],
+   "extra": {
+    "data_bytes": [
+     474
+    ]
+   },
+   "error": null,
+   "median": 1.205953,
+   "low": 1.205953,
+   "high": 1.205953,
+   "p90": null,
+   "word": "fits any e-mail",
+   "unsteady": false
+  },
+  {
+   "id": "open.editor",
+   "question": "opening",
+   "what": "Editor ready",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    240.69999998807907,
+    238.80000001192093,
+    244.10000002384186,
+    246.29999995231628,
+    242.80000001192093
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     260,
+     256,
+     264,
+     264,
+     260
+    ],
+    "requests": [
+     110,
+     110,
+     110,
+     110,
+     110
+    ],
+    "kB": [
+     3107.963,
+     3107.963,
+     3107.963,
+     3107.963,
+     3107.963
+    ],
+    "settled_ms": [
+     52,
+     52,
+     52,
+     52,
+     52
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 242.80000001192093,
+   "low": 238.80000001192093,
+   "high": 246.29999995231628,
+   "p90": null,
+   "word": "smooth",
+   "unsteady": false
+  },
+  {
+   "id": "open.read",
+   "question": "opening",
+   "what": "Read ready (live)",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    141.60000002384186,
+    145.5999999642372,
+    142.30000001192093,
+    146.9000000357628,
+    148.80000001192093
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     116,
+     120,
+     116,
+     120,
+     124
+    ],
+    "requests": [
+     26,
+     26,
+     26,
+     26,
+     26
+    ],
+    "kB": [
+     1417.882,
+     1417.882,
+     1417.882,
+     1417.882,
+     1417.882
+    ],
+    "settled_ms": [
+     52,
+     52,
+     52,
+     52,
+     51
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 145.5999999642372,
+   "low": 141.60000002384186,
+   "high": 148.80000001192093,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "open.file",
+   "question": "opening",
+   "what": "Read ready, the exported file from disk",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    159.19999998807907,
+    152,
+    152.89999997615814,
+    153.19999998807907,
+    146.69999998807907
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     132,
+     128,
+     128,
+     128,
+     120
+    ],
+    "requests": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "kB": [
+     2477.798,
+     2477.798,
+     2477.798,
+     2477.798,
+     2477.798
+    ],
+    "settled_ms": [
+     52,
+     52,
+     51,
+     52,
+     103
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     "server busy (2 ms of CPU in 50 ms)"
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 152.89999997615814,
+   "low": 146.69999998807907,
+   "high": 159.19999998807907,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "open.export",
+   "question": "opening",
+   "what": "Making the export (./slide export, no browser)",
+   "data": "talk",
+   "browser": null,
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    170.07062199991196,
+    161.86355601530522,
+    168.7758950283751,
+    161.45162493921816,
+    170.38100608624518
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 168.7758950283751,
+   "low": 161.45162493921816,
+   "high": 170.38100608624518,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "work.present",
+   "question": "working",
+   "what": "Presenting: next slide",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    29.80000001192093,
+    29.5,
+    29.25,
+    30.649999976158142,
+    30.650000005960464
+   ],
+   "all": [
+    27.69999998807907,
+    30.69999998807907,
+    30.900000035762787,
+    27.899999976158142,
+    29.399999976158142,
+    29.900000035762787,
+    30.899999976158142,
+    29.599999964237213,
+    29.69999998807907,
+    30.19999998807907,
+    24.899999976158142,
+    30.600000023841858,
+    30.69999998807907,
+    30.599999964237213,
+    29.5,
+    28.900000035762787,
+    29.5,
+    30.599999964237213,
+    29.099999964237213,
+    29.30000001192093,
+    26.19999998807907,
+    29.69999998807907,
+    28.80000001192093,
+    27.899999976158142,
+    28.69999998807907,
+    30.80000001192093,
+    30.899999976158142,
+    30.099999964237213,
+    29.69999998807907,
+    27.600000023841858,
+    26.400000035762787,
+    30.69999998807907,
+    31.80000001192093,
+    29.30000001192093,
+    30.80000001192093,
+    29.599999964237213,
+    31.30000001192093,
+    29.69999998807907,
+    30.80000001192093,
+    30.599999964237213,
+    28.099999964237213,
+    31,
+    30.799999952316284,
+    30.69999998807907,
+    31.299999952316284,
+    30.30000001192093,
+    30.5,
+    30.599999964237213,
+    30.80000001192093,
+    30.600000023841858
+   ],
+   "extra": {},
+   "error": null,
+   "median": 29.80000001192093,
+   "low": 29.25,
+   "high": 30.650000005960464,
+   "p90": 30.899999976158142,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "work.switch",
+   "question": "working",
+   "what": "Editor: another slide, click to drawn",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    26.599999994039536,
+    27.400000035762787,
+    26.75,
+    28.149999976158142,
+    26.399999976158142
+   ],
+   "all": [
+    30.5,
+    28.30000001192093,
+    23.80000001192093,
+    25.30000001192093,
+    27.80000001192093,
+    28.19999998807907,
+    27.30000001192093,
+    19.5,
+    25.899999976158142,
+    25.80000001192093,
+    23.100000023841858,
+    28.400000035762787,
+    20.80000001192093,
+    22,
+    28.100000023841858,
+    27.400000035762787,
+    28.399999976158142,
+    27.400000035762787,
+    27.5,
+    25,
+    34.60000002384186,
+    34.60000002384186,
+    29.19999998807907,
+    24.30000001192093,
+    26.19999998807907,
+    27.69999998807907,
+    25,
+    22.400000035762787,
+    26.5,
+    27,
+    30.700000047683716,
+    28.30000001192093,
+    31.19999998807907,
+    26.19999998807907,
+    26.600000023841858,
+    28.099999964237213,
+    28.19999998807907,
+    29.600000023841858,
+    26.5,
+    26.599999964237213,
+    34.200000047683716,
+    34.700000047683716,
+    22.5,
+    27.100000023841858,
+    24.700000047683716,
+    26.69999998807907,
+    29.19999998807907,
+    26.099999964237213,
+    25.100000023841858,
+    25.600000023841858
+   ],
+   "extra": {},
+   "error": null,
+   "median": 26.75,
+   "low": 26.399999976158142,
+   "high": 28.149999976158142,
+   "p90": 30.700000047683716,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "work.type",
+   "question": "working",
+   "what": "Editor: a letter typed to drawn",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    30.350000023841858,
+    30.349999994039536,
+    30.750000029802322,
+    29.44999998807907,
+    30.5
+   ],
+   "all": [
+    18.69999998807907,
+    30.100000023841858,
+    30.80000001192093,
+    30,
+    30.600000023841858,
+    29,
+    31.099999964237213,
+    31,
+    29.69999998807907,
+    31.19999998807907,
+    32.69999998807907,
+    30.599999964237213,
+    29.80000001192093,
+    30.599999964237213,
+    30.099999964237213,
+    30.600000023841858,
+    29.80000001192093,
+    29.80000001192093,
+    30.100000023841858,
+    30.600000023841858,
+    31.400000035762787,
+    29.19999998807907,
+    31.19999998807907,
+    30.80000001192093,
+    30.099999964237213,
+    31.100000023841858,
+    30.700000047683716,
+    29.80000001192093,
+    31.399999976158142,
+    30.600000023841858,
+    21.5,
+    29.19999998807907,
+    29.899999976158142,
+    29.19999998807907,
+    29.19999998807907,
+    30.30000001192093,
+    30.100000023841858,
+    30.099999964237213,
+    29.69999998807907,
+    27.69999998807907,
+    17.19999998807907,
+    30.69999998807907,
+    30.30000001192093,
+    31,
+    30.099999964237213,
+    29,
+    31.600000023841858,
+    31,
+    30.30000001192093,
+    31.5
+   ],
+   "extra": {},
+   "error": null,
+   "median": 30.350000023841858,
+   "low": 29.44999998807907,
+   "high": 30.750000029802322,
+   "p90": 31.19999998807907,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "work.save",
+   "question": "working",
+   "what": "Saving a slide: sent to the server's answer",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    22.30000001192093,
+    22.80000001192093,
+    23.80000001192093,
+    22,
+    21.400000035762787
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 22.30000001192093,
+   "low": 21.400000035762787,
+   "high": 23.80000001192093,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "mem.library.heap",
+   "question": "memory",
+   "what": "Library page: memory",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    1.483352,
+    1.483364,
+    1.483364,
+    1.483352,
+    1.483364
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 1.483364,
+   "low": 1.483352,
+   "high": 1.483364,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "mem.library.nodes",
+   "question": "memory",
+   "what": "Library page: DOM nodes",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    259,
+    259,
+    259,
+    259,
+    259
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 259,
+   "low": 259,
+   "high": 259,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "mem.editor.heap",
+   "question": "memory",
+   "what": "Editor: memory",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    5.470148,
+    5.470968,
+    5.470384,
+    5.470516,
+    5.470384
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 5.470384,
+   "low": 5.470148,
+   "high": 5.470968,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "mem.editor.nodes",
+   "question": "memory",
+   "what": "Editor: DOM nodes",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    8286,
+    8286,
+    8286,
+    8286,
+    8286
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 8286,
+   "low": 8286,
+   "high": 8286,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "mem.read.heap",
+   "question": "memory",
+   "what": "Read: memory",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    4.170152,
+    4.170216,
+    4.17014,
+    4.170192,
+    4.170192
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 4.170192,
+   "low": 4.17014,
+   "high": 4.170216,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "mem.read.nodes",
+   "question": "memory",
+   "what": "Read: DOM nodes",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    3664,
+    3664,
+    3664,
+    3664,
+    3664
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 3664,
+   "low": 3664,
+   "high": 3664,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "mem.read.after",
+   "question": "memory",
+   "what": "Read: memory after every slide",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    4.393636
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 4.393636,
+   "low": 4.393636,
+   "high": 4.393636,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "mem.server",
+   "question": "memory",
+   "what": "The server's memory after its pages were served",
+   "data": "talk",
+   "browser": null,
+   "unit": "MB",
+   "scale": "process",
+   "samples": [
+    41.340928,
+    41.357312,
+    41.373696,
+    41.721856,
+    41.730048
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 41.373696,
+   "low": 41.340928,
+   "high": 41.730048,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "size.code.library",
+   "question": "size",
+   "what": "Library page: code downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": "visit",
+   "samples": [
+    230.047
+   ],
+   "all": [],
+   "extra": {
+    "requests": [
+     11
+    ]
+   },
+   "error": null,
+   "median": 230.047,
+   "low": 230.047,
+   "high": 230.047,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "size.pictures.library",
+   "question": "size",
+   "what": "Library page: pictures downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": null,
+   "samples": [
+    0.659
+   ],
+   "all": [],
+   "extra": {
+    "requests": [
+     1
+    ]
+   },
+   "error": null,
+   "median": 0.659,
+   "low": 0.659,
+   "high": 0.659,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.requests.library",
+   "question": "size",
+   "what": "Library page: requests on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    12
+   ],
+   "all": [],
+   "extra": {
+    "code": [
+     11
+    ],
+    "pictures": [
+     1
+    ]
+   },
+   "error": null,
+   "median": 12,
+   "low": 12,
+   "high": 12,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.visit.library",
+   "question": "size",
+   "what": "Library page: everything downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": null,
+   "samples": [
+    230.706
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 230.706,
+   "low": 230.706,
+   "high": 230.706,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.code.editor",
+   "question": "size",
+   "what": "Editor: code downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": "visit",
+   "samples": [
+    3045.975
+   ],
+   "all": [],
+   "extra": {
+    "requests": [
+     117
+    ]
+   },
+   "error": null,
+   "median": 3045.975,
+   "low": 3045.975,
+   "high": 3045.975,
+   "p90": null,
+   "word": "heavy",
+   "unsteady": false
+  },
+  {
+   "id": "size.pictures.editor",
+   "question": "size",
+   "what": "Editor: pictures downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": null,
+   "samples": [
+    470.812
+   ],
+   "all": [],
+   "extra": {
+    "requests": [
+     5
+    ]
+   },
+   "error": null,
+   "median": 470.812,
+   "low": 470.812,
+   "high": 470.812,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.requests.editor",
+   "question": "size",
+   "what": "Editor: requests on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    122
+   ],
+   "all": [],
+   "extra": {
+    "code": [
+     117
+    ],
+    "pictures": [
+     5
+    ]
+   },
+   "error": null,
+   "median": 122,
+   "low": 122,
+   "high": 122,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.visit.editor",
+   "question": "size",
+   "what": "Editor: everything downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": null,
+   "samples": [
+    3516.787
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 3516.787,
+   "low": 3516.787,
+   "high": 3516.787,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.code.read",
+   "question": "size",
+   "what": "Read: code downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": "visit",
+   "samples": [
+    1300.254
+   ],
+   "all": [],
+   "extra": {
+    "requests": [
+     26
+    ]
+   },
+   "error": null,
+   "median": 1300.254,
+   "low": 1300.254,
+   "high": 1300.254,
+   "p90": null,
+   "word": "ordinary",
+   "unsteady": false
+  },
+  {
+   "id": "size.pictures.read",
+   "question": "size",
+   "what": "Read: pictures downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": null,
+   "samples": [
+    117.942
+   ],
+   "all": [],
+   "extra": {
+    "requests": [
+     1
+    ]
+   },
+   "error": null,
+   "median": 117.942,
+   "low": 117.942,
+   "high": 117.942,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.requests.read",
+   "question": "size",
+   "what": "Read: requests on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    27
+   ],
+   "all": [],
+   "extra": {
+    "code": [
+     26
+    ],
+    "pictures": [
+     1
+    ]
+   },
+   "error": null,
+   "median": 27,
+   "low": 27,
+   "high": 27,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.visit.read",
+   "question": "size",
+   "what": "Read: everything downloaded on a first visit",
+   "data": "talk",
+   "browser": "chromium",
+   "unit": "kB",
+   "scale": null,
+   "samples": [
+    1418.196
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 1418.196,
+   "low": 1418.196,
+   "high": 1418.196,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "size.export",
+   "question": "size",
+   "what": "The exported file",
+   "data": "talk",
+   "browser": null,
+   "unit": "MB",
+   "scale": "export",
+   "samples": [
+    2.477498
+   ],
+   "all": [],
+   "extra": {
+    "data_bytes": [
+     602822
+    ]
+   },
+   "error": null,
+   "median": 2.477498,
+   "low": 2.477498,
+   "high": 2.477498,
+   "p90": null,
+   "word": "fits any e-mail",
+   "unsteady": false
+  },
+  {
+   "id": "open.editor",
+   "question": "opening",
+   "what": "Editor ready",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    614,
+    585.6000000238419,
+    638.9000000357628,
+    575.3000000119209,
+    618.6000000238419
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     640,
+     608,
+     664,
+     600,
+     644
+    ],
+    "requests": [
+     112,
+     112,
+     112,
+     112,
+     113
+    ],
+    "kB": [
+     3338.839,
+     3338.839,
+     3338.839,
+     3338.839,
+     3376.596
+    ],
+    "settled_ms": [
+     52,
+     52,
+     52,
+     52,
+     51
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 614,
+   "low": 575.3000000119209,
+   "high": 638.9000000357628,
+   "p90": null,
+   "word": "noticeable",
+   "unsteady": false
+  },
+  {
+   "id": "open.read",
+   "question": "opening",
+   "what": "Read ready (live)",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    461.5999999642372,
+    437,
+    443,
+    431.5999999642372,
+    460.5
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     256,
+     236,
+     236,
+     232,
+     256
+    ],
+    "requests": [
+     29,
+     29,
+     29,
+     29,
+     29
+    ],
+    "kB": [
+     1655.109,
+     1655.109,
+     1655.109,
+     1655.109,
+     1655.109
+    ],
+    "settled_ms": [
+     52,
+     103,
+     51,
+     52,
+     52
+    ],
+    "waited_for": [
+     "",
+     "server busy (2 ms of CPU in 50 ms)",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 443,
+   "low": 431.5999999642372,
+   "high": 461.5999999642372,
+   "p90": null,
+   "word": "smooth",
+   "unsteady": false
+  },
+  {
+   "id": "open.file",
+   "question": "opening",
+   "what": "Read ready, the exported file from disk",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    445.4000000357628,
+    448.0999999642372,
+    486.10000002384186,
+    447.60000002384186,
+    452.4000000357628
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     236,
+     244,
+     268,
+     240,
+     248
+    ],
+    "requests": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "kB": [
+     4059.091,
+     4059.091,
+     4059.091,
+     4059.091,
+     4059.091
+    ],
+    "settled_ms": [
+     52,
+     52,
+     52,
+     52,
+     52
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 448.0999999642372,
+   "low": 445.4000000357628,
+   "high": 486.10000002384186,
+   "p90": null,
+   "word": "smooth",
+   "unsteady": false
+  },
+  {
+   "id": "open.export",
+   "question": "opening",
+   "what": "Making the export (./slide export, no browser)",
+   "data": "long",
+   "browser": null,
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    252.58505903184414,
+    223.37706899270415,
+    238.1606149720028,
+    219.69427401199937,
+    231.7199360113591
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 231.7199360113591,
+   "low": 219.69427401199937,
+   "high": 252.58505903184414,
+   "p90": null,
+   "word": "smooth",
+   "unsteady": false
+  },
+  {
+   "id": "work.present",
+   "question": "working",
+   "what": "Presenting: next slide",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    30.799999982118607,
+    31.05000001192093,
+    31.150000005960464,
+    30.349999964237213,
+    29.55000001192093
+   ],
+   "all": [
+    27.100000023841858,
+    30.799999952316284,
+    31,
+    30.799999952316284,
+    29.69999998807907,
+    30.5,
+    30.80000001192093,
+    31.19999998807907,
+    31.100000023841858,
+    31.19999998807907,
+    27.69999998807907,
+    30.80000001192093,
+    30.799999952316284,
+    32.19999998807907,
+    30.899999976158142,
+    31.600000023841858,
+    31.200000047683716,
+    32,
+    29.19999998807907,
+    31.400000035762787,
+    27.5,
+    31.30000001192093,
+    30.899999976158142,
+    31.5,
+    30.700000047683716,
+    31.100000023841858,
+    31.5,
+    30.5,
+    31.19999998807907,
+    31.19999998807907,
+    26.69999998807907,
+    32.09999996423721,
+    30.19999998807907,
+    30.399999976158142,
+    30.299999952316284,
+    30.599999964237213,
+    30.899999976158142,
+    30.200000047683716,
+    28.5,
+    30.5,
+    25.69999998807907,
+    31.19999998807907,
+    31.200000047683716,
+    29.5,
+    29.30000001192093,
+    29.5,
+    29.5,
+    29.899999976158142,
+    30.200000047683716,
+    29.600000023841858
+   ],
+   "extra": {},
+   "error": null,
+   "median": 30.799999982118607,
+   "low": 29.55000001192093,
+   "high": 31.150000005960464,
+   "p90": 31.5,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "work.switch",
+   "question": "working",
+   "what": "Editor: another slide, click to drawn",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    97.10000002384186,
+    94.5,
+    96.84999999403954,
+    94.15000000596046,
+    96.90000000596046
+   ],
+   "all": [
+    107.70000004768372,
+    107.89999997615814,
+    91.69999998807907,
+    96.10000002384186,
+    98.10000002384186,
+    93.69999998807907,
+    100.09999996423721,
+    88.30000001192093,
+    108.40000003576279,
+    90.39999997615814,
+    106.90000003576279,
+    108.09999996423721,
+    91.80000001192093,
+    94.89999997615814,
+    94.10000002384186,
+    93.39999997615814,
+    100.60000002384186,
+    88.89999997615814,
+    99.09999996423721,
+    86.80000001192093,
+    107.89999997615814,
+    111.69999998807907,
+    91.59999996423721,
+    94.09999996423721,
+    99.60000002384186,
+    107.30000001192093,
+    94.09999996423721,
+    105.89999997615814,
+    91.19999998807907,
+    88.19999998807907,
+    104.5,
+    105.39999997615814,
+    88.60000002384186,
+    90.90000003576279,
+    92.19999998807907,
+    93.39999997615814,
+    97.69999998807907,
+    94.90000003576279,
+    103.10000002384186,
+    88.59999996423721,
+    104.69999998807907,
+    106.70000004768372,
+    92.19999998807907,
+    97.89999997615814,
+    97.90000003576279,
+    92,
+    97.19999998807907,
+    96.60000002384186,
+    84.69999998807907,
+    83.69999998807907
+   ],
+   "extra": {},
+   "error": null,
+   "median": 96.84999999403954,
+   "low": 94.15000000596046,
+   "high": 97.10000002384186,
+   "p90": 107.70000004768372,
+   "word": "smooth",
+   "unsteady": false
+  },
+  {
+   "id": "work.type",
+   "question": "working",
+   "what": "Editor: a letter typed to drawn",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    30.19999998807907,
+    30.399999976158142,
+    29.94999998807907,
+    29.849999964237213,
+    30.0
+   ],
+   "all": [
+    31.600000023841858,
+    29.80000001192093,
+    29.899999976158142,
+    29.69999998807907,
+    28,
+    30.599999964237213,
+    30.19999998807907,
+    30.900000035762787,
+    30.19999998807907,
+    30.30000001192093,
+    25.5,
+    30.399999976158142,
+    29.900000035762787,
+    30.30000001192093,
+    30.69999998807907,
+    30.899999976158142,
+    30.399999976158142,
+    30.900000035762787,
+    30.200000047683716,
+    31,
+    18.899999976158142,
+    28.399999976158142,
+    29.899999976158142,
+    29.30000001192093,
+    30.69999998807907,
+    30.900000035762787,
+    30,
+    29.600000023841858,
+    30,
+    31.19999998807907,
+    18.69999998807907,
+    30.30000001192093,
+    30.400000035762787,
+    29.399999976158142,
+    29.099999964237213,
+    28.80000001192093,
+    29.799999952316284,
+    29.899999976158142,
+    30.399999976158142,
+    30.399999976158142,
+    22,
+    30,
+    30,
+    29.5,
+    30.099999964237213,
+    28.899999976158142,
+    31,
+    30,
+    30.80000001192093,
+    30.099999964237213
+   ],
+   "extra": {},
+   "error": null,
+   "median": 30.0,
+   "low": 29.849999964237213,
+   "high": 30.399999976158142,
+   "p90": 30.900000035762787,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "work.save",
+   "question": "working",
+   "what": "Saving a slide: sent to the server's answer",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    27.5,
+    26.399999976158142,
+    27.30000001192093,
+    28.30000001192093,
+    29.19999998807907
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 27.5,
+   "low": 26.399999976158142,
+   "high": 29.19999998807907,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "mem.editor.heap",
+   "question": "memory",
+   "what": "Editor: memory",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    6.873292,
+    6.871548,
+    6.856884,
+    6.871728,
+    6.85688
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 6.871548,
+   "low": 6.85688,
+   "high": 6.873292,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "mem.editor.nodes",
+   "question": "memory",
+   "what": "Editor: DOM nodes",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    78525,
+    78525,
+    78525,
+    78525,
+    78525
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 78525,
+   "low": 78525,
+   "high": 78525,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "mem.read.heap",
+   "question": "memory",
+   "what": "Read: memory",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    5.430884,
+    5.430112,
+    5.429964,
+    5.430052,
+    5.429944
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 5.430052,
+   "low": 5.429944,
+   "high": 5.430884,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "mem.read.nodes",
+   "question": "memory",
+   "what": "Read: DOM nodes",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    36155,
+    36155,
+    36155,
+    36155,
+    36155
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 36155,
+   "low": 36155,
+   "high": 36155,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "mem.read.after",
+   "question": "memory",
+   "what": "Read: memory after every slide",
+   "data": "long",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    5.766
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 5.766,
+   "low": 5.766,
+   "high": 5.766,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "size.export",
+   "question": "size",
+   "what": "The exported file",
+   "data": "long",
+   "browser": null,
+   "unit": "MB",
+   "scale": "export",
+   "samples": [
+    4.058791
+   ],
+   "all": [],
+   "extra": {
+    "data_bytes": [
+     6000094
+    ]
+   },
+   "error": null,
+   "median": 4.058791,
+   "low": 4.058791,
+   "high": 4.058791,
+   "p90": null,
+   "word": "fits any e-mail",
+   "unsteady": false
+  },
+  {
+   "id": "open.library",
+   "question": "opening",
+   "what": "Library page ready",
+   "data": "library",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "open",
+   "samples": [
+    81.40000003576279,
+    89.69999998807907,
+    85.70000004768372,
+    85.90000003576279,
+    86.19999998807907
+   ],
+   "all": [],
+   "extra": {
+    "paint": [
+     40,
+     44,
+     44,
+     44,
+     44
+    ],
+    "requests": [
+     11,
+     11,
+     11,
+     11,
+     11
+    ],
+    "kB": [
+     225.184,
+     225.184,
+     225.184,
+     225.184,
+     225.184
+    ],
+    "settled_ms": [
+     54,
+     54,
+     54,
+     54,
+     54
+    ],
+    "waited_for": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "unsettled": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "error": null,
+   "median": 85.90000003576279,
+   "low": 81.40000003576279,
+   "high": 89.69999998807907,
+   "p90": null,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "work.search",
+   "question": "working",
+   "what": "Library page: a letter in the search to the list drawn",
+   "data": "library",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    130.40000000596046,
+    130.55000001192093,
+    130.5,
+    130.05000001192093,
+    129.65000000596046
+   ],
+   "all": [
+    159.19999998807907,
+    130.60000002384186,
+    130.4000000357628,
+    130.39999997615814,
+    163.80000001192093,
+    129.5,
+    129.20000004768372,
+    114,
+    147.39999997615814,
+    114.5,
+    161.70000004768372,
+    130.4000000357628,
+    130,
+    129.39999997615814,
+    146.80000001192093,
+    131.0999999642372,
+    129.39999997615814,
+    130.69999998807907,
+    147.4000000357628,
+    130.19999998807907,
+    161.39999997615814,
+    130.60000002384186,
+    130.10000002384186,
+    130.39999997615814,
+    163.69999998807907,
+    131.19999998807907,
+    129.80000001192093,
+    113.69999998807907,
+    148,
+    129.89999997615814,
+    161.69999998807907,
+    130.10000002384186,
+    129.10000002384186,
+    130,
+    144.0999999642372,
+    131.20000004768372,
+    129.30000001192093,
+    129.19999998807907,
+    161.69999998807907,
+    129.80000001192093,
+    161.19999998807907,
+    129.30000001192093,
+    129.80000001192093,
+    129.5,
+    164.39999997615814,
+    129,
+    129,
+    127.19999998807907,
+    163.5,
+    129.89999997615814
+   ],
+   "extra": {},
+   "error": null,
+   "median": 130.40000000596046,
+   "low": 129.65000000596046,
+   "high": 130.55000001192093,
+   "p90": 161.69999998807907,
+   "word": "noticeable",
+   "unsteady": false
+  },
+  {
+   "id": "work.reuse",
+   "question": "working",
+   "what": "Reuse slides: a letter to the list drawn",
+   "data": "library",
+   "browser": "chromium",
+   "unit": "ms",
+   "scale": "action",
+   "samples": [
+    30.350000023841858,
+    30.500000029802322,
+    30.349999994039536,
+    30.19999998807907,
+    29.349999994039536
+   ],
+   "all": [
+    24.69999998807907,
+    31.19999998807907,
+    29.600000023841858,
+    30.600000023841858,
+    30.200000047683716,
+    32.19999998807907,
+    29.69999998807907,
+    30.099999964237213,
+    30.5,
+    30.69999998807907,
+    25.5,
+    31.599999964237213,
+    31.5,
+    30.200000047683716,
+    30.80000001192093,
+    29.30000001192093,
+    30.80000001192093,
+    29.899999976158142,
+    31.099999964237213,
+    29.5,
+    25.400000035762787,
+    31.400000035762787,
+    31.299999952316284,
+    30.599999964237213,
+    29,
+    30,
+    30.599999964237213,
+    30.599999964237213,
+    30.099999964237213,
+    30.100000023841858,
+    26.400000035762787,
+    31.399999976158142,
+    31,
+    30.19999998807907,
+    30.19999998807907,
+    29.69999998807907,
+    31.30000001192093,
+    30,
+    30.30000001192093,
+    27.30000001192093,
+    24.5,
+    31.900000035762787,
+    29.399999976158142,
+    30,
+    31.100000023841858,
+    32.5,
+    27.200000047683716,
+    29.30000001192093,
+    28.5,
+    29.100000023841858
+   ],
+   "extra": {
+    "app_ms": [
+     4.1,
+     3,
+     4,
+     2.7,
+     4
+    ]
+   },
+   "error": null,
+   "median": 30.349999994039536,
+   "low": 29.349999994039536,
+   "high": 30.500000029802322,
+   "p90": 31.400000035762787,
+   "word": "instant",
+   "unsteady": false
+  },
+  {
+   "id": "mem.library.heap",
+   "question": "memory",
+   "what": "Library page: memory",
+   "data": "library",
+   "browser": "chromium",
+   "unit": "MB",
+   "scale": "heap",
+   "samples": [
+    1.577836,
+    1.577612,
+    1.577836,
+    1.577624,
+    1.577836
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 1.577836,
+   "low": 1.577612,
+   "high": 1.577836,
+   "p90": null,
+   "word": "light",
+   "unsteady": false
+  },
+  {
+   "id": "mem.library.nodes",
+   "question": "memory",
+   "what": "Library page: DOM nodes",
+   "data": "library",
+   "browser": "chromium",
+   "unit": "count",
+   "scale": null,
+   "samples": [
+    945,
+    945,
+    945,
+    945,
+    945
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 945,
+   "low": 945,
+   "high": 945,
+   "p90": null,
+   "word": "",
+   "unsteady": false
+  },
+  {
+   "id": "mem.server",
+   "question": "memory",
+   "what": "The server's memory after its pages were served",
+   "data": "library",
+   "browser": null,
+   "unit": "MB",
+   "scale": "process",
+   "samples": [
+    50.855936,
+    51.4048,
+    53.399552,
+    53.518336,
+    54.800384
+   ],
+   "all": [],
+   "extra": {},
+   "error": null,
+   "median": 53.399552,
+   "low": 50.855936,
+   "high": 54.800384,
+   "p90": null,
+   "word": "ordinary",
+   "unsteady": false
+  }
+ ],
+ "compared_with": {
+  "version": "0.4.0",
+  "commit": "b3bd877",
+  "dirty": false,
+  "ref": "v0.4.0"
+ },
+ "compared": [
+  {
+   "id": "size.tool",
+   "data": null,
+   "browser": null,
+   "what": "On disk: the tool's own files",
+   "unit": "MB",
+   "before": 10.675244,
+   "after": 10.626,
+   "change": "same"
+  },
+  {
+   "id": "size.vendor",
+   "data": null,
+   "browser": null,
+   "what": "On disk: reveal.js with KaTeX (vendor/)",
+   "unit": "MB",
+   "before": 9.063399,
+   "after": 9.063399,
+   "change": "same"
+  },
+  {
+   "id": "size.fonts",
+   "data": null,
+   "browser": null,
+   "what": "On disk: the fonts that come with the tool (app/theme/fonts/)",
+   "unit": "MB",
+   "before": 2.561776,
+   "after": 2.561776,
+   "change": "same"
+  },
+  {
+   "id": "open.library",
+   "data": "one",
+   "browser": "chromium",
+   "what": "Library page ready",
+   "unit": "ms",
+   "before": 47.30000001192093,
+   "after": 47.89999997615814,
+   "change": "same"
+  },
+  {
+   "id": "open.editor",
+   "data": "one",
+   "browser": "chromium",
+   "what": "Editor ready",
+   "unit": "ms",
+   "before": 156.30000001192093,
+   "after": 153.60000002384186,
+   "change": "same"
+  },
+  {
+   "id": "open.read",
+   "data": "one",
+   "browser": "chromium",
+   "what": "Read ready (live)",
+   "unit": "ms",
+   "before": 84.90000003576279,
+   "after": 84.80000001192093,
+   "change": "same"
+  },
+  {
+   "id": "size.export",
+   "data": "one",
+   "browser": null,
+   "what": "The exported file",
+   "unit": "MB",
+   "before": 1.179899,
+   "after": 1.205953,
+   "change": "same"
+  },
+  {
+   "id": "open.editor",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor ready",
+   "unit": "ms",
+   "before": 220.89999997615814,
+   "after": 242.80000001192093,
+   "change": "same"
+  },
+  {
+   "id": "open.read",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read ready (live)",
+   "unit": "ms",
+   "before": 135.5,
+   "after": 145.5999999642372,
+   "change": "same"
+  },
+  {
+   "id": "open.file",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read ready, the exported file from disk",
+   "unit": "ms",
+   "before": 148,
+   "after": 152.89999997615814,
+   "change": "same"
+  },
+  {
+   "id": "open.export",
+   "data": "talk",
+   "browser": null,
+   "what": "Making the export (./slide export, no browser)",
+   "unit": "ms",
+   "before": 158.36049593053758,
+   "after": 168.7758950283751,
+   "change": "same"
+  },
+  {
+   "id": "work.present",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Presenting: next slide",
+   "unit": "ms",
+   "before": 30.200000017881393,
+   "after": 29.80000001192093,
+   "change": "same"
+  },
+  {
+   "id": "work.switch",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: another slide, click to drawn",
+   "unit": "ms",
+   "before": 26.200000047683716,
+   "after": 26.75,
+   "change": "same"
+  },
+  {
+   "id": "work.type",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: a letter typed to drawn",
+   "unit": "ms",
+   "before": 30.049999982118607,
+   "after": 30.350000023841858,
+   "change": "same"
+  },
+  {
+   "id": "work.save",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Saving a slide: sent to the server's answer",
+   "unit": "ms",
+   "before": 22.700000047683716,
+   "after": 22.30000001192093,
+   "change": "same"
+  },
+  {
+   "id": "mem.library.heap",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Library page: memory",
+   "unit": "MB",
+   "before": 1.480876,
+   "after": 1.483364,
+   "change": "same"
+  },
+  {
+   "id": "mem.library.nodes",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Library page: DOM nodes",
+   "unit": "count",
+   "before": 261,
+   "after": 259,
+   "change": "same"
+  },
+  {
+   "id": "mem.editor.heap",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: memory",
+   "unit": "MB",
+   "before": 5.29506,
+   "after": 5.470384,
+   "change": "same"
+  },
+  {
+   "id": "mem.editor.nodes",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: DOM nodes",
+   "unit": "count",
+   "before": 7985,
+   "after": 8286,
+   "change": "same"
+  },
+  {
+   "id": "mem.read.heap",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read: memory",
+   "unit": "MB",
+   "before": 4.140832,
+   "after": 4.170192,
+   "change": "same"
+  },
+  {
+   "id": "mem.read.nodes",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read: DOM nodes",
+   "unit": "count",
+   "before": 3484,
+   "after": 3664,
+   "change": "same"
+  },
+  {
+   "id": "mem.read.after",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read: memory after every slide",
+   "unit": "MB",
+   "before": 4.36198,
+   "after": 4.393636,
+   "change": "same"
+  },
+  {
+   "id": "mem.server",
+   "data": "talk",
+   "browser": null,
+   "what": "The server's memory after its pages were served",
+   "unit": "MB",
+   "before": 49.188864,
+   "after": 41.373696,
+   "change": "19 % lighter"
+  },
+  {
+   "id": "size.code.library",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Library page: code downloaded on a first visit",
+   "unit": "kB",
+   "before": 223.126,
+   "after": 230.047,
+   "change": "same"
+  },
+  {
+   "id": "size.pictures.library",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Library page: pictures downloaded on a first visit",
+   "unit": "kB",
+   "before": 0.659,
+   "after": 0.659,
+   "change": "same"
+  },
+  {
+   "id": "size.requests.library",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Library page: requests on a first visit",
+   "unit": "count",
+   "before": 12,
+   "after": 12,
+   "change": "same"
+  },
+  {
+   "id": "size.visit.library",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Library page: everything downloaded on a first visit",
+   "unit": "kB",
+   "before": 223.785,
+   "after": 230.706,
+   "change": "same"
+  },
+  {
+   "id": "size.code.editor",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: code downloaded on a first visit",
+   "unit": "kB",
+   "before": 2891.417,
+   "after": 3045.975,
+   "change": "same"
+  },
+  {
+   "id": "size.pictures.editor",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: pictures downloaded on a first visit",
+   "unit": "kB",
+   "before": 470.812,
+   "after": 470.812,
+   "change": "same"
+  },
+  {
+   "id": "size.requests.editor",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: requests on a first visit",
+   "unit": "count",
+   "before": 102,
+   "after": 122,
+   "change": "20 % more"
+  },
+  {
+   "id": "size.visit.editor",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Editor: everything downloaded on a first visit",
+   "unit": "kB",
+   "before": 3362.229,
+   "after": 3516.787,
+   "change": "same"
+  },
+  {
+   "id": "size.code.read",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read: code downloaded on a first visit",
+   "unit": "kB",
+   "before": 1272.971,
+   "after": 1300.254,
+   "change": "same"
+  },
+  {
+   "id": "size.pictures.read",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read: pictures downloaded on a first visit",
+   "unit": "kB",
+   "before": 117.942,
+   "after": 117.942,
+   "change": "same"
+  },
+  {
+   "id": "size.requests.read",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read: requests on a first visit",
+   "unit": "count",
+   "before": 26,
+   "after": 27,
+   "change": "same"
+  },
+  {
+   "id": "size.visit.read",
+   "data": "talk",
+   "browser": "chromium",
+   "what": "Read: everything downloaded on a first visit",
+   "unit": "kB",
+   "before": 1390.913,
+   "after": 1418.196,
+   "change": "same"
+  },
+  {
+   "id": "size.export",
+   "data": "talk",
+   "browser": null,
+   "what": "The exported file",
+   "unit": "MB",
+   "before": 2.449217,
+   "after": 2.477498,
+   "change": "same"
+  },
+  {
+   "id": "open.editor",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Editor ready",
+   "unit": "ms",
+   "before": 554.3999999761581,
+   "after": 614,
+   "change": "same"
+  },
+  {
+   "id": "open.read",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Read ready (live)",
+   "unit": "ms",
+   "before": 440.39999997615814,
+   "after": 443,
+   "change": "same"
+  },
+  {
+   "id": "open.file",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Read ready, the exported file from disk",
+   "unit": "ms",
+   "before": 441.9000000357628,
+   "after": 448.0999999642372,
+   "change": "same"
+  },
+  {
+   "id": "open.export",
+   "data": "long",
+   "browser": null,
+   "what": "Making the export (./slide export, no browser)",
+   "unit": "ms",
+   "before": 211.55753592029214,
+   "after": 231.7199360113591,
+   "change": "same"
+  },
+  {
+   "id": "work.present",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Presenting: next slide",
+   "unit": "ms",
+   "before": 30.900000005960464,
+   "after": 30.799999982118607,
+   "change": "same"
+  },
+  {
+   "id": "work.switch",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Editor: another slide, click to drawn",
+   "unit": "ms",
+   "before": 86.25,
+   "after": 96.84999999403954,
+   "change": "12 % slower"
+  },
+  {
+   "id": "work.type",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Editor: a letter typed to drawn",
+   "unit": "ms",
+   "before": 30.30000001192093,
+   "after": 30.0,
+   "change": "same"
+  },
+  {
+   "id": "work.save",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Saving a slide: sent to the server's answer",
+   "unit": "ms",
+   "before": 28.69999998807907,
+   "after": 27.5,
+   "change": "same"
+  },
+  {
+   "id": "mem.editor.heap",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Editor: memory",
+   "unit": "MB",
+   "before": 6.58128,
+   "after": 6.871548,
+   "change": "same"
+  },
+  {
+   "id": "mem.editor.nodes",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Editor: DOM nodes",
+   "unit": "count",
+   "before": 75735,
+   "after": 78525,
+   "change": "same"
+  },
+  {
+   "id": "mem.read.heap",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Read: memory",
+   "unit": "MB",
+   "before": 5.299708,
+   "after": 5.430052,
+   "change": "same"
+  },
+  {
+   "id": "mem.read.nodes",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Read: DOM nodes",
+   "unit": "count",
+   "before": 34350,
+   "after": 36155,
+   "change": "same"
+  },
+  {
+   "id": "mem.read.after",
+   "data": "long",
+   "browser": "chromium",
+   "what": "Read: memory after every slide",
+   "unit": "MB",
+   "before": 5.63622,
+   "after": 5.766,
+   "change": "same"
+  },
+  {
+   "id": "size.export",
+   "data": "long",
+   "browser": null,
+   "what": "The exported file",
+   "unit": "MB",
+   "before": 4.009345,
+   "after": 4.058791,
+   "change": "same"
+  },
+  {
+   "id": "open.library",
+   "data": "library",
+   "browser": "chromium",
+   "what": "Library page ready",
+   "unit": "ms",
+   "before": 84.39999997615814,
+   "after": 85.90000003576279,
+   "change": "same"
+  },
+  {
+   "id": "work.search",
+   "data": "library",
+   "browser": "chromium",
+   "what": "Library page: a letter in the search to the list drawn",
+   "unit": "ms",
+   "before": 130.39999997615814,
+   "after": 130.40000000596046,
+   "change": "same"
+  },
+  {
+   "id": "work.reuse",
+   "data": "library",
+   "browser": "chromium",
+   "what": "Reuse slides: a letter to the list drawn",
+   "unit": "ms",
+   "before": 30.150000035762787,
+   "after": 30.349999994039536,
+   "change": "same"
+  },
+  {
+   "id": "mem.library.heap",
+   "data": "library",
+   "browser": "chromium",
+   "what": "Library page: memory",
+   "unit": "MB",
+   "before": 1.5751,
+   "after": 1.577836,
+   "change": "same"
+  },
+  {
+   "id": "mem.library.nodes",
+   "data": "library",
+   "browser": "chromium",
+   "what": "Library page: DOM nodes",
+   "unit": "count",
+   "before": 947,
+   "after": 945,
+   "change": "same"
+  },
+  {
+   "id": "mem.server",
+   "data": "library",
+   "browser": null,
+   "what": "The server's memory after its pages were served",
+   "unit": "MB",
+   "before": 60.338176,
+   "after": 53.399552,
+   "change": "13 % lighter"
+  }
+ ]
+}

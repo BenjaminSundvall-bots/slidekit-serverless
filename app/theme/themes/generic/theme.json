@@ -1,0 +1,60 @@
+{
+  "name": "generic",
+  "label": "Generic light",
+  "palette": {
+    "accent": "#2563eb",
+    "background": "#ffffff",
+    "text": "#1f2328",
+    "heading": "#0b0d12",
+    "muted": "#5c6670",
+    "panel": "#f2f4f7",
+    "alert": "#d92d20",
+    "ok": "#12805c"
+  },
+  "scheme": "light",
+  "code": {
+    "background": "#f6f8fa",
+    "text": "#24292f",
+    "keyword": "#cf222e",
+    "string": "#0a3069",
+    "title": "#8250df",
+    "type": "#953800",
+    "builtin": "#0550ae",
+    "number": "#0550ae",
+    "variable": "#953800",
+    "attribute": "#0550ae",
+    "comment": "#57606a",
+    "meta": "#0550ae",
+    "class": "#8250df",
+    "code": "#0550ae"
+  },
+  "type": {
+    "base": "32px",
+    "h1": "2.2em",
+    "h2": "1.45em",
+    "h3": "1.12em",
+    "h4": "1em",
+    "steps": {
+      "xs": 0.62,
+      "s": 0.8,
+      "l": 1.25,
+      "xl": 1.6,
+      "xxl": 2.1
+    }
+  },
+  "fonts": {
+    "sans": "Inter, system-ui, -apple-system, \"Segoe UI\", \"Noto Sans\", \"Helvetica Neue\", Arial, sans-serif",
+    "serif": "Georgia, \"Noto Serif\", \"Liberation Serif\", serif",
+    "mono": "ui-monospace, \"JetBrains Mono\", \"Cascadia Code\", Menlo, Consolas, monospace",
+    "body": "sans",
+    "heading": "sans"
+  },
+  "footer": {
+    "left": "",
+    "center": "",
+    "right": "{n} / {total}"
+  },
+  "header": "chapters",
+  "frame": true,
+  "logos": {}
+}

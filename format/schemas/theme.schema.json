@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "slide-deck/theme.schema.json",
+  "title": "theme.json",
+  "description": "A theme: themes/<name>/theme.json, with its theme.css, fonts and logos beside it. One with \"extends\" gives only what differs from the theme it extends.",
+  "x-format-version": "2.0",
+  "type": "object",
+  "required": ["name"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$", "description": "Its name: the folder's." },
+    "label": { "type": "string", "description": "Its name as shown." },
+    "extends": { "type": "string", "description": "The theme it is based on: its values are taken first, this one's over them." },
+    "based_on": { "type": "string", "description": "The built-in theme a customised copy was made from (the reference tool's Customise)." },
+    "scheme": { "enum": ["light", "dark"] },
+    "palette": {
+      "type": "object",
+      "properties": {
+        "accent": { "$ref": "#/$defs/colour" }, "background": { "$ref": "#/$defs/colour" }, "text": { "$ref": "#/$defs/colour" },
+        "heading": { "$ref": "#/$defs/colour" }, "muted": { "$ref": "#/$defs/colour" }, "panel": { "$ref": "#/$defs/colour" },
+        "alert": { "$ref": "#/$defs/colour" }, "ok": { "$ref": "#/$defs/colour" }
+      },
+      "additionalProperties": false
+    },
+    "code": { "type": "object", "description": "Colours of highlighted code, by kind of token.", "additionalProperties": { "$ref": "#/$defs/colour" } },
+    "type": {
+      "type": "object",
+      "properties": {
+        "base": { "type": "string" }, "h1": { "type": "string" }, "h2": { "type": "string" }, "h3": { "type": "string" }, "h4": { "type": "string" },
+        "steps": { "type": "object", "properties": { "xs": { "type": "number" }, "s": { "type": "number" }, "l": { "type": "number" }, "xl": { "type": "number" }, "xxl": { "type": "number" } }, "additionalProperties": false }
+      },
+      "additionalProperties": false
+    },
+    "fonts": {
+      "type": "object",
+      "description": "The fonts it names, each a CSS font list (\"Carlito, Arial, sans-serif\"): the first one a computer has is drawn. A family the library's fonts/ folder holds is loaded from there (see 5).",
+      "properties": {
+        "sans": { "type": "string", "description": "The sans-serif font list." },
+        "serif": { "type": "string", "description": "The serif font list." },
+        "mono": { "type": "string", "description": "The font list of code." },
+        "body": { "type": "string", "description": "The text's font: \"sans\" (the default), \"serif\", or a font list of its own." },
+        "heading": { "type": "string", "description": "The headings' font: \"sans\" (the default), \"serif\", or a font list of its own." }
+      },
+      "additionalProperties": false
+    },
+    "styles": {
+      "type": "object",
+      "description": "The text styles: how each kind of paragraph looks (see 5). Each says only what differs from the theme. Normal text, Title, Heading, Subheading and Small heading take their size from type (base, h1, h2, h3, h4).",
+      "properties": {
+        "normal": { "$ref": "#/$defs/style", "description": "Normal text: a paragraph or a list's item." },
+        "title": { "$ref": "#/$defs/style", "description": "Title: <h1>." },
+        "subtitle": { "$ref": "#/$defs/sizedStyle", "description": "Subtitle: <p class=\"subtitle\">." },
+        "heading": { "$ref": "#/$defs/style", "description": "Heading: <h2>." },
+        "subheading": { "$ref": "#/$defs/style", "description": "Subheading: <h3>." },
+        "small-heading": { "$ref": "#/$defs/style", "description": "Small heading: <h4>." },
+        "quote": { "$ref": "#/$defs/sizedStyle", "description": "Quote: <blockquote>." },
+        "caption": { "$ref": "#/$defs/sizedStyle", "description": "Caption: <p class=\"caption\">." }
+      },
+      "additionalProperties": false
+    },
+    "footer": {
+      "type": "object",
+      "properties": { "left": { "type": "string" }, "center": { "type": "string" }, "right": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "header": { "enum": ["chapters", "none"] },
+    "frame": { "type": "boolean" },
+    "logos": {
+      "type": "object",
+      "properties": { "light": { "type": "string" }, "dark": { "type": "string" } },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "colour": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "length": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(px|em)$" },
+    "style": {
+      "type": "object",
+      "properties": {
+        "font": { "type": "string", "description": "\"body\", \"heading\", \"sans\", \"serif\", \"mono\" (the theme's fonts), or a font list of its own." },
+        "colour": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6}|text|heading|accent|muted|alert|ok)$", "description": "A colour, or a colour of the theme's palette by its role." },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "caps": { "enum": ["none", "all", "small"], "description": "Capitals: as typed, all capitals, or small capitals." },
+        "before": { "$ref": "#/$defs/length", "description": "The space above a paragraph." },
+        "after": { "$ref": "#/$defs/length", "description": "The space under a paragraph." },
+        "line": { "type": "number", "minimum": 0.5, "maximum": 4, "description": "The line spacing, a multiple of the size." }
+      },
+      "additionalProperties": false
+    },
+    "sizedStyle": {
+      "type": "object",
+      "properties": {
+        "size": { "$ref": "#/$defs/length", "description": "Its size: px, or em of the normal text's." },
+        "font": { "$ref": "#/$defs/style/properties/font" }, "colour": { "$ref": "#/$defs/style/properties/colour" },
+        "bold": { "type": "boolean" }, "italic": { "type": "boolean" }, "caps": { "$ref": "#/$defs/style/properties/caps" },
+        "before": { "$ref": "#/$defs/length" }, "after": { "$ref": "#/$defs/length" }, "line": { "$ref": "#/$defs/style/properties/line" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

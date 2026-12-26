@@ -1,0 +1,89 @@
+// The base key sets besides the tool's own ("keyset" in settings.defaults.jsonc, Preferences → Keys → Base keys).
+// A set is the Default set (settings.defaults.jsonc) with the actions written here changed: an action the other
+// program publishes a different shortcut for takes that shortcut, and an action whose Default key that shortcut
+// would also run in the same mode is written with no key ([]). An action not written here keeps its Default
+// keys, which is also the case where the program's shortcut is one of them already (Ctrl+S, F5, Ctrl+M…).
+// The shortcuts are the programs' own published lists for Windows (Ctrl, not Cmd), read 2026-12-23; both are
+// for a US keyboard. A sign typed with Shift is written as the sign: Ctrl+Shift+] is "Mod+}".
+{
+  // ---------------------------------------------------------------- PowerPoint
+  // https://support.microsoft.com/en-us/office/use-keyboard-shortcuts-to-create-powerpoint-presentations-ebb3d20e-dcd4-444f-a38e-bb5c5ed180f4
+  // https://support.microsoft.com/en-us/office/use-keyboard-shortcuts-to-deliver-powerpoint-presentations-1524ffce-bd2a-45f4-9a7f-f18b992b93a0
+  "powerpoint": {
+    // The editor. "Copy the formatting of the selected object or text", "Paste copied formatting…": Ctrl+Shift+C and
+    // Ctrl+Shift+V, which is Default's Paste as plain text: that one is left with no key.
+    "keys.editor.copy-format": ["Mod+Shift+C"],
+    "keys.editor.paste-format": ["Mod+Shift+V"],
+    "keys.editor.paste-plain": [],
+    // "Bring object forward one position" Ctrl+Shift+], "Send object back one position" Ctrl+Shift+[.
+    "keys.editor.bring-forward": ["Mod+}"],
+    "keys.editor.send-backward": ["Mod+{"],
+    // "Increase the font size" Ctrl+Shift+>, "Decrease the font size" Ctrl+Shift+<.
+    "keys.editor.larger": ["Mod+>"],
+    "keys.editor.smaller": ["Mod+<"],
+    // "Left align a paragraph" Ctrl+L, "Center a paragraph" Ctrl+E, "Right align a paragraph" Ctrl+R.
+    "keys.editor.align-left": ["Mod+L"],
+    "keys.editor.align-center": ["Mod+E"],
+    "keys.editor.align-right": ["Mod+R"],
+    // "Zoom in" Ctrl+Plus sign, "Zoom out" Ctrl+Minus sign, "Zoom to fit" Ctrl+Alt+O.
+    "keys.editor.zoom-in": ["Mod++", "Mod+="],
+    "keys.editor.zoom-out": ["Mod+-"],
+    "keys.editor.zoom-fit": ["Mod+Alt+O"],
+    // "Insert equation" Alt+Equal sign.
+    "keys.editor.insert-equation": ["Alt+="],
+    // "Move to the Tell me or Search field on the ribbon" Alt+Q; "Open the View tab" Alt+W.
+    "keys.menu.search": ["Alt+Q"],
+    "keys.menu.view": ["Alt+W"],
+    // The slide list. "Make a copy of the selected slide" Ctrl+Shift+D.
+    "keys.outline.duplicate": ["Mod+Shift+D"],
+    // Presenting. "Perform the next animation or advance to the next slide" N, Enter, Page down, Right, Down,
+    // Spacebar; "Perform the previous animation or return to the previous slide" P, Page up, Left, Up, Backspace.
+    // N is Default's numbered mark, left with no key; P is Default's pen, which has PowerPoint's own key below.
+    "keys.presenter.next": ["N", "Enter", "PageDown", "ArrowRight", "ArrowDown", "Space"],
+    "keys.presenter.prev": ["P", "PageUp", "ArrowLeft", "ArrowUp", "Backspace"],
+    "keys.presenter.number": [],
+    // "Change the pointer to a pen" Ctrl+P, "Start the laser pointer" Ctrl+L, "Change the pen pointer to an
+    // eraser" Ctrl+E, "Erase on-screen annotations" E, "View the All Slides dialog box" Ctrl+S.
+    "keys.presenter.pen": ["Mod+P"],
+    "keys.presenter.laser": ["Mod+L"],
+    "keys.presenter.eraser": ["Mod+E"],
+    "keys.presenter.clear-marks": ["E"],
+    "keys.presenter.overview": ["Mod+S"],
+    // "Display the shortcuts menu" F1; "Play or pause media" Ctrl+Spacebar, Alt+P; Presenter View's "Scroll down
+    // one line in the Notes pane" Ctrl+Down, "Scroll up one line…" Ctrl+Up.
+    "keys.presenter.help": ["F1"],
+    "keys.presenter.video": ["Mod+Space", "Alt+P"],
+    "keys.presenter.notes-down": ["Mod+ArrowDown"],
+    "keys.presenter.notes-up": ["Mod+ArrowUp"]
+  },
+
+  // ---------------------------------------------------------------- Google Slides
+  // https://support.google.com/docs/answer/1696717?hl=en  ("PC shortcuts")
+  "slides": {
+    // The editor. "Present slides" Ctrl+F5.
+    "keys.editor.present": ["Mod+F5"],
+    // "Paste formatting of the selected text or shape" Ctrl+Alt+V, which is Default's Paste in place: that one is
+    // left with no key.
+    "keys.editor.paste-format": ["Mod+Alt+V"],
+    "keys.editor.paste-in-place": [],
+    // "Show common keyboard shortcuts" Ctrl+/, which is Default's Edit the slide's code: left with no key.
+    "keys.editor.help": ["Mod+/"],
+    "keys.editor.code": [],
+    // "Group" Ctrl+Alt+G, "Ungroup" Ctrl+Alt+Shift+G.
+    "keys.editor.group": ["Mod+Alt+G"],
+    "keys.editor.ungroup": ["Mod+Alt+Shift+G"],
+    // "Increase font size" Ctrl+Shift+>, "Decrease font size" Ctrl+Shift+<.
+    "keys.editor.larger": ["Mod+>"],
+    "keys.editor.smaller": ["Mod+<"],
+    // "Zoom in" Ctrl++, "Zoom out" Ctrl+-.
+    "keys.editor.zoom-in": ["Mod++", "Mod+="],
+    "keys.editor.zoom-out": ["Mod+-"],
+    // "Tool finder (formerly Search the menus)" Alt+/, and Alt+Z in Chrome.
+    "keys.menu.search": ["Alt+/", "Alt+Z"],
+    // "Strikethrough" Alt+Shift+5.
+    "keys.text.strikethrough": ["Alt+Shift+5"],
+    // Presenting. "Show common keyboard shortcuts" Ctrl+/; the video player's "Toggle play/pause" K.
+    "keys.presenter.help": ["Mod+/"],
+    "keys.presenter.video": ["K"]
+  }
+}

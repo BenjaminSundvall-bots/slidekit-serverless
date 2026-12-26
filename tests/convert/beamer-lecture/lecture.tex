@@ -1,0 +1,105 @@
+% A lecture as many are written in Beamer: the default theme, maths, theorems and blocks, two figures.
+% A sample of the round-trip check (tests/roundtrip-check.py); its pictures are made by tests/convert_samples.py.
+\documentclass[11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\mathrm{d}}
+\newtheorem{proposition}{Proposition}
+
+\title{Linear Systems}
+\subtitle{Lecture 3: Stability}
+\author{A. Lecturer}
+\institute{Department of Automatic Control}
+\date{Spring 2024}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Today}
+  \begin{itemize}
+    \item What stability means
+    \item Eigenvalues and the matrix $A$
+    \item Lyapunov's idea
+    \begin{itemize}
+      \item an energy that only falls
+      \item no solution needed
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The system}
+  We study the linear system
+  \begin{equation}
+    \dot{x}(t) = A x(t), \qquad x(0) = x_0 \in \R^n .
+  \end{equation}
+  Its solution is $x(t) = e^{At} x_0$.
+
+  \begin{definition}[Asymptotic stability]
+    The origin is asymptotically stable when $x(t) \to 0$ as $t \to \infty$ for every $x_0$.
+  \end{definition}
+\end{frame}
+
+\begin{frame}{Eigenvalues decide}
+  \begin{theorem}
+    $\dot{x} = Ax$ is asymptotically stable if and only if every eigenvalue $\lambda_i$ of $A$ has
+    $\operatorname{Re} \lambda_i < 0$.
+  \end{theorem}
+  \begin{proof}
+    Write $A$ in Jordan form; each term of $e^{At}$ is $t^k e^{\lambda_i t}$.
+  \end{proof}
+\end{frame}
+
+\begin{frame}{A step response}
+  \centering
+  \includegraphics[width=0.7\textwidth]{step-response}
+
+  \small The output settles: the poles are in the left half plane.
+\end{frame}
+
+\begin{frame}{Lyapunov's equation}
+  \begin{alertblock}{Remember}
+    Stability is a property of $A$ alone, not of $x_0$.
+  \end{alertblock}
+  \begin{block}{The equation}
+    \[
+      A^{\mathsf{T}} P + P A = -Q, \qquad Q \succ 0 .
+    \]
+  \end{block}
+  \begin{proposition}
+    If a $P \succ 0$ solves it, then $V(x) = x^{\mathsf{T}} P x$ falls along every solution:
+    $\frac{\dd V}{\dd t} = -x^{\mathsf{T}} Q x < 0$.
+  \end{proposition}
+\end{frame}
+
+\begin{frame}{Example}
+  \begin{exampleblock}{A damped spring}
+    \[
+      A = \begin{pmatrix} 0 & 1 \\ -k & -c \end{pmatrix}, \qquad
+      \lambda_{1,2} = -\frac{c}{2} \pm \sqrt{\frac{c^2}{4} - k}
+    \]
+  \end{exampleblock}
+  \begin{enumerate}
+    \item For $c > 0$ and $k > 0$ both eigenvalues have negative real part.
+    \item For $c = 0$ the spring oscillates forever.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{The loop}
+  \includegraphics[width=\textwidth]{block-diagram}
+\end{frame}
+
+\begin{frame}{Summary}
+  \begin{itemize}
+    \item Stable $\iff$ $\operatorname{Re}\lambda_i(A) < 0$ for all $i$
+    \item Lyapunov: find $P \succ 0$ with $A^{\mathsf{T}} P + P A \prec 0$
+    \item Next time: \textbf{controllability}
+  \end{itemize}
+\end{frame}
+
+\end{document}

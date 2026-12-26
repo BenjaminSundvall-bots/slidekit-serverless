@@ -1,0 +1,6 @@
+{
+  "format": "2.0",
+  "about": "The one version of the slide-deck format. SPEC.md, the schemas, the rules, the validator and the tool all read it here; format-check fails when one says otherwise.",
+  "reads": ["2"],
+  "reads-about": "The major versions the validator checks. The tool writes 2.0 and changes only a library at 2.x: one in format 1, or whose library.json does not say its format, it opens read only and names ./slide migrate; one of a newer major version it opens read only too (SPEC §1). The validator reports a library at another major version as one error."
+}

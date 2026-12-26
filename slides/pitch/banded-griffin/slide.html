@@ -1,0 +1,39 @@
+<section id="banded-griffin" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>You can ask Claude to edit your slides</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-picture" style="position:absolute; left:80px; top:185px; width:780px"><img src="suggestions.webp" alt="The editor's Chat panel: the changes Claude suggests are outlined on the slide, each with Accept and Discard"></div>
+  <div class="el el-text" style="position:absolute; left:915px; top:200px; width:285px">
+    <p class="size-s">It shows its changes on the slide. You accept the ones you like.</p>
+    <p class="size-s tone-muted">Don't want AI? Leave it off.</p>
+  </div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:664px; width:32px; height:32px">
+    <svg class="shape" data-shape="ellipse" data-fill="accent" data-stroke="none" data-text="5" data-size="18" data-color="background" aria-hidden="true" viewBox="0 0 32 32" preserveAspectRatio="none">
+      <ellipse class="geom" cx="16" cy="16" rx="16" ry="16" style="fill:var(--accent); stroke:none; stroke-width:3"></ellipse>
+      <text class="label" x="16" y="16" text-anchor="middle" dominant-baseline="central" style="font-size:18px; fill:var(--background)"> <tspan x="16" dy="0">5</tspan> </text>
+    </svg>
+  </div>
+  <div class="el el-text" style="position:absolute; left:122px; top:666px; width:500px"><p class="size-xs tone-muted">Lots of extras, none in your way</p></div>
+  <aside class="lecture-notes">
+    <p>If you have Claude Code installed, the editor has a Chat panel where you can ask Claude to work on the talk you have open. Your slides are plain files, so Claude needs no special access. It reads and writes the same HTML and JSON you would.</p>
+    <p><strong>Two ways to work</strong></p>
+    <ul>
+      <li><strong>Editing.</strong> Claude changes your files right away. Everything one request changed is listed under the answer, with an Undo button.</li>
+      <li><strong>Suggesting.</strong> Claude works on a separate copy. Each change shows up on the slide as a before and an after, and you accept it or throw it away.</li>
+    </ul>
+    <p>Either way, Claude can draw a slide as a picture and check it for text that doesn't fit before it says it's done. It can't push your files anywhere, and it can't touch the tool itself. I reworked this talk that way.</p>
+    <p><strong>From comments.</strong> You can also leave comments on a slide's things (Ctrl+Alt+M), with an arrow or a box drawn where you mean, and then press Ask Claude to do these. Claude gets the comments and a picture of the marks.</p>
+    <p><strong>It's optional.</strong> Without Claude Code installed, nothing else in the tool changes. Your slides leave your computer only when you use the chat, and then only the parts Claude reads.</p>
+    <p><strong>Why it works.</strong> A slide is a few lines of text, so an assistant needs no plug-in to work on it. You can compare its changes, undo them and find them in the history, just like your own.</p>
+    <p><strong>How long it takes.</strong> A request that edits a slide takes about ten seconds. One that also looks at a picture of the slide takes about twenty-five.</p>
+    <p><strong>Other assistants.</strong> The panel only talks to Claude Code today. A better chat is planned for version 0.7, possibly with other assistants. Any assistant that edits files can already work on your slides from a terminal.</p>
+    <p>The number in the corner is the fifth of the five things again: lots of extras, none in your way. The chat is off until you open it.</p>
+  </aside>
+  <aside class="notes">
+    <p>And because slides are plain files, an AI can edit them. You ask Claude in the editor, say, to shorten the intro. It shows its changes right on the slide, and you accept the ones you like.</p>
+    <p>If you don't want AI near your slides, leave it off. That's number five again: it's there, and it's not in your way.</p>
+    <p><i>A hidden slide, about 22 seconds. Its eye in the filmstrip shows it for this run, and every later time then runs 22 seconds late.</i> [next]</p>
+    <p><i>If asked "do my slides go to Anthropic": only if you use the chat, and then only what Claude reads. Without it nothing leaves the computer. If asked what it costs: it counts against your Claude subscription. An edit takes about ten seconds.</i></p>
+  </aside>
+</section>

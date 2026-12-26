@@ -1,0 +1,84 @@
+{
+  "comments": [
+    {
+      "id": "c1",
+      "on": "brisk-otter--1",
+      "text": "Check the page number of the citation",
+      "kind": "note",
+      "by": "Benjamin",
+      "made": "2026-12-03T09:12:00+01:00"
+    },
+    {
+      "id": "c2",
+      "text": "Make the last point a two-column comparison",
+      "kind": "todo",
+      "resolved": true,
+      "answer": "Left as a list: the comparison has only one side.",
+      "by": "Benjamin",
+      "made": "2026-12-03T09:14:00+01:00"
+    },
+    {
+      "id": "c3",
+      "area": [
+        820,
+        400,
+        360,
+        220
+      ],
+      "marks": [
+        {
+          "kind": "box",
+          "points": [
+            [
+              820,
+              400
+            ],
+            [
+              1180,
+              620
+            ]
+          ]
+        },
+        {
+          "kind": "arrow",
+          "points": [
+            [
+              600,
+              300
+            ],
+            [
+              810,
+              420
+            ]
+          ],
+          "colour": "#1e6fff"
+        },
+        {
+          "kind": "pen",
+          "points": [
+            [
+              300,
+              560
+            ],
+            [
+              340,
+              575
+            ],
+            [
+              390,
+              570
+            ],
+            [
+              430,
+              585
+            ]
+          ]
+        }
+      ],
+      "text": "Put the robot picture here",
+      "kind": "todo",
+      "by": "Benjamin",
+      "made": "2026-12-03T15:02:00+01:00"
+    }
+  ]
+}

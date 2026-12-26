@@ -1,0 +1,35 @@
+/* The generic theme's own CSS: a clean look without a brand ("Generic light"; "Generic dark",
+   theme/themes/generic-dark, extends it with a dark palette and draws with this CSS too, with
+   the class dark on the page). Its colours, fonts, sizes and footer are in theme.json. Content
+   starts at the top left; a short bar in the accent colour sits under a slide's heading; the
+   title and section slides are filled with the accent colour, the closing slide is centred. */
+
+:root { --pad-top: 56px; --pad-right: 80px; --pad-bottom: 72px; --pad-left: 80px; --gap: 56px; }
+:root.dark { --r-overlay-element-bg-color: 240, 240, 240; --r-overlay-element-fg-color: 0, 0, 0; }
+:root:not(.dark) { --r-overlay-element-bg-color: 0, 0, 0; --r-overlay-element-fg-color: 240, 240, 240; }
+.reveal section.has-header { --pad-top: 76px; }
+.reveal .slides section { line-height: 1.4; }
+.slide-body { justify-content: flex-start; align-items: flex-start; text-align: left; }
+.reveal h1, .reveal h2 { letter-spacing: -0.015em; }
+.reveal .slide-body > .el-text:first-child > h2:first-child::after {
+  content: ""; display: block; width: 56px; height: 4px; margin-top: 0.38em; border-radius: 2px; background: var(--accent);
+}
+.reveal blockquote { border-left-color: var(--accent); }
+.reveal .slide-body img, .reveal .slide-body video { max-height: 470px; }
+
+/* The frame: the chapter bar at the top, the footer's slots along the bottom. */
+.reveal .chrome-chapters { left: var(--pad-left); right: var(--pad-right); top: 24px; }
+.reveal .chrome-footer { left: var(--pad-left); right: var(--pad-right); bottom: 22px; font-size: 14px; color: var(--muted); }
+
+/* Title and section slides: the accent fills the slide, the words are white. */
+.reveal section:is(.title, .section) { --slide-background: var(--accent); --text: #ffffff; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.82); }
+.reveal section:is(.title, .section) { color: #ffffff; }
+.reveal section:is(.title, .section) .slide-body { justify-content: center; padding-left: 120px; padding-right: 120px; }
+.reveal section.title h1 { font-size: 64px; line-height: 1.1; margin-bottom: 0.3em; }
+.reveal section.section h2 { font-size: 54px; }
+.reveal section:is(.title, .section) .slide-body > .el-text:first-child > h2:first-child::after { background: #ffffff; }
+.reveal section:is(.title, .section) .chrome-chapters { color: rgba(255, 255, 255, 0.75); --chapter-mark: #ffffff; }
+
+/* Statement: centred, a heading's short line too. */
+.reveal section.statement .slide-body > .el-text:first-child > h2:first-child::after { margin-left: auto; margin-right: auto; }
+.reveal section.statement blockquote { border-left: 5px solid var(--accent); }

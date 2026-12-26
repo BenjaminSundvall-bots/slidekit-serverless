@@ -1,0 +1,24 @@
+# Each presentation's exported copy: made again by Export, never in git.
+presentations/*/exports/
+# Each slide's own picture: drawn again when missing, never in git.
+slides/**/thumbnail.png
+# Fetched by ./install, removed by ./uninstall (see .project.toml); in a worktree often a link to the clone's.
+/vendor
+# Written by ./slide export; listed as data in .project.toml.
+exports/
+# What the checks write (screenshots from --shots, timings, logs: tests/suite.py); listed as data in .project.toml.
+out/
+# Pictures of slides for the picker, drawn by ./run when missing; listed as data in .project.toml.
+thumbnails/
+# The docs site and the dump it is made from: made again from the code (CI builds them for Pages); listed as data in .project.toml.
+docs/site/
+docs/site-src/data.json
+__pycache__/
+*.pyc
+# A Python environment or a cache made by hand or by a tool, and one's own Claude Code settings.
+.venv/
+.cache/
+.claude/worktrees/
+.claude/settings.local.json
+# uv build writes the package here.
+dist/

@@ -1,0 +1,199 @@
+/* chrome.css: the look of the tool's own pages (library, editor, presenter, reader, handout), never of a talk:
+   slides have their themes. The rules are docs/DESIGN-LANGUAGE.md; this file holds its roles, as custom
+   properties --ui-*, which every page's stylesheet names instead of a raw colour or size (repo-check refuses
+   one where a role exists).
+
+   Two kinds of role:
+   - A scheme's (core/schemes/*.json, the names in core/schemes/roles.json): the colours and the shape (font,
+     radius, control heights, line width, icon stroke). What is in force comes after this file, in
+     /core/chrome-user.css, which the server makes from the preferences (app/backend/prefs.py): the scheme chosen
+     for light and for dark, "on" for each mode, --ui-font, --ui-mono, --ui-code-size, --ui-scale, and the mode,
+     which core.js sets as data-ui on <html>. The values below are only the fallback, slidekit's, for a page that
+     has no preferences (a talk only shown, an export made without them).
+   - Fixed, below the scheme's: the type scale, the space step, the icon size, the states, motion and the
+     colours drawn on the slide. They are not a scheme's to change.
+   ~/.config/slide-deck/chrome.css is added last of all, for anything else. */
+
+/* The interface's font, Cantarell (core/fonts/, SIL Open Font License, Cantarell-OFL.txt): the variable upright from
+   the Cantarell project, weights 100 to 800, and the italic and bold italic of the older static Cantarell (Google
+   Fonts), since the variable one has none. Only the tool's pages use it; slides have their themes' fonts. An exported
+   file carries the upright alone (app/convert/html_out.py). */
+@font-face { font-family: Cantarell; src: url("fonts/Cantarell-VF.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+@font-face { font-family: Cantarell; src: url("fonts/Cantarell-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: Cantarell; src: url("fonts/Cantarell-BoldItalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+
+/* The scheme's roles: slidekit, light first (light is the default), dark when chosen. */
+:root {
+  color-scheme: light;
+  --ui-bg: #f3f1ee; --ui-sunken: #e6e3dd; --ui-bar: #ffffff; --ui-raised: #ffffff; --ui-desk: #eceae6;
+  --ui-line: rgba(29, 28, 26, 0.12); --ui-shadow: rgba(29, 28, 26, 0.16);
+  --ui-text: #1d1c1a; --ui-text-soft: #3f3e3c; --ui-muted: #5a5856; --ui-faint: #565554;
+  --ui-accent: #ffc82e; --ui-accent-ink: #1d1c1a; --ui-accent-text: #1d1c1a; --ui-focus: #1d1c1a;
+  --ui-ok: #2a703e; --ui-warn: #b13f1b; --ui-danger: #b0261d; --ui-danger-strong: #b0261d;
+  --ui-code-tag: #7a4a00; --ui-code-value: #2a703e;
+  --ui-on: var(--ui-accent); --ui-on-ink: var(--ui-accent-ink); --ui-on-fill: var(--ui-accent-fill);
+  --ui-font: Cantarell, Inter, system-ui, sans-serif; --ui-radius: 6px; --ui-radius-dialog: 10px;
+  --ui-control: 30px; --ui-control-touch: 44px; --ui-line-width: 1px; --ui-icon-stroke: 1.6;
+}
+/* (The same block twice: CSS cannot name a block of values once and use it under two conditions.) */
+:root[data-ui="dark"] {
+  color-scheme: dark;
+  --ui-bg: #1d1c1a; --ui-sunken: #131211; --ui-bar: #292826; --ui-raised: #33322f; --ui-desk: #201f1d;
+  --ui-line: rgba(243, 242, 239, 0.12); --ui-shadow: rgba(0, 0, 0, 0.5);
+  --ui-text: #f3f2ef; --ui-text-soft: #d1d0cd; --ui-muted: #adacab; --ui-faint: #adacaa;
+  --ui-accent: #ffc82e; --ui-accent-ink: #1d1c1a; --ui-accent-text: #ffc82e; --ui-focus: #ffc82e;
+  --ui-ok: #93d6a2; --ui-warn: #ff9473; --ui-danger: #ff8c80; --ui-danger-strong: #b8322a;
+  --ui-code-tag: #ffc82e; --ui-code-value: #93d6a2;
+  --ui-on: color-mix(in srgb, var(--ui-accent) 17%, transparent); --ui-on-ink: var(--ui-accent); --ui-on-fill: var(--ui-on);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-ui="system"] {
+    color-scheme: dark;
+    --ui-bg: #1d1c1a; --ui-sunken: #131211; --ui-bar: #292826; --ui-raised: #33322f; --ui-desk: #201f1d;
+    --ui-line: rgba(243, 242, 239, 0.12); --ui-shadow: rgba(0, 0, 0, 0.5);
+    --ui-text: #f3f2ef; --ui-text-soft: #d1d0cd; --ui-muted: #adacab; --ui-faint: #adacaa;
+    --ui-accent: #ffc82e; --ui-accent-ink: #1d1c1a; --ui-accent-text: #ffc82e; --ui-focus: #ffc82e;
+    --ui-ok: #93d6a2; --ui-warn: #ff9473; --ui-danger: #ff8c80; --ui-danger-strong: #b8322a;
+    --ui-code-tag: #ffc82e; --ui-code-value: #93d6a2;
+    --ui-on: color-mix(in srgb, var(--ui-accent) 17%, transparent); --ui-on-ink: var(--ui-accent); --ui-on-fill: var(--ui-on);
+  }
+}
+
+/* The fixed roles (docs/DESIGN-LANGUAGE.md: Type, Space, Icons, States, Motion, and the on-slide colours). */
+:root {
+  /* Type: 12 captions and shortcuts, 13 labels, menu rows and cells, 14 body and buttons, 16 panel and dialog
+     headings, 18 the presentation's title; nothing under 12. Weights 400 and 700. */
+  --ui-size-caption: 12px; --ui-size-label: 13px; --ui-size-body: 14px; --ui-size-heading: 16px; --ui-size-title: 18px;
+  --ui-weight: 400; --ui-weight-strong: 700; --ui-leading: 1.45; --ui-leading-heading: 1.2;
+  /* Space: a 4 px step. Inside a control 8, between controls in a group 4, between groups 12, panel padding 16,
+     between sections 24. */
+  --ui-space-1: 4px; --ui-space-2: 8px; --ui-space-3: 12px; --ui-space-4: 16px; --ui-space-6: 24px; --ui-space-8: 32px;
+  --ui-round: 999px; /* fully round: switches and the pill only */
+  --ui-radius-small: calc(var(--ui-radius) / 2); /* a mark inside a control (a chip, a swatch, a checkbox): half the scheme's */
+  --ui-icon: 16px;
+  /* States: hover the text at 7% laid over, pressed 12%, disabled 45% opacity; the scrim behind a dialog. */
+  --ui-selection: color-mix(in srgb, var(--ui-slide-frame) 30%, transparent); /* selected text, in every scheme: the usual blue, never the accent */
+  --ui-picked: color-mix(in srgb, var(--ui-accent) 18%, transparent); --ui-picked-ring: 0 0 0 2px var(--ui-accent), 0 1px 3px var(--ui-shadow); /* a large selected thing: tinted, its picture ringed */
+  --ui-slide-pic: 0 0 0 var(--ui-line-width) var(--ui-line), 0 1px 3px var(--ui-shadow); /* a slide's picture: a line and a small soft shadow, so a white slide shows on a white panel (docs/DESIGN-LANGUAGE.md, Slide pictures) */
+  /* The accent as a solid fill (the main button, a selected rail button, menu row, tab or switch, light's "on"): a
+     faint gradient, top left to bottom right, the accent 14% toward white to 5% toward black; pressed is the flat accent. Not on
+     tints, rings, bars or text (docs/DESIGN-LANGUAGE.md, The accent has a faint gradient). */
+  --ui-accent-fill: linear-gradient(135deg, color-mix(in srgb, var(--ui-accent), white 14%), color-mix(in srgb, var(--ui-accent), black 5%));
+  --ui-hover: color-mix(in srgb, var(--ui-text) 7%, transparent);
+  --ui-press: color-mix(in srgb, var(--ui-text) 12%, transparent);
+  --ui-disabled: 0.45;
+  --ui-scrim: rgba(0, 0, 0, 0.35);
+  --ui-float: 0 8px 30px var(--ui-shadow); /* the shadow under what floats */
+  /* Motion, only in answer to an action. */
+  --ui-quick: 120ms; --ui-open: 180ms;
+  /* On the slide, in every scheme and mode: the frame, handles and the Manual/Auto pill, and the alignment guides;
+     no white edge. They sit on slide content, so no scheme changes them. */
+  --ui-slide-frame: #3b82f6; --ui-slide-guide: #f0445a;
+  /* White writing: on danger-strong (roles.json holds it to 4.5:1 in every scheme), and on the frame's colour (the
+     pill's word, the angle, a guide's number). */
+  --ui-danger-ink: #ffffff; --ui-slide-ink: #ffffff;
+}
+@media (prefers-reduced-motion: reduce) { :root { --ui-quick: 0ms; --ui-open: 0ms; } }
+
+/* The interface's text: its font and body size on every page (a slide sets its own on .reveal, from its theme), and
+   tabular numbers in columns and counters, outside the slide. */
+body { font-family: var(--ui-font); }
+:not(.reveal, .reveal *)::selection { background: var(--ui-selection); } /* (the text keeps its colour; a slide has its own, theme/deck.css, which this file, outside its layers, would otherwise override) */
+:where(td, th, output, time, kbd, progress, meter):not(.reveal *) { font-variant-numeric: tabular-nums; }
+
+/* Menus and popups, on every page and in an export: one look, the one menu's (core/menu.js).
+   The surface; a row, its hover and its padding; a separator; a quiet note (and a key's name); a small
+   button. Made of the --ui-* colours above, so each scheme carries them; set here (or in one's own
+   chrome.css) they change every menu at once. */
+:root {
+  --menu-bg: var(--ui-raised); --menu-border: var(--ui-line-width) solid var(--ui-line); --menu-radius: var(--ui-radius); --menu-shadow: var(--ui-float); --menu-pad: var(--ui-space-1);
+  --menu-row-pad: 5px var(--ui-space-2); --menu-row-radius: var(--ui-radius-small); --menu-row-hover: var(--ui-hover);
+  --menu-sep: var(--ui-line-width) solid var(--ui-line); --menu-sep-margin: var(--ui-space-1) 6px;
+  --menu-note: var(--ui-muted); --menu-note-size: var(--ui-size-caption);
+  --menu-button-pad: 3px 9px; --menu-button-radius: var(--ui-radius); --menu-button-bg: var(--ui-hover);
+  --menu-button-border: var(--ui-line-width) solid var(--ui-line);
+  --menu-zoom: 1;
+  /* A group's heading inside a menu (the font list's groups), as the Reuse grid heads its groups; and the button
+     that opened a menu, "on" while the menu is open (SlideCore.opened). */
+  --menu-head-font: 700 var(--ui-size-caption)/1.3 var(--ui-font); --menu-head-ink: var(--ui-muted); --menu-head-pad: 7px var(--ui-space-2) 2px;
+  --menu-opener-bg: var(--ui-on); --menu-opener-ink: var(--ui-on-ink);
+}
+/* The button that opened a menu or popup, while it is open: every page, every menu (SlideCore.opened sets it). The
+   :not(#\9) outweighs the pages' own button rules, a pointer's hover included, so the one look holds everywhere. */
+:is(button, [role="button"])[aria-haspopup][aria-expanded="true"]:not(#\9) {
+  background: var(--menu-opener-bg); color: var(--menu-opener-ink); border-color: transparent; opacity: 1;
+}
+/* The preference ui.scale ("Size of bars and panels") on the editor's menus, popups and side panel, all at once, as on
+   its bars, row, list and rail (workspace.css, layout.css); the library page zooms its whole body instead. A popup
+   placed from script goes through SlideCore.put and sizeOf (a zoomed box's left and top are multiplied by its zoom). */
+html.workspace { --menu-zoom: var(--ui-scale, 1); }
+html.workspace :is(.sd-menu, .mb-search, .tb-menu, .us-pop, .edit-save-pop, .edit-gallery, .edit-overflow-menu, .cp-picker,
+  .edit-dialog > .edit-sheet, .ask-grid, .ft-pop, .cite-card, .qi-pop, dialog.core-ask, .prefs-pop, .sp-panel, .edit-history, .ws-chat, dialog.fonts-window) { zoom: var(--menu-zoom); }
+
+/* The handout (the handout page, and the editor's Handout focus) is always paper: a light page
+   with dark ink, whatever the pages' mode or the talk's theme, on screen as in print. Its
+   --read-* colours are handout.css's and workspace.css's own; nothing here touches them. (It
+   followed the pages' mode on screen for a while, which mixed light text with white paper.) */
+
+/* Focus that one can see, on every page, in the accent. */
+:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* The cog (core.js, prefsButton), in a corner of the top bars: it opens Preferences.
+   (button.ui-cog: more specific than the pages' own button rules, which come later.) */
+button.ui-cog, button.ui-history, button.ui-help {
+  font: 700 var(--ui-size-heading)/1 var(--ui-font);
+  display: inline-grid; place-items: center; flex: none; width: 32px; height: 30px; padding: 0; margin: 0 0 0 6px;
+  border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); background: transparent; color: var(--ui-muted); cursor: pointer;
+}
+button.ui-cog[hidden], button.ui-history[hidden], button.ui-help[hidden] { display: none; }
+@media (any-pointer: coarse) { button.ui-cog, button.ui-history, button.ui-help { width: 44px; height: 44px; } }
+button.ui-help:hover, button.ui-cog:hover, button.ui-history:hover, button.ui-cog[aria-expanded="true"], button.ui-history[aria-expanded="true"] { color: var(--ui-text); background: var(--ui-hover); border-color: transparent; }
+
+/* A theme as a swatch card (core.js, themeSwatch): a tiny slide in the theme's own colours and
+   fonts, in the editor's Theme menu and the library page's Themes tab. Its colours are the
+   theme's, whatever the pages' scheme; a thin edge keeps a white or black card apart from the menu. */
+.theme-swatch {
+  --sw-bg: #ffffff; --sw-text: #1f2328; --sw-heading: #0b0d12; --sw-accent: #2563eb; --sw-panel: #f2f4f7;
+  --sw-heading-font: system-ui, sans-serif; --sw-body-font: system-ui, sans-serif;
+  position: relative; display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; flex: none;
+  box-sizing: border-box; width: 112px; height: 63px; padding: 6px 9px 6px 12px; overflow: hidden; text-align: left;
+  background: var(--sw-bg); color: var(--sw-text); border-radius: 5px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-text) 22%, transparent), 0 1px 3px var(--ui-shadow);
+}
+.theme-swatch b { font: 700 15px/1.1 var(--sw-heading-font); color: var(--sw-heading); white-space: nowrap; }
+.theme-swatch span { font: 400 9.5px/1.25 var(--sw-body-font); color: var(--sw-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.theme-swatch i { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--sw-accent); }
+.theme-swatch::after { content: ""; position: absolute; right: 8px; bottom: 7px; width: 22px; height: 4px; border-radius: 2px; background: var(--sw-accent); }
+
+/* A question in the page (core.js, ask): the library page's and the editor's. The library page's
+   own rules (library.css, .other-ask) come later and win there. */
+.core-ask { max-width: 520px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-dialog); background: var(--ui-bar); color: var(--ui-text); padding: 20px 22px; font: var(--ui-size-body)/1.4 var(--ui-font); }
+.core-ask::backdrop { background: var(--ui-scrim); }
+.core-ask h2 { margin: 0 0 8px; font-size: var(--ui-size-title); }
+.core-ask p { margin: 0 0 8px; }
+.core-ask .hint { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.core-ask-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.core-ask-field > span:first-child { font-weight: 700; font-size: var(--ui-size-label); }
+.core-ask-field input[type="text"] { font: inherit; padding: 7px 9px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-sunken); color: var(--ui-text); }
+.core-ask-error { color: var(--ui-danger); margin: 8px 0 0; }
+.core-ask .other-ask-buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-top: 14px; }
+.core-ask .button { font: inherit; padding: 6px 14px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-raised); color: var(--ui-text); cursor: pointer; }
+.core-ask .button.primary { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+/* A main button pressed: the flat accent (on every page; the gradient is --ui-accent-fill above). */
+:is(.edit-done, .ws-present-more, .ex-main, .core-ask .button.primary, .hp-main, .hm-restore, .pv-end, .pv-main, .pf-start, .coach-b.primary,
+  .chat-primary, .tb-save, .cm-primary, .cm-claude, .lp-save-changes, .ft-pop .primary):active:not(:disabled) { background: var(--ui-accent); }
+.core-ask .button.danger { background: var(--ui-danger-strong); border-color: var(--ui-danger-strong); color: var(--ui-danger-ink); font-weight: 700; }
+/* Several choices: Cancel at the left, the others at the right, the danger one last. */
+.core-ask .core-ask-choices { justify-content: flex-end; }
+.core-ask .core-ask-choices > .button:first-child { margin-right: auto; }
+.core-ask.core-ask-wide { max-width: 640px; }
+/* What a question is about, as small pictures (the slide list's copies), and where else each is used. */
+.core-ask .ask-pictures { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 8px 0 10px; max-height: 260px; overflow: auto; }
+.core-ask .ask-picture { display: flex; flex-direction: column; gap: 3px; width: 132px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.core-ask .ask-picture .ws-thumb { outline: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-small); overflow: hidden; pointer-events: none; }
+.core-ask .ask-picture span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.core-ask .ask-picture.used span { color: var(--ui-text); }
+/* The × of the message after presenting (core.js, presented): small to see, 40 px to hit. */
+button.presented-close.presented-close.presented-close { position: relative; flex: none; width: 24px; height: 24px; min-height: 0; margin: -4px -6px -4px 8px; padding: 0; border-color: transparent; background: transparent; color: var(--ui-muted); font-size: var(--ui-size-title); line-height: 1; vertical-align: middle; }
+button.presented-close.presented-close.presented-close:hover { color: var(--ui-text); }
+.presented-close::after { content: ""; position: absolute; inset: -9px; }

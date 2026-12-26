@@ -1,0 +1,15 @@
+{
+  "name": "pitch",
+  "label": "Pitch (Generic light, QR code in the footer)",
+  "extends": "generic",
+  "scheme": "light",
+  "footer": {
+    "left": "",
+    "center": "",
+    "right": "logo"
+  },
+  "logos": {
+    "light": "follow-along.svg",
+    "dark": "follow-along.svg"
+  }
+}

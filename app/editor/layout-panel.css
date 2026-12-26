@@ -1,0 +1,75 @@
+/* layout-panel.css: the Layout panel's two views (layout-panel.js choosing a layout, layout-edit.js editing one) and the
+   layout's areas on the slide while it is edited. */
+
+/* Choosing: under the tiles the layout's switches, one line when the slide differs from it, and the two ways on. */
+.lp-switches { display: flex; flex-direction: column; gap: 6px; margin: 12px 4px 0; font-size: var(--ui-size-label); }
+.lp-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 2px 6px; }
+.edit-ui .lp-end button.lp-edit { width: auto; }
+.edit-ui .lp-end button.lp-all { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; font-size: var(--ui-size-label); text-decoration: underline; cursor: pointer; }
+/* Editing: the head with its back arrow and Done; the chosen area's rows, a name on the left and the control on the right. */
+.lp-head { gap: var(--ui-space-2); }
+.lp-head h3 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-ui .lp-head button.lp-back { min-width: 30px; padding: 2px 6px; font-size: var(--ui-size-heading); line-height: 1.2; }
+.lp-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--ui-space-2); align-items: center; margin: 6px 2px; font-size: var(--ui-size-label); }
+.lp-row select { min-width: 0; font: inherit; color: var(--ui-text); }
+.lp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.edit-ui .lp-pair button.lp-btn { width: auto; padding: 3px var(--ui-space-1); text-align: center; }
+.lp-foot { display: flex; flex-direction: column; gap: 6px; margin: 14px 2px 6px; padding-top: var(--ui-space-3); border-top: var(--ui-line-width) solid var(--ui-line); font-size: var(--ui-size-label); }
+.lp-ticks { display: flex; gap: var(--ui-space-4); font-size: var(--ui-size-label); }
+.sp-body > .lp-ticks { margin: 8px 4px; }
+.lp-tick { display: inline-flex; align-items: center; gap: var(--ui-space-1); }
+.edit-ui button.lp-btn { width: 100%; text-align: left; }
+.lp-apply-list { max-height: 40vh; overflow: auto; margin: 8px 0 12px; padding: 0; list-style: none; }
+.lp-apply-list li { padding: 3px 0; }
+.lp-apply-list small { color: var(--ui-muted); }
+/* The rail's Layout button while the slide's layout changed in the library since the slide took it. */
+.sp-rail-b.lp-updated::after { content: ""; position: absolute; top: 5px; right: 9px; width: 8px; height: 8px; border-radius: var(--ui-round); background: var(--ui-warn); box-shadow: 0 0 0 2px var(--ui-bg); }
+
+/* The areas on the slide: an outline each, its number in the corner, handles on its edges. The slide underneath is not edited
+   meanwhile: the layer takes the pointer over it. */
+.lp-layer { position: fixed; z-index: 7; pointer-events: none; }
+.lp-layer[hidden] { display: none; }
+.lp-box { position: absolute; box-sizing: border-box; border: 1.5px dashed rgba(234, 120, 20, 0.85); background: rgba(234, 120, 20, 0.04); }
+.lp-box.on { border-style: solid; border-color: #e08600; background: rgba(234, 120, 20, 0.08); }
+.lp-box.moving { border-color: var(--ui-slide-frame); }
+.lp-tag {
+  position: absolute; right: 2px; top: 2px; padding: 0 5px; border-radius: var(--ui-radius-small); font: 700 var(--ui-size-caption)/16px ui-monospace, Menlo, Consolas, monospace;
+  color: #fff; background: rgba(234, 120, 20, 0.92); pointer-events: none;
+}
+.lp-edge { position: absolute; pointer-events: auto; }
+.lp-edge::after { content: ""; position: absolute; border-radius: var(--ui-radius-small); background: #e08600; opacity: 0; transition: opacity 0.1s; }
+.lp-box:hover .lp-edge::after, .lp-edge:hover::after, .lp-box.moving .lp-edge::after { opacity: 1; }
+.lp-edge.l, .lp-edge.r { top: 0; bottom: 0; width: 10px; cursor: ew-resize; }
+.lp-edge.l { left: -5px; }
+.lp-edge.r { right: -5px; }
+.lp-edge.t, .lp-edge.b { left: 0; right: 0; height: 10px; cursor: ns-resize; }
+.lp-edge.t { top: -5px; }
+.lp-edge.b { bottom: -5px; }
+.lp-edge.l::after, .lp-edge.r::after { left: 3px; top: calc(50% - 14px); width: 4px; height: 28px; }
+.lp-edge.t::after, .lp-edge.b::after { top: 3px; left: calc(50% - 14px); height: 4px; width: 28px; }
+html.lp-dragging, html.lp-dragging * { user-select: none; }
+/* While dragging: the theme's margins, which edges catch at. */
+.lp-room { position: absolute; box-sizing: border-box; border: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-slide-frame) 70%, transparent); pointer-events: none; }
+/* What runs over. */
+.lp-box.over { border: 2px solid #dc2626; background: rgba(220, 38, 38, 0.08); }
+.lp-box.over .lp-tag { background: #dc2626; }
+
+/* Building the areas, the whole layout, Advanced. */
+.lp-build { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 2px 4px; }
+.edit-ui .lp-build button.lp-btn { width: auto; flex: 1 1 auto; text-align: center; }
+.lp-advanced { margin: 6px 2px; padding: var(--ui-space-1) var(--ui-space-2); border: var(--ui-line-width) dashed var(--ui-line); border-radius: var(--ui-radius); }
+.lp-advanced[open] { padding-bottom: var(--ui-space-2); }
+.lp-advanced summary { cursor: pointer; color: var(--ui-muted); font-size: var(--ui-size-label); }
+.lp-px-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 8px; }
+.lp-px-row label { display: flex; flex-direction: column; gap: 2px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.lp-px-row input { min-width: 0; font: inherit; font-size: var(--ui-size-label); padding: 2px var(--ui-space-1); }
+.lp-css { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 6px; font: var(--ui-size-caption)/1.4 ui-monospace, Menlo, Consolas, monospace; }
+
+html.lp-editing .lp-layer { pointer-events: auto; }
+html.lp-editing .lp-box { cursor: pointer; }
+.edit-ui .lp-foot button.lp-btn { text-align: center; }
+.edit-ui .lp-foot button.lp-save-changes:not(:disabled) { background: var(--ui-accent-fill); color: var(--ui-accent-ink); border-color: transparent; }
+/* What acts on the slide itself is out of the way meanwhile: its name row, the header's and footer's switches, the editor's own Runs over. */
+html.lp-editing :is(.edit-name-bar, .ft-edge, .edit-overflow, .edit-overflow-button) { visibility: hidden; }
+.sp-changed-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); margin: 12px 4px 0; font-size: var(--ui-size-label); color: var(--ui-muted); }
+.edit-ui .sp-changed-note button.sp-reset { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }

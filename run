@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# run: serve the presentations on 127.0.0.1 and open the picker page; ./run <name> opens one
+# presentation directly. A server is needed because YouTube embeds refuse to play from a
+# file:// page (error 153) and each deck fetches its slide files. ./run --help lists the options.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+exec python3 -B "$here/app/backend/serve.py" "$@"

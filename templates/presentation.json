@@ -1,0 +1,13 @@
+{
+  "title": "{{title}}",
+  "meta": {
+    "short_title": "",
+    "author": "",
+    "event": "",
+    "date": "auto"
+  },
+  "theme": {
+    "name": "generic"
+  },
+  "outline": []
+}

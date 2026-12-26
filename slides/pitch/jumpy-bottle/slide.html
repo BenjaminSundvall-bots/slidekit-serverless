@@ -1,0 +1,28 @@
+<section id="jumpy-bottle" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>Every slide keeps its old versions</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-picture" style="position:absolute; left:80px; top:185px; width:760px"><img src="slide-history.webp" alt="The editor showing an older version of a slide in the slide's place, with the History panel at the right listing the slide's versions and Restore beside the one shown"></div>
+  <div class="el el-text" style="position:absolute; left:875px; top:190px; width:325px">
+    <p class="size-s">It saves by itself. <b>History</b>, on the rail, lists this slide's old versions.</p>
+    <p class="size-s">Click one to see it, Restore to bring it back. Nothing is ever deleted.</p>
+    <p class="size-s tone-muted">Give it a git address once, and it backs everything up by itself.</p>
+  </div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:664px; width:32px; height:32px"><svg class="shape" data-shape="ellipse" data-fill="accent" data-stroke="none" data-text="2" data-size="18" data-color="background" aria-hidden="true"></svg></div>
+  <div class="el el-text" style="position:absolute; left:122px; top:666px; width:500px"><p class="size-xs tone-muted">Your files stay yours</p></div>
+  <aside class="lecture-notes">
+    <p><strong>Saving.</strong> Every change is written to the slide's file about a second after you make it, and a line in the bar tells you. If you have git installed, each visit to a slide is saved as one version.</p>
+    <p><strong>A slide's old versions.</strong> History on the rail lists them (Ctrl+Alt+Shift+H). Click one to see it in the slide's place, and Esc goes back to the current one. Restore saves the old one as a new version on top, so you never lose anything.</p>
+    <p><strong>Undo, and further back.</strong> Ctrl+Z undoes what you did in this visit, and stops at its start with a note. Edit → Undo older version then steps back through the slide's saved versions, one at a time.</p>
+    <p><strong>By hand, if you prefer.</strong> In Preferences → History you can switch to Manual. Then nothing is saved as a version until you press Save version and say what you changed.</p>
+    <p><strong>All versions.</strong> Show all versions, under the slide's list in the panel, shows what you need to know about your library's git: the versions (the tool's own are marked auto, and yours stand out) and what isn't backed up yet. The library page has the same behind its clock icon.</p>
+    <p><strong>Sync.</strong> Give the panel the address of a git repository once (Set and push). With Sync by itself on, the tool then fetches every few minutes and pushes a minute after your last change. If you never give it an address, the tool never sends anything anywhere.</p>
+    <p><strong>When two versions clash.</strong> The tool never merges silently. Syncing pauses, and the panel lists each file with keep mine or take theirs.</p>
+    <p><strong>One thing to know:</strong> videos and files over 10 MB aren't kept in git. They need a backup of their own.</p>
+  </aside>
+  <aside class="notes">
+    <p><i>Demo: open History on the rail, click an old version, Restore it.</i> You never have to keep copies by hand again. And if you give it one address, all your slides back themselves up. [next]</p>
+    <p><i>If asked "do I need git": no. Without it everything works, but no old versions are kept. If asked which server: any git address, GitLab or GitHub or a folder on a disk.</i></p>
+  </aside>
+</section>

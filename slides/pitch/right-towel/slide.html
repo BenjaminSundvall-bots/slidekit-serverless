@@ -1,0 +1,29 @@
+<section id="right-towel" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>Start it: your talks are on one page</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-picture" style="position:absolute; left:80px; top:185px; width:760px"><img src="library.webp" alt="The library page: tabs for Presentations, Slides, Layouts and Themes, a search box, a strip to start a new presentation in each theme, and the talks as cards showing their first slides, the pitch selected"></div>
+  <div class="el el-text" style="position:absolute; left:875px; top:190px; width:325px">
+    <p class="size-s"><b>Run <code>slide-deck</code>.</b> Your browser opens this page.</p>
+    <p class="size-s">Each card is a talk. Click it to select it, click again to open it.</p>
+    <p class="size-s tone-muted"><code>/</code> searches every slide you have.</p>
+  </div>
+  <aside class="lecture-notes">
+    <p><code>slide-deck</code> (or <code>./run</code> in a clone) starts a small server on your own computer and opens the library page. Nothing is sent to the internet.</p>
+    <p><strong>The first time</strong>, the page offers to make your library. That's a folder of your own, <code>~/slides</code> unless you pick another, with the pitch and the tutorial in it. If you have git installed, the folder is a git repository.</p>
+    <p><strong>The page has four tabs.</strong></p>
+    <ul>
+      <li><strong>Presentations</strong> shows your talks as cards with their first slide, the one you opened last first (or as a list). A click selects a talk, as in a file manager, and the bar then offers Open, Present, Archive and Delete…. A second click or Enter opens it in the editor, and its ⋯ has Read, Export…, Duplicate and the rest. Above them, Start a new presentation has a card for each theme.</li>
+      <li><strong>Slides</strong> shows every slide you have, by topic, whether a talk uses it or not, and which talks do.</li>
+      <li><strong>Layouts</strong> and <strong>Themes</strong> hold the looks, as the same tiles the editor's panels use.</li>
+    </ul>
+    <p>The search box (press <code>/</code>) searches while you type: the words on every slide, its notes, its folder and the talks that use it.</p>
+    <p><strong>You can have several libraries.</strong> Libraries in the page's bar opens a second one next to the one you have open. Every presentation, slide, theme and layout then has Copy here and Move here. The examples that come with the tool are a library like that, which you can read but not change.</p>
+    <p><strong>Compared with the others.</strong> PowerPoint gives you a folder of files and Google Slides gives you a Drive. Here you have one folder with both your talks and all the slides they're made of.</p>
+  </aside>
+  <aside class="notes">
+    <p><i>Demo: run it, show the tabs, search for a word. Press ? for labels on every part of the page.</i> You run one command and your browser opens. The first time, it makes a folder for your slides, with this pitch and a tutorial in it. [next]</p>
+    <p><i>If asked where the files are: in that one folder, slides and presentations. Move it where you like and open it with slide-deck slide library use, and the path.</i></p>
+  </aside>
+</section>

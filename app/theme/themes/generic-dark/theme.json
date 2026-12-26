@@ -1,0 +1,32 @@
+{
+  "name": "generic-dark",
+  "label": "Generic dark",
+  "extends": "generic",
+  "palette": {
+    "accent": "#6ea8ff",
+    "background": "#14161b",
+    "text": "#e6e8eb",
+    "heading": "#ffffff",
+    "muted": "#9aa3ad",
+    "panel": "#1e2128",
+    "alert": "#ff6b6b",
+    "ok": "#3ecf8e"
+  },
+  "scheme": "dark",
+  "code": {
+    "background": "#282c34",
+    "text": "#abb2bf",
+    "keyword": "#c678dd",
+    "string": "#98c379",
+    "title": "#61afef",
+    "type": "#e5c07b",
+    "builtin": "#e6c07b",
+    "number": "#d19a66",
+    "variable": "#e06c75",
+    "attribute": "#d19a66",
+    "comment": "#969ba5",
+    "meta": "#61afef",
+    "class": "#e5c07b",
+    "code": "#56b6c2"
+  }
+}

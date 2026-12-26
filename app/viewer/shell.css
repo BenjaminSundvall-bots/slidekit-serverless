@@ -1,0 +1,110 @@
+/* shell.css: what Study mode and the cockpit share (viewer/shell.js): the bar along the top with
+   the Study/Present switch, the contents, menus and the keys. In the pages' colours (--ui-*), so
+   both modes follow the same scheme, dark or light; the handout text stays paper (study.css). */
+
+:root { --vw-bar-h: calc(46px * var(--ui-scale, 1)); --vw-font: var(--ui-font), -apple-system, "Segoe UI", sans-serif; }
+
+.vw-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50; zoom: var(--ui-scale, 1); box-sizing: border-box; height: 46px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--ui-space-3); padding: 0 10px;
+  background: var(--ui-bar); color: var(--ui-text); border-bottom: var(--ui-line-width) solid var(--ui-line); font: var(--ui-size-body)/1.3 var(--vw-font);
+}
+.vw-left, .vw-right { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.vw-right { justify-content: flex-end; }
+.vw-name { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin-left: 6px; }
+.vw-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.vw-where { flex: none; color: var(--ui-muted); font-size: var(--ui-size-label); white-space: nowrap; }
+.vw-where:empty { display: none; }
+
+/* A button of the bar: an icon, and a word where there is room. */
+.vw-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; min-width: 34px; justify-content: center; box-sizing: border-box; padding: 0 7px;
+  border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); background: transparent; color: var(--ui-text); font: inherit; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.vw-btn:hover { background: var(--ui-hover); }
+.vw-btn:focus-visible, .vw-mode:focus-visible, .vw-ol-item:focus-visible, .vw-menu button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+.vw-btn.on { background: var(--ui-on-fill); color: var(--ui-on-ink); border-color: transparent; }
+.vw-btn svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.vw-btn .vw-label { font-size: var(--ui-size-label); }
+.vw-btn[hidden] { display: none !important; }
+.vw-bar .ui-cog { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); background: transparent; color: var(--ui-text); cursor: pointer; }
+.vw-bar .ui-cog:hover { background: var(--ui-hover); }
+.vw-bar .ui-cog[hidden] { display: none; }
+.vw-phone { display: none; }
+.vw-sep { width: 1px; height: 22px; margin: 0 5px; background: var(--ui-line); }
+
+/* Study | Present: both always shown, the one in use lit in the accent. */
+.vw-modes { display: inline-flex; padding: 3px; border-radius: var(--ui-radius); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); }
+.vw-mode {
+  min-width: 86px; height: 30px; padding: 0 14px; border: 0; border-radius: var(--ui-radius); background: transparent; color: var(--ui-text-soft);
+  font: 700 var(--ui-size-label)/1 var(--vw-font); cursor: pointer;
+}
+.vw-mode:hover { color: var(--ui-text); background: var(--ui-hover); }
+.vw-mode.on { background: var(--ui-on-fill); color: var(--ui-on-ink); cursor: default; }
+/* Study opened from a talk being presented: a quiet word that the audience is elsewhere. */
+.vw-live { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; margin-right: 4px; border-radius: var(--ui-radius-dialog); border: var(--ui-line-width) solid var(--ui-line);
+  background: transparent; color: var(--ui-text-soft); font: 700 var(--ui-size-label)/1 var(--vw-font); cursor: pointer; white-space: nowrap; }
+.vw-live::before { content: ""; width: 8px; height: 8px; border-radius: var(--ui-round); background: var(--ui-warn); }
+.vw-live:hover { color: var(--ui-text); border-color: var(--ui-muted); }
+.vw-live[hidden] { display: none; }
+
+/* The contents: chapters and slides; the one shown lit, those seen with a filled dot, a pencil for a note. */
+.vw-outline { display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; background: var(--ui-bar); color: var(--ui-text); border-right: var(--ui-line-width) solid var(--ui-line); font: var(--ui-size-label)/1.3 var(--vw-font); }
+.vw-ol-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-2); padding: var(--ui-space-3) 14px 6px;
+  font: 700 var(--ui-size-caption)/1.3 var(--vw-font); color: var(--ui-muted); }
+.vw-ol-count { letter-spacing: 0; text-transform: none; font-weight: 400; font-size: var(--ui-size-caption); }
+.vw-ol-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 6px var(--ui-space-4); scrollbar-width: thin; }
+.vw-ol-chap { margin: 12px 8px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--ui-text); }
+.vw-ol-chap small { font-weight: 400; font-size: 1em; color: var(--ui-muted); }
+.vw-ol-item {
+  display: grid; grid-template-columns: 10px 22px minmax(0, 1fr) 16px; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: var(--ui-space-1) 6px var(--ui-space-1) var(--ui-space-2);
+  border: 0; border-radius: var(--ui-radius); background: transparent; color: var(--ui-text-soft); font: inherit; text-align: left; cursor: pointer;
+}
+.vw-ol-item:hover { background: var(--ui-hover); color: var(--ui-text); }
+.vw-ol-n { color: var(--ui-muted); font-size: var(--ui-size-caption); text-align: right; font-variant-numeric: tabular-nums; }
+.vw-ol-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-ol-dot { width: 8px; height: 8px; box-sizing: border-box; border-radius: var(--ui-round); border: 1.5px solid var(--ui-muted); }
+.vw-ol-item.seen .vw-ol-dot { background: var(--ui-muted); }
+.vw-ol-item.here { background: var(--ui-on-fill); color: var(--ui-on-ink); box-shadow: inset 3px 0 0 var(--ui-accent); }
+.vw-ol-item.here .vw-ol-dot { background: var(--ui-accent); border-color: var(--ui-accent); }
+.vw-ol-note { display: none; color: var(--ui-accent-text); }
+.vw-ol-note svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.vw-ol-item.noted .vw-ol-note { display: block; }
+.vw-ol-item.hidden { opacity: 0.45; cursor: default; }
+.vw-ol-item.hidden .vw-ol-t { text-decoration: line-through; }
+
+/* A small menu under a bar button (its look: core/chrome.css --menu-*). */
+.vw-menu {
+  position: fixed; z-index: 70; min-width: 220px; padding: var(--menu-pad); border-radius: var(--menu-radius); background: var(--menu-bg); color: var(--ui-text);
+  border: var(--menu-border); box-shadow: var(--menu-shadow); font: var(--ui-size-body)/1.3 var(--vw-font);
+}
+.vw-menu button { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; width: 100%; padding: var(--menu-row-pad); border: 0; border-radius: var(--menu-row-radius);
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vw-menu button:hover, .vw-menu button:focus { background: var(--menu-row-hover); outline: none; }
+.vw-menu small { color: var(--menu-note); font-size: var(--ui-size-caption); }
+.vw-menu hr { margin: var(--menu-sep-margin); border: 0; border-top: var(--menu-sep); }
+
+/* (The keys: core/coach.css.) */
+
+@media (max-width: 760px) {
+  .vw-bar { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--ui-space-1); padding: 0 var(--ui-space-1); }
+  /* On a phone the mode's tools are in its ⋯ menu (the one marked to stay). */
+  .vw-bar .vw-right > :not(.vw-keep) { display: none; }
+  .vw-bar .vw-right > .vw-phone { display: inline-flex; }
+  .vw-mode { min-width: 0; padding: 0 10px; }
+  .vw-where, .vw-back { display: none; }
+  .vw-btn .vw-label { display: none; }
+}
+/* A touch screen anywhere (any-pointer, so a laptop with a touch screen and a touchpad counts):
+   every control a finger taps is at least 44 px. Where things go is decided by the room alone. */
+@media (any-pointer: coarse) {
+  :root { --vw-bar-h: calc(56px * var(--ui-scale, 1)); }
+  .vw-bar { height: 56px; }
+  .vw-btn, .vw-bar .ui-cog { height: 44px; min-width: 44px; }
+  .vw-mode { height: 44px; }
+  .vw-modes { padding: 0; }
+  .vw-ol-item { min-height: 44px; }
+  .vw-menu button { min-height: 44px; align-items: center; }
+  .vw-live { height: 44px; border-radius: var(--ui-round); }
+}
+@media print { .vw-bar, .vw-outline, .vw-menu, .coach { display: none !important; } }

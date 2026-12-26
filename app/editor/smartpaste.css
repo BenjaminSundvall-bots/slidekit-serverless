@@ -1,0 +1,4 @@
+/* Smart paste's chip, "Pasted as a video · Keep as link" (editor/smartpaste.js): at the bottom centre, going by itself. */
+.smartpaste-chip { position: fixed; z-index: 95; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); max-width: min(620px, calc(100vw - 24px));
+  padding: 7px 10px 7px var(--ui-space-3); background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-round); box-shadow: 0 8px 26px var(--ui-shadow); font-size: var(--ui-size-label); }
+@media (any-pointer: coarse) { .smartpaste-chip button { min-height: 44px; } }

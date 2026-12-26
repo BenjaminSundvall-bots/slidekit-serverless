@@ -1,0 +1,48 @@
+{
+  "title": "Catppuccin Frappé",
+  "mode": "dark",
+  "source": "https://catppuccin.com/palette",
+  "tokens": {
+    "bg": "#303446",
+    "sunken": "#232634",
+    "bar": "#292c3c",
+    "raised": "#414559",
+    "desk": "#43485a",
+    "line": "rgba(198, 208, 245, 0.14)",
+    "shadow": "rgba(0, 0, 0, 0.45)",
+    "text": "#dce2f9",
+    "text-soft": "#dde2f2",
+    "muted": "#bfc5dc",
+    "faint": "#c3c7d9",
+    "accent": "#cea6e8",
+    "accent-ink": "#232634",
+    "accent-text": "#cea6e8",
+    "focus": "#babbf1",
+    "ok": "#a6d189",
+    "warn": "#f0a27b",
+    "danger": "#eda0a1",
+    "danger-strong": "#d9393c",
+    "code-tag": "#8caaee",
+    "code-value": "#a6d189"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  },
+  "nudged": {
+    "text": "#c6d0f5 is 4.68:1 on desk (needs 5.5); lightened to #dce2f9",
+    "text-soft": "#b5bfe2 is 3.92:1 on desk (needs 5.5); lightened to #dde2f2",
+    "muted": "#a5adce is 4.26:1 on raised (needs 5.5); lightened to #bfc5dc",
+    "faint": "#949cbb is 3.48:1 on raised (needs 5.5); lightened to #c3c7d9",
+    "accent": "#ca9ee6 is 4.3:1 on raised (needs 4.5); lightened to #cea6e8",
+    "warn": "#ef9f76 is 4.45:1 on raised (needs 4.5); lightened to #f0a27b",
+    "danger": "#e78284 is 3.57:1 on raised (needs 4.5); lightened to #eda0a1",
+    "danger-strong": "white on #e78284 is 2.65:1 (needs 4.5); darkened to #d9393c",
+    "desk": "#51576d gives the text 5.55:1 (needs 7); darkened to #43485a"
+  }
+}

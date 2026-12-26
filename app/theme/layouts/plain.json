@@ -1,0 +1,25 @@
+{
+  "name": "plain",
+  "label": "Plain: a heading and what follows",
+  "slots": [
+    {
+      "x": 64,
+      "y": 36,
+      "w": 1152,
+      "h": 96,
+      "default": "heading"
+    },
+    {
+      "x": 64,
+      "y": 148,
+      "w": 1152,
+      "h": 536
+    }
+  ],
+  "positioned": false,
+  "header": true,
+  "footer": true,
+  "css": [
+    "/* plain: a slide file without <section class>: the heading, then everything else, centred by deck.css (themes place it). */"
+  ]
+}

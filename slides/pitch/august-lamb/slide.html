@@ -1,0 +1,94 @@
+<section id="august-lamb" class="two-col top" data-layout="two-col c888">
+  <div data-area="1">
+    <div class="el el-text"><h2>Code, maths, tables and diagrams are built in</h2></div>
+  </div>
+  <div data-area="2">
+    <div class="el el-group">
+      <div class="el el-code">
+        <pre><code class="language-python" data-trim>
+def fed_avg(models, sizes):
+    total = sum(sizes)
+    return sum(w * n / total
+               for w, n in zip(models, sizes))
+    </code></pre>
+      </div>
+    </div>
+  </div>
+  <div data-area="3">
+    <div class="el el-group">
+      <div class="el el-table">
+        <table class="deck-table size-s">
+          <thead>
+            <tr>
+              <th>Robot</th>
+              <th>Weight</th>
+              <th>Wins</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Otter</td>
+              <td>1.4 kg</td>
+              <td>7</td>
+            </tr>
+            <tr>
+              <td>Falcon</td>
+              <td>1.5 kg</td>
+              <td>4</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="el el-text" style="position:absolute; left:59px; top:399px; width:572px"><p>\[ w_{t+1} = \sum_{k=1}^{K} \frac{n_k}{n}\, w_{t+1}^{k} \]</p></div>
+  <div class="el el-shape" style="position:absolute; left:676px; top:470px; width:150px; height:90px">
+    <svg class="shape" data-shape="ellipse" data-fill="panel" data-stroke="accent" data-width="3" data-text="Sense" data-size="24" aria-hidden="true" viewBox="0 0 150 90" preserveAspectRatio="none">
+      <ellipse class="geom" cx="75" cy="45" rx="75" ry="45" style="fill:var(--panel); stroke:var(--accent); stroke-width:3"></ellipse>
+      <text class="label" x="75" y="45" text-anchor="middle" dominant-baseline="central" style="font-size:24px; fill:var(--text)"> <tspan x="75" dy="0">Sense</tspan> </text>
+    </svg>
+  </div>
+  <div class="el el-line" style="position:absolute; left:832px; top:514px; width:44px; height:2px">
+    <svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,0.5" data-to="1,0.5" aria-hidden="true" viewBox="0 0 44 2" preserveAspectRatio="none">
+      <polyline class="geom" points="0,1 44,1" style="fill:none; stroke:var(--text); stroke-width:3; stroke-linejoin:round"></polyline>
+      <polygon class="head" points="44,1 34,8 34,-6" style="fill:var(--text); stroke:none"></polygon>
+    </svg>
+  </div>
+  <div class="el el-shape" style="position:absolute; left:882px; top:470px; width:150px; height:90px">
+    <svg class="shape" data-shape="rounded" data-fill="accent" data-text="Decide" data-size="24" aria-hidden="true" viewBox="0 0 150 90" preserveAspectRatio="none">
+      <rect class="geom" x="0" y="0" width="150" height="90" rx="18" style="fill:var(--accent); stroke:var(--accent); stroke-width:3"></rect>
+      <text class="label" x="75" y="45" text-anchor="middle" dominant-baseline="central" style="font-size:24px; fill:var(--background)"> <tspan x="75" dy="0">Decide</tspan> </text>
+    </svg>
+  </div>
+  <div class="el el-line" style="position:absolute; left:1038px; top:514px; width:44px; height:2px">
+    <svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,0.5" data-to="1,0.5" aria-hidden="true" viewBox="0 0 44 2" preserveAspectRatio="none">
+      <polyline class="geom" points="0,1 44,1" style="fill:none; stroke:var(--text); stroke-width:3; stroke-linejoin:round"></polyline>
+      <polygon class="head" points="44,1 34,8 34,-6" style="fill:var(--text); stroke:none"></polygon>
+    </svg>
+  </div>
+  <div class="el el-shape" style="position:absolute; left:1088px; top:470px; width:120px; height:90px">
+    <svg class="shape" data-shape="arrow" data-fill="ok" data-text="Act" data-size="24" data-color="background" aria-hidden="true" viewBox="0 0 120 90" preserveAspectRatio="none">
+      <polygon class="geom" points="0,27 74.4,27 74.4,0 120,45 74.4,90 74.4,63 0,63" style="fill:var(--ok); stroke:var(--accent); stroke-width:3"></polygon>
+      <text class="label" x="60" y="45" text-anchor="middle" dominant-baseline="central" style="font-size:24px; fill:var(--background)"> <tspan x="60" dy="0">Act</tspan> </text>
+    </svg>
+  </div>
+  <aside class="lecture-notes">
+    <p>Nothing on this slide is a picture. I typed all of it.</p>
+    <ul>
+      <li><strong>The code</strong> is text. The tool works out which language it is and colours it (you can also say which).</li>
+      <li><strong>The equation</strong> is TeX. The tool draws it with its own copy of KaTeX, so it works offline and inside an exported file.</li>
+      <li><strong>The table</strong> is an ordinary HTML table, and the theme decides how it looks.</li>
+      <li><strong>The diagram</strong> is three shapes and two arrows from the Insert menu. They use the theme's colours, so they change colour when you change theme.</li>
+    </ul>
+    <p><strong>You edit all four on the slide.</strong> In a table, Tab moves between cells, a drag selects cells to merge, and the right-click menu adds rows and columns. An equation opens its LaTeX in a field above it and redraws while you type. You drag out a shape and type to write in it, and arrows can join shapes and follow them when they move.</p>
+    <p><strong>What the equation says.</strong> It's the federated average that the code computes: each client's model \( w_{t+1}^{k} \), weighted by its share \( n_k / n \) of the data. Slide notes can have maths too, which is a good place for a derivation.</p>
+    <p>In the file you write maths between <code>\( \)</code> or <code>\[ \]</code>. A single dollar sign is left alone, so a slide can mention prices.</p>
+    <p><strong>Compared with the others.</strong> PowerPoint and Google Slides can't colour code by themselves, so people usually paste code in as a screenshot. Here it stays text.</p>
+    <p><strong>Not built:</strong> a chart builder and SmartArt. Slides that draw a plot from data are an idea for later.</p>
+  </aside>
+  <aside class="notes">
+    <p>Code, tables and diagrams are typed too. Nothing on this slide is a screenshot, so I can fix all of it. <i>Leave at 2:53.</i> [next]</p>
+    <p><i>With more time: the code gets its colours by itself, and the diagram changes colour with the theme.</i></p>
+    <p><i>If asked about charts: there's no chart builder. A chart is a picture, or HTML you write. Plots drawn from data are an idea for later.</i></p>
+  </aside>
+</section>

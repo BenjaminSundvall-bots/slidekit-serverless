@@ -1,0 +1,26 @@
+# viewer/
+
+The one viewer: every `/presentations/<name>/` the server answers is `index.html` here, and
+`./slide export` writes the same page, with every script and style inside, into one HTML file. So a
+presentation looks and behaves alike in the tool and in a file opened from disk, a phone included.
+
+The mode is in the address: `?present` the Presenter view (the cockpit), `?read` Read (Study mode,
+`?study` its earlier name), `?single` the talk full screen on this screen only, `?audience` the
+audience's window that the cockpit opens; with nothing, the talk as shown (an exported file opens
+in Read instead). The pages themselves use `?thumb=N`, `?receiver`, `?page` and `?pairs`.
+
+| File | Global | What it is |
+|---|---|---|
+| `viewer.js` | `SlideViewer`, `SLIDE_HOST` | reads the mode and sets the host for `theme/deck.js`; the adapter, the only place the tool and an exported file differ |
+| `shell.js`, `.css` | `SlideShell` | what Read and Present share: the top bar, the Read / Present switch, the contents |
+| `present.js`, `.css` | `SlidePresent`, `SlidePresenter`, `SlideTeleprompter` | the Presenter view: previews, notes, filmstrip, Pen, black and white screens, Teleprompter (its `[step auto]` cues do the click as it scrolls past); the previews are where events `if presenter` happen (theme/events.js) |
+| `preflight.js` | `SlidePreflight` | the Checklist before a talk |
+| `study.js`, `.css` | `SlideReading`, `SlideReadFull` | Read: slides with their handout text, one's own notes, Follow the lecture; the paper pages a PDF is printed from |
+
+How it talks to the others: the slides themselves are drawn by `theme/deck.js`, which calls the
+host's `start(view)` when it is done; the viewer knows nothing of the editor or the library page
+but their addresses. In the tool the talk comes from `GET /api/deck/<name>`; in an exported file
+from `window.SLIDE_DECK`, written in by `app/convert/html_out.py` (`./slide export`). Whatever has to differ between the two
+(where the talk comes from, the filmstrip's pictures, where a preference goes, the links back to
+the editor) goes through the adapter in `viewer.js` and nowhere else. The cockpit and the audience's
+window speak over `SlideCore.channel`.

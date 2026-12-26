@@ -1,0 +1,20 @@
+/* looks.css: the library page's Themes and Layouts tabs (looks.js): the editor's picker (core/picker.css), its
+   tiles larger here, as many to a row as fit; the one selected ringed. Opening one goes to the editor. */
+.looks { padding-top: var(--ui-space-4); }
+.look-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); margin-bottom: 6px; }
+.look-hint { margin: 0; color: var(--muted); font-size: var(--ui-size-label); flex: 1 1 320px; }
+.looks .sp-picker h4 { margin: 18px 0 8px; font-size: var(--ui-size-caption); }
+.looks .sp-picker .sp-cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--ui-space-3); }
+.looks .sp-picker .sp-card { padding: var(--ui-space-2); gap: var(--ui-space-2); border-color: var(--line); border-radius: var(--ui-radius-dialog); font-size: var(--ui-size-body); }
+.looks .sp-picker .sp-card:hover { background: var(--ui-sunken); }
+.looks .sp-picker .sp-card.selected { background: var(--ui-picked); } .looks .sp-picker .sp-card.selected :is(.theme-swatch, .layout-pic) { box-shadow: var(--ui-picked-ring); }
+.looks .sp-picker .sp-card .theme-swatch, .looks .sp-picker .sp-card .layout-pic { height: auto; aspect-ratio: 16 / 9; }
+.looks .sp-picker .sp-card .theme-swatch b { font-size: 20px; }
+.looks .sp-picker .sp-card .theme-swatch span { font-size: 12px; }
+.looks .sp-picker .sp-card.selected .theme-swatch, .looks .sp-picker .sp-card.selected .layout-pic { box-shadow: 0 0 0 2px var(--ui-accent); }
+.looks .sp-picker .sp-card-name { font-size: var(--ui-size-body); font-weight: 700; }
+.looks .sp-picker .sp-card-tools { top: 12px; right: 12px; }
+.looks .sp-picker .sp-card-tools button { width: 28px; height: 28px; }
+.looks .sp-picker .sp-card-tools button svg { width: 16px; height: 16px; }
+.look-own { margin-bottom: 14px; }
+.look-own p { margin: 4px 0 8px; }

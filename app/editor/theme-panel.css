@@ -1,0 +1,82 @@
+/* theme-panel.css: the theme editor in the Themes panel (theme-panel.js), flat rows as the other side panels. */
+
+/* The picker's tiles, search and corner icons: core/picker.css (shared with the library page). Here only what must
+   win over the editor's own button and input rules (.edit-ui). */
+.edit-ui .sp-picker button.sp-reset { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; font-size: var(--ui-size-caption); text-decoration: underline; cursor: pointer; }
+.edit-ui input.sp-search { display: block; width: 100%; box-sizing: border-box; margin: 2px 0 4px; padding: 5px var(--ui-space-2); font: var(--ui-size-label) var(--ui-font); }
+.edit-ui .sp-card-tools button {
+  min-width: 0; min-height: 0; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--ui-radius); display: grid; place-items: center;
+  font: var(--ui-size-label)/22px var(--ui-font); color: var(--ui-text); background: color-mix(in srgb, var(--ui-sunken) 88%, transparent); box-shadow: 0 1px 4px var(--ui-shadow);
+}
+.edit-ui .sp-card-tools button svg { width: 14px; height: 14px; }
+.edit-ui .sp-card-tools button:hover, .edit-ui .sp-card-tools button:focus-visible { background: var(--ui-accent-fill); color: var(--ui-accent-ink); }
+/* While a tile is looked at, the Layout panel's areas over the slide stand aside. */
+html.sp-looking .lp-layer { display: none; }
+
+/* The theme's name, its state chip, where it comes from, the test slide. */
+.tp-head { margin: 2px 2px 4px; display: flex; flex-direction: column; gap: 3px; }
+.tp-name { display: flex; align-items: center; gap: var(--ui-space-2); flex-wrap: wrap; font-size: var(--ui-size-body); }
+.tp-where { font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.tp-state { display: inline-flex; align-items: center; padding: 1px var(--ui-space-2); border-radius: var(--ui-round); font-size: var(--ui-size-caption); color: var(--ui-muted); background: var(--ui-hover); }
+.tp-state.pending { color: var(--ui-text); background: color-mix(in srgb, var(--ui-warn) 24%, transparent); }
+.tp-test-tick { margin: 4px 0 2px; font-size: var(--ui-size-label); display: flex; align-items: center; gap: var(--ui-space-1); }
+
+/* A group's heading and its (?), as the Layout panel's. */
+.tp-h { display: flex; align-items: center; gap: 6px; }
+.edit-ui button.tp-help { width: 18px; height: 18px; min-width: 0; min-height: 0; padding: 0; border-radius: var(--ui-round); font: 700 var(--ui-size-caption)/1 var(--ui-font); color: var(--ui-muted); background: none; border: var(--ui-line-width) solid var(--ui-line); cursor: help; }
+.edit-ui button.tp-help[aria-expanded=true] { color: var(--ui-text); border-color: var(--ui-accent); }
+.tp-help-note { margin: 0 2px 6px; }
+
+/* A setting: its name at the left, the control at the right. */
+.tp-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--ui-space-2); margin: 0 2px 5px; font-size: var(--ui-size-label); }
+.tp-label { color: var(--ui-text-soft, var(--ui-text)); }
+.tp-row :is(input[type=text], input[type=number], select, textarea) { min-width: 0; font: inherit; font-size: var(--ui-size-label); }
+.tp-size { grid-template-columns: 96px minmax(0, 1fr) 44px; }
+/* Text styles: a row per kind of paragraph, its settings under it when opened. */
+.tp-styles { margin: 0 2px 8px; }
+.tp-style-head { display: flex; width: 100%; align-items: baseline; gap: var(--ui-space-2); padding: 5px 6px; border: 0; border-radius: var(--ui-radius); background: none; color: inherit; font: inherit; font-size: var(--ui-size-label); text-align: left; cursor: pointer; }
+.tp-style-head:hover, .tp-style-head[aria-expanded="true"] { background: var(--ui-hover); }
+.tp-style-head::before { content: "▸"; color: var(--ui-text-soft, var(--ui-text)); }
+.tp-style-head[aria-expanded="true"]::before { content: "▾"; }
+.tp-style-said { margin-left: auto; color: var(--ui-text-soft, var(--ui-text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-style-parts { padding: var(--ui-space-1) 0 6px 14px; }
+.tp-slider { width: 100%; accent-color: var(--ui-accent); }
+.tp-value { font-size: var(--ui-size-caption); color: var(--ui-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.tp-choose-font .tp-actions { margin: 0; }
+
+/* Colours: a swatch each, two to a row; what is hard to read under them. */
+.tp-swatches { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1) var(--ui-space-2); margin: 0 2px 6px; }
+.tp-swatch { display: flex; align-items: center; gap: 6px; font-size: var(--ui-size-label); cursor: pointer; }
+.tp-pick { flex: none; width: 30px; height: 24px; min-width: 0; padding: 0; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); cursor: pointer; }
+.tp-pick:disabled { cursor: default; opacity: 0.7; }
+.tp-contrast { margin: 0 2px 8px; font-size: var(--ui-size-caption); }
+.tp-contrast .ok { color: var(--ui-ok); }
+.tp-contrast .bad { color: var(--ui-warn); cursor: help; }
+
+/* The footer's words to put in a slot. */
+.tp-tokens { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); margin: 0 2px 8px; }
+.edit-ui button.tp-token { min-height: 0; padding: 2px 7px; border: 0; border-radius: var(--ui-round); font-size: var(--ui-size-caption); background: var(--ui-hover); color: var(--ui-text); }
+.edit-ui button.tp-token:hover { background: var(--ui-hover); }
+
+/* Logos. */
+.tp-logo { grid-template-columns: 96px minmax(0, 1fr) auto; }
+.tp-logo-pic { display: grid; place-items: center; height: 30px; border-radius: var(--ui-radius); border: var(--ui-line-width) solid var(--ui-line); overflow: hidden; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.tp-logo-pic.light { background: #fff; }
+.tp-logo-pic.dark { background: #1d2430; }
+.tp-logo-pic img { max-width: 100%; max-height: 24px; }
+
+/* Advanced, folded. */
+.tp-advanced { margin: 10px 2px 6px; padding: var(--ui-space-1) var(--ui-space-2); border: var(--ui-line-width) dashed var(--ui-line); border-radius: var(--ui-radius); }
+.tp-advanced[open] { padding-bottom: var(--ui-space-2); }
+.tp-advanced summary { cursor: pointer; color: var(--ui-muted); font-size: var(--ui-size-label); }
+.tp-sub { margin: 10px 0 4px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-muted); }
+.tp-codes { display: flex; flex-direction: column; }
+.tp-hex, .tp-exact, .tp-font { font-family: var(--ui-mono, ui-monospace), monospace !important; }
+.tp-tick { display: flex; align-items: flex-start; gap: 6px; font-size: var(--ui-size-label); }
+.tp-css { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 2px; font: var(--ui-size-caption)/1.4 var(--ui-mono, ui-monospace), monospace; }
+
+/* The library's actions, flat, two to a row; All themes at the end. */
+.tp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 2px 6px; }
+.tp-library { display: grid; grid-template-columns: 1fr 1fr; }
+.edit-ui button.tp-btn { min-height: 0; padding: 5px var(--ui-space-2); font-size: var(--ui-size-label); }
+.tp-others { margin-top: 10px; }

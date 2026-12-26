@@ -1,0 +1,31 @@
+/* references.css: citations, footnotes, picture credits and the References slide (theme/references.js).
+   A theme may restyle any of these, and say --deck-footnotes-max (3) and --deck-credits: "caption".
+   The tool's defaults, in deck.css's app layer (its cascade, at its top). */
+@layer app {
+:root { --deck-footnotes-max: 3; --deck-credits: "footer"; }
+.reveal cite.deck-cite { font-style: normal; white-space: nowrap; }
+.reveal cite.deck-cite-missing { color: var(--muted); }
+/* The foot of a citing slide: at the bottom of the content's area (every theme's --pad-bottom clears
+   its footer), inside the slide's margins, small and quiet; what the layout places moves up to make room. */
+.reveal .slides section.has-footnotes > .slide-body { padding-bottom: calc(var(--pad-bottom) + var(--deck-footnotes-h, 0px)); }
+.reveal .slide-body > .deck-footnotes {
+  position: absolute; left: var(--pad-left); right: var(--pad-right); bottom: var(--pad-bottom); z-index: 1;
+  margin: 0; text-align: left; font: 14px/1.3 var(--font); color: var(--muted);
+  border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); padding-top: 6px;
+}
+.reveal .slide-body > .deck-footnotes .deck-footnotes-more { font-style: italic; }
+.reveal .slide-body > .deck-footnotes a { color: inherit; }
+.reveal figure .deck-credit { display: block; font-size: 0.5em; color: var(--muted); text-align: right; }
+.reveal section.has-dark-background .deck-footnotes { color: rgba(255, 255, 255, 0.85); }
+/* The References slide (app/backend/references.py makes it, references.js fills it). */
+.reveal .slides section.references-slide .slide-body { justify-content: flex-start; align-items: stretch; text-align: left; }
+.reveal .references-list { margin: 0.4em 0 0; padding-left: 1.6em; font-size: 0.6em; line-height: 1.35; }
+.reveal .references-list:not(.numeric) { list-style: none; padding-left: 0; }
+.reveal .references-list:not(.numeric) li { padding-left: 1.6em; text-indent: -1.6em; }
+.reveal .references-list li { margin-bottom: 0.5em; }
+.reveal .references-list a { color: var(--accent); overflow-wrap: anywhere; }
+} /* app */
+/* A footnote's lines fit the foot of the slide, over a theme's spacing of paragraphs (deck.css's manual layer). */
+@layer manual {
+.reveal .slide-body > .deck-footnotes p { margin: 0 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+} /* manual */

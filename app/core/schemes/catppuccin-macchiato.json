@@ -1,0 +1,44 @@
+{
+  "title": "Catppuccin Macchiato",
+  "mode": "dark",
+  "source": "https://catppuccin.com/palette",
+  "tokens": {
+    "bg": "#24273a",
+    "sunken": "#181926",
+    "bar": "#1e2030",
+    "raised": "#363a4f",
+    "desk": "#3b3e51",
+    "line": "rgba(202, 211, 245, 0.14)",
+    "shadow": "rgba(0, 0, 0, 0.45)",
+    "text": "#cad3f5",
+    "text-soft": "#cdd3e9",
+    "muted": "#afb6d1",
+    "faint": "#b2b7cb",
+    "accent": "#c6a0f6",
+    "accent-ink": "#181926",
+    "accent-text": "#c6a0f6",
+    "focus": "#b7bdf8",
+    "ok": "#a6da95",
+    "warn": "#f5a97f",
+    "danger": "#ed8796",
+    "danger-strong": "#e02e48",
+    "code-tag": "#8aadf4",
+    "code-value": "#a6da95"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  },
+  "nudged": {
+    "text-soft": "#b8c0e0 is 4.61:1 on desk (needs 5.5); lightened to #cdd3e9",
+    "muted": "#a5adcb is 5.03:1 on raised (needs 5.5); lightened to #afb6d1",
+    "faint": "#939ab7 is 4.02:1 on raised (needs 5.5); lightened to #b2b7cb",
+    "danger-strong": "white on #ed8796 is 2.47:1 (needs 4.5); darkened to #e02e48",
+    "desk": "#494d64 gives the text 5.59:1 (needs 7); darkened to #3b3e51"
+  }
+}

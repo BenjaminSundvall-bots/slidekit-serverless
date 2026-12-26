@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor</title>
+<link rel="icon" type="image/svg+xml" href="/core/icons/editor.svg">
+<link rel="alternate icon" type="image/png" sizes="32x32" href="/core/icons/editor.png">
+<!-- deck.css first: its first line names the cascade's layers in their order; reveal.js's own CSS goes in the lowest.
+     The editor's own CSS after it is in no layer: its marks on the slide win over everything the slide draws. -->
+<link rel="stylesheet" href="/theme/deck.css">
+<link rel="stylesheet" href="/vendor/reveal.js/dist/reset.css?layer=vendor">
+<link rel="stylesheet" href="/vendor/reveal.js/dist/reveal.css?layer=vendor">
+<link rel="stylesheet" href="/core/chrome.css">
+<link rel="stylesheet" href="/core/chrome-user.css">
+<link rel="stylesheet" href="/core/picker.css">
+<link rel="stylesheet" href="/editor/editor.css">
+<link rel="stylesheet" href="/editor/workspace.css">
+<link rel="stylesheet" href="/editor/layout.css">
+<link rel="stylesheet" href="/editor/text.css">
+<link rel="stylesheet" href="/editor/overlay.css">
+<link rel="stylesheet" href="/editor/footer.css">
+<link rel="stylesheet" href="/editor/comments.css">
+<link rel="stylesheet" href="/editor/uses.css">
+<link rel="stylesheet" href="/editor/theme-panel.css">
+<link rel="stylesheet" href="/editor/layout-panel.css">
+<link rel="stylesheet" href="/editor/quickinsert.css">
+<link rel="stylesheet" href="/editor/ask.css">
+<link rel="stylesheet" href="/editor/edge.css">
+<link rel="stylesheet" href="/editor/tables.css">
+<!-- (layers.js is loaded when the Layers panel first opens; its sheet from the start: locked things let clicks through) -->
+<link rel="stylesheet" href="/editor/layers.css">
+<link rel="stylesheet" href="/editor/customize.css">
+</head>
+<body>
+<!-- The editor page: /editor/?talk=<name>[&slide=<path>] works on a presentation, and
+     /editor/?slide=<path> on one slide of the library by itself. Its files are in this folder;
+     it shares core/core.js with the other pages and theme/deck.js, which draws the talk. -->
+<script src="/vendor/reveal.js/dist/reveal.js"></script>
+<script src="/core/core.js"></script>
+<script src="/core/fuzzy.js"></script>
+<script src="/core/feedback.js"></script>
+<script src="/core/sanitize.js"></script>
+<script src="/editor/main.js"></script>
+<script src="/theme/deck.js"></script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+/* study.css: Study mode, the reading page and the paired PDF (viewer/study.js); the shell it
+   shares with the cockpit is shell.css. The reading view is a light page whatever the talk's theme:
+   it is read on paper and for a long time. It takes the theme's fonts and accent colour. */
+
+:root { --read-text: #1c1c1c; --read-muted: #5d646b; --read-line: #d9dde1; --read-accent: var(--liu-colour, #1a5fb4);
+  /* Text in the accent is the accent darkened, so that a light theme colour (LiU's cyan, a dark theme's pale accent) stays readable on the paper; lines keep the accent itself. */
+  --read-accent-ink: color-mix(in srgb, var(--read-accent) 55%, #000); }
+
+.deck-reading {
+  box-sizing: border-box; background: var(--read-paper, #fff); color: var(--read-text); text-align: left;
+  /* On screen the Read text size (Preferences, font.read.size: 18 px by default); on paper 17 px (below). */
+  font: var(--ui-study-size)/1.55 var(--serif, Georgia, "Noto Serif", "Times New Roman", serif);
+}
+.deck-reading * { box-sizing: border-box; }
+.reading-page { max-width: 1060px; margin: 0 auto; padding: 40px var(--ui-space-8) 80px; }
+.deck-reading h1, .deck-reading h2, .deck-reading h3, .reading-meta, .reading-contents, .reading-n {
+  font-family: var(--font, system-ui, sans-serif);
+}
+.deck-reading h1 { margin: 0 0 6px; font-size: 34px; line-height: 1.15; font-weight: 700; }
+.reading-meta { margin: 0 0 26px; color: var(--read-muted); font-size: var(--ui-size-heading); }
+.reading-head { padding-bottom: 6px; border-bottom: 3px solid var(--read-accent); margin-bottom: 26px; }
+.reading-contents { margin: 0 0 34px; font-size: var(--ui-size-heading); }
+.reading-contents h2 { margin: 0 0 6px; font-size: var(--ui-size-label); color: var(--read-muted); font-weight: 700; }
+.reading-contents ol { margin: 0; padding: 0; list-style: none; }
+.reading-contents li { display: flex; gap: 10px; padding: 3px 0; border-bottom: var(--ui-line-width) dotted var(--read-line); }
+.reading-contents li span { margin-left: auto; color: var(--read-muted); white-space: nowrap; }
+.reading-contents a, .reading-text a { color: var(--read-accent-ink); text-decoration: none; }
+.reading-text a { text-decoration: underline; }
+.reading-chapter > h2 {
+  margin: 44px 0 18px; padding-bottom: 5px; border-bottom: var(--ui-line-width) solid var(--read-line);
+  font-size: 24px; font-weight: 700; color: var(--read-accent-ink);
+}
+.reading-item { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 26px; align-items: start; margin: 0 0 30px; break-inside: avoid; }
+.reading-item.alone { grid-template-columns: 440px; }
+.reading-slide.reveal { position: relative; width: 440px; height: auto; overflow: visible; }
+.reading-slide .slide-copy { border: var(--ui-line-width) solid var(--read-line); border-radius: var(--ui-radius-small); cursor: default; }
+.reading-n { margin-top: 4px; color: var(--read-muted); font-size: var(--ui-size-label); }
+/* The handout text itself (.handout-text) is set by theme/deck.css, which the editor's Handout focus uses too. */
+.reading-none { color: var(--read-muted); font-style: italic; }
+.reading-own { margin-top: 10px; }
+.reading-own label { display: block; margin: 0 0 4px; font: 700 var(--ui-size-caption)/1.3 var(--font, system-ui, sans-serif); color: var(--read-muted); }
+.reading-own textarea {
+  display: block; width: 100%; min-height: 84px; padding: var(--ui-space-2) 10px; resize: vertical; border: var(--ui-line-width) solid var(--read-line); border-radius: var(--ui-radius-small);
+  background: var(--read-field, #fffdf4); color: var(--read-text); font: var(--ui-size-body)/1.45 var(--font, system-ui, sans-serif);
+}
+.reading-own textarea:focus { outline: 2px solid var(--read-accent); outline-offset: 0; }
+.reading-printed { display: none; white-space: pre-wrap; font: var(--ui-size-body)/1.45 var(--font, system-ui, sans-serif); }
+
+@media (max-width: 860px) {
+  .reading-item, .reading-item.alone { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
+  .reading-page { padding: var(--ui-space-6) var(--ui-space-4) 60px; }
+}
+
+/* The handout is this page alone: the talk itself is in the file only to draw the slides. */
+html.handout, html.handout body { height: auto !important; overflow: visible !important; position: static !important; background: var(--read-paper, #fff) !important; }
+html.handout body > .reveal { display: none; }
+
+/* Study mode (study.js) in the viewer's shell (shell.css): the bar at the top, the contents at
+   the left, and in the middle the slide, the reader's notes beside it at its height, and the
+   handout text under them on paper, in a column made for long reading. The slide's size and the
+   notes' width come from study.js (--st-slide-w, --st-slide-h, --st-notes-w, --st-ol-w). */
+html.study-shell, html.study-shell body { height: 100%; overflow: hidden; }
+html.study-shell body { background: var(--ui-desk); }
+.st-shell { position: fixed; top: var(--vw-bar-h); left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: var(--st-ol-w, 0px) minmax(0, 1fr); }
+.st-shell > .vw-outline { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; }
+html.study-shell:not(.st-contents) .st-shell > .vw-outline { display: none; }
+.st-main { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: var(--ui-space-4); min-width: 0; min-height: 0; padding: 20px var(--ui-space-6) 0; box-sizing: border-box; }
+.st-stage { flex: none; display: flex; justify-content: center; gap: var(--ui-space-4); }
+.st-slot { position: relative; flex: none; width: var(--st-slide-w, 640px); height: var(--st-slide-h, 360px); box-shadow: 0 2px 16px var(--ui-shadow); }
+.st-slot > .reveal { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--background); }
+/* The talk's own small bar sits in the slide's corner here, not the window's. */
+.study-shell .st-slot .deck-controls { position: absolute; right: 10px; bottom: 10px; }
+
+/* The reader's notes: beside the slide, as tall as it. */
+.st-notes {
+  flex: none; display: flex; flex-direction: column; box-sizing: border-box; width: var(--st-notes-w, 300px); height: var(--st-slide-h, 360px); padding: var(--ui-space-2) 10px var(--ui-space-2) var(--ui-space-3);
+  background: var(--ui-bar); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); font: var(--ui-size-body)/1.4 var(--vw-font);
+}
+html.st-notes-off .st-notes { display: none; }
+.st-notes-head { flex: none; display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.st-notes-title { padding: 0; border: 0; background: none; color: var(--ui-muted); font: 700 var(--ui-size-caption)/1.3 var(--vw-font); pointer-events: none; }
+.st-notes-close { height: 26px; min-width: 26px; padding: 0; color: var(--ui-muted); }
+.st-notes-close svg { width: 16px; height: 16px; }
+.st-area {
+  flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; resize: none; padding: 9px 11px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius);
+  background: var(--ui-sunken); color: var(--ui-text); font: var(--ui-size-body)/1.5 var(--vw-font);
+}
+.st-area::placeholder { color: var(--ui-faint); }
+.st-area:focus { outline: 2px solid var(--ui-focus); outline-offset: -1px; }
+.st-kept { flex: none; margin: 6px 0 0; color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.st-kept.warn { color: var(--ui-warn); }
+.st-again[hidden] { display: none; }
+
+/* The handout text: paper, in a column of about 70 characters, under the slide (and the notes). */
+.st-reader { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding-bottom: 28px; scrollbar-width: thin; }
+.st-paper {
+  box-sizing: border-box; width: calc(var(--st-slide-w, 640px) + var(--st-notes-w, 0px) + 16px); max-width: 100%; padding: 20px 34px 30px;
+  background: var(--read-paper, #fff); color: var(--read-text); border-radius: var(--ui-radius); box-shadow: 0 1px 8px var(--ui-shadow); text-align: left;
+  font: var(--ui-size-title)/1.65 var(--serif, Georgia, "Noto Serif", "Times New Roman", serif);
+}
+html.st-notes-off .st-paper { width: var(--st-slide-w, 640px); }
+.st-paper > * { max-width: 70ch; }
+.st-paper.empty { padding-top: var(--ui-space-3); padding-bottom: 14px; }
+.st-title { margin: 0 0 8px; color: var(--read-muted); font: 700 var(--ui-size-caption)/1.3 var(--vw-font); }
+.st-body > :first-child { margin-top: 0; }
+.st-body > :last-child { margin-bottom: 0; }
+.st-about { max-width: 70ch; margin: 12px 0 0; color: var(--ui-muted); font: var(--ui-size-label)/1.4 var(--vw-font); }
+.st-about.private { color: var(--ui-danger); font-weight: 700; }
+
+/* The search of the whole talk, in the bar; what it finds drops under it. */
+.st-search-box { position: relative; display: flex; align-items: center; margin-right: 4px; }
+.st-search-icon { position: absolute; left: 9px; top: 9px; color: var(--ui-muted); pointer-events: none; }
+.st-search-icon svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.st-search {
+  width: 190px; height: 32px; box-sizing: border-box; padding: 0 10px 0 31px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius);
+  background: var(--ui-sunken); color: var(--ui-text); font: var(--ui-size-label)/1 var(--vw-font);
+}
+.st-search::placeholder { color: var(--ui-faint); }
+.st-search:focus { outline: 2px solid var(--ui-focus); outline-offset: 0; width: 260px; }
+.st-found {
+  position: absolute; top: 38px; right: 0; width: 360px; max-height: 60vh; overflow: auto; margin: 0; padding: var(--menu-pad); list-style: none; z-index: 60;
+  background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+}
+.st-found[hidden] { display: none; }
+.st-found li { padding: var(--menu-row-pad); border-radius: var(--menu-row-radius); cursor: pointer; }
+.st-found li:hover, .st-found li:focus { background: var(--menu-row-hover); outline: none; }
+.st-found b { display: block; font-weight: 700; }
+.st-found small { display: block; color: var(--menu-note); font-size: var(--ui-size-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-found .st-none { color: var(--ui-muted); cursor: default; }
+
+/* A short word at the bottom: notes hidden or shown, a file loaded, where one left off. */
+.st-said {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 65; max-width: min(640px, 92vw); margin: 0; padding: var(--ui-space-2) 14px;
+  background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); box-shadow: 0 8px 24px var(--ui-shadow); font: var(--ui-size-body)/1.4 var(--vw-font);
+}
+.st-said[hidden] { display: none; }
+.st-said button { margin-left: 6px; padding: 3px 9px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: transparent; color: var(--ui-accent-text); font: inherit; cursor: pointer; }
+
+/* The overview covers the middle, not the bar or the contents. */
+html.study-shell .deck-overview { top: var(--vw-bar-h); left: var(--st-ol-w, 0px); }
+.st-scrim { display: none; }
+
+/* Narrow or short (a phone either way up, half a laptop's screen): stacked. The slide at the top, as
+   large as the width allows and never taller than the window, then (the page scrolls as one) the
+   notes, folded with a tap, and the text; the contents slide in over the page from the left. The
+   arrangement is chosen by study.js from the room there is (html.st-phone), not from the device. */
+html.st-phone .st-shell { grid-template-columns: minmax(0, 1fr); }
+html.st-phone .st-main { grid-column: 1; padding: 0; gap: 0; display: block; overflow: auto; overscroll-behavior-y: contain; overscroll-behavior-x: auto; } /* (sideways swipes go on to the strip) */
+html.st-phone .st-stage { gap: 0; }
+html.st-phone .st-slot { box-shadow: none; }
+html.st-phone.st-contents .st-shell > .vw-outline { display: flex; position: fixed; z-index: 55; top: var(--vw-bar-h); left: 0; bottom: 0; width: min(300px, 84vw); box-shadow: 0 0 30px var(--ui-shadow); }
+html.st-phone.st-contents .st-scrim { display: block; position: fixed; inset: var(--vw-bar-h) 0 0 0; z-index: 54; background: var(--ui-scrim); }
+html.st-phone .st-reader { overflow: visible; padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-6); align-items: center; }
+html.st-phone .st-notes { width: 100%; max-width: 760px; height: auto; margin-bottom: 12px; }
+html.st-phone .st-area { min-height: 96px; }
+html.st-phone .st-notes-title { pointer-events: auto; cursor: pointer; }
+html.st-phone .st-notes-title::before { content: "▾ "; }
+html.st-phone.st-folded .st-notes-title::before { content: "▸ "; }
+html.st-phone.st-folded .st-notes .st-area, html.st-phone.st-folded .st-notes .st-kept { display: none; }
+html.st-phone .st-paper, html.st-phone.st-notes-off .st-paper { width: 100%; max-width: 760px; padding: var(--ui-space-4) 18px 22px; font-size: var(--ui-study-size, var(--ui-size-title)); }
+html.st-phone .st-about { align-self: center; }
+html.st-phone .st-search-box { display: none; }
+html.st-phone.st-searching .vw-bar .vw-right > .st-search-box { display: flex; position: fixed; top: calc(var(--vw-bar-h) + 6px); left: 8px; right: 8px; margin: 0; }
+html.st-phone.st-searching .st-search, html.st-phone.st-searching .st-search:focus { width: 100%; }
+html.st-phone.st-searching .st-found { left: 0; width: auto; }
+html.st-phone.study-shell .deck-overview { left: 0; }
+/* The search does not fit a middle-sized bar: behind the ⋯ menu there too. */
+@media (max-width: 1000px) { html:not(.st-phone) .st-search { width: 150px; } }
+
+/* A touch screen anywhere (any-pointer: a laptop with a touch screen counts): what is tapped is
+   at least 44 px, the size a finger needs. The layout itself does not change for it. */
+@media (any-pointer: coarse) {
+  .st-notes-close { height: 44px; min-width: 44px; }
+  html.st-phone .st-notes-title { min-height: 44px; }
+  .st-search { height: 44px; }
+  .st-search-icon { top: 15px; }
+  .st-said button { min-height: 44px; padding: 0 14px; }
+  .st-found li { min-height: 44px; padding: 10px var(--ui-space-3); }
+}
+
+/* Print in Read: the whole presentation as a document, made for the printer only (study.js, printIt). */
+.deck-reading.print-only { display: none; }
+/* A slide you have written a note on: a ring on its dot in the chapter bar, a mark in the overview. */
+.chrome-chapters .dots i.noted { box-shadow: 0 0 0 1.5px var(--ui-bg), 0 0 0 3px var(--ui-accent); }
+.overview-cell.noted::after {
+  content: "note"; position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--ui-radius);
+  background: var(--ui-accent); color: var(--ui-accent-ink); font: 700 var(--ui-size-caption)/1.4 var(--ui-font);
+}
+
+@page { size: A4; margin: 16mm 15mm; }
+@media print {
+  .deck-reading, html.st-phone .st-paper { font-size: var(--ui-size-heading); }
+  html.printing-page, html.printing-page body { height: auto !important; overflow: visible !important; position: static !important; background: #fff !important; }
+  html.printing-page body > :not(.deck-reading) { display: none !important; }
+  html.printing-page .deck-reading.print-only { display: block; position: static; background: #fff; }
+  .reading-page { max-width: none; padding: 0; }
+  .reading-chapter + .reading-chapter { break-before: page; }
+  .reading-chapter > h2 { margin-top: 0; break-after: avoid; }
+  .reading-item { grid-template-columns: 300px minmax(0, 1fr); gap: 18px; margin-bottom: 20px; }
+  .reading-item.alone { grid-template-columns: 300px; }
+  .reading-slide.reveal { width: 440px; zoom: 0.6818; }
+  .deck-reading { font-size: 11.5pt; line-height: 1.45; }
+  .reading-own textarea { display: none; }
+  .reading-own:not(.filled) { display: none; }
+  .reading-printed { display: block; }
+  .deck-reading * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* The paired PDF (./slide export --pdf): landscape pages, each slide and then its text. */
+html.pairs, html.pairs body { height: auto !important; overflow: visible !important; position: static !important; background: #fff !important; }
+html.pairs body > .reveal { display: none; }
+@page pair { size: 297mm 210mm; margin: 0; }
+.deck-pairs { color: #16181d; font: 12.5pt/1.5 Georgia, "Times New Roman", serif; }
+.pair-page { page: pair; width: 297mm; height: 210mm; box-sizing: border-box; padding: 14mm; overflow: hidden; position: relative; background: #fff;
+  display: flex; flex-direction: column; break-after: page; page-break-after: always; }
+.pair-page.left { align-items: center; justify-content: center; }
+/* The slide pictures of the pairs are as wide as they are made, on screen and on paper. */
+.pair-page .reading-slide.reveal { width: auto; zoom: 1; box-shadow: 0 0 0 0.3mm #c9ccd2; }
+.pair-n { position: absolute; left: 14mm; bottom: 7mm; margin: 0; font: 9pt system-ui, sans-serif; color: #7a7f88; }
+.pair-head { margin: 0 0 5mm; font: 600 11pt system-ui, sans-serif; color: #3a3f48; }
+.pair-page.empty .pair-head { color: #c3c6cc; }
+.pair-body { flex: 1 1 auto; min-height: 0; overflow: hidden; width: 100%; max-width: 205mm; align-self: center; }
+.pair-page.right .pair-head { width: 100%; max-width: 205mm; align-self: center; }
+.pair-body .pair-notes { margin: 6mm 0 2mm; font: 600 10pt system-ui, sans-serif; color: #b3261e; break-after: avoid; }
+.pair-cover { text-align: center; }
+.pair-cover h1 { font: 600 30pt/1.2 system-ui, sans-serif; margin: 0 0 6mm; }
+.pair-cover p { font: 14pt system-ui, sans-serif; color: #4a4f58; margin: 0; }
+.pair-page > h2 { font: 600 14pt system-ui, sans-serif; margin: 0 0 4mm; }
+.pair-contents { margin: 0 0 8mm; padding-left: 6mm; font: 11.5pt/1.7 system-ui, sans-serif; }
+.pair-contents span { color: #7a7f88; }
+.pair-note, .pair-about { font: 10pt system-ui, sans-serif; color: #5a5f68; margin: 0 0 3mm; }
+.pair-about.private { color: #b3261e; font-weight: 700; }
+
+/* The carousel (study.js): pages side by side, one in view, snapped; the live page in the middle. */
+.st-strip { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; }
+.st-strip::-webkit-scrollbar { display: none; }
+/* A finger moves the strip by script (study.js): the browser keeps up-and-down scrolling and zoom only,
+   on the strip and everything in it (touch-action counts only up to the nearest scroll container, and
+   the page, the text and the notes each scroll on their own at some size). Code, wide maths and tables
+   keep their own sideways scrolling. */
+.st-strip, .st-strip * { touch-action: pan-y pinch-zoom; }
+.st-strip :is(pre, .katex-display, table), .st-strip :is(pre, .katex-display, table) * { touch-action: auto; }
+.st-strip > * { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.st-strip > .st-main { grid-column: auto; }
+.st-ghost { box-sizing: border-box; display: flex; overflow: hidden; }
+.st-ghost > .st-main, html.st-phone .st-ghost > .st-main { flex: 1 1 auto; width: 100%; height: 100%; overflow: hidden; } /* (the live page's build: study.js, ghost()) */
+.st-ghost[hidden] { display: none; }
+.st-ghost-slide { position: absolute; inset: 0; overflow: hidden; background: var(--background); }
+.st-ghost-slide .slide-copy { border: 0; border-radius: 0; } /* (as the live slide: no frame of its own) */
+html.st-phone .st-strip { grid-column: 1; }
+/* On a phone the slide stays at the top while the text scrolls under it, shrinking to half (--st-shrink). */
+html.st-phone .st-stage { position: sticky; top: 0; z-index: 3; background: var(--ui-bg); height: calc(var(--st-slide-h, 360px) * var(--st-shrink, 1)); overflow: hidden; }
+html.st-phone .st-stage .st-slot { transform: scale(var(--st-shrink, 1)); transform-origin: top center; }
+
+/* The slide alone, full screen (F, its button, a double tap): in its proportions in the middle, dark round it, a small ✕. */
+.st-full-close, .st-full-hint { display: none; }
+html.st-full .st-slot { position: fixed; inset: 0; z-index: 300; width: 100vw; height: 100vh; height: 100dvh; margin: 0; transform: none; box-shadow: none; background: #000;
+  display: flex; align-items: center; justify-content: center; }
+html.st-full .st-slot > .reveal { position: relative; inset: auto; width: min(100vw, calc(100dvh * var(--slide-ratio, 16 / 9))); height: min(100dvh, calc(100vw / var(--slide-ratio, 16 / 9))); }
+html.st-full .st-stage { position: static; height: auto; overflow: visible; }
+html.st-full .st-full-close { display: block; position: absolute; top: 10px; right: 10px; z-index: 5; width: 44px; height: 44px; border: 0; border-radius: var(--ui-round);
+  background: rgba(0, 0, 0, 0.45); color: #fff; font: 20px/44px var(--ui-font); cursor: pointer; opacity: 0.7; }
+html.st-full .st-full-close:hover { opacity: 1; }
+html.st-full .st-full-hint:not([hidden]) { display: block; position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 6px var(--ui-space-3);
+  border-radius: var(--ui-radius-dialog); background: rgba(0, 0, 0, 0.55); color: #fff; font: var(--ui-size-label) var(--ui-font); white-space: nowrap; }
+html.st-full .st-slot .deck-controls { display: none; }
+.st-ghost.st-before { order: -1; }

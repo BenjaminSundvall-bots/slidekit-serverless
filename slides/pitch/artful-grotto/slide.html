@@ -1,0 +1,39 @@
+<section id="artful-grotto" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>To share a talk, I send a link</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:245px; width:250px; height:130px"><svg class="shape" data-shape="rect" data-fill="background" data-stroke="accent" data-width="5" data-text="my-talk.html" data-size="28" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:381px; width:250px; height:36px"><svg class="shape" data-shape="rect" data-fill="none" data-stroke="none" data-text="the whole talk, one file" data-size="18" data-color="muted" aria-hidden="true"></svg></div>
+  <div class="el el-line" style="position:absolute; left:345px; top:240px; width:115px; height:45px"><svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,1" data-to="1,0" aria-hidden="true"></svg></div>
+  <div class="el el-line" style="position:absolute; left:345px; top:335px; width:115px; height:45px"><svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,0" data-to="1,1" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:475px; top:190px; width:300px; height:90px"><svg class="shape" data-shape="rounded" data-fill="accent" data-stroke="none" data-text="Put it on a web page|and share the link" data-size="22" data-color="background" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:475px; top:340px; width:300px; height:90px"><svg class="shape" data-shape="rounded" data-fill="panel" data-stroke="muted" data-width="2" data-text="or send the file itself" data-size="22" aria-hidden="true"></svg></div>
+  <div class="el el-line" style="position:absolute; left:790px; top:309px; width:95px; height:2px"><svg class="shape" data-shape="arrow-line" data-stroke="text" data-width="3" data-from="0,0.5" data-to="1,0.5" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:900px; top:190px; width:300px; height:70px"><svg class="shape" data-shape="rounded" data-fill="panel" data-stroke="muted" data-width="2" data-text="The room's computer" data-size="22" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:900px; top:275px; width:300px; height:70px"><svg class="shape" data-shape="rounded" data-fill="panel" data-stroke="muted" data-width="2" data-text="A colleague's laptop" data-size="22" aria-hidden="true"></svg></div>
+  <div class="el el-shape" style="position:absolute; left:900px; top:360px; width:300px; height:70px"><svg class="shape" data-shape="rounded" data-fill="panel" data-stroke="muted" data-width="2" data-text="Every phone in the room" data-size="22" aria-hidden="true"></svg></div>
+  <div class="el el-text" style="position:absolute; left:80px; top:465px; width:1080px"><p>Anyone with a browser opens it, <b class="tone-accent">ready to read or to present.</b></p></div>
+  <div class="el el-text" style="position:absolute; left:80px; top:540px; width:1060px"><p class="size-s tone-muted">No copying files to the room's computer, no swapping laptops at the podium.</p></div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:664px; width:32px; height:32px"><svg class="shape" data-shape="ellipse" data-fill="accent" data-stroke="none" data-text="2" data-size="18" data-color="background" aria-hidden="true"></svg></div>
+  <div class="el el-text" style="position:absolute; left:122px; top:666px; width:400px"><p class="size-xs tone-muted">Your files stay yours</p></div>
+  <aside class="lecture-notes">
+    <p>You've just seen this work. The code on the slide before this one is a link, and behind the link is this talk as one file on a web page.</p>
+    <p><strong>A link.</strong> Export makes one HTML file with every slide, picture and local video inside it. Put that file on any web server and its address is all anybody needs. The tool doesn't upload it for you. You put it where you already put files: a project's GitLab or GitHub Pages, your university web space, a course page.</p>
+    <p><strong>How this pitch gets there.</strong> The tool's GitLab project has a few lines of CI configuration that export the pitch and publish it with GitLab Pages each time the project changes. That's the address in the code: <a href="https://ailab-tools.gitlab-pages.liu.se/slide-tool/">ailab-tools.gitlab-pages.liu.se/slide-tool</a>.</p>
+    <p><strong>A link to one slide.</strong> Every slide has a name, and the name works as an address. The code leads to <code>#formal-note</code>, which is the Follow along slide.</p>
+    <p><strong>Or the file.</strong> The same file works as an attachment or on a USB stick, with no web server. You open it by double-clicking.</p>
+    <p><strong>At the podium.</strong> On the room's computer you open the link and press Present. The presenter view, the overview and the pen are inside the file. You don't install anything, sign in, or move your laptop to the front.</p>
+    <p><strong>Two things to know</strong></p>
+    <ul>
+      <li>The copy you share has no speaker notes and no hidden slides. If you want your notes at the podium, export a second copy with them and keep that one to yourself. It says in red that it contains them.</li>
+      <li>The shared copy doesn't follow the speaker. Readers turn the pages themselves. Following the lecture live works only on the presenter's own computer today.</li>
+    </ul>
+    <p>The number in the corner is the second of the five things: your files stay yours, and they open anywhere.</p>
+  </aside>
+  <aside class="notes">
+    <p>You just saw how I share a talk: I gave you a link. It opens on the room's computer the same way, so nobody copies files or swaps laptops at the podium. <i>Leave at 1:45.</i> [next]</p>
+    <p><i>If asked where it's hosted: GitLab Pages, published by the project's CI. Any web server works, and so does mailing the file.</i></p>
+    <p><i>If asked "are your speaker notes in it": no. The shared copy has none. I keep a second copy with notes for myself.</i></p>
+  </aside>
+</section>

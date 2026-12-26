@@ -1,0 +1,2 @@
+/* The theme's own CSS: what its theme.json cannot say. */
+.reveal h2 { letter-spacing: 0.01em; }

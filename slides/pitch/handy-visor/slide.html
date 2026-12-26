@@ -1,0 +1,32 @@
+<section id="handy-visor" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>If you write code…</h2></div>
+  </div>
+  <div data-area="2">
+    <div class="el el-code">
+      <pre><code class="language-bash" data-trim>
+$ git diff talk.pptx
+Binary files a/talk.pptx and b/talk.pptx differ
+
+$ grep -c "robots" talk.pptx
+0
+  </code></pre>
+    </div>
+  </div>
+  <div class="el el-text" style="position:absolute; left:80px; top:470px; width:1080px"><p class="size-l">A deck is <b class="tone-alert">one binary file.</b></p></div>
+  <div class="el el-text" style="position:absolute; left:80px; top:575px; width:1060px"><p class="size-s tone-muted">You can't diff it, grep it or review it. Your code goes in as a screenshot.</p></div>
+  <aside class="lecture-notes">
+    <p>Everything else you make is text in a repository. Your slides are the exception.</p>
+    <p><strong>A deck is a blob.</strong> A <code>.pptx</code> is a zip archive of XML. Git stores it, but <code>git diff</code> can only say that it changed, and <code>grep</code> finds nothing in it because the text is compressed. The second command on the slide looks for a word that's on half the slides and counts zero lines. A Google Slides deck isn't a file at all.</p>
+    <p><strong>No review.</strong> You can't read a change to a talk in a merge request, see who changed a slide and when, or merge two people's edits.</p>
+    <p><strong>Code as pictures.</strong> Neither PowerPoint nor Google Slides colours code by itself, so code usually goes in as a screenshot from the editor. Then it can't be searched or fixed, and it goes stale without anybody noticing.</p>
+    <p><strong>What about Markdown slides?</strong> They fix all this, and you lose the editor: you place a picture by guessing numbers and reloading.</p>
+    <p>The part called How it works shows the files slide-deck uses instead: a few lines of HTML for each slide, in a git repository, with a normal editor on top.</p>
+  </aside>
+  <aside class="notes">
+    <p>If you write code: everything else you make is text in git, and your slides are one binary file. You can't diff it, you can't grep it, and nobody can review it. And your code goes in as a screenshot.</p>
+    <p><i>Shown only for a room of developers. About 15 seconds, so every later time runs 15 seconds late.</i></p>
+    <p><i>Superpowers is next. If you stop after The problem, the run ends here: say it's called slide-deck, that its slides are text files in git, and that the address is at the bottom of the slide.</i> [next]</p>
+    <p><i>If asked "is this Markdown slides again": no. There's a real editor on top, and the files are HTML so the editor and the text always agree. The file of a whole talk is a hidden slide in How it works, A whole talk is this one short file. Its eye in the filmstrip shows it.</i></p>
+  </aside>
+</section>

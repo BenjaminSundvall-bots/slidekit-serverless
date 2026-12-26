@@ -1,0 +1,788 @@
+{
+  "x-format-version": "2.0",
+  "about": "What a slide.html may hold. The validator reads this file; SPEC.md's reference sections are made from it (./slide format-docs). Errors: what a reader cannot show right. Warnings: what a reader shows, but a person or another tool may trip over.",
+  "root": {
+    "element": "section",
+    "rule": "A slide.html MUST be exactly one <section> (comments before it are allowed), and the section MUST have an id that is the slide's id.",
+    "folder-since-2.0": "From 2.0 the slide's folder MUST be its id: slides/<topic>/<id>/slide.html. It never changes; a slide moves only to another topic.",
+    "name": "data-name on the <section> is the slide's name, shown wherever the slide is listed; without it a reader shows the slide's first heading, else its first words, else its layout's name. data-copy-of=\"<id>\" says the slide began as a copy of that slide (Used in finds copies by it)."
+  },
+  "things": {
+    "since": "2.0",
+    "about": "From format 2.0 every thing on a slide is one <div> with two classes, the common class and its type's: the wrapper. What it shows is inside it, the same HTML as in format 1. The class names stand here once: the validator, ./slide migrate and the docs read them from here, so a rename is one edit.",
+    "class": "el",
+    "prefix": "el-",
+    "where": "A thing stands directly in the <section>, in a layout area (<div data-area>) or in a group (a wrapper of type group). Nothing else stands there but the areas and the asides (notes, slide notes, events).",
+    "types": {
+      "text": {
+        "label": "Text",
+        "holds": ["p", "h1", "h2", "h3", "h4", "ul", "ol", "dl", "blockquote"],
+        "many": true,
+        "own-steps": true,
+        "inside": "paragraphs, headings (h1 to h4) and lists, mixed, in the order they are read; a display equation line (<p>\\[ … \\]</p>) among them, or alone (an equation is text: there is no equation type); a quote in the Quote text style (<blockquote>), its source a <p> after it"
+      },
+      "picture": {
+        "label": "Picture",
+        "holds": ["img", "figure", "picture"],
+        "not": ["figure.chart"],
+        "inside": "one <img>, or a <figure> holding it and a <figcaption>, or a <picture>; a link to another slide shown small, <figure class=\"slide-link\">, is a picture too"
+      },
+      "video": {
+        "label": "Video",
+        "holds": ["video", "youtube-video"],
+        "inside": "one <video> or <youtube-video>"
+      },
+      "audio": {
+        "label": "Audio",
+        "holds": ["audio"],
+        "inside": "one <audio>"
+      },
+      "table": {
+        "label": "Table",
+        "holds": ["table"],
+        "inside": "one <table> (class deck-table for the theme's look); its cells hold words, paragraphs and lists with no wrapper"
+      },
+      "chart": {
+        "label": "Chart",
+        "holds": ["figure.chart"],
+        "inside": "one <figure class=\"chart\"> holding its data table (Charts)"
+      },
+      "code": {
+        "label": "Code",
+        "holds": ["pre"],
+        "inside": "one <pre><code class=\"language-…\">"
+      },
+      "shape": {
+        "label": "Shape",
+        "holds": ["svg.shape"],
+        "data-shape-not-of": "line",
+        "own-look": true,
+        "inside": "one <svg class=\"shape\"> of a kind that is not a line; its settings and words (data-text) stay on the <svg>"
+      },
+      "line": {
+        "label": "Line or arrow",
+        "holds": ["svg.shape"],
+        "data-shape": ["line", "arrow-line", "arrow-both", "elbow"],
+        "own-look": true,
+        "inside": "one <svg class=\"shape\"> of a line's kind; its settings, ends and words stay on the <svg>"
+      },
+      "contents": {
+        "label": "Contents",
+        "holds": ["ol", "ul"],
+        "many": true,
+        "empty": true,
+        "inside": "nothing, or the list as a reader last made it; data-contents on the wrapper"
+      },
+      "group": {
+        "label": "Group",
+        "holds": "things",
+        "many": true,
+        "inside": "things (wrappers), a group among them as deep as groups go"
+      }
+    },
+    "drawn": {
+      "header": "the section bar, drawn by a reader from the theme, the layout and the presentation as <div class=\"el el-header\">; never in a slide file",
+      "footer": "the footer, drawn by a reader as <div class=\"el el-footer\">; never in a slide file"
+    },
+    "later": ["qr", "quiz"],
+    "format-1": {
+      "about": "The two things format 1 wrote with a class of their own, told apart before the bare elements. Only ./slide migrate and the validator's hint read them.",
+      "list": [
+        {"match": "div.text-box", "type": "text", "how": "renamed in place: text-box becomes el el-text"},
+        {"match": "div.group", "type": "group", "how": "renamed in place: group becomes el el-group; its members are wrapped"}
+      ]
+    },
+    "bare": {
+      "about": "Which type a bare element stands for, in the order they are told apart. The editor wraps a new or pasted element as its type; the validator names the type a bare element in a file should be wrapped as.",
+      "list": [
+        {"match": "div[data-contents]", "type": "contents", "how": "the classes added in place"},
+        {"match": "p", "type": "text", "how": "wrapped, each alone"},
+        {"match": "h1", "type": "text", "how": "wrapped, each alone"},
+        {"match": "h2", "type": "text", "how": "wrapped, each alone"},
+        {"match": "h3", "type": "text", "how": "wrapped, each alone"},
+        {"match": "h4", "type": "text", "how": "wrapped, each alone"},
+        {"match": "ul", "type": "text", "how": "wrapped, each alone"},
+        {"match": "ol", "type": "text", "how": "wrapped, each alone"},
+        {"match": "dl", "type": "text", "how": "wrapped, each alone"},
+        {"match": "blockquote", "type": "text", "how": "wrapped, each alone: a quote is text in the Quote text style"},
+        {"match": "figure.chart", "type": "chart", "how": "wrapped"},
+        {"match": "img", "type": "picture", "how": "wrapped"},
+        {"match": "figure", "type": "picture", "how": "wrapped"},
+        {"match": "picture", "type": "picture", "how": "wrapped"},
+        {"match": "video", "type": "video", "how": "wrapped"},
+        {"match": "youtube-video", "type": "video", "how": "wrapped"},
+        {"match": "audio", "type": "audio", "how": "wrapped"},
+        {"match": "table", "type": "table", "how": "wrapped"},
+        {"match": "pre", "type": "code", "how": "wrapped"},
+        {"match": "svg.shape", "data-shape-of": "line", "type": "line", "how": "wrapped"},
+        {"match": "svg.shape", "type": "shape", "how": "wrapped"},
+        {"match": "div", "if-holds": "text", "type": "text", "how": "a <div> of paragraphs (placed by hand): the classes added in place"}
+      ]
+    },
+    "wrapper": {
+      "about": "What is said on the wrapper: the thing. Any other attribute on a wrapper is the content's and belongs on the element inside.",
+      "attributes": ["id", "class", "style", "title", "lang", "dir", "role", "data-fragment-index", "data-export", "data-w", "data-h", "data-fit", "data-hidden", "data-locked", "data-name", "data-contents",
+                     "data-valign", "data-fill", "data-stroke", "data-width", "data-dash", "data-radius", "data-pad", "data-block", "data-direction", "data-columns", "data-shadow", "data-soft-edge"],
+      "only": ["data-w", "data-h", "data-fit", "data-hidden", "data-locked", "data-name", "data-contents"],
+      "look": ["data-valign", "data-fill", "data-stroke", "data-width", "data-dash", "data-radius", "data-pad", "data-block", "data-direction", "data-columns", "data-shadow", "data-soft-edge"],
+      "look-about": "The box's look, on the wrapper; a shape and a line keep theirs on their <svg>, which draws them.",
+      "step": ["id", "fragment", "data-fragment-index"],
+      "step-about": "The thing's id and its step (class fragment) are the wrapper's; inside text a paragraph or a list's item may have its own step and id.",
+      "style": ["position", "left", "top", "right", "bottom", "width", "height", "transform", "rotate", "scale", "z-index"],
+      "style-about": "Its place and size are in the wrapper's style; formatting of the whole thing (colour, size, font, line height) may be there too, and its content inherits it."
+    },
+    "content": {
+      "about": "What is said on the element inside: what the thing shows. Never on the wrapper.",
+      "style": ["object-view-box", "--cell-pad"],
+      "style-about": "A picture's crop (drawn at the wrapper's size) and a table's own cell padding stay in the inner element's style."
+    }
+  },
+  "elements": {
+    "text": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "p",
+      "ul",
+      "ol",
+      "li",
+      "dl",
+      "dt",
+      "dd",
+      "blockquote",
+      "div",
+      "span",
+      "br",
+      "hr"
+    ],
+    "inline": [
+      "a",
+      "abbr",
+      "b",
+      "cite",
+      "code",
+      "em",
+      "i",
+      "kbd",
+      "mark",
+      "q",
+      "s",
+      "small",
+      "strong",
+      "sub",
+      "sup",
+      "time",
+      "u",
+      "wbr"
+    ],
+    "media": [
+      "img",
+      "figure",
+      "figcaption",
+      "picture",
+      "source",
+      "video",
+      "audio",
+      "track",
+      "youtube-video"
+    ],
+    "code": [
+      "pre"
+    ],
+    "tables": [
+      "table",
+      "caption",
+      "colgroup",
+      "col",
+      "thead",
+      "tbody",
+      "tfoot",
+      "tr",
+      "th",
+      "td"
+    ],
+    "shapes": [
+      "svg",
+      "g",
+      "rect",
+      "ellipse",
+      "circle",
+      "polygon",
+      "polyline",
+      "line",
+      "path",
+      "text",
+      "tspan",
+      "defs",
+      "marker",
+      "linearGradient",
+      "radialGradient",
+      "stop",
+      "filter",
+      "feMorphology",
+      "feGaussianBlur",
+      "feComposite",
+      "pattern",
+      "image"
+    ],
+    "notes": [
+      "aside"
+    ],
+    "structure": [
+      "section"
+    ]
+  },
+  "forbidden": {
+    "script": "a slide holds no script: a reader never runs code from a slide",
+    "iframe": "a slide holds no iframe (a YouTube video is <youtube-video src=\"…\">); a reader leaves it out",
+    "object": "a slide holds no embedded program or page; a reader leaves it out",
+    "embed": "a slide holds no embedded program or page; a reader leaves it out",
+    "applet": "a slide holds no embedded program; a reader leaves it out",
+    "frame": "a slide holds no frame; a reader leaves it out",
+    "frameset": "a slide holds no frame; a reader leaves it out",
+    "base": "a slide holds no <base>: it would change where every address of the page points; a reader leaves it out",
+    "meta": "a slide holds no <meta>: a reader leaves one with http-equiv out",
+    "style": "a slide holds no <style>: its look is the theme's and the layout's (an element may carry style=\"…\" for its place)",
+    "link": "a slide links no stylesheet",
+    "form": "a slide holds no form",
+    "input": "a slide holds no form field"
+  },
+  "attributes": {
+    "global": [
+      "id",
+      "class",
+      "style",
+      "title",
+      "lang",
+      "dir",
+      "aria-label",
+      "aria-hidden",
+      "role",
+      "alt",
+      "data-meta",
+      "data-export",
+      "data-fragment-index",
+      "data-placeholder",
+      "data-fit",
+      "data-w",
+      "data-h",
+      "data-name",
+      "data-hidden",
+      "data-locked"
+    ],
+    "element": {
+      "a": [
+        "href",
+        "target",
+        "rel",
+        "data-show"
+      ],
+      "div": [
+        "data-valign",
+        "data-fill",
+        "data-pad",
+        "data-stroke",
+        "data-width",
+        "data-dash",
+        "data-radius",
+        "data-area",
+        "data-box",
+        "data-continues",
+        "data-block",
+        "data-contents",
+        "data-direction",
+        "data-columns",
+        "data-shadow",
+        "data-soft-edge"
+      ],
+      "h1": ["data-fill", "data-stroke", "data-width", "data-dash", "data-radius", "data-pad"],
+      "h2": ["data-fill", "data-stroke", "data-width", "data-dash", "data-radius", "data-pad"],
+      "h3": ["data-fill", "data-stroke", "data-width", "data-dash", "data-radius", "data-pad"],
+      "h4": ["data-fill", "data-stroke", "data-width", "data-dash", "data-radius", "data-pad"],
+      "img": [
+        "src",
+        "alt",
+        "width",
+        "height",
+        "loading",
+        "data-ref",
+        "data-credit",
+        "data-radius",
+        "data-shadow",
+        "data-soft-edge"
+      ],
+      "figure": [
+        "data-ref",
+        "data-credit",
+        "data-embed",
+        "data-presentation",
+        "data-chart",
+        "data-x",
+        "data-y"
+      ],
+      "cite": [
+        "data-ref",
+        "data-page"
+      ],
+      "video": [
+        "src",
+        "data-src",
+        "poster",
+        "controls",
+        "loop",
+        "muted",
+        "autoplay",
+        "playsinline",
+        "width",
+        "height",
+        "data-autoplay"
+      ],
+      "audio": [
+        "src",
+        "data-src",
+        "controls",
+        "loop",
+        "data-autoplay"
+      ],
+      "source": [
+        "src",
+        "data-src",
+        "type",
+        "srcset"
+      ],
+      "track": [
+        "src",
+        "kind",
+        "srclang",
+        "label"
+      ],
+      "youtube-video": [
+        "src",
+        "start",
+        "end",
+        "autoplay",
+        "poster"
+      ],
+      "code": [
+        "data-trim",
+        "data-noescape",
+        "data-line-numbers",
+        "data-ln-start-from"
+      ],
+      "pre": [
+        "data-id"
+      ],
+      "aside": [
+        "hidden"
+      ],
+      "td": [
+        "colspan",
+        "rowspan"
+      ],
+      "th": [
+        "colspan",
+        "rowspan",
+        "scope"
+      ],
+      "ol": [
+        "start",
+        "type",
+        "reversed"
+      ],
+      "section": [
+        "data-background",
+        "data-background-color",
+        "data-background-image",
+        "data-background-size",
+        "data-background-position",
+        "data-background-video",
+        "data-background-opacity",
+        "data-transition",
+        "data-auto-animate",
+        "data-visibility",
+        "data-footer",
+        "data-header",
+        "data-footer-left",
+        "data-footer-center",
+        "data-footer-right",
+        "data-layout",
+        "data-copy-of"
+      ],
+      "svg": [
+        "viewBox",
+        "preserveAspectRatio",
+        "width",
+        "height",
+        "xmlns",
+        "data-shape",
+        "data-fill",
+        "data-stroke",
+        "data-width",
+        "data-dash",
+        "data-radius",
+        "data-ends",
+        "data-from",
+        "data-to",
+        "data-from-on",
+        "data-to-on",
+        "data-text",
+        "data-size",
+        "data-color",
+        "data-weight",
+        "data-crop",
+        "data-valign",
+        "data-gradient",
+        "data-shadow",
+        "data-soft-edge",
+        "data-path",
+        "data-picture"
+      ],
+      "rect": [
+        "x",
+        "y",
+        "width",
+        "height",
+        "rx",
+        "ry"
+      ],
+      "ellipse": [
+        "cx",
+        "cy",
+        "rx",
+        "ry"
+      ],
+      "circle": [
+        "cx",
+        "cy",
+        "r"
+      ],
+      "polygon": [
+        "points"
+      ],
+      "polyline": [
+        "points"
+      ],
+      "line": [
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "path": [
+        "d"
+      ],
+      "text": [
+        "x",
+        "y",
+        "dx",
+        "dy",
+        "text-anchor",
+        "dominant-baseline"
+      ],
+      "tspan": [
+        "x",
+        "y",
+        "dx",
+        "dy"
+      ],
+      "marker": [
+        "markerWidth",
+        "markerHeight",
+        "refX",
+        "refY",
+        "orient",
+        "markerUnits"
+      ],
+      "linearGradient": ["x1", "y1", "x2", "y2", "gradientUnits"],
+      "radialGradient": ["cx", "cy", "r", "gradientUnits"],
+      "stop": ["offset"],
+      "filter": ["x", "y", "width", "height"],
+      "feMorphology": ["in", "operator", "radius", "result"],
+      "feGaussianBlur": ["in", "stdDeviation", "result"],
+      "feComposite": ["in", "in2", "operator", "result"],
+      "pattern": ["x", "y", "width", "height", "patternUnits"],
+      "image": ["href", "x", "y", "width", "height", "preserveAspectRatio"]
+    },
+    "svg-presentation": [
+      "fill",
+      "stroke",
+      "stroke-width",
+      "stroke-dasharray",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "opacity",
+      "transform"
+    ]
+  },
+  "editor-only": {
+    "attributes": [
+      "contenteditable",
+      "spellcheck",
+      "data-deck-src",
+      "data-live",
+      "draggable"
+    ],
+    "classes": [
+      "edit-",
+      "ws-",
+      "tb-",
+      "pv-",
+      "vw-",
+      "st-",
+      "ev-"
+    ],
+    "rule": "What the reference editor puts on elements while one works MUST NOT be in a saved slide."
+  },
+  "classes": {
+    "layouts": "The section's class names its layout: a built-in one (title, plain, section, two-col, statement, blank) or one of the library's layouts/.",
+    "section": [
+      "top",
+      "bg-accent",
+      "bg-dark",
+      "bg-light",
+      "bg-white"
+    ],
+    "size": [
+      "size-xs",
+      "size-s",
+      "size-l",
+      "size-xl",
+      "size-xxl"
+    ],
+    "tone": [
+      "tone-text",
+      "tone-heading",
+      "tone-background",
+      "tone-panel",
+      "tone-accent",
+      "tone-muted",
+      "tone-alert",
+      "tone-ok",
+      "mark-text",
+      "mark-heading",
+      "mark-background",
+      "mark-panel",
+      "mark-accent",
+      "mark-muted",
+      "mark-alert",
+      "mark-ok"
+    ],
+    "font": [
+      "font-heading",
+      "font-serif",
+      "font-mono"
+    ],
+    "text-styles": [
+      "subtitle",
+      "caption"
+    ],
+    "helpers": [
+      "fragment",
+      "meta",
+      "small",
+      "left",
+      "panel",
+      "accent",
+      "deck-table",
+      "plain-rows",
+      "shape",
+      "geom",
+      "head",
+      "label",
+      "video-box",
+      "text-box",
+      "slide-link",
+      "group"
+    ],
+    "code": "language-<name> on <code> names the language of highlighted code",
+    "aside": {
+      "notes": "the speaker notes: only the speaker sees them, and an export without notes leaves them out",
+      "lecture-notes": "the slide notes: the text a reader gets beside the slide (Read, the handout, exports)",
+      "events": "the slide's events, when its steps are more than things shown on a click (see Events); written with hidden, so that a reader that does not know it shows the whole slide"
+    }
+  },
+  "events": {
+    "where": "<aside class=\"events\" hidden>, the section's last child, holding one <p> per event",
+    "line": "<trigger>[ if <condition>]: <action>[, <action>…]",
+    "triggers": {
+      "click": "on a click (a key, a remote, a tap): the slide's next step; these are numbered, in the list's order",
+      "with": "with the event before it in the list (the slide opening, for the first line)",
+      "after <time>": "that long after the event before it in the list (the slide opening, for the first line)",
+      "open": "when the slide opens",
+      "end #<id>": "when the video or sound #<id> ends",
+      "at #<id> <time>": "when the video or sound #<id> reaches that time",
+      "click #<id>": "a click on the thing #<id> while the slide is on show; not one of the slide's steps (see below)",
+      "at <time>": "that long after the slide opened",
+      "hover #<id>": "when the pointer comes over the thing #<id> (on a touch screen: a tap on it); not one of the slide's steps (see below)"
+    },
+    "conditions": {
+      "presenter": "the event happens only in the Presenter view (the speaker's screen)",
+      "audience": "the event happens only where the audience looks, not in the Presenter view"
+    },
+    "actions": {
+      "show #<id> [<effect>]": "shows the thing",
+      "hide #<id> [<effect>]": "hides it",
+      "highlight #<id>": "marks it in the theme's accent colour",
+      "dim-rest #<id>": "dims the things beside it (the other items of its list, the others in its group or on the slide), and not it",
+      "play #<id>": "plays the video or sound",
+      "pause #<id>": "pauses it",
+      "seek #<id> <time>": "takes it to that time",
+      "zoom #<id>": "zooms the slide in until the thing fills it",
+      "zoom back": "zooms the slide back out",
+      "countdown #<id> <time>": "the thing's text counts down from that time to 0:00",
+      "set #<id> \"<text>\"": "the thing's text becomes that text",
+      "add #<id> <number>": "adds the number (negative to take away) to the number in the thing's text: a counter",
+      "go <where>": "goes to another slide: next, prev, first, last, its number in the talk or its id; after a delay, the talk moves on by itself"
+    },
+    "effects": {
+      "fade": "fades in or out (without a word: fade, as a fragment does)",
+      "none": "at once",
+      "slide": "slides in from below, or out downwards",
+      "grow": "grows from small, or shrinks away"
+    },
+    "times": "A time is seconds with an s (2s, 1.5s) or minutes and seconds (1:20, 1:02:03).",
+    "rule": "A slide whose steps are all things shown on a click is written with reveal.js's fragments (class=\"fragment\", data-fragment-index) and has no list. Only a slide that needs more holds the list: then the list says every event of the slide, and its things carry no class fragment (a fragment beside a list is ignored). A thing is named by its id (#<id>), an element of the same slide. Before the first event, a thing whose first show or hide in the list is a show is hidden; everything else is shown. The click events are the slide's steps, in the list's order; with and after follow the event before them in the list, and so make a chain with it; the other triggers happen when their moment comes, whichever step the slide is at. The events with a click on the same thing (click #<id>), or with the pointer over the same thing (hover #<id>), are that thing's own sequence, apart from the steps (as PowerPoint's triggers): each click on it, or each time the pointer comes over it, does the next of them in the list's order, with the events that follow it; they never take the slide's steps on, so the next press does the next step as before. Going back one step undoes the click event of that step and everything that happened after it, last first: things shown, hidden, dimmed or zoomed go back, and a video or sound returns to its time, playing or paused as it was, and a text set, added to or counting down gets its words back. An event with a condition counts as without it (a click is a step everywhere), but its actions happen only where the condition holds. When the slide is reached going backwards, every step is done at once. Read, print and a PDF show the slide as it is after every event in the list (its last state). Room for later: a reader MUST ignore a condition it does not know (the event happens as without it), MUST take a trigger it does not know for click, and MUST ignore an action it does not know; a writer MUST keep a line it does not understand as it is."
+  },
+  "markers": {
+    "where": "the text of <aside class=\"notes\">",
+    "list": {
+      "[pause]": "hold the Teleprompter 2 seconds",
+      "[pause Ns]": "hold it N seconds (as [pause 5s] or [pause 1.5s]); a reader MUST take a bare number, as [pause 5], for seconds, and a writer SHOULD write the s",
+      "[pause Nm]": "hold it N minutes (as [pause 2m])",
+      "[next]": "where the speaker moves on to the next slide: hold until it changes",
+      "[step]": "where the slide's next fragment is spoken: a reminder to click",
+      "[step auto]": "where the slide's next step comes by itself: the Teleprompter does the click as it scrolls past"
+    },
+    "rule": "Markers SHOULD stand only in speaker notes; a reader MUST NOT show them as text."
+  },
+  "shapes": {
+    "kinds": [
+      "rect",
+      "rounded",
+      "ellipse",
+      "triangle",
+      "right-triangle",
+      "diamond",
+      "parallelogram",
+      "trapezoid",
+      "pentagon",
+      "hexagon",
+      "octagon",
+      "star",
+      "star-6",
+      "plus",
+      "heart",
+      "arrow",
+      "arrow-left",
+      "arrow-up",
+      "arrow-down",
+      "arrow-left-right",
+      "chevron",
+      "pointed-box",
+      "callout",
+      "path",
+      "line",
+      "arrow-line",
+      "arrow-both",
+      "elbow"
+    ],
+    "roles": [
+      "accent",
+      "panel",
+      "background",
+      "text",
+      "heading",
+      "muted",
+      "alert",
+      "ok"
+    ],
+    "rule": "A shape is <svg class=\"shape\" data-shape=\"<kind>\" …> with its box in style=\"position:absolute; left; top; width; height\" (px of the 1280×720 slide). Its data-* settings are the model; a reader MUST draw the geometry from them (a writer MAY write the geometry too, as the reference editor does). Each kind fills its box: a regular polygon or a star is stretched to touch all four sides, and the reference outlines (points in a 1 × 1 box) are theme/deck.js's POLYGONS and HEART. A freeform shape is data-shape=\"path\" with its outline in data-path: SVG path data of M, L, C, Q and Z only, absolute, each point a fraction of the shape's box (0 0 its top left corner, 1 1 its bottom right: data-path=\"M 0.5 0 L 1 1 L 0 1 Z\" is a triangle), so it stretches with its box as any shape; a reader fills it by the nonzero rule, and draws one without a data-path it can read as a rectangle. data-fill and data-stroke are a role, none, or #rrggbb. A shape's fill may be a gradient, data-gradient=\"<angle>deg, <colour> <n>%, <colour> <n>%, …\" (as CSS's linear-gradient(): 0deg up, 90deg to the right, 180deg down; each colour a role or #rrggbb at a share of the way, spread evenly without one) or data-gradient=\"radial, <colour> <n>%, …\" (from the middle out to its corners); data-fill is then its first colour, for a reader without gradients. A shape's fill may be a picture, data-picture=\"url(<file>)\" (a file of the slide's folder, as every file a slide uses; url('<file>') when its name holds a space): the picture covers the shape's whole box at its own proportions, its middle kept and what is over cut away, and is cut to the shape's outline; it is the fill over a gradient, and data-fill stays the colour a reader without picture fills draws. A reader that draws the geometry puts the gradient in the shape's own <defs> (linearGradient or radialGradient and its stops), a picture there as a pattern of the box's size holding an <image> (preserveAspectRatio=\"xMidYMid slice\"), and soft edges (data-soft-edge) as a filter there. A connector is a line whose end is attached to another element of the same slide: data-from-on or data-to-on=\"<that element's id>:<side>\", side one of top, right, bottom, left (the middle of that side of the element's box). A reader SHOULD draw an attached end at that point, laying the line anew between its ends (an elbow leaving a top or bottom side goes up or down first); the line's own data-from, data-to and box are kept as well, so the file reads without the tool. An id an attachment names that the slide lacks leaves that end where the line's own geometry has it. A line's words (data-text, lines split by |) sit level, centred on the middle of the line's length (an elbow's too), in data-size px (24 without it), on a halo of the slide's background that breaks the line behind them; they follow the line as it moves. A shape's words (data-text) sit in its middle; data-valign=\"top\" or \"bottom\" puts them against its top or bottom edge, a little in from it. A shape's or a line's words are bold unless data-weight=\"normal\". Part of them may look different: data-text then holds the inline elements a paragraph holds for it, b, i, u, s, a with its href, and a span with a tone- class or a style of only color: #rrggbb, in the attribute's value with its quotes written &quot; (data-text=\"Red <b>and</b> blue\"; &lt; and &gt; for < and > are the same); with data-weight=\"normal\" only what b marks is bold. A data-text without one of those elements is plain words. The shape's size (data-size) and colour (data-color) are its words' own unless a part says another colour. A table cell's text sits at its top (the theme's baseline) unless its style says vertical-align: middle or bottom. A shape (not a line) may be cropped: data-crop=\"top right bottom left\" in percent of the whole shape, and the box in its style is the part shown; a reader draws the whole shape as large as the box and those percentages make it, and shows only the part inside the box. A picture is cropped the same way with CSS: object-view-box: inset(top% right% bottom% left%) in its style, with the width and height of the part shown; a reader without object-view-box SHOULD show the same part (the reference tool does it with clip-path and a transform)."
+  },
+  "turning": {
+    "rule": "Any element on a slide may be turned: rotate: <n>deg in its style (CSS's rotate property, clockwise, about the element's centre). A picture or a shape may be mirrored: scale: -1 1 (left to right), 1 -1 (top to bottom) or -1 -1. The element's place (left, top, width, height, or its place in the layout) is that of the unturned box; turning never takes an element placed by the layout out of it. A reader draws both with CSS as written."
+  },
+  "sizing": {
+    "values": {
+      "fixed": "the box keeps the height in its style; text that does not fit runs over",
+      "shrink": "the box keeps its height and a reader makes the text smaller until it fits"
+    },
+    "rule": "A text box placed by hand fits its text unless it says otherwise: its height follows the text and it has none in its style. data-fit=\"fixed\" keeps the height its style gives; data-fit=\"shrink\" keeps it too, and a reader SHOULD make the text smaller until it fits. Text alone in a layout's area with a box may carry data-fit=\"shrink\" too (layout areas)."
+  },
+  "box": {
+    "valign": ["middle", "bottom"],
+    "pad": ["none", "s", "m", "l"],
+    "dash": ["dash", "dot", "double"],
+    "block": ["block", "alert", "example"],
+    "direction": ["down", "up", "vertical", "stacked"],
+    "columns": ["2", "3"],
+    "rule": "A <div class=\"text-box\"> may carry data-valign (middle or bottom; top without it): where its text sits when the box is taller than the text. A text box, and a heading (h1 to h4) itself, may carry the box's look: data-fill, a role, none or #rrggbb, its background; a border, data-stroke (a role or #rrggbb; none or without it no border), data-width (its width in px, 2 without it) and data-dash (dash, dot or double; solid without it); data-radius, the corners' radius in px (10 without it while the box has a fill or a border); and data-pad (none, s, m, l), the theme's padding steps inside it. A box with a fill or a border and no data-pad is padded m, one without either not at all. A heading carries these itself so its layout still places it; a paragraph or list standing for itself is wrapped in a text box to get them. data-valign is the text box's alone. A text box may be a titled block, Beamer's: data-block=\"block\", \"alert\" or \"example\" on the <div class=\"text-box\">. Its first paragraph or heading is the block's title, drawn bold in a bar across the box's top filled with the accent (alert: the alert colour; example: the ok colour) in the background's colour; the rest is its body, on the panel colour unless the box has a data-fill of its own. A block is padded m unless data-pad says otherwise; its other look (border, corners) is a text box's. A theorem, a definition or a proof is a block whose title names it (\"Theorem (Pythagoras).\"). A <div class=\"text-box\"> may carry data-direction, the way its lines run (across, left to right, without it): down, each line turned a quarter to the right, read from top to bottom (PowerPoint's Rotate all text 90°); up, turned a quarter to the left, read from bottom to top (Rotate all text 270°); vertical, East Asian writing, lines from top to bottom set from right to left, Chinese, Japanese and Korean letters upright and others turned (CSS writing-mode: vertical-rl); stacked, the letters upright one under another, lines from left to right (PowerPoint's Stacked). A turned text box placed by hand keeps the box its style gives, height and width, as data-fit=\"fixed\" does: its lines run along its height and follow one another across its width. It may carry data-columns, 2 or 3: its text runs in that many columns side by side, from the top of the first, with a gap of 1 em of its text between them (CSS column-count); a box that grows with its text balances them, and its data-valign is not used."
+  },
+  "chart": {
+    "kinds": ["bar", "stacked", "line", "pie"],
+    "rule": "A chart is a <figure class=\"chart\" data-chart=\"<kind>\"> holding its data as a <table>: its first row the series' names (its first cell empty), each row below a category, its name in the first cell and then a number per series (an empty cell: no value). A <figcaption> is its title; data-x and data-y label its axes. Kinds: bar (each category's bars side by side), stacked (one on another), line (a line per series), pie (the first series, a slice per category). A reader SHOULD draw it in the theme's colours with its axes, their labels and a legend of the series (of the categories, for a pie), and keep the table for those who read rather than see it; a reader that cannot draw it shows the table. A number is written with a point for its decimals (12.5), never a unit. Placed by hand its style gives its box, the title inside it; placed by the layout it is as wide as its room."
+  },
+  "stack": {
+    "sizes": ["fill"],
+    "rule": "The things the layout places (without position:absolute) stand in the layout's areas as stacks: in the file's order, never overlapping. Each is sized per axis: by what it holds (without anything), data-w=\"fill\" or data-h=\"fill\" (the room the stack has: along it shared with the other Fill things, across it the stack's whole width), or a width or height in px in its style (fixed). A reader MUST NOT make text smaller to fit a stack, with one exception: a heading, paragraph, list or text box alone in an area with a box of its own may carry data-fit=\"shrink\" (PowerPoint's Shrink text on overflow on a title or other placeholder), and a reader makes its text smaller until it fits that box; elsewhere it is drawn as without it. A picture or video in a stack keeps its proportions: with one axis set the other follows it; with both set (or one capped by the theme) a reader draws it whole inside its box, never stretched; a layout that covers its box on purpose (a full-bleed picture) crops it instead."
+  },
+  "areas": {
+    "layout": "^[a-z0-9][a-z0-9-]* [0-9a-f]{4}$",
+    "area": "^[1-9][0-9]?$",
+    "rule": "A slide MAY hold its layout's areas: the section carries data-layout=\"<layout> <version>\" (the version four hex digits of the layout as it was applied), and each area is a <div data-area=\"<number>\">, its place in the layout's order (1 the first; an area has no name and no type, and takes any thing), directly in the section holding the things the layout places there, in their stack's order. An area of a built-in (flowing) layout has no box: a reader draws its things as if they stood in the section themselves, in that area. An area may carry its box in its style (left, top, width, height in px of the 1280 px slide, no position; on a slide of another size its left and width are times the slide's width / 1280): a reader draws a stack in that box (one thing alone fills the box). Or it may carry a proportional box, data-box=\"x y w h\": fractions of the room inside the theme's margins (--pad-*; values a little below 0 or above 1 reach into them), an edge inside that room keeping half the theme's gap (--gap) from its neighbour, so the area fits every theme; a reader draws it as a box in px would be. Things placed by hand stand outside the areas, before or after them (Layers). A slide without areas is read as before: its layout places its things. Linked areas: an area may carry data-continues=\"<number>\", another area of the slide; what runs past its bottom (its box's, or the slide body's without one) goes on in that area: the first whole thing that runs over and every one after it, in order, before that area's own things (never a part of one; the first in an area stays there even when it is taller); the file keeps every thing in the area it is written in."
+  },
+  "layers": {
+    "rule": "Lower in the file is on top, always: each thing of the slide (and each member of a group) is drawn wholly over everything before it and under everything after it. The layout is one layer: the things it places stand together in the file, in their stack's order; things placed by hand (position:absolute) come before them (behind the layout) or after them (in front of it). A reader MUST draw a thing placed by hand that follows any of the layout's things in front of all of them, and one before them all behind them. A writer SHOULD NOT write a z-index to order things (the file's order does it) nor a thing placed by hand between two things the layout places (it is drawn in front of the layout). A thing placed by hand cannot stand between two of the layout's things in depth. Names, hiding and locking (the Layers list): any thing of a slide MAY carry data-name=\"<words>\", its name in an editor's list of layers (a reader never shows it); data-hidden (a flag, no value), hidden on the slide: a reader MUST NOT show it, nor anything in it, when presenting or exporting, and it keeps its place in the layout (it is drawn invisible, not taken out); and data-locked, which only an editor reads: a click on the slide passes through it to what is behind, and it is chosen from the list of layers alone."
+  },
+  "files": {
+    "rule": "Every file a slide uses MUST be in the slide's own folder, named relative to it (src=\"robot.svg\"), never ../ or an absolute path on the disk; addresses (https://…) are allowed. A file is named in one of the attributes below or in url(…) inside a tag (a style's background, a shape's data-picture=\"url(photo.jpg)\"); a reader that copies, moves or bundles a slide's files finds them there.",
+    "attributes": [
+      "src",
+      "href",
+      "data-src",
+      "poster",
+      "data-background",
+      "data-background-image",
+      "data-background-video"
+    ]
+  },
+  "meta": {
+    "rule": "<span data-meta=\"key\"></span> is filled with the presentation's meta value (title, short_title, author, date, event) by a reader."
+  },
+  "contents": {
+    "values": ["", "current"],
+    "rule": "<div data-contents> is filled by a reader with the sections of the presentation showing the slide, a numbered list (a section's own sections nested), each a way to its first slide, in place of what the div holds (a writer MAY put the list as last made inside). data-contents=\"current\" marks the slide's own section and dims the others."
+  },
+  "crossref": {
+    "values": ["number", "title"],
+    "rule": "A cross reference is a link to another slide that shows where it is: <a href=\"#<slide id>\" data-show=\"number\"> (or \"title\") is filled by a reader with that slide's number as the presentation counts it (or its title), in place of what the link holds (a writer MAY put the words as last made inside). Where the presentation does not show that slide, the link keeps its words."
+  },
+  "builtin": {
+    "about": "The reference tool's built-in themes and layouts: a library's own come first, then these (another reader may have others).",
+    "themes": [
+      "generic",
+      "generic-dark",
+      "liu",
+      "neutral",
+      "pitch"
+    ],
+    "layouts": [
+      "title",
+      "plain",
+      "section",
+      "two-col",
+      "statement",
+      "blank"
+    ]
+  },
+  "references": {
+    "files": "references.bib at the library's top holds its references, in BibTeX; presentations/<name>/references.bib MAY add more for one presentation, and an entry there wins over the library's of the same key.",
+    "cite": "<cite data-ref=\"key\"></cite> cites the entry with that key where it stands; data-ref=\"a, b\" cites several at once, and data-page=\"12\" (or \"12–14\") names the page of a single one. What stands inside the <cite> is what an editor last drew there; a reader MUST draw the citation anew from the entry and the presentation's style, and MAY show the text inside when it has no entry for the key.",
+    "credit": "data-ref=\"key\" on an <img> or a <figure> credits the picture to an entry; data-credit=\"text\" credits it in plain words (\"Photo: A. Person, CC BY 4.0\"). A reader SHOULD show the credit as the theme does it: as a caption under the picture or in the slide's footer.",
+    "keys": "A key is what BibTeX allows: no white space and none of , { } ( ) \" ' # % ~ = \\. One that the presentation's references.bib and the library's both lack is shown as the key in brackets, [key]; it is not an error.",
+    "rule": "A reader MUST NOT fail on a citation it cannot resolve. Where the full references are shown is the presentation's \"references\" setting (with the library's as its default): footnotes on the citing slide, a References slide at the end, both, or neither; slide notes always show the full reference of what their slide cites."
+  },
+  "placeholders": {
+    "rule": "data-placeholder=\"\" marks an element whose text is a placeholder of a new slide (\"Click to add title\", \"Click to add text\"), or an <img> without src that holds a picture's place (\"Click to add picture\"): a reader MUST NOT show it when presenting or exporting, nor take a slide's title from it; an editor MAY show it, greyed, until it is typed over or given a picture, and then removes the attribute."
+  }
+}

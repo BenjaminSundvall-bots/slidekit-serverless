@@ -1,0 +1,49 @@
+<section id="hued-piton" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>How fast is it?</h2></div>
+  </div>
+  <div data-area="2">
+    <div class="el el-table">
+      <table class="plain-rows">
+        <tbody>
+          <tr>
+            <td><span class="size-xxl font-heading tone-accent">0.3 s</span></td>
+            <td><span class="size-xxl font-heading tone-accent">6 ms</span></td>
+            <td><span class="size-xxl font-heading tone-accent">4.5 s</span></td>
+            <td><span class="size-xxl font-heading tone-accent">0</span></td>
+          </tr>
+          <tr>
+            <td>to open this talk, ready to read</td>
+            <td>to search 1,461 slides</td>
+            <td>to export this talk as one file</td>
+            <td>accounts, logins or cloud services</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="el el-text"><p class="tone-muted">You need the internet once, to set it up. After that it works offline.</p></div>
+  </div>
+  <div class="el el-shape" style="position:absolute; left:80px; top:664px; width:32px; height:32px"><svg class="shape" data-shape="ellipse" data-fill="accent" data-stroke="none" data-text="4" data-size="18" data-color="background" aria-hidden="true"></svg></div>
+  <div class="el el-text" style="position:absolute; left:122px; top:666px; width:500px"><p class="size-xs tone-muted">It's light and fast</p></div>
+  <aside class="lecture-notes">
+    <p>The tool times itself, in Chromium with nothing cached. <code>docs/BENCH-RESULTS.md</code> in the tool has the latest numbers, for Firefox too.</p>
+    <p><strong>The four numbers</strong>, measured on 2026-12-05:</p>
+    <ul>
+      <li><strong>0.3 s</strong>: from the address to this talk ready to read, with its slide notes, in Read (the median of five runs; the first paint came after 0.2 s). The editor took 0.4 s.</li>
+      <li><strong>6 ms</strong>: that's how long Slides from the library takes to search and draw 1,461 slides, each time you press a key (10 ms at worst).</li>
+      <li><strong>4.5 s</strong>: writing this talk, 37 slides and their pictures, as one file of 8.7 MB (the median of three runs). Almost all of that time goes to drawing the small pictures of the slides for the presenter view's filmstrip. Without them it took 0.2 s.</li>
+      <li><strong>0</strong>: there's no account, no build step and no cloud service.</li>
+    </ul>
+    <p><strong>Why it's light.</strong> A talk loads reveal.js, the tool's viewer and only the extras its slides use. The code colouring and the maths are loaded only when a slide needs them. There's no framework besides reveal.js, the Python package has no dependencies, and no page fetches a font or a script from the internet.</p>
+    <p><strong>Offline.</strong> You need the internet to install the tool, and on its first run, when it fetches reveal.js and KaTeX. After that you need it only for YouTube, for the optional Claude chat, and for backing up to a server if you've set that up.</p>
+    <p><strong>Sizes.</strong> This talk in Read was 47 requests and 5.2 MB, and most of that is the screenshots on its slides; the code highlighter is most of the rest. A talk without code or maths and with few pictures is a few hundred kB. The library page, the editor and the viewer are all tested at phone, tablet and desktop sizes.</p>
+    <p><strong>Why I care.</strong> The tool started with a complaint: every website these days uses a ton of memory and takes forever to load. These numbers come from one Linux laptop, and yours will differ, but <code>./slide bench</code> in the tool measures them again on any computer.</p>
+    <p>The number in the corner is the fourth of the five things: it's light and fast.</p>
+  </aside>
+  <aside class="notes">
+    <p>Small files make it fast. This talk opens in a third of a second. It searches fourteen hundred slides in six milliseconds. [pause]</p>
+    <p>And zero: there's no account, no login and no cloud. After you've installed it, it works on a train. That's number four. <i>Leave at 4:08.</i> [next]</p>
+    <p><i>If asked how these were measured: the tool times itself, in Chromium with nothing cached, on my laptop. One command prints them again, so if it gets slower, I'll see it.</i></p>
+    <p><i>If you stop after How it works, stay on this slide:</i> So it reuses slides, keeps every version and opens anywhere, and it's fast. The address is at the bottom of the slide. Thank you.</p>
+  </aside>
+</section>

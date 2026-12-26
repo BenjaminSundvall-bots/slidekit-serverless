@@ -1,0 +1,57 @@
+{
+  "name": "liu",
+  "label": "LiU",
+  "palette": {
+    "accent": "#00c5ec",
+    "background": "#ffffff",
+    "text": "#000000",
+    "heading": "#000000",
+    "muted": "#5f6368",
+    "panel": "#eef0f2",
+    "alert": "#e5484d",
+    "ok": "#30a46c"
+  },
+  "scheme": "light",
+  "code": {
+    "background": "#272822",
+    "text": "#f8f8f2",
+    "keyword": "#f92672",
+    "string": "#a6e22e",
+    "attribute": "#bf79db",
+    "comment": "#75715e",
+    "class": "#ffffff",
+    "code": "#66d9ef"
+  },
+  "type": {
+    "base": "29px",
+    "h1": "2.3em",
+    "h2": "44px",
+    "h3": "32px",
+    "h4": "1em",
+    "steps": {
+      "xs": 0.62,
+      "s": 0.8,
+      "l": 1.25,
+      "xl": 1.6,
+      "xxl": 2.1
+    }
+  },
+  "fonts": {
+    "sans": "Calibri, Carlito, \"Open Sans\", \"Noto Sans\", \"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif",
+    "serif": "Georgia, Gelasio, \"Noto Serif\", \"Liberation Serif\", \"Times New Roman\", serif",
+    "mono": "ui-monospace, \"JetBrains Mono\", \"Cascadia Code\", Menlo, Consolas, monospace",
+    "body": "serif",
+    "heading": "sans"
+  },
+  "footer": {
+    "left": "logo",
+    "center": "{short_title}",
+    "right": "{date} · {n}/{total}"
+  },
+  "header": "chapters",
+  "frame": true,
+  "logos": {
+    "light": "logo-black.svg",
+    "dark": "logo-white.svg"
+  }
+}

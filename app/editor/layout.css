@@ -1,0 +1,230 @@
+/* layout.css: the editor's familiar layout, as PowerPoint's and Google
+   Slides': the mark and the title with the menu bar under it (menubar.js), one row of tools
+   across the page (toolbar.js), the side panel and its rail at the right (panel.js), the status
+   bar at the bottom (workspace.js). Things to come wear a small red SOON stamp, the pitch's
+   coming-soon style; things that do not apply now are only greyed. */
+
+/* The new parts' buttons are flat (rows and cards, not the editor's framed buttons): no frame and no
+   fill of their own (editor.css gives every .edit-ui button a grey one), a fill only on hover, focus
+   or when on, as Google Slides' menus (Benjamin, 2026-12-03). */
+.edit-ui button:is(.mb-title, .mb-fold, .sp-rail-b, .sp-row, .sp-card, .sp-close, .ws-status-b),
+.edit-ui button:is(.mb-title, .mb-fold, .sp-rail-b, .sp-row, .sp-close, .ws-status-b):hover:not(:disabled) { border-color: transparent; box-shadow: none; }
+.edit-ui button:is(.mb-title, .mb-fold, .sp-rail-b, .sp-row, .sp-card, .sp-close, .ws-status-b) { background: none; }
+.edit-ui button.mb-hit.at { background: var(--menu-row-hover); }
+.edit-ui button:is(.sp-rail-b, .sp-close, .ws-status-b):hover { background: var(--ui-hover); }
+.edit-ui button.sp-row:hover:not(:disabled), .edit-ui button.sp-card:hover { background: var(--ui-hover); }
+.edit-ui button:is(.sp-rail-b, .sp-row).on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.edit-ui button:is(.sp-rail-b, .sp-row).on:hover:not(:disabled) { background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-on-fill); } /* (hover's tint laid over the fill) */
+.edit-ui button.sp-card.on { background: var(--ui-picked); border-color: transparent; color: var(--ui-text); }
+.edit-ui button:is(.sp-rail-b, .sp-row).on { color: var(--ui-text); }
+.ws-status-end .ov-button { border-color: transparent; background: none; }
+
+/* ---------------------------------------------------------------- the bar: mark, title, menus */
+html.workspace .edit-bar { align-items: center; gap: 6px; padding: 0 10px 0 var(--ui-space-2); }
+.edit-bar .ws-mark { display: inline-flex; align-items: center; gap: 6px; padding: var(--ui-space-1); border-radius: var(--ui-radius); }
+.edit-bar .ws-mark :is(img, svg) { display: block; width: 48px; height: 48px; } /* (the two rows of title and menus, less a little: the slide in it is 42 px) */
+.edit-bar .ws-back-text { display: none; }
+.ws-head { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; }
+.ws-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; height: 28px; }
+.ws-title-row .ws-talk { max-width: 40vw; font-size: var(--ui-size-heading); font-weight: 700; margin: 0; }
+.ws-title-row .tb-right { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-width: 0; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.mb-bar { display: flex; align-items: center; gap: 0; height: 26px; margin-left: -2px; }
+.mb-titles { display: contents; } /* (the titles' row of core/bar.js, laid flat in the bar) */
+.mb-title, .mb-fold {
+  font: var(--ui-size-label)/1 var(--ui-font); color: var(--ui-text); background: none; border: 0; border-radius: var(--ui-radius); padding: 5px 7px; cursor: default;
+}
+html.workspace .edit-ui .mb-bar :is(.mb-title, .mb-fold) { min-height: 0; border: 0; background: none; box-shadow: none; }
+html.workspace .edit-ui .mb-bar :is(.mb-title, .mb-fold):is(:hover, .open, :focus-visible) { background: var(--ui-hover); }
+.mb-title:hover, .mb-title.open, .mb-title:focus-visible, .mb-fold:hover { background: var(--ui-hover); outline: none; }
+.mb-fold { display: none; }
+html.ws-drawer .mb-fold { display: inline-block; }
+html.ws-drawer .mb-title { display: none; }
+
+/* ---------------------------------------------------------------- the menus: core/menu.js, the one menu (its look: core/chrome.css --menu-*) */
+.mb-search { position: fixed; box-sizing: border-box; padding: var(--menu-pad); background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); }
+.mb-empty, .mb-hint { margin: 6px 8px; font-size: var(--menu-note-size); color: var(--menu-note); }
+
+/* The SOON stamp (the pitch's coming-soon: a red double frame, tilted a little). */
+.soon-tag {
+  flex: none; display: inline-block; padding: 1px var(--ui-space-1) 0; border: 1.5px solid var(--ui-danger); outline: var(--ui-line-width) solid var(--ui-danger); outline-offset: 1px;
+  border-radius: var(--ui-radius-small); color: var(--ui-danger); font: 700 var(--ui-size-caption)/1.35 var(--ui-font); letter-spacing: 0.08em; text-transform: uppercase;
+  transform: rotate(-6deg); white-space: nowrap; pointer-events: none;
+}
+
+/* Search the menus (Alt+/): a box under the bar, the hits below it with their menu's path. */
+.mb-search { z-index: 210; top: 60px; left: 50%; transform: translateX(-50%); width: min(520px, 92vw); }
+.mb-search-input { width: 100%; box-sizing: border-box; font-size: var(--ui-size-body); padding: 7px 10px; }
+.mb-results { display: flex; flex-direction: column; margin-top: 4px; max-height: 50vh; overflow-y: auto; }
+.mb-hit .mb-path { flex: none; margin-left: 8px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.mb-hit.at { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.mb-sheet .edit-sheet { width: min(560px, 92vw); max-height: 80vh; overflow-y: auto; }
+.mb-row { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding: var(--ui-space-1) 0; border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 8%, transparent); font-size: var(--ui-size-label); }
+.mb-row kbd { font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-text-soft); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- the row of tools */
+html.workspace .edit-context .tb-start { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.tb-sep { flex: none; width: 1px; height: 22px; margin: 0 6px; background: color-mix(in srgb, var(--ui-text) 16%, transparent); }
+.tb-new { display: inline-flex; }
+.tb-new > button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+html.workspace .edit-context .tb-new > .tb-split-more { min-width: 0; width: auto; padding-left: 3px; padding-right: 3px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.tb-new .tb-split-more :is(svg, .tb-icon):empty { display: none; }
+.tb.soon { position: relative; opacity: 0.75; }
+.tb.soon .soon-tag { position: absolute; right: -4px; top: -3px; font-size: 7px; padding: 0 2px; }
+/* The two boxes that say what the text is now (Google Docs' style and font boxes): the text style's and the font's
+   name, a fixed width each and the size box's height, cut with … when long; no icon in the row. On the floating
+   toolbar the font is its Aa icon alone (the list it opens is the same). */
+html.workspace .edit-context .tb:is([data-tool="font-family"], [data-tool="text-style"]) { width: 84px; min-width: 84px; height: 26px; box-sizing: border-box; justify-content: flex-start; padding: 0 6px; border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent); border-radius: var(--ui-radius); }
+html.workspace .edit-context .tb[data-tool="text-style"] { width: 92px; min-width: 92px; }
+.edit-context .tb:is([data-tool="font-family"], [data-tool="text-style"]) > svg { display: none; }
+.edit-context .tb:is([data-tool="font-family"], [data-tool="text-style"]) > span:not(.soon-tag) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); }
+.edit-float .tb[data-tool="font-family"] > span { display: none; }
+/* Export is plain beside Present, the one highlighted (Benjamin, 2026-12-02). */
+html.workspace .edit-bar :is([data-tool="share"], [data-tool="feedback"]) { background: none; }
+/* Feedback is quieter still; in a narrow window its icon alone. */
+html.workspace .edit-bar [data-tool="feedback"] { color: var(--ui-muted); }
+html.workspace .edit-bar [data-tool="feedback"]:hover { color: var(--ui-text); }
+/* Preferences: a quiet icon button as Feedback is, not the editor's filled button (Benjamin, 2026-12-23). */
+.edit-ui button.ui-cog { height: var(--ui-control); padding: 0; background: transparent; border-color: transparent; color: var(--ui-muted); }
+.edit-ui button.ui-cog:is(:hover, [aria-expanded="true"]) { background: var(--ui-hover); border-color: transparent; color: var(--ui-text); }
+@media (max-width: 1240px) { html.workspace .edit-bar [data-tool="feedback"] > span { display: none; } }
+
+/* ---------------------------------------------------------------- the list's head */
+
+/* ---------------------------------------------------------------- the rail and the side panel */
+/* (a rail button taken off in Customize toolbars…: panel.js arrangeRail) */
+.sp-rail > .sp-rail-b.sp-rail-off { display: none; }
+.sp-rail {
+  position: fixed; zoom: var(--ui-scale, 1); right: 0; top: 104px; bottom: 24px; width: 68px; box-sizing: border-box; z-index: 61; overflow-y: auto; scrollbar-width: none;
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px var(--ui-space-1); background: var(--ui-bar); border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent);
+}
+.sp-rail hr { width: 70%; border: 0; border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent); margin: 4px auto; }
+.edit-ui .sp-rail-b, .sp-rail-b {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 0; min-width: 0; padding: 5px 0 var(--ui-space-1); border: 0; border-radius: var(--ui-radius); background: none;
+  color: var(--ui-text-soft); font: var(--ui-size-caption)/1.1 var(--ui-font); text-align: center;
+}
+.sp-rail-b svg { width: 20px; height: 20px; }
+.sp-rail .sp-rail-b > span:not(.soon-tag) { font-size: var(--ui-size-caption); line-height: 1.1; margin: 0; display: block; max-width: 64px; overflow: hidden; white-space: normal; hyphens: manual; }
+.sp-rail-b:hover { background: var(--ui-hover); color: var(--ui-text); }
+.sp-rail-b.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.sp-rail-b.soon { color: var(--ui-faint); }
+.sp-rail-b.soon .soon-tag { position: absolute; top: 1px; right: 0; font-size: 7px; padding: 0 2px; }
+/* A long word goes on two lines rather than cut short: "Slide notes", "Build order", "Back-ground" (a soft hyphen in panel.js; cohesion audit 13). */
+/* (The rail's Slide notes button goes back to the slide too; the editor's own "Slide" button is not needed here.) */
+
+.sp-panel {
+  /* (Zoomed by ui.scale, chrome.css: its place, already in the window's pixels, divided by the zoom.) */
+  position: fixed; right: calc(var(--ws-rail) / var(--menu-zoom, 1)); top: calc(var(--ws-top) / var(--menu-zoom, 1)); bottom: calc(var(--ws-foot) / var(--menu-zoom, 1));
+  width: calc(var(--ws-panel) / var(--menu-zoom, 1)); box-sizing: border-box; z-index: 60; display: flex; flex-direction: column;
+  background: var(--ui-bar); color: var(--ui-text); border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); font: var(--ui-size-label)/1.35 var(--ui-font);
+}
+.sp-panel[hidden] { display: none; }
+.sp-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 14px; }
+.sp-head h3 { margin: 0; font-size: var(--ui-size-body); font-weight: 700; }
+.sp-close { font-size: var(--ui-size-title); line-height: 1; padding: 2px var(--ui-space-2); background: none; border: 0; color: var(--ui-muted); border-radius: var(--ui-radius); }
+.sp-close:hover { background: var(--ui-hover); color: var(--ui-text); }
+.sp-body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 var(--ui-space-3) 14px; display: flex; flex-direction: column; gap: 3px; }
+.sp-body h4 { margin: 10px 2px 4px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-muted); }
+.sp-note { margin: 2px 2px 8px; font-size: var(--ui-size-label); color: var(--ui-muted); }
+.sp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-2); }
+.edit-ui .sp-card { font: var(--ui-size-caption)/1.25 var(--ui-font); }
+.sp-card { display: flex; flex-direction: column; gap: var(--ui-space-1); padding: 5px; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); background: none; color: var(--ui-text); font-size: var(--ui-size-caption); text-align: left; }
+.sp-card:hover { background: var(--ui-hover); }
+.sp-card.on { background: var(--ui-picked); } .sp-card.on > :first-child { box-shadow: var(--ui-picked-ring); }
+.sp-card > :first-child { width: 100%; }
+.sp-row { display: flex; align-items: center; gap: var(--ui-space-2); width: 100%; padding: 6px var(--ui-space-2); border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-text); text-align: left; font: inherit; }
+.sp-row:hover { background: var(--ui-hover); }
+.sp-row.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.sp-row:disabled { color: var(--ui-faint); }
+.sp-row svg { flex: none; width: 18px; height: 18px; color: var(--ui-text-soft); }
+.sp-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.sp-row-text b { font-weight: 550; }
+.sp-row-text small { font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.sp-row.soon .sp-row-text { color: var(--ui-faint); }
+
+/* ---------------------------------------------------------------- the code split (and the chat)
+   One panel with a proper header, as the side panel's: its name as a tab underlined in the accent,
+   the file small beside it, Beside/Below and × flat at the right; the code on the same surface as
+   the side panel; the divider a hairline with a grip, the accent where it is taken. */
+/* The Code view is a view of its own (Benjamin, 2026-12-02): a slim header (30 px), under the
+   slide by default and only as wide as the slide's room, so the chat or the side panel keeps the
+   right; beside the slide when chosen, then in their room. */
+html.workspace .ws-tabs { height: 30px; top: var(--ws-top); padding: 0 var(--ui-space-1) 0 var(--ui-space-3); gap: 2px; background: var(--ui-bar); border-color: color-mix(in srgb, var(--ui-text) 12%, transparent); font: var(--ui-size-caption)/1 var(--ui-font); }
+.ws-code-title { font-weight: 700; font-size: var(--ui-size-label); color: var(--ui-text); }
+html.workspace .ws-tabs button { min-height: 0; padding: var(--ui-space-1) var(--ui-space-2); border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-muted); font: var(--ui-size-caption)/1 var(--ui-font); }
+html.workspace .ws-tabs button:hover { background: var(--ui-hover); color: var(--ui-text); }
+html.workspace .ws-tabs .ws-code-close { font-size: var(--ui-size-label); }
+.ws-tab-file { min-width: 0; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-faint); }
+html.workspace .edit-code { top: calc(var(--ws-top) + 30px); background: var(--ui-bar); border-color: color-mix(in srgb, var(--ui-text) 12%, transparent); font-size: var(--ui-size-label); }
+html.workspace .edit-code .code-lines { color: color-mix(in srgb, var(--ui-faint) 70%, transparent); }
+html.workspace.code-below .ws-tabs { right: calc(var(--ws-rail) + var(--ws-panel)); bottom: calc(var(--ws-foot) + var(--ws-notes) + var(--ws-code) - 30px); border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); }
+html.workspace.code-below .edit-code { right: calc(var(--ws-rail) + var(--ws-panel)); height: calc(var(--ws-code) - 30px); }
+html.workspace.code-below .ws-divider { right: calc(var(--ws-rail) + var(--ws-panel)); }
+/* The chat: a panel of its own at the right, from the row of tools down, its × at its header's end. */
+html.workspace.chatting .ws-chat { top: calc(var(--ws-top) / var(--menu-zoom, 1)); }
+.ws-chat .chat-head .chat-close { order: 99; margin-left: auto; min-height: 0; padding: 2px var(--ui-space-2); border: 0; background: none; color: var(--ui-muted); font-size: var(--ui-size-heading); }
+.ws-chat .chat-head .chat-close:hover { color: var(--ui-text); background: var(--ui-hover); }
+/* The divider: the panel's own edge is the line; a short grip shows where to take it. */
+.ws-divider { display: flex; align-items: center; justify-content: center; }
+.ws-divider::after { content: ""; width: 3px; height: 36px; border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-text) 22%, transparent); transition: background 0.12s; }
+html.workspace.code-below .ws-divider::after { width: 36px; height: 3px; }
+.ws-divider:hover { background: none; }
+.ws-divider:hover::after, .ws-divider:active::after { background: var(--ui-accent); }
+.ws-divider[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- the status bar */
+.ws-status {
+  position: fixed; zoom: var(--ui-scale, 1); left: 0; right: 0; bottom: 0; height: 24px; box-sizing: border-box; z-index: 61; display: flex; align-items: center; gap: 14px;
+  padding: 0 var(--ui-space-2) 0 var(--ui-space-3); background: var(--ui-bar); border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); font: var(--ui-size-caption)/1 var(--ui-font); color: var(--ui-text-soft);
+}
+.ws-status .ws-where { flex: none; white-space: nowrap; }
+.ws-status .ws-slide-info { flex: 1 1 auto; padding: 0; font-size: var(--ui-size-caption); }
+.ws-status-end { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: var(--ui-space-1); }
+.edit-ui .ws-status-b, .ws-status-end button { min-height: 0; padding: 2px var(--ui-space-2); font-size: var(--ui-size-caption); border-radius: var(--ui-radius-small); background: none; border: 0; color: var(--ui-text-soft); }
+.ws-status-end button:hover { background: var(--ui-hover); color: var(--ui-text); }
+.ws-status-end button.on { color: var(--ui-text); }
+/* Zoom (zoom.js): − 72% + Fit, flat as the rest of the status bar. */
+.ws-status .zm { display: inline-flex; align-items: center; gap: 0; margin-right: 6px; }
+html.handout-focus .ws-status .zm { visibility: hidden; } /* (the Lecture notes view has no slide to zoom) */
+.edit-ui .ws-status .zm :is(.zm-out, .zm-in) { padding: 2px 7px; font-size: var(--ui-size-body); }
+.edit-ui .ws-status .zm-pick { min-height: 0; padding: 1px 2px; border: 0; border-radius: var(--ui-radius-small); background: none; color: var(--ui-text-soft); font-size: var(--ui-size-caption); cursor: pointer; }
+.edit-ui .ws-status .zm-pick:hover { background: var(--ui-hover); color: var(--ui-text); }
+/* The notes strip's own head (its label) is not needed: the placeholder says what it is. */
+html.workspace .edit-notes .script-head { display: none; }
+
+/* ---------------------------------------------------------------- narrow windows, phones, touch */
+html.ws-phone .sp-rail, html.ws-phone .ws-status { display: none; }
+/* A phone's bar is one line (cohesion audit 10): ☰, the mark and the title as wide as it can be, then
+   Present ▾ and ⋮ (every menu, Export, Save now and Preferences… among them) at the right. The
+   title row and the menus leave .ws-head to be items of the bar itself. */
+html.ws-phone .edit-bar .ws-head { display: contents; }
+html.ws-phone.ws-drawer .edit-bar .ws-mark { display: inline-flex; order: -2; padding: 2px; }
+html.ws-phone .edit-bar .ws-mark :is(img, svg) { width: 36px; height: 36px; }
+html.ws-phone .edit-bar .ws-title-row { order: 0; flex: 1 1 auto; min-width: 0; }
+html.ws-phone.ws-drawer .edit-bar .ws-talk { flex: 1 1 auto; max-width: none; min-width: 0; margin: 0; font-size: var(--ui-size-body); }
+html.ws-phone .edit-bar .ws-title-row .tb-right, html.ws-phone .edit-bar :is([data-tool="share"], [data-tool="feedback"]), html.ws-phone .edit-bar .ui-cog { display: none; }
+html.ws-phone.ws-drawer .edit-bar .ws-present { order: 1; margin-left: 0; }
+html.ws-phone.ws-drawer .edit-bar .ws-present-more { order: 2; margin-right: 0; }
+html.ws-phone .edit-bar .mb-bar { order: 3; height: auto; margin: 0; }
+html.ws-phone .edit-bar .mb-fold { font-size: var(--ui-size-title); line-height: 1; padding: var(--ui-space-1) var(--ui-space-2); }
+.mb-fold-dots { display: none; }
+html.ws-phone .mb-fold-dots { display: inline; }
+html.ws-phone .mb-fold-text { display: none; }
+html.ws-phone .edit-bar { overflow: visible; }
+@media (any-pointer: coarse) {
+  .sp-rail { top: 116px; }
+  .edit-ui .sp-rail-b { min-height: 44px; }
+  /* Every control at least 44 px by touch: the bar keeps its 72 px (a slimmer title row, the
+     menu titles full height), the status bar grows to 44 (workspace.js: FOOT). */
+  .ws-title-row { height: 28px; }
+  .mb-bar { height: 44px; }
+  html.workspace .edit-ui .mb-bar :is(.mb-title, .mb-fold) { min-height: 44px; min-width: 44px; }
+  html.workspace .edit-context .tb-new > .tb-split-more { min-width: 44px; }
+  .ws-status { height: 44px; }
+  html.workspace .edit-ui .ws-status-b, html.workspace .ws-status-end button { min-height: 44px; min-width: 44px; }
+}
+.sp-card-note { font-size: var(--ui-size-caption); color: var(--ui-muted); }
+/* Comments (comments.js): its button is on the rail, its panel a side panel beside it (cohesion audit 9).
+html.workspace .cm-panel { right: var(--ws-rail); }
+/* The whole History panel (Show all versions…, core/history.js) sits beside the rail, between the bars,
+   so the rail's History button, lit for it, stays there to close it. */
+html.workspace aside.hp { right: var(--ws-rail); top: var(--ws-top); bottom: var(--ws-foot); }

@@ -1,0 +1,488 @@
+// The tool's preferences, every key with its default and what it means.
+//
+// Your own preferences are in ~/.config/slide-deck/settings.json and hold only what differs
+// from here: copy a line, change its value. A key that is missing means its default, so an empty
+// file ({}) is valid. The Preferences popup (the cog in a page's top bar) reads and writes that
+// same file, and open pages follow an edit made by hand within a couple of seconds. A value that
+// is not valid is named in the popup and ignored; the default stands for it.
+//
+// Your file is plain JSON (the popup writes it); comments and trailing commas in it are read but
+// not kept when the popup saves. Colour schemes of your own are files in
+// ~/.config/slide-deck/schemes/, and ~/.config/slide-deck/chrome.css is loaded last of all, for
+// anything else in CSS.
+{
+  // ---------------------------------------------------------------- colours
+  // "dark", "light", or "system" (the computer's setting chooses between the two schemes below).
+  "mode": "light",
+  // The colour scheme in dark mode: a built-in (core/schemes/) or one of yours, by file name.
+  "scheme.dark": "slidekit-dark",
+  // The colour scheme in light mode.
+  "scheme.light": "slidekit-light",
+
+  // ---------------------------------------------------------------- fonts and size
+  // The pages' font: a family installed here (fc-list) or any CSS family name; "" is the scheme's (Cantarell, which comes with the tool).
+  "font.ui": "",
+  // The code pane's font; "" is the system's monospace.
+  "font.code": "",
+  // The code pane's type size in px, 9 to 28.
+  "font.code.size": 13,
+  // Read's text (the slide notes under each slide) in px, 14 to 26, on screen; a little
+  // larger than the editor's 17 for long reading. Paper and the PDF keep their own size.
+  "font.read.size": 18,
+  // The bars, panels and menus of every page, larger or smaller (never the slides): 0.75 to 1.6.
+  "ui.scale": 1,
+
+  // ---------------------------------------------------------------- the editor
+  // The Code panel beside the slide (Code on the rail): the share of the room beside the slide list it
+  // takes, 0.2 to 0.75, until its edge is dragged (then remembered in that browser).
+  "editor.split.beside": 0.36,
+  // Where a new thing goes (inserted or pasted): "manual" places it by hand where it lands (Benjamin,
+  // 2026-12-03), "auto" leaves it to the layout, in order with the slide's other things. A drag always
+  // keeps its mode, always (the buttons under it, Placement ▸ and Ctrl+Shift+A switch it); Shift held while dragging locks it
+  // across or down, Ctrl held stops the snapping.
+  "editor.new-things": "manual",
+  // Snapping while dragging or resizing: edges and middles of other things and of the slide, equal gaps
+  // and sizes, a connector's ends. View → Snap to guides turns it off and on.
+  "editor.snap": true,
+  // A small floating toolbar beside what is chosen, with the few tools used most for it (the row of
+  // tools stays as it is). On for now, to be tried; false turns it off.
+  "editor.float": true,
+  // Smart guides: while a thing is dragged or resized by hand, a thin line goes from it to what it lines
+  // up with (an edge or middle of another thing, the slide's, an area's), with an x at each point and that
+  // thing outlined; equal gaps are marked with their size; resizing shows its W × H. The layout's areas show
+  // only while an Auto thing moves among them. false: none of these drawn (the snapping is editor.snap's).
+  "editor.smart-guides": true,
+  // The distances from what is dragged to its neighbours, during every drag. false (the default): only
+  // while Alt is held, as Figma's, and then also from the selection to the thing pointed at.
+  "editor.show-distances": false,
+  // Coming soon: menu items, tools and side panel buttons for what is planned but not built yet,
+  // stamped SOON (a click says what each will do). false hides them all.
+  "editor.soon": true,
+  // Maths in text, met by the cursor: false (the default) selects the equation whole, its TeX shown
+  // above it in a small popup; Tab (keys.maths.tex) or a click opens the full editor, Backspace or Delete selects it
+  // first. true opens it in the text as its $…$ instead (as Obsidian and Typora).
+  "editor.maths.inline-source": false,
+  // Smart paste: an address pasted on its own becomes what it points at: a YouTube address the
+  // video, a picture's address the picture (fetched into the slide's folder), a DOI a citation, a
+  // slide's id (#quiet-otter) a link to that slide. Ctrl+Z, or the chip's "Keep as link", leaves the
+  // address as pasted, and Ctrl+Shift+V always pastes plain text. false: a paste is always plain.
+  "editor.paste.smart": true,
+  // What the editor was left showing, kept as it is switched on and off there (no row in Preferences): the Chat
+  // panel, the Code panel, the Comments panel, the layout overlay (View → Layout outlines), the slide notes folded
+  // to their head, each slide's speaker notes shown in the slide-notes document, and Advanced open in the Themes
+  // panel. A panel's dragged width or height is not here: it depends on the screen and stays in that browser.
+  "editor.chat.open": false,
+  "editor.code.open": false,
+  "editor.comments.open": false,
+  "editor.overlay": false,
+  "editor.notes.folded": false,
+  "editor.notes.speaker": false,
+  "editor.theme.advanced": false,
+  // Save every change to the slide's file by itself, as PowerPoint and Google Slides do: a moment
+  // after the last change, and always on leaving the slide, the page or the focus. false: save
+  // with Ctrl+S, and going to another slide asks Save, Discard or Cancel.
+  "editor.autosave": true,
+  // Seconds after the last change before it is saved, 0.2 to 30.
+  "editor.autosave.delay": 1,
+  // The saves of one visit to a slide are one version (one commit, made by the server when the visit
+  // ends: leaving the slide, Ctrl+S, the page closing or going quiet), or after this many minutes
+  // without a change (0.05 to 240)… (Automatic or Manual history is the library's: Preferences → History.)
+  "editor.autosave.idle": 5,
+  // …and after this many minutes since the entry began (up to 1440); 0 is the library's merge_minutes.
+  "editor.autosave.cap": 0,
+
+  // ---------------------------------------------------------------- Export (the Export dialog keeps its last settings here)
+  // Include the speaker notes: off, so a file one hands out never has them by surprise.
+  "export.notes": false,
+  // A PDF instead of the one HTML file; with "export.pdf.slides" one slide per page, else each slide then its slide notes.
+  "export.pdf": false,
+  "export.pdf.slides": false,
+  // Print (Ctrl+P): what the PDF that is printed holds, "slides" (one slide a page) or "notes" (each slide, then its slide
+  // notes); kept apart from Export's own choice, so printing never changes what Export makes.
+  "export.print": "slides",
+  // Shrink embedded pictures to fit in this many pixels each way (0: keep them as they are).
+  "export.shrink": 0,
+  // With shrink: JPEG and WebP quality, 0.3 to 1.
+  "export.quality": 0.85,
+  // Another program's file as the format chosen last: "pptx" (PowerPoint) or "beamer"; "" the HTML file or a PDF, as above.
+  "export.as": "",
+  // With PowerPoint or Beamer chosen, the dialog's two boxes (for both formats): Include the speaker notes (a file to
+  // share and edit hides nothing, so on at first) and Leave out presenter-only parts (./slide export --no-notes, --no-presenter).
+  "export.pptx.notes": true,
+  "export.pptx.no_presenter": false,
+  // Advanced: also keep the presentation's own copy in presentations/<name>/exports/ when exporting elsewhere.
+  "export.copy": true,
+  // With the automatic copy of the HTML file, a PDF of the slides beside it (<name>.pdf, no notes):
+  // a backup to present from if the tool or the browser fails. Needs Chromium; skipped with a notice without it.
+  "export.pdf_backup": true,
+  // Advanced: the file's name when saved elsewhere: {name}, {title}, {date}, {notes} (" (with notes)" when they are in it).
+  "export.pattern": "{name}{notes}",
+  // The folder chosen last in the Export dialog (empty: only the presentation's own copy).
+  "export.folder": "",
+
+  // ---------------------------------------------------------------- the library page (kept as chosen there)
+  // The presentations and the slides shown as "grid" (a card with a picture each) or "list" (a line each).
+  "library.view": "grid",
+  "library.slides_view": "list",
+  // Pictures of slides in the lists (the Pictures box).
+  "library.thumbnails": true,
+  // Archived presentations shown (the Archived box).
+  "library.archived": false,
+  // The strip to start from at the top of the page: false when it is folded away.
+  "library.start_strip": true,
+
+  // ---------------------------------------------------------------- Read (kept as chosen there; an exported file keeps its own in the browser)
+  // Your notes shown beside the slides.
+  "read.notes": true,
+  // The list of contents: "auto" (shown in a window 1100 px wide or more), "shown" or "hidden".
+  "read.contents": "auto",
+  // On a phone: Your notes folded to their head.
+  "read.notes.folded": false,
+
+  // ---------------------------------------------------------------- the presenter view
+  // What the editor's main Present button (and F5) does: "cockpit" (the presenter view, with the presentation
+  // in a window of its own for the audience), "single" (the presentation on this screen only, full screen,
+  // no presenter view) or "read" (Read; "study", its name before, is read the same). It never changes by itself to what was used last:
+  // the ▾ beside it has the others.
+  "presenter.default_mode": "cockpit",
+  // The speaker notes' type size in px, 14 to 36 (A− and A+ change it in that browser).
+  "presenter.notes.size": 19,
+  // The width of the side with the next slide and the notes, in px, 260 or more.
+  "presenter.side": 360,
+  // The Teleprompter (an experiment): the notes in big type in a narrow band at the top centre,
+  // right under a laptop's webcam, scrolling at your reading pace. Off by default; true turns it on
+  // whenever the presenter view opens (T, or its button, turns it on and off there).
+  "presenter.teleprompter": false,
+  // My speaking pace, in words a minute, 60 to 300: every presentation's, unless one has its own
+  // (− and + in the Teleprompter's bar step it by 5 for the run; "Save as my pace" keeps it). The speed follows
+  // the words in the next two or three lines, smoothed: dense lines pass slower, short ones faster.
+  "presenter.teleprompter.wpm": 140,
+  // How it is paced: "words" (the default: words a minute, as above) or "steady": a constant number
+  // of lines a minute, as an operator scrolls a real prompter, for timing by spreading the text over lines.
+  "presenter.teleprompter.pacing": "words",
+  // With "steady": lines a minute, 6 to 60 (+ and - change it while presenting).
+  "presenter.teleprompter.lpm": 20,
+  // A cue of where the pace says you are, off by default (it can make a talk feel scripted):
+  // "off"; "line": the line at the reading line a little stronger, the lines passed a little dimmer;
+  // "word": a faint underline moving along the words at the set pace.
+  "presenter.teleprompter.cue": "off",
+  // Where its band is: "top" (the top centre) or "custom" (where it was dragged, below).
+  "presenter.teleprompter.place": "top",
+  // With "custom": the band's box as fractions of the screen, "left,top,width,height".
+  "presenter.notes.box": "",
+  // How opaque its panel is, 0.35 to 1 (the slide shows through, blurred); the slider in its head sets it.
+  "presenter.teleprompter.opacity": 0.8,
+  // When the presenter view opens without an audience's window, it offers to open one; false: it does
+  // not (presenting without one, for rehearsing or one screen; the Audience button opens one any time).
+  "presenter.audience_window": true,
+  // The Checklist (its button at the top right of the presenter view's bar): the things to do by hand before every presentation.
+  "presenter.preflight.items": ["Notifications and Do Not Disturb: turned off", "Other apps closed or muted", "Screen sharing tested (in a call: share the audience's window, not this one)",
+    "Water at hand", "A backup copy: an exported file on a USB stick or in the cloud", "The clicker charged", "The room's screen: resolution and shape checked"],
+  // The filmstrip under the slide on show: slides before and after it, by section. false: the "next slide" preview instead.
+  "presenter.strip": true,
+  // How many slides it shows each side of the one on show, 1 to 6; 0 is by the window's width.
+  "presenter.strip.around": 0,
+
+  // ---------------------------------------------------------------- bars and menus (core/bar.js)
+  // Your own arrangement of a bar or menu; null is the tool's own. Written as
+  // { "sections": [[ids], …], "hidden": [ids] }: the sections in order, each a list of the tools' ids, and the tools
+  // you took off it. A tool a later version adds turns up in its own place, unless you took it off. The pen's bar (the Presenter view and Read; a talk
+  // only shown, which reads no preferences, keeps the tool's own):
+  // laser pen arrow rect ellipse number eraser, colour-0 to colour-5 (red, orange, yellow, green, blue, ink), stroke,
+  // undo redo clear. Its own arrangement is
+  // {"sections": [["laser","pen","arrow","rect","ellipse","number","eraser"], ["colour-0","colour-4","colour-5","stroke"], ["undo","redo","clear"]]}.
+  "bars.pen": null,
+  // The editor's row of tools: its start, always there (Search the menus, Undo, Redo, the format painter, New slide), and
+  // the tools for each kind of thing selected, each section one of the groups the row shows (a kind's ids: the docs'
+  // list of tools, or ./slide shot's toolbar). A contents list shares the text's row.
+  "bars.row.start": null,
+  "bars.row.slide": null,
+  "bars.row.text": null,
+  "bars.row.picture": null,
+  "bars.row.chart": null,
+  "bars.row.group": null,
+  "bars.row.video": null,
+  "bars.row.audio": null,
+  "bars.row.code": null,
+  "bars.row.shape": null,
+  "bars.row.line": null,
+  "bars.row.multi": null,
+  "bars.row.table": null,
+  "bars.row.handout": null,
+  // The menu bar's titles (editor/menubar.js), the menus in their order by their names: "file", "edit", "view", "insert",
+  // "format", "slide", "arrange", "tools", "help"; only these, a menu taken off hidden.
+  "bars.menubar": null,
+  // The menu bar's menus, one each (editor/menubar.js): its tools by id, a submenu as "group.zoom", "-" a rule.
+  "bars.menu.file": null,
+  "bars.menu.edit": null,
+  "bars.menu.view": null,
+  "bars.menu.insert": null,
+  "bars.menu.format": null,
+  "bars.menu.slide": null,
+  "bars.menu.arrange": null,
+  "bars.menu.tools": null,
+  "bars.menu.help": null,
+  // The right-click menus (editor/contextmenu.js): the slide's, a thing's, typing's; a part that changes with what is
+  // selected is one entry, "part.own" (what this kind of thing has), "part.table", "part.cut", "part.copy".
+  "bars.context.slide": null,
+  "bars.context.thing": null,
+  "bars.context.typing": null,
+  // The side panel's rail in the editor (editor/panel.js): its buttons by their panel's or their own name ("themes",
+  // "history", "lecture", "code", "chat", "comments"); only its own, a button taken off hidden.
+  "bars.rail": null,
+
+  // ---------------------------------------------------------------- keys
+  // Each action has a list of keys: [] unbinds it, a second entry adds another key.
+  // A key is written as the browser names it (a letter, "/", "ArrowLeft", "PageDown", "F5",
+  // "Escape", "Delete", "Enter", "Space", "Home"…), after any of "Mod+" (Ctrl, or ⌘ on a Mac),
+  // "Alt+", "Shift+". Shift is implied for a sign that needs it ("?", "[" on some layouts).
+  // Keys that only work inside a text field (Enter splits text, Tab indents code) and the keys
+  // of dialogs and menus (Esc, Enter, arrows) are not actions.
+
+  // The base keys: what every action has until you change it. "default" is the tool's own, written below;
+  // "powerpoint" and "slides" (Google Slides) are the same with the actions those programs have their own
+  // shortcut for changed to it (core/settings.keysets.jsonc). A key you set yourself stays, whichever is chosen.
+  "keyset": "default",
+
+  // The editor, anywhere on the page.
+  "keys.editor.save": ["Mod+S"],
+  "keys.editor.new-slide": ["Mod+M"],
+  "keys.editor.code": ["Mod+/"],
+  "keys.editor.focus": ["Mod+Shift+H"],
+  "keys.editor.find": ["Mod+F"],
+  "keys.editor.replace": ["Mod+H"],
+  "keys.editor.present": ["F5", "Mod+Enter"],
+  "keys.editor.present-here": ["Shift+F5"],
+  // Present on this screen only (full screen, no presenter view), and Read (in a new tab).
+  "keys.editor.present-single": ["Alt+F5"],
+  "keys.editor.read": ["Alt+Shift+F5"],
+  // Export: the dialog, filled with the last settings, its Export button focused (so this key, then Enter, repeats an export).
+  "keys.editor.export": ["Mod+Alt+E"],
+  // Print: the Export dialog as Print (a PDF of the slides, or with slide notes), its Print… button focused, so Enter
+  // opens the system's print dialog for it; Save as PDF beside it. Instead of the browser printing the editor page.
+  "keys.editor.print": ["Mod+P"],
+  // The editor, on the slide.
+  "keys.editor.undo": ["Mod+Z"],
+  "keys.editor.redo": ["Mod+Y", "Mod+Shift+Z"],
+  // Paste as plain text: never made into a video, a picture, a citation or a link (Smart paste).
+  "keys.editor.paste-plain": ["Mod+Shift+V"],
+  // Paste in place: what was copied on a slide, where the original is (Ctrl+V pastes at the pointer). PowerPoint has no
+  // key for it; Mod+Alt+V is its Paste Special, which this tool does not have.
+  "keys.editor.paste-in-place": ["Mod+Alt+V"],
+  // The format painter (editor/painter.js): copy the format of what is selected (the brush, armed for one click), and
+  // give the format copied to what is selected now. Google Slides' Ctrl+Alt+C; PowerPoint's Ctrl+Shift+C/V belong to the
+  // browser's inspector and to pasting without formatting here.
+  "keys.editor.copy-format": ["Mod+Alt+C"],
+  "keys.editor.paste-format": ["Mod+Alt+Shift+V"],
+  "keys.editor.back": ["Escape"],
+  // Version history of the slide, as Google Docs opens its version history (a bare letter on the
+  // slide only inserts, below; in a chosen text box it starts typing).
+  "keys.editor.history": ["Mod+Alt+Shift+H"],
+  "keys.editor.prev-slide": ["PageUp"],
+  "keys.editor.next-slide": ["PageDown"],
+  // Arrows move what is chosen by 1 px (with Shift, 10 px), or go to the slide before or after.
+  "keys.editor.left": ["ArrowLeft"],
+  "keys.editor.right": ["ArrowRight"],
+  "keys.editor.up": ["ArrowUp"],
+  "keys.editor.down": ["ArrowDown"],
+  "keys.editor.delete": ["Delete", "Backspace"],
+  "keys.editor.edit-text": ["Enter", "F2"],
+  // Duplicate: an Auto copy right after the original, a Manual one a step away; move the copy and Mod+D repeats the move.
+  "keys.editor.duplicate": ["Mod+D"],
+  "keys.editor.select-all": ["Mod+A"],
+  // Order of what is chosen, as in Google Slides (Mod+[ and Mod+] are type size, as in PowerPoint).
+  "keys.editor.bring-forward": ["Mod+ArrowUp"],
+  "keys.editor.send-backward": ["Mod+ArrowDown"],
+  "keys.editor.bring-to-front": ["Mod+Shift+ArrowUp"],
+  "keys.editor.send-to-back": ["Mod+Shift+ArrowDown"],
+  // Several selected things joined into one group, and a group taken apart, as in PowerPoint.
+  "keys.editor.group": ["Mod+G"],
+  "keys.editor.ungroup": ["Mod+Shift+G"],
+  // The selected thing placed by hand (Manual) or by the layout (Auto), as the buttons under it switch it (A for Auto;
+  // not Alt, which moves windows on many Linux desktops). A drag keeps it, unless Tab is pressed during it.
+  "keys.editor.placement": ["Mod+Shift+A"],
+  // Tab while dragging a thing: Manual (placed by hand) and Auto (placed by the layout) switched, live; the drop keeps it.
+  "keys.editor.drag-placement": ["Tab"],
+  "keys.editor.larger": ["Mod+]"],
+  "keys.editor.smaller": ["Mod+["],
+  "keys.editor.align-left": ["Mod+Shift+L"],
+  "keys.editor.align-center": ["Mod+Shift+E"],
+  "keys.editor.align-right": ["Mod+Shift+R"],
+  // The keys into the floating toolbar beside what is chosen (← → between its buttons, Esc back).
+  "keys.editor.float-focus": ["Alt+F10"],
+  // The whole Insert menu, whatever is chosen (PowerPoint's Insert is Alt, N).
+  "keys.editor.insert": ["Alt+N"],
+  // Insert with one key, as in Figma, where the key would type nothing: no text being typed, and no text box, table, shape
+  // or line selected (a letter there types in it; Esc first). Each does what the Insert menu's entry does; a shape or line
+  // is then drawn on the slide. T is the text box's, so the table has Shift+T; M is maths (E is left free).
+  "keys.editor.insert-text": ["T"],
+  "keys.editor.insert-rectangle": ["R"],
+  "keys.editor.insert-ellipse": ["O"],
+  "keys.editor.insert-line": ["L"],
+  "keys.editor.insert-arrow": ["A"],
+  "keys.editor.insert-picture": ["I"],
+  "keys.editor.insert-table": ["Shift+T"],
+  "keys.editor.insert-code": ["C"],
+  "keys.editor.insert-equation": ["M"],
+  // The insert popup near the pointer or the text cursor: type to search what to insert, Enter puts it there.
+  // "/" only where it would type nothing (nothing being typed in, no field); Ctrl+Shift+Space also while typing.
+  "keys.editor.quick-insert": ["/", "Mod+Shift+Space"],
+  // The menu bar (editor/menubar.js): F10 puts the keys in it (← → between the menus, ↓ opens one),
+  // Alt and a letter opens a menu (Google Slides' own letters), Alt+/ searches every command by name.
+  "keys.menu.open": ["F10"],
+  "keys.menu.search": ["Alt+/"],
+  "keys.menu.file": ["Alt+F"],
+  "keys.menu.edit": ["Alt+E"],
+  "keys.menu.view": ["Alt+V"],
+  "keys.menu.insert": ["Alt+I"],
+  "keys.menu.format": ["Alt+O"],
+  "keys.menu.slide": ["Alt+S"],
+  "keys.menu.arrange": ["Alt+A"],
+  "keys.menu.tools": ["Alt+T"],
+  "keys.menu.help": ["Alt+H"],
+  // The layout overlay: every element's box, the text's lines, the layout's places, margins and gaps,
+  // outlined over the slide in the editor only (PowerPoint's gridlines are Shift+F9).
+  "keys.editor.layout-overlay": ["Shift+F9"],
+  // Zoom the slide in the editor (Google Slides' keys; Ctrl and the scroll wheel, or a pinch, go through the
+  // status bar's stops about the pointer). Fit: the whole slide in the window again, as it opens; Ctrl+0 too
+  // (at Fit already, Ctrl+0 is the browser's, the page's own zoom back to 100%).
+  "keys.editor.zoom-in": ["Mod+Alt+=", "Mod+Alt++"],
+  "keys.editor.zoom-out": ["Mod+Alt+-"],
+  "keys.editor.zoom-fit": ["Mod+Alt+0", "Mod+0"],
+  // A new comment on what is chosen (or the whole slide), in the Comments panel (PowerPoint's New Comment).
+  "keys.editor.comment": ["Mod+Alt+M"],
+  // With something chosen on the slide: choose the next thing on it, or the one before (PowerPoint, Google Slides).
+  "keys.editor.next-object": ["Tab"],
+  "keys.editor.prev-object": ["Shift+Tab"],
+  // What is where: the page's areas outlined and named a few at a time, then its keys (Help → What is where).
+  // ? only where it would type nothing (no text being typed in, nothing selected); F1 always, as in PowerPoint.
+  "keys.editor.help": ["F1", "?"],
+  // While typing text on the slide, in the speaker notes or in the slide notes.
+  "keys.text.bold": ["Mod+B"],
+  "keys.text.italic": ["Mod+I"],
+  "keys.text.underline": ["Mod+U"],
+  // A line through the text (Benjamin asked for Google Slides' key).
+  "keys.text.strikethrough": ["Mod+Shift+X"],
+  "keys.text.link": ["Mod+K"],
+  // While typing on a slide: on to the next text box, its words selected; from the last one, a new slide (PowerPoint's Ctrl+Enter).
+  "keys.text.next-box": ["Mod+Enter"],
+  // A list's point one level in or out, while typing or with the list selected (PowerPoint's keys; also the row's buttons).
+  "keys.text.level-in": ["Alt+Shift+ArrowRight"],
+  "keys.text.level-out": ["Alt+Shift+ArrowLeft"],
+  // In a bullet list: one level in, or out.
+  "keys.text.indent": ["Tab"],
+  "keys.text.outdent": ["Shift+Tab"],
+  // In the speaker notes: the menu of cues for the Teleprompter (Pause, Next slide, Click, Auto click).
+  "keys.text.insert-cue": ["Mod+Shift+U"],
+  // In a table, with a cell selected (as a spreadsheet's): the cell beside it; with Shift held, the selection grows
+  // or shrinks from the cell it started at.
+  "keys.table.left": ["ArrowLeft"],
+  "keys.table.right": ["ArrowRight"],
+  "keys.table.up": ["ArrowUp"],
+  "keys.table.down": ["ArrowDown"],
+  // The next cell, row after row (from the last cell a new row is added), and the cell before; also while typing in
+  // a cell, which ends the typing.
+  "keys.table.next-cell": ["Tab"],
+  "keys.table.prev-cell": ["Shift+Tab"],
+  // While typing in a cell: ends the typing and selects the cell below (Shift+Enter is a new line in the cell). With a
+  // cell selected and not typed in, the same key goes into the cell, as the next one does.
+  "keys.table.cell-below": ["Enter"],
+  // Type in the selected cell, the cursor after its words (a letter typed starts over its words instead).
+  "keys.table.edit-cell": ["F2"],
+  // In an equation's TeX: the selection grown to the next bigger piece (a, the numerator, the fraction…), and back.
+  "keys.maths.grow": ["Shift+ArrowUp"],
+  "keys.maths.shrink": ["Shift+ArrowDown"],
+  // The selected equation in text (the cursor reaching it selects it): into its TeX, the full editor opening (Esc
+  // folds it back). Inside the TeX it does nothing for now. Without an equation selected Tab indents a list's point as
+  // before (keys.text.indent).
+  "keys.maths.tex": ["Tab"],
+  // The slide list at the left (undo there is keys.editor.undo).
+  "keys.outline.up": ["ArrowUp"],
+  "keys.outline.down": ["ArrowDown"],
+  "keys.outline.first": ["Home"],
+  "keys.outline.last": ["End"],
+  // Moving the chosen slides (and a Builds or Layers row) up or down: Ctrl+↑ ↓ as Google Slides and PowerPoint move
+  // slides; Alt+↑ ↓ kept as well (Alt is taken by the window manager on many Linux desktops).
+  "keys.outline.move-up": ["Mod+ArrowUp", "Alt+ArrowUp"],
+  "keys.outline.move-down": ["Mod+ArrowDown", "Alt+ArrowDown"],
+  "keys.outline.select-all": ["Mod+A"],
+  // No key by default: a letter typed in the slide list does nothing, as in PowerPoint (review item 3; it was H).
+  "keys.outline.hide": [],
+  "keys.outline.delete": ["Delete", "Backspace"],
+  "keys.outline.rename": ["F2"],
+  "keys.outline.menu": ["ContextMenu", "Shift+F10"],
+  "keys.outline.new-slide": ["Enter"],
+  "keys.outline.duplicate": ["Mod+D"],
+  // A selected section in the slide list: fold it to its header (PowerPoint's Collapse), or open it again.
+  "keys.outline.fold": ["ArrowLeft"],
+  "keys.outline.unfold": ["ArrowRight"],
+  // The library page.
+  "keys.library.search": ["/"],
+  // Selecting on the library page, as in a file manager (a click selects, Shift a range, Ctrl one more):
+  // all that are listed, open the one selected, delete the selected (a dialog asks first).
+  "keys.library.select-all": ["Mod+A"],
+  "keys.library.open": ["Enter"],
+  "keys.library.delete": ["Delete", "Backspace"],
+  // What is where on the library page, and its keys (not while typing in a field).
+  "keys.library.help": ["?", "F1"],
+  // The presenter view. (The audience's window, a presentation only shown and an exported file have the same moving
+  // keys as they are here, in theme/deck.js: a change made in Preferences holds for the presenter view.)
+  "keys.presenter.next": ["ArrowRight", "ArrowDown", "Space", "Enter", "PageDown"],
+  "keys.presenter.prev": ["ArrowLeft", "ArrowUp", "Backspace", "PageUp"],
+  "keys.presenter.first": ["Home"],
+  "keys.presenter.last": ["End"],
+  "keys.presenter.chapter-prev": ["Shift+ArrowUp"],
+  "keys.presenter.chapter-next": ["Shift+ArrowDown"],
+  "keys.presenter.overview": ["O"],
+  "keys.presenter.laser": ["L"],
+  "keys.presenter.pen": ["P"],
+  "keys.presenter.arrow": ["A"],
+  "keys.presenter.box": ["R"],
+  "keys.presenter.circle": ["C"],
+  "keys.presenter.number": ["N"],
+  "keys.presenter.eraser": ["X"],
+  "keys.presenter.colour-1": ["1"],
+  "keys.presenter.colour-2": ["2"],
+  "keys.presenter.colour-3": ["3"],
+  "keys.presenter.colour-4": ["4"],
+  "keys.presenter.colour-5": ["5"],
+  "keys.presenter.colour-6": ["6"],
+  "keys.presenter.thinner": ["["],
+  "keys.presenter.thicker": ["]"],
+  "keys.presenter.dash": ["D"],
+  "keys.presenter.undo-mark": ["U"],
+  "keys.presenter.clear-marks": ["Delete"],
+  // The Pen's marks on the slide on show, step by step, whatever tool is in hand: undo and redo
+  // (clearing the slide is one step). The audience's window follows at once.
+  "keys.presenter.undo-pen": ["Mod+Z"],
+  "keys.presenter.redo-pen": ["Mod+Y", "Mod+Shift+Z"],
+  "keys.presenter.away": ["Escape"],
+  "keys.presenter.blank": ["B", "."],
+  "keys.presenter.white": ["W", ","],
+  "keys.presenter.video": ["V"],
+  "keys.presenter.end": ["Q"],
+  "keys.presenter.help": ["?"],
+  "keys.presenter.notes-down": ["Alt+ArrowDown"],
+  "keys.presenter.notes-up": ["Alt+ArrowUp"],
+  "keys.presenter.teleprompter": ["T"],
+  // This run only (the presentation file never changes): hide the slide on show (the next one is
+  // shown), and back to the presentation's own hidden slides. The filmstrip's eyes and its sections'
+  // buttons do the same for any slide or section, and show hidden ones too.
+  "keys.presenter.hide-slide": ["H"],
+  // The audience's window: open it, or close it (the presentation goes on here). No key until one is set.
+  "keys.presenter.audience-window": [],
+  "keys.presenter.run-reset": [],
+  // Read, here, at the slide on show; the audience sees nothing of it (S again comes back).
+  "keys.presenter.read": ["S"],
+  // Read (the slides with their text, and your notes).
+  "keys.read.present": ["S"],
+  "keys.read.notes": ["N"],
+  "keys.read.search": ["/"],
+  "keys.read.help": ["?"],
+  // The slide alone, full screen, as large as the screen allows (Esc or ✕ comes back).
+  "keys.read.full": ["F"],
+  // While the Teleprompter is on (in the presenter view).
+  "keys.teleprompter.pause": ["Space"],
+  "keys.teleprompter.faster": ["+", "="],
+  "keys.teleprompter.slower": ["-"]
+}

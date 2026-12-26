@@ -1,0 +1,44 @@
+{
+  "title": "One Dark",
+  "mode": "dark",
+  "source": "https://github.com/atom/atom/tree/master/packages/one-dark-syntax and one-dark-ui (Atom's One Dark)",
+  "tokens": {
+    "bg": "#282c34",
+    "sunken": "#21252b",
+    "bar": "#21252b",
+    "raised": "#2c313a",
+    "desk": "#3d4350",
+    "line": "rgba(171, 178, 191, 0.16)",
+    "shadow": "rgba(0, 0, 0, 0.5)",
+    "text": "#d7dae0",
+    "text-soft": "#bfc5ce",
+    "muted": "#a3aab8",
+    "faint": "#a5abb5",
+    "accent": "#61afef",
+    "accent-ink": "#21252b",
+    "accent-text": "#61afef",
+    "focus": "#528bff",
+    "ok": "#98c379",
+    "warn": "#d19a66",
+    "danger": "#e37981",
+    "danger-strong": "#be5046",
+    "code-tag": "#e06c75",
+    "code-value": "#98c379"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  },
+  "nudged": {
+    "text-soft": "#abb2bf is 4.58:1 on desk (needs 5.5); lightened to #bfc5ce",
+    "muted": "#9da5b4 is 5.27:1 on raised (needs 5.5); lightened to #a3aab8",
+    "faint": "#5c6370 is 2.16:1 on raised (needs 5.5); lightened to #a5abb5",
+    "danger": "#e06c75 is 4.09:1 on raised (needs 4.5); lightened to #e37981",
+    "desk": "#3e4451 gives the text 6.97:1 (needs 7); darkened to #3d4350"
+  }
+}

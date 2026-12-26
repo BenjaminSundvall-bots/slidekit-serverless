@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "slide-deck/presentation.schema.json",
+  "title": "presentation.json",
+  "description": "A presentation: presentations/<name>/presentation.json. It names its slides by id, in an outline of sections.",
+  "x-format-version": "2.0",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "outline"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/id",
+      "description": "The presentation's id: what everything else names it by. Unique among the library's presentations."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Its title, as shown and in {title}."
+    },
+    "meta": {
+      "type": "object",
+      "description": "Values a slide or a footer may show as {key} or <span data-meta=\"key\">. Every value is text.",
+      "properties": {
+        "short_title": {
+          "type": "string",
+          "description": "A shorter title, for the footer."
+        },
+        "author": {
+          "type": "string"
+        },
+        "event": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "description": "\"auto\" (the day its slides last changed) or a date as written."
+        },
+        "public_url": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "Where an exported copy of this presentation is published (a web address). A link to one slide there is this address with #<slide id> after it."
+        },
+        "preflight": {
+          "type": "string",
+          "description": "The reference tool's checklist ticks, as it wrote them (an application setting kept here; see the audit)."
+        },
+        "teleprompter_wpm": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "The reference tool's Teleprompter pace for this presentation, words a minute (an application setting kept here)."
+        },
+        "teleprompter_lpm": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "The same, lines a minute, for its steady pacing."
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name",
+          "description": "The theme: the library's themes/<name>/ first, else a built-in one."
+        },
+        "colour": {
+          "type": "string",
+          "pattern": "^[a-z]+$",
+          "description": "One of the theme's accent colours where it offers several (LiU: blue, turquoise, green); a theme without them ignores it."
+        }
+      },
+      "additionalProperties": true,
+      "description": "Its theme. Without a name, the reader's default theme (the reference tool's: generic)."
+    },
+    "footer": {
+      "$ref": "#/$defs/footer"
+    },
+    "header": {
+      "enum": [
+        false,
+        "chapters"
+      ],
+      "description": "false takes the section bar at the top of each slide away; \"chapters\" (the default, its name kept from before 2026-12-01) shows it."
+    },
+    "transition": {
+      "$ref": "#/$defs/transition"
+    },
+    "size": {
+      "anyOf": [
+        {
+          "enum": [
+            "16:9",
+            "4:3",
+            "16:10",
+            "a4"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{1,3}x[1-9][0-9]{1,3}$"
+        }
+      ],
+      "description": "Its slides' size: 16:9 (the default, 1280 × 720 px), 4:3 (960 × 720), 16:10 (1152 × 720), a4 (A4 paper, landscape: 1018 × 720), or a size of its own, its width and height in px at 96 an inch (\"1080x1920\": each 96 to 5376, 1 to 56 inches, the longer at most 4 times the shorter; portrait allowed), which a writer of other formats makes its page (PowerPoint's slide size). The height drawn is always 720, a size of its own as wide as its proportions make it (1080x1920 is drawn 405 × 720), so a text size means the same at every size. A layout's areas flow or are shares of the slide, so they fit every size; a thing placed by hand keeps its left and top, and a reader draws one that would run past the right edge smaller (its place and size times the slide's width / 1280), so that it fits."
+    },
+    "reveal": {
+      "type": "object",
+      "description": "Options passed to the renderer (reveal.js) as they are; a reader that is not reveal.js may ignore them."
+    },
+    "archived": {
+      "type": "boolean",
+      "description": "Kept, but out of the library's list."
+    },
+    "references": {
+      "$ref": "#/$defs/references"
+    },
+    "colours": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^#[0-9a-f]{6}$"
+      },
+      "description": "The colours of its own an editor offers in its colour picker for this presentation, newest first (#rrggbb); they change nothing on a slide by themselves."
+    },
+    "outline": {
+      "$ref": "#/$defs/items"
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "An id: lower-case letters, digits and dashes, at most 64 characters, starting with a letter or digit."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "transition": {
+      "enum": [
+        "none",
+        "fade",
+        "slide",
+        "convex",
+        "concave",
+        "zoom"
+      ]
+    },
+    "references": {
+      "type": "object",
+      "description": "How citations and references are shown (format/SPEC.md, References); a key left out takes the library's, then the reader's default.",
+      "properties": {
+        "style": {
+          "enum": [
+            "author-year",
+            "numeric"
+          ],
+          "description": "A citation in the text: (Shannon, 1948) or [1]. Default: author-year."
+        },
+        "show": {
+          "enum": [
+            "both",
+            "footnotes",
+            "slide",
+            "none"
+          ],
+          "description": "Where the full references are shown: as footnotes on the citing slide, on a References slide at the end, both (the default), or neither."
+        },
+        "order": {
+          "enum": [
+            "appearance",
+            "alphabetical"
+          ],
+          "description": "The order of the References slide, and the numbers of the numeric style. Default: appearance."
+        },
+        "title": {
+          "type": "string",
+          "description": "The References slide's heading. Default: References."
+        }
+      },
+      "additionalProperties": false
+    },
+    "footer": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "center": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/slide"
+          },
+          {
+            "$ref": "#/$defs/section"
+          }
+        ]
+      }
+    },
+    "slide": {
+      "type": "object",
+      "required": [
+        "slide"
+      ],
+      "properties": {
+        "slide": {
+          "$ref": "#/$defs/id",
+          "description": "The slide's id."
+        },
+        "hidden": {
+          "const": true,
+          "description": "Kept at this place, but not shown when presenting or exported."
+        },
+        "transition": {
+          "$ref": "#/$defs/transition"
+        }
+      },
+      "additionalProperties": true
+    },
+    "section": {
+      "type": "object",
+      "required": [
+        "section",
+        "items"
+      ],
+      "properties": {
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The section's title."
+        },
+        "items": {
+          "$ref": "#/$defs/items"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

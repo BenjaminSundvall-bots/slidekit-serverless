@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "slide-deck/comments.schema.json",
+  "title": "comments.json",
+  "description": "A slide's comments, beside its slide.html (optional): notes to self and instructions for someone (Claude, say) to carry out, each on an element of the slide or on the whole slide. They travel with the slide's folder and are never shown when presenting or exported.",
+  "x-format-version": "2.0",
+  "type": "object",
+  "required": ["comments"],
+  "properties": {
+    "comments": {
+      "type": "array",
+      "description": "The comments, oldest first.",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "description": "The comment's own id, unique in this file." },
+          "on": { "type": "string", "description": "The id of the element of slide.html it is about; absent or empty: the whole slide (or its area). An id the slide no longer has leaves the comment on the whole slide." },
+          "area": {
+            "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4,
+            "description": "[x, y, width, height] of the part of the slide it is about, when that is a place rather than an element (\"put something here\"); in the slide's own coordinates (its width and height, 1280 × 720 unless the presentation says otherwise)."
+          },
+          "marks": {
+            "type": "array",
+            "description": "Marks drawn on the slide with the comment, in the slide's own coordinates; shown only with the comments, never when presenting nor in an export.",
+            "items": {
+              "type": "object",
+              "required": ["kind", "points"],
+              "properties": {
+                "kind": { "enum": ["pen", "arrow", "box"], "description": "A freehand stroke through its points, an arrow from its first point to its last, or a box with those two as corners." },
+                "points": { "type": "array", "minItems": 2, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "description": "The points, each [x, y]." },
+                "colour": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Its colour as #rrggbb; without it, the comments' red." }
+              },
+              "additionalProperties": false
+            }
+          },
+          "text": { "type": "string", "minLength": 1, "description": "What it says, plain text." },
+          "kind": { "enum": ["note", "todo"], "description": "A note to self (the default), or an instruction to carry out (\"todo\"): what Claude does when asked to do the comments." },
+          "resolved": { "type": "boolean", "description": "Done or no longer needed; kept until deleted, shown apart." },
+          "answer": { "type": "string", "description": "What was done about it, said by whoever resolved it." },
+          "by": { "type": "string", "description": "Who wrote it (a name, or \"Claude\")." },
+          "made": { "type": "string", "description": "When it was written, an ISO 8601 date and time." }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

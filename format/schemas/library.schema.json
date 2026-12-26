@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "slide-deck/library.schema.json",
+  "title": "library.json",
+  "description": "A library's own settings, at its top. Its presence makes a folder with slides/ and presentations/ a library of its own.",
+  "x-format-version": "2.0",
+  "type": "object",
+  "properties": {
+    "formatVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(-[a-z]+)?$", "description": "The version of this format the library is written in." },
+    "media": {
+      "type": "object",
+      "description": "Which files are kept out of git and listed in media.json instead.",
+      "properties": {
+        "max_mb": { "type": "number", "minimum": 0 },
+        "patterns": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "merge_minutes": { "type": "number", "minimum": 0, "description": "Application: the reference tool's longest version-history entry, in minutes." },
+    "history": { "enum": ["automatic", "manual"], "description": "Application: the reference tool's history mode." },
+    "references": {
+      "type": "object",
+      "description": "The library's default for how citations and references are shown; a presentation's own \"references\" wins key by key (see presentation.schema.json).",
+      "properties": {
+        "style": { "enum": ["author-year", "numeric"] },
+        "show": { "enum": ["both", "footnotes", "slide", "none"] },
+        "order": { "enum": ["appearance", "alphabetical"] },
+        "title": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "sync": {
+      "type": "object",
+      "description": "Application: the reference tool's syncing with the upstream.",
+      "properties": { "auto": { "type": "boolean" }, "interval": { "type": "number", "minimum": 1 } },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true
+}

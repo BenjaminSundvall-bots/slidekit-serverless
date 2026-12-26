@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# uninstall: shows the data slide-deck made and asks, then removes it and everything ./install added,
+# exactly as listed in .project.toml and nothing else. The repository itself is left alone.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=scripts/uninstall-lib.sh
+source "$here/scripts/uninstall-lib.sh"
+project_uninstall "$here" "$@"

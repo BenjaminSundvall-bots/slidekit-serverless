@@ -1,0 +1,16 @@
+{
+  "id": "wrapped-tour",
+  "title": "Every thing in a wrapper",
+  "theme": {
+    "name": "generic"
+  },
+  "outline": [
+    {"slide": "quiet-otter"},
+    {"section": "Kinds of thing", "items": [
+      {"slide": "steady-heron"},
+      {"slide": "amber-ledger"},
+      {"slide": "brisk-kestrel"}
+    ]},
+    {"slide": "plain-sprout", "hidden": true}
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "id": "golden-gift",
+  "title": "Make each slide once",
+  "meta": {
+    "short_title": "slide-deck",
+    "date": "auto",
+    "event": "the tool's example presentation",
+    "public_url": "https://ailab-tools.gitlab-pages.liu.se/slide-tool/"
+  },
+  "theme": {
+    "name": "pitch"
+  },
+  "footer": {
+    "center": "gitlab.liu.se/ailab-tools/slide-tool"
+  },
+  "references": {
+    "style": "author-year",
+    "show": "footnotes"
+  },
+  "outline": [
+    {"slide": "velvet-fir"},
+    {"section": "The problem", "items": [
+      {"slide": "regal-fire"},
+      {"slide": "fiery-pin"},
+      {"slide": "zany-depot", "hidden": true},
+      {"slide": "novel-diode", "hidden": true},
+      {"slide": "handy-visor", "hidden": true},
+      {"slide": "stout-violet", "hidden": true}
+    ]},
+    {"section": "Superpowers", "items": [
+      {"slide": "dandy-inkwell"},
+      {"slide": "valid-dog"},
+      {"slide": "local-fig", "hidden": true},
+      {"slide": "relaxed-luge"},
+      {"slide": "frank-violin", "hidden": true},
+      {"slide": "bubbly-mile"},
+      {"slide": "obvious-cave"},
+      {"slide": "formal-note"},
+      {"slide": "artful-grotto"},
+      {"slide": "hatted-mallet"},
+      {"slide": "banded-griffin", "hidden": true},
+      {"slide": "pliant-burl"},
+      {"slide": "quiet-chart", "hidden": true}
+    ]},
+    {"section": "Feature parity", "items": [
+      {"slide": "astute-parsnip"},
+      {"slide": "right-wand", "hidden": true},
+      {"slide": "sheer-den", "hidden": true},
+      {"slide": "lilting-fondue", "hidden": true},
+      {"slide": "chic-mound", "hidden": true},
+      {"slide": "gold-tussock", "hidden": true},
+      {"slide": "august-lamb", "hidden": true},
+      {"slide": "casual-chart", "hidden": true},
+      {"slide": "secure-hilltop", "hidden": true},
+      {"slide": "hushed-lava"}
+    ]},
+    {"section": "How it works", "items": [
+      {"slide": "narrow-guava"},
+      {"slide": "united-lorry"},
+      {"slide": "curly-drum", "hidden": true},
+      {"slide": "hued-piton"}
+    ]},
+    {"section": "Get started", "items": [
+      {"slide": "bronze-lizard"},
+      {"slide": "lacy-yard"},
+      {"slide": "hasty-flume"},
+      {"slide": "angular-bamboo"}
+    ]},
+    {"section": "How to use it (optional)", "items": [
+      {"slide": "oaten-relic"},
+      {"section": "First steps", "items": [
+        {"slide": "right-towel"},
+        {"slide": "loud-note"}
+      ]},
+      {"section": "Slides", "items": [
+        {"slide": "artful-lotus"},
+        {"slide": "frosty-vase"},
+        {"slide": "slim-noon"}
+      ]},
+      {"section": "Presenting", "items": [
+        {"slide": "pinto-mask"},
+        {"slide": "paper-pony"},
+        {"slide": "tawny-moose"}
+      ]},
+      {"section": "Reading and sharing", "items": [
+        {"slide": "direct-onion"},
+        {"slide": "classic-glove"},
+        {"slide": "free-mantis"}
+      ]},
+      {"section": "History, settings, Claude", "items": [
+        {"slide": "jumpy-bottle"},
+        {"slide": "quilted-hinge"},
+        {"slide": "amused-broom"}
+      ]}
+    ]},
+    {"section": "Backup", "items": [
+      {"slide": "woody-gust", "hidden": true}
+    ]}
+  ]
+}

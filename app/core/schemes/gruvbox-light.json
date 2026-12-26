@@ -1,0 +1,48 @@
+{
+  "title": "Gruvbox light",
+  "mode": "light",
+  "source": "https://github.com/morhetz/gruvbox (palette in its README)",
+  "tokens": {
+    "bg": "#f2e5bc",
+    "sunken": "#ebdbb2",
+    "bar": "#fbf1c7",
+    "raised": "#f9f5d7",
+    "desk": "#d8c8a7",
+    "line": "rgba(60, 56, 54, 0.18)",
+    "shadow": "rgba(60, 56, 54, 0.2)",
+    "text": "#3c3836",
+    "text-soft": "#4b4440",
+    "muted": "#5b524b",
+    "faint": "#5a5149",
+    "accent": "#82550e",
+    "accent-ink": "#fbf1c7",
+    "accent-text": "#82550e",
+    "focus": "#956110",
+    "ok": "#67620c",
+    "warn": "#aa3803",
+    "danger": "#9d0006",
+    "danger-strong": "#9d0006",
+    "code-tag": "#076678",
+    "code-value": "#67620c"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  },
+  "nudged": {
+    "text-soft": "#504945 is 5.14:1 on desk (needs 5.5); darkened to #4b4440",
+    "muted": "#665c54 is 4.75:1 on sunken (needs 5.5); darkened to #5b524b",
+    "faint": "#7c6f64 is 3.55:1 on sunken (needs 5.5); darkened to #5a5149",
+    "accent": "#b57614 is 2.75:1 on sunken (needs 4.5); darkened to #82550e",
+    "focus": "#b57614 is 2.2:1 on desk (needs 3); darkened to #956110",
+    "warn": "#af3a03 is 4.46:1 on sunken (needs 4.5); darkened to #aa3803",
+    "ok": "#79740e is 3.55:1 on sunken (needs 4.5); darkened to #67620c",
+    "code-value": "#79740e is 3.55:1 on sunken (needs 4.5); darkened to #67620c",
+    "desk": "#d5c4a1 gives the text 6.76:1 (needs 7); lightened to #d8c8a7"
+  }
+}

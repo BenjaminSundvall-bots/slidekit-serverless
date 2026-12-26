@@ -1,0 +1,36 @@
+# The tool's package metadata. The version is here and nowhere else (Benjamin, 2026-12-01):
+# semantic versioning, 0.x until the first release; Preferences → About shows it.
+#
+# Installed as a package (uvx, pipx, pip) the tool is the command `slide-deck` (app/cli/main.py).
+# The wheel holds the tool's folders inside slide_deck/, with no runtime dependencies; reveal.js
+# and KaTeX are not in it but fetched on first run (app/backend/fetch-vendor.py, pinned and checked),
+# into the user's data folder (app/backend/places.py). See docs/DECISIONS.md, 2026-12-01.
+[project]
+name = "slide-deck"
+version = "0.5.1"
+description = "A modular HTML slide system on reveal.js: slides as plain files in a library, presentations as JSON, fully offline."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT (the LiU logos excepted: see LICENSE)" }
+dependencies = []
+
+[project.scripts]
+slide-deck = "slide_deck.app.cli.main:main"
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["app", "templates", "format", "slides", "presentations", "LICENSE"]
+exclude = ["**/thumbnail.png", "presentations/*/exports", "**/__pycache__"]
+
+[tool.hatch.build.targets.wheel.sources]
+"" = "slide_deck/"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["vendor", "exports", "thumbnails", ".cache", ".venv", "**/thumbnail.png", "presentations/*/exports", "docs/screenshots"]
+
+# uv run in the clone (the checks) uses the scripts as they are; it does not install the package.
+[tool.uv]
+package = false

@@ -1,0 +1,72 @@
+/* Headers and footers in the editor (footer.js): the slide's footer slots and section bar take a
+   click while editing, and a small panel edits the presentation's text for them. */
+html.editing .reveal .slides section.present .chrome-footer > span,
+html.editing .reveal .slides section.present .chrome-chapters { pointer-events: auto; cursor: pointer; border-radius: var(--ui-radius-small); }
+html.editing .reveal .slides section.present .chrome-footer > span { min-height: 1.2em; }
+html.editing .reveal .slides section.present .chrome-footer > span:hover,
+html.editing .reveal .slides section.present .chrome-chapters:hover { outline: 1.5px dashed var(--ui-slide-frame); outline-offset: 3px; }
+/* A slot this slide sets itself is marked, as anything set by hand is. */
+html.editing .reveal .slides section.present .chrome-footer > span[data-own] { outline: var(--ui-line-width) dotted var(--ui-slide-frame); outline-offset: 3px; }
+
+/* "Header ✎ 👁" above the slide and "Footer ✎ 👁" below it (footer.js, placeEdges): small and quiet
+   in the gap around the slide; inside its edge, over the slide, when the gap is too thin. The pen opens
+   the panel, the eye hides or shows it on this slide. */
+.ft-edges { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; z-index: 30; }
+.ft-edges[hidden] { display: none; }
+.ft-edge {
+  position: fixed; display: inline-flex; align-items: center; gap: 1px; height: 18px; margin: 0; padding: 0 0 0 7px; box-sizing: border-box;
+  font: var(--ui-size-caption)/1 var(--ui-font); white-space: nowrap; color: var(--ui-muted);
+  background: transparent; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); opacity: 0.85;
+}
+.ft-edge:hover, .ft-edge:focus-within { color: var(--ui-text); background: var(--ui-raised); border-color: var(--ui-line); opacity: 1; }
+.ft-edge.inside { background: color-mix(in srgb, var(--ui-raised) 88%, transparent); border-color: var(--ui-line); }
+.ft-edge-label { margin-right: 3px; }
+.edit-ui .ft-edge button {
+  display: inline-grid; place-items: center; width: 20px; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0;
+  color: inherit; background: none; border: 0; border-radius: var(--ui-radius-small); cursor: pointer;
+}
+.edit-ui .ft-edge button:hover, .edit-ui .ft-edge button:focus-visible { background: color-mix(in srgb, var(--ui-text) 12%, transparent); }
+/* By touch every control is at least 44 px each way (responsive-check); placeEdges() reads the height. */
+@media (any-pointer: coarse) { .ft-edge { height: 46px; padding-left: 10px; font-size: var(--ui-size-label); } .edit-ui .ft-edge button { width: 44px; height: 44px; } }
+/* Hidden on this slide: the label dimmed, the eye crossed out. */
+.ft-edge.off .ft-edge-label { opacity: 0.45; }
+/* Pointing at a button outlines what it edits on the slide. */
+html.editing.ft-hint-footer .reveal .slides section.present .chrome-footer > span,
+html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { outline: 1.5px dashed var(--ui-slide-frame); outline-offset: 3px; }
+
+/* A slide with its own footer or header: a small dot after its label (the slide keeps it in other presentations). */
+.ft-edge.own { color: var(--ui-text); opacity: 1; }
+.ft-edge.own .ft-edge-label::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: var(--ui-round); background: #ea7814; vertical-align: middle; }
+
+/* Whole presentation | Only this slide: what Apply changes. */
+.ft-scope { display: flex; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; }
+.ft-pop .ft-scope button.ft-btn { flex: 1 1 0; margin: 0; padding: var(--ui-space-1) 9px; font-size: var(--ui-size-label); border: 0; border-radius: 0; background: transparent; }
+.ft-pop .ft-scope button.ft-btn + button.ft-btn { border-left: var(--ui-line-width) solid var(--ui-line); }
+.ft-pop .ft-scope button.ft-btn.on { background: var(--ui-on-fill); color: var(--ui-on-ink); font-weight: 700; }
+
+.ft-slots { display: inline-flex; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; }
+.ft-pop .ft-slots button.ft-btn { margin: 0; padding: 2px 9px; font-size: var(--ui-size-caption); border: 0; border-radius: 0; background: transparent; }
+.ft-pop .ft-slots button.ft-btn.on { background: var(--ui-on-fill); color: var(--ui-on-ink); font-weight: 700; }
+
+.ft-pop {
+  position: fixed; z-index: 80; width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px var(--ui-space-3); display: grid; gap: var(--ui-space-2);
+  background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+}
+.ft-head { display: flex; align-items: center; gap: var(--ui-space-2); }
+.ft-head b { flex: 0 0 auto; }
+.ft-head .ft-chip { margin-left: auto; }
+.ft-chip { padding: 2px var(--ui-space-2); border-radius: var(--ui-round); font-size: var(--ui-size-caption); background: var(--ui-hover); color: var(--ui-muted); white-space: nowrap; }
+.ft-chip.ft-presentation { background: var(--ui-picked); }
+.ft-chip.ft-slide { background: color-mix(in srgb, #ea7814 22%, transparent); color: var(--ui-text); }
+/* The field (a line of text with chips for what is filled in per slide, cohesion audit 15). */
+.ft-pop .ft-text { width: 100%; box-sizing: border-box; min-height: 30px; padding: var(--ui-space-1) var(--ui-space-2); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius);
+  background: var(--ui-sunken); color: var(--ui-text); font: inherit; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.ft-pop .ft-text:focus { outline: 2px solid var(--ui-accent); outline-offset: -1px; }
+.ft-token-chip { display: inline-block; margin: 0 1px; padding: 0 6px; border-radius: var(--ui-radius-small); font-size: var(--ui-size-caption); line-height: 18px; vertical-align: 1px;
+  background: var(--ui-picked); user-select: all; }
+.ft-tokens, .ft-actions, .ft-slide { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) 6px; }
+.ft-tokens > span, .ft-slide > span { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.ft-pop button.ft-token { padding: 2px 7px; font-size: var(--ui-size-caption); }
+.ft-pop button.primary { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); }
+.ft-slide { padding-top: 6px; border-top: var(--ui-line-width) solid var(--ui-line); }
+.ft-note { margin: 0; color: var(--menu-note); font-size: var(--menu-note-size); line-height: 1.35; }

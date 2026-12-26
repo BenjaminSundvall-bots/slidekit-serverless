@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="hall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1420"/>
+      <stop offset="1" stop-color="#1d2c44"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#hall)"/>
+  <path d="M300 0 L130 560 L520 560 Z" fill="url(#beam)"/>
+  <path d="M660 0 L470 560 L850 560 Z" fill="url(#beam)"/>
+  <path d="M1000 0 L800 560 L1180 560 Z" fill="url(#beam)"/>
+  <path d="M0 720 L140 470 L1140 470 L1280 720 Z" fill="#2b3a52"/>
+  <path d="M140 470 L1140 470" stroke="#5bb8ff" stroke-width="6"/>
+  <path d="M140 470 L140 360 M390 470 L390 360 M640 470 L640 360 M890 470 L890 360 M1140 470 L1140 360 M140 360 L1140 360" stroke="#7d91a2" stroke-width="5" fill="none"/>
+  <rect x="560" y="500" width="160" height="62" rx="12" fill="#5bb8ff"/>
+  <circle cx="590" cy="572" r="20" fill="#e8eaed"/>
+  <circle cx="690" cy="572" r="20" fill="#e8eaed"/>
+  <rect x="606" y="456" width="68" height="46" rx="10" fill="#e8eaed"/>
+  <circle cx="626" cy="478" r="6" fill="#111317"/>
+  <circle cx="654" cy="478" r="6" fill="#111317"/>
+</svg>

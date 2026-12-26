@@ -1,0 +1,36 @@
+<section id="pliant-burl" class="two-col top" data-layout="two-col c888">
+  <div data-area="1">
+    <div class="el el-text"><h2>Coming next: more things PowerPoint can't do</h2></div>
+  </div>
+  <div data-area="2">
+    <div class="el el-text"><p><b class="tone-accent">0.4</b> <b>Events</b></p></div>
+    <div class="el el-text">
+      <ul>
+        <li>A step that starts on a timer, or when a video ends</li>
+        <li>A step only if there's time</li>
+        <li>Back undoes exactly one step</li>
+      </ul>
+    </div>
+  </div>
+  <div data-area="3">
+    <div class="el el-text"><p><b class="tone-accent">0.5</b> <b>Superpowers</b></p></div>
+    <div class="el el-text">
+      <ul>
+        <li>Charts drawn from a data file, redrawn when it changes</li>
+        <li>Code that runs on the slide</li>
+        <li>An API, so that code can drive the talk</li>
+      </ul>
+    </div>
+  </div>
+  <div class="el el-text" style="position:absolute; left:80px; top:600px; width:1120px"><p class="size-s tone-muted">Not shipped yet. Still plain files, still offline.</p></div>
+  <aside class="lecture-notes">
+    <p>None of this is in the tool today. It's what the next two versions are for.</p>
+    <p><strong>0.4, Import and Export, with Events.</strong> Today a step on a slide shows a thing on a click, and the Build order panel lists the steps. In 0.4 the panel becomes Events: each step has a trigger (a click, a time after the last step, the slide opening, a video ending or reaching a time, a click on a thing) and one or more actions (show, hide, highlight, dim the rest, zoom to, play, pause). Going back undoes exactly one event. A step can be marked "if time allows", which ties in with talks that fit any length.</p>
+    <p><strong>0.5, Superpowers.</strong> A slide reads a data file from the library, such as CSV or JSON, and draws a chart that's drawn again when the data changes. Code cells run on the slide, Python through Pyodide and JavaScript in the page, with the output kept so a PDF shows the last run. Interactive figures get sliders bound to named values. And a small API lets the slide's code act on the presentation itself; that part isn't designed yet.</p>
+    <p>Everything in 0.5 stays plain files in the slide's folder, works offline and in an export, and falls back to a still picture on paper.</p>
+  </aside>
+  <aside class="notes">
+    <p>And this is what's coming. In 0.4, steps that start by themselves: on a timer, when a video ends, or only if there's time. [pause]</p>
+    <p>In 0.5, charts drawn straight from your data, and code that runs on the slide. None of that is shipped yet. [next]</p>
+  </aside>
+</section>

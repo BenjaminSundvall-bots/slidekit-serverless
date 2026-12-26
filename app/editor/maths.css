@@ -1,0 +1,72 @@
+/* maths.css: the TeX strip above an equation being edited, inline maths open as its $…$ (editor/maths.js). */
+.maths-field.tb-pop { width: min(460px, 94vw); gap: 5px; padding: var(--ui-space-2); }
+.mf-edit { position: relative; }
+.edit-ui .mf-tex, .mf-mirror {
+  box-sizing: border-box; width: 100%; margin: 0; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 18%, transparent); border-radius: var(--ui-radius);
+  font: var(--ui-size-body)/1.45 var(--ui-mono, ui-monospace), Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; letter-spacing: 0;
+}
+.edit-ui .mf-tex { position: relative; display: block; resize: none; background: transparent; color: var(--ui-text); overflow: auto; }
+.edit-ui .mf-tex:focus { outline: none; border-color: var(--ui-accent); }
+.mf-mirror { position: absolute; inset: 0; color: transparent; border-color: transparent; pointer-events: none; overflow: hidden; background: var(--ui-sunken, transparent); border-radius: var(--ui-radius); }
+.mf-mirror mark { color: transparent; background: none; text-decoration: underline wavy var(--ui-danger) 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+.mf-error { padding: 0 2px; font-size: var(--ui-size-label); line-height: 1.35; color: var(--ui-danger); }
+.mf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.edit-ui .mf-quick { min-width: 30px; height: 28px; padding: 0 5px; font-size: var(--ui-size-caption); background: transparent; border-color: transparent; color: var(--ui-text); }
+.edit-ui .mf-quick:hover { background: var(--ui-hover); }
+.mf-quick .katex { font-size: 1.05em; }
+.edit-ui .mf-find { flex: 1 1 150px; min-width: 130px; height: 28px; padding: 0 var(--ui-space-2); font-size: var(--ui-size-label); }
+.mf-found { display: flex; flex-direction: column; max-height: 260px; overflow: auto; border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); padding-top: var(--ui-space-1); }
+.edit-ui .mf-hit { display: grid; grid-template-columns: 44px minmax(0, auto) 1fr; align-items: center; gap: 10px; padding: 3px 6px; text-align: left; background: transparent; border-color: transparent; }
+.edit-ui .mf-hit.on, .edit-ui .mf-hit:hover { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.mf-glyph { text-align: center; font-size: var(--ui-size-body); }
+.mf-hit code { font: var(--ui-size-label) var(--ui-mono, ui-monospace), Menlo, monospace; color: var(--ui-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mf-hit small { color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-hint { font-size: var(--ui-size-caption); color: var(--ui-faint, var(--ui-muted)); }
+.mf-own { display: inline-flex; align-items: center; gap: var(--ui-space-1); font-size: var(--ui-size-caption); color: var(--ui-muted); cursor: pointer; user-select: none; }
+.mf-own input { margin: 0; accent-color: var(--ui-accent, currentColor); }
+.mf-menu { position: absolute; z-index: 1; display: grid; grid-template-columns: repeat(6, 36px); gap: 2px; padding: var(--menu-pad); background: var(--menu-bg);
+  border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); }
+.edit-ui .mf-menu button { height: 32px; padding: 0; background: transparent; border-color: transparent; color: var(--ui-text); font-size: var(--ui-size-label); }
+.edit-ui .mf-menu button:hover, .edit-ui .mf-menu button:focus-visible { background: var(--ui-hover); }
+
+/* On the slide: while the TeX is not valid, the last good drawing stays, dimmed. */
+.maths-stale { opacity: 0.4; transition: opacity 0.15s; }
+html.maths-source .edit-float { display: none; } /* (the inline-source way: the small drawing above the $…$ has the place) */
+/* The small popup of a selected equation in text: its TeX and a quiet hint; the full editor's tools come with the keys. */
+/* (Its width follows the code, up to about the slide's width: maths.js fitArea; long code wraps over lines.) */
+.maths-field.mf-compact.tb-pop { width: auto; max-width: calc(100vw - 16px); min-width: 160px; gap: 3px; padding: 5px 7px; box-sizing: border-box; }
+.maths-field.mf-compact .mf-tex { overflow: hidden; }
+.maths-field.mf-compact .mf-tools, .maths-field.mf-compact .mf-found, .maths-field.mf-compact .mf-own { display: none; }
+.maths-field.mf-compact .mf-tex, .maths-field.mf-compact .mf-mirror { padding: 3px 6px; font-size: var(--ui-size-label); cursor: text; }
+.maths-field.mf-compact .mf-hint { order: 2; }
+.mf-empty { color: color-mix(in srgb, currentColor 45%, transparent); font-style: italic; }
+/* Inline maths open in the text as its $…$: the characters marked as TeX; the drawing small above, live. */
+.mf-source { font-family: var(--ui-mono, ui-monospace), Menlo, Consolas, monospace; font-size: 0.82em; padding: 0 2px; border-radius: var(--ui-radius-small);
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-accent) 45%, transparent); }
+.mf-preview { position: fixed; z-index: 60; pointer-events: none; max-width: min(460px, 90vw); padding: 5px 9px; border-radius: var(--ui-radius);
+  background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent);
+  box-shadow: var(--ui-float); font-size: var(--ui-size-title); }
+.mf-preview .mf-drawn { text-align: center; white-space: nowrap; overflow: hidden; }
+.mf-preview .mf-error { max-width: 320px; margin-top: 3px; white-space: normal; }
+.mf-target { outline: 1.5px dashed color-mix(in srgb, var(--ui-accent) 70%, transparent); outline-offset: 2px; border-radius: var(--ui-radius-small); }
+
+/* The TeX and its drawing lit together while an equation is edited: the piece at the TeX's cursor, and the TeX of the piece pointed at. */
+/* Selected symbols change colour (the fraction bar and drawn delimiters too: currentColor); one soft box behind them only
+   when the selection is exactly one unit of the equation; a thin outline around what the next click selects. */
+.mf-lit { color: var(--ui-accent) !important; }
+.mf-unit, .mf-next { position: fixed; z-index: 59; pointer-events: none; box-sizing: border-box; border-radius: var(--ui-radius); }
+.mf-unit { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+.mf-next { border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-accent) 75%, transparent); }
+.mf-unit[hidden], .mf-next[hidden] { display: none; }
+.mf-mirror mark.mf-mark-lit { text-decoration: none; background: color-mix(in srgb, var(--ui-accent) 30%, transparent); border-radius: var(--ui-radius-small); }
+/* A piece of maths in typed text selected whole: a box over it and its TeX above it, on the page (nothing in the text moves). */
+.mf-picked { position: fixed; z-index: 60; pointer-events: none; box-sizing: border-box; border-radius: var(--ui-radius-small);
+  border: 1.5px solid var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+/* (The browser's own selection is around it too, for typing over and deleting; it is painted clear, the box shows it.) */
+.mf-target.mf-picking { outline: none; }
+.mf-picking::selection, .mf-picking *::selection { background: transparent; color: currentcolor; } /* (deck.css paints selected text in the background's colour) */
+/* (The whole TeX, wrapped over lines, up to about the slide's width: maths.js placeSlidePeek sets max-width.) */
+.mf-peek { position: fixed; z-index: 61; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; box-sizing: border-box; max-width: calc(100vw - 16px); padding: var(--ui-space-1) 9px; cursor: text;
+  background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); }
+.mf-peek-tex { font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; flex: 0 1 auto; }
+.mf-peek-hint { font-size: var(--ui-size-caption); color: var(--ui-muted); white-space: nowrap; }

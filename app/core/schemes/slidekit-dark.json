@@ -1,0 +1,37 @@
+{
+  "title": "Default Dark",
+  "mode": "dark",
+  "source": "the tool's own design language (docs/DESIGN-LANGUAGE.md)",
+  "tokens": {
+    "bg": "#1d1c1a",
+    "sunken": "#131211",
+    "bar": "#292826",
+    "raised": "#33322f",
+    "desk": "#201f1d",
+    "line": "rgba(243, 242, 239, 0.12)",
+    "shadow": "rgba(0, 0, 0, 0.5)",
+    "text": "#f3f2ef",
+    "text-soft": "#d1d0cd",
+    "muted": "#adacab",
+    "faint": "#adacaa",
+    "accent": "#ffc82e",
+    "accent-ink": "#1d1c1a",
+    "accent-text": "#ffc82e",
+    "focus": "#ffc82e",
+    "ok": "#93d6a2",
+    "warn": "#ff9473",
+    "danger": "#ff8c80",
+    "danger-strong": "#b8322a",
+    "code-tag": "#ffc82e",
+    "code-value": "#93d6a2"
+  },
+  "shape": {
+    "font": "Cantarell, Inter, system-ui, sans-serif",
+    "radius": "6px",
+    "radius-dialog": "10px",
+    "control": "30px",
+    "control-touch": "44px",
+    "line-width": "1px",
+    "icon-stroke": "1.6"
+  }
+}

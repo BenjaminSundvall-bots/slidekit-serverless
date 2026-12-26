@@ -1,0 +1,19 @@
+# library/
+
+The library page, what `./run` opens: a library's presentations, slides, layouts and themes, each on
+a tab, with a strip to start a new presentation. It is a page of its own: `index.html` loads
+`core/` and the files here, and nothing of the editor or the viewer.
+
+| File | Global | What it is |
+|---|---|---|
+| `tab.js` | `SlideTab` | the one tab component: each tab is a spec given to `define` (title, hosts, search words, New, nouns, `show`, `filter`, `actions`, `remove`); it owns the tab buttons, the one search box and New button, the selection as in a file manager (`item`, `listed`, `paint`: click, second click opens, Shift, Ctrl, Ctrl+A, Esc, arrows by row in a grid, Delete) and the bar of actions at the bottom |
+| `library.js`, `library.css` | `SlideLibraryPage` | the page: the four tabs' specs, Presentations' grid or list and Slides' rows with their ⋯ menus, the New presentation strip |
+| `looks.js`, `looks.css` | `SlideLooks` | the Themes and Layouts tabs, fetched when one is first opened: the editor's picker (`core/picker.js`: the Themes and Layout panels' tiles, built-ins copy-only, ✎ and copy in the corner, usage on hover), each tile one of the tab's things (tab.js), narrowed by the top bar's search; a second click opens the editor (`&look=theme:<name>`), where every change to a look is made; New theme… and New layout… (`make`), the copy icon "… (copy)" |
+| `libraries.js` | `SlideLibraries` | the Libraries panel: several libraries side by side, copying and moving between them |
+
+How it talks to the others: it reads and writes through the server (`/api/presentations`,
+`/api/library`, `/api/looks` and the rest, listed in `app/backend/routes/__init__.py`), and opens the other pages
+by address: `/editor/?talk=<name>` or `?slide=<path>` to edit (with `&look=theme:<name>` or
+`&look=layout:<name>` the editor opens that mode), `/presentations/<name>/` to show or present. It
+manages files (new, delete, archive, rename a topic); what is in them is changed in the editor. The
+in-page questions are `core.js`'s `ask`, shared with the editor.

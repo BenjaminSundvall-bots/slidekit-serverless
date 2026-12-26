@@ -1,0 +1,30 @@
+<section id="regal-lily" class="two-col" data-layout="two-col c888">
+  <div data-area="1">
+    <div class="el el-text"><h2>Slides and presentations</h2></div>
+  </div>
+  <div data-area="2">
+    <div class="el el-text">
+      <p><strong>A slide</strong> is one small HTML file in a folder of its own:</p>
+      <p><code>slides/&lt;topic&gt;/&lt;name&gt;/slide.html</code></p>
+      <p><strong>A presentation</strong> is one JSON file that names slides:</p>
+      <p><code>presentations/&lt;name&gt;/presentation.json</code></p>
+    </div>
+  </div>
+  <div data-area="3">
+    <div class="el el-code">
+      <pre><code class="language-json" data-trim>
+{"title": "A tutorial",
+ "outline": [
+  {"slide": "civic-zebra"},
+  {"section": "Getting started",
+   "items": [ … ]}
+ ]}
+  </code></pre>
+    </div>
+  </div>
+  <aside class="lecture-notes">
+    <p>Two kinds of thing are kept apart. A <strong>slide</strong> holds its content, its layout, its speaker notes and its slide notes, and knows nothing about any presentation. Its pictures lie beside it in its folder, and its id, a pair of words such as <code>civic-zebra</code>, is how presentations name it. A <strong>presentation</strong> is the glue: a title, a theme, and an outline that names the slides in order and in sections.</p>
+    <p>So a slide is reused by naming it. A slide that three presentations show is one file named in three outlines, and a change to it shows in all three. When a presentation needs its own version, you copy the slide, and the copy is another file.</p>
+  </aside>
+  <aside class="notes">The one idea to take home: slides are files, presentations are lists.</aside>
+</section>

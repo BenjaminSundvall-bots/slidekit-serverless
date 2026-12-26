@@ -1,0 +1,89 @@
+% A conference talk as many are written in Beamer: 16:9, overlays that build a slide click by click, columns,
+% speaker notes, a footnote. A sample of the round-trip check (tests/roundtrip-check.py); its pictures are made by
+% tests/convert_samples.py.
+\documentclass[aspectratio=169]{beamer}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\usepackage{graphicx}
+
+\title{Robots That Learn to Walk}
+\author{A. Researcher \and B. Student}
+\institute{Robotics Lab}
+\date{RoboConf 2024}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+  \note{Thank the organisers. Two minutes on the motivation, then the method.}
+\end{frame}
+
+\begin{frame}{Why walking is hard}
+  \begin{itemize}
+    \item<1-> Contact changes all the time
+    \item<2-> The ground is never flat
+    \item<3-> Falling is expensive\footnote{Our first robot cost two months of repairs.}
+  \end{itemize}
+  \note{Pause after each point.}
+\end{frame}
+
+\begin{frame}{Our robot}
+  \begin{columns}
+    \begin{column}{0.45\textwidth}
+      \includegraphics[width=\textwidth]{robot}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item Four legs, twelve motors
+        \item \alert{Two} cameras
+        \item Trained in simulation
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The method}
+  First we train in simulation.
+  \pause
+  Then we change the friction, the mass and the delays at random.
+  \pause
+  Then the policy runs on the real robot \emph{unchanged}.
+  \note{This is the main idea: randomise until reality is just one more sample.}
+\end{frame}
+
+\begin{frame}{Where we tested}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Indoors}
+    \begin{itemize}
+      \item Carpet
+      \item Ice rink
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Outdoors}
+    \begin{itemize}
+      \item Grass
+      \item Gravel
+    \end{itemize}
+  \end{columns}
+  \vspace{1em}
+  \uncover<2->{\includegraphics[width=0.4\textwidth]{arena}}
+\end{frame}
+
+\begin{frame}{Results}
+  \begin{enumerate}
+    \item<1-> 92\,\% of runs without a fall
+    \item<2-> Twice as fast as the hand-tuned gait
+  \end{enumerate}
+  \only<3>{\textbf{The ice rink is still hard.}}
+\end{frame}
+
+\begin{frame}{Thank you}
+  \centering
+  \Large Questions?
+
+  \vspace{1em}
+  \normalsize \href{https://example.org/walking}{example.org/walking}
+\end{frame}
+
+\end{document}

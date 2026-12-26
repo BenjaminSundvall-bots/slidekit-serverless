@@ -1,0 +1,35 @@
+/* tables.css: a table's selected cells and a column's edge being dragged (editor/tables.js). In the page only. */
+/* A range of cells as a spreadsheet shows it: one outline around the whole range (the outer side of each cell at its
+   edge, drawn inside the cell so nothing moves) and one tint inside. The tint is the accent mixed towards white, so it
+   shows as a lighter cell on a header's dark fill and as a faint blue on a white or banded row. The cell the range was
+   started from has no tint. */
+.reveal .slides td.edit-cell-on,
+.reveal .slides th.edit-cell-on {
+  --cell-line: var(--ui-slide-frame);
+  --cell-tint: color-mix(in srgb, color-mix(in srgb, var(--ui-slide-frame) 40%, white) 32%, transparent);
+  --cell-t: 0px; --cell-r: 0px; --cell-b: 0px; --cell-l: 0px;
+  box-shadow: inset 0 var(--cell-t) 0 0 var(--cell-line), inset calc(-1 * var(--cell-r)) 0 0 0 var(--cell-line),
+    inset 0 calc(-1 * var(--cell-b)) 0 0 var(--cell-line), inset var(--cell-l) 0 0 0 var(--cell-line),
+    inset 0 0 0 9999px var(--cell-tint);
+}
+.reveal .slides td.edit-cell-on.edit-cell-from,
+.reveal .slides th.edit-cell-on.edit-cell-from { --cell-tint: transparent; }
+.reveal .slides .edit-cell-on.edit-cell-top { --cell-t: 2px; }
+.reveal .slides .edit-cell-on.edit-cell-right { --cell-r: 2px; }
+.reveal .slides .edit-cell-on.edit-cell-bottom { --cell-b: 2px; }
+.reveal .slides .edit-cell-on.edit-cell-left { --cell-l: 2px; }
+html.edit-cells-dragging .reveal .slides td,
+html.edit-cells-dragging .reveal .slides th { cursor: cell; user-select: none; }
+html.edit-col-edge .reveal .slides table,
+html.edit-col-edge .reveal .slides table * { cursor: col-resize; }
+.edit-col-guide {
+  position: fixed;
+  width: 0;
+  border-left: 2px dashed var(--ui-slide-frame);
+  pointer-events: none;
+  z-index: 50;
+}
+/* (The edge between two rows: the same, lying.) */
+html.edit-row-edge .reveal .slides table,
+html.edit-row-edge .reveal .slides table * { cursor: row-resize; }
+.edit-col-guide.edit-row-guide { width: auto; height: 0; border-left: 0; border-top: 2px dashed var(--ui-slide-frame); }

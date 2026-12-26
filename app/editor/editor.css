@@ -1,0 +1,538 @@
+/* editor.css: the looks of the editor (theme/editor.js). Fetched with it, the first time E or
+   the pencil is pressed. Everything here is either one of the editor's own bars (.edit-ui), or
+   applies only while <html> has the class "editing". */
+
+/* The editor page until its frame is built (theme/deck.js adds deck-ready once the editor has started): the desk
+   alone, nothing drawn on it, so a reload never shows the bare slide, its number and reveal's progress bar first.
+   (A presentation that cannot start says so: deck-failed.) */
+html:not(.deck-ready):not(.deck-failed) body { background: var(--ui-desk); }
+html:not(.deck-ready):not(.deck-failed) body > * { visibility: hidden; }
+
+.edit-ui { font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-text); z-index: 60; }
+.edit-ui[hidden] { display: none; }
+.edit-ui button, .edit-ui select, .edit-ui input {
+  font: inherit; color: inherit; background: var(--ui-hover); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent);
+  border-radius: var(--ui-radius); padding: 5px 9px; margin: 0;
+}
+.edit-ui button, .edit-ui select { cursor: pointer; }
+.edit-ui button:hover:not(:disabled), .edit-ui select:hover { border-color: var(--ui-accent); }
+.edit-ui button:disabled { opacity: var(--ui-disabled); cursor: default; }
+.edit-ui :focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.edit-ui option { color: var(--ui-bg); }
+
+.edit-bar, .edit-toast {
+  position: fixed; display: flex; align-items: center; gap: 5px; padding: 6px var(--ui-space-2);
+  background: color-mix(in srgb, var(--ui-raised) 94%, transparent); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent); border-radius: var(--ui-radius-dialog);
+  box-shadow: var(--ui-float);
+}
+.edit-bar, .edit-toast { left: 8px; right: 8px; width: fit-content; margin: 0 auto; }
+.edit-bar { top: 8px; flex-wrap: wrap; justify-content: center; }
+.edit-file { font: var(--ui-size-caption) ui-monospace, Menlo, Consolas, monospace; padding: 0 6px; color: var(--ui-muted); white-space: nowrap; }
+.edit-status { font-size: var(--ui-size-caption); color: var(--ui-muted); white-space: nowrap; padding: 0 var(--ui-space-1); }
+.edit-status.bad { color: var(--ui-danger); }
+.edit-status.ask { color: var(--ui-warn); cursor: pointer; text-decoration: underline; }
+.edit-status.calm { color: var(--ui-faint); cursor: pointer; }
+.edit-status.busy { color: var(--ui-text-soft); }
+.edit-status.bad { font-weight: 700; }
+.edit-ui .edit-retry { margin-left: 4px; padding: 1px var(--ui-space-2); font-size: var(--ui-size-caption); border-color: var(--ui-danger); color: var(--ui-danger); }
+/* The status as one small picture (editor/savestatus.js): a disk or a cloud with a mark at its corner, and an arrow with
+   the number of versions not sent yet. Its words stay in the page for a screen reader, out of sight. Saving by itself,
+   the picture is the disk, so the Save button beside it is put away (Ctrl+S still saves). */
+.edit-status[data-save] { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; text-decoration: none; color: var(--ui-text-soft); font-weight: 400; }
+.edit-status .ss-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.edit-status .ss-pic { position: relative; display: inline-block; width: 22px; height: 20px; flex: none; }
+.edit-status .ss-icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.edit-status .ss-pic[data-badge="none"] { opacity: 0.45; }
+.edit-status .ss-badge { position: absolute; right: 0; bottom: 0; box-sizing: border-box; min-width: 11px; height: 11px; border-radius: var(--ui-radius); display: flex; align-items: center; justify-content: center;
+  background: var(--ui-muted); color: var(--ui-bar); box-shadow: 0 0 0 1.5px var(--ui-bar); font-size: 9px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.edit-status .ss-badge svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.edit-status .ss-pic[data-badge="dot"] .ss-badge:not(.ss-count) { min-width: 9px; height: 9px; }
+.edit-status .ss-badge.ss-count { padding: 0 3px; }
+.edit-status .ss-badge.ss-count::after { content: attr(data-count); }
+.edit-status .ss-pic[data-badge="check"] .ss-badge { background: var(--ui-ok); }
+.edit-status .ss-disk[data-badge="bad"] .ss-badge { background: var(--ui-danger); }
+.edit-status .ss-cloud[data-badge="bad"] .ss-badge { background: var(--ui-warn); }
+html.autosave .edit-ui button.tb-save { display: none; }
+.edit-save-pop .ss-now { margin-left: 6px; }
+/* The editor's menus and popups: one surface (core/chrome.css --menu-*); each its own place, size and padding below. */
+.edit-save-pop, .edit-gallery, .edit-overflow-menu, .tb-menu, .tb-pop { position: fixed; background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); }
+.edit-save-pop { z-index: 80; max-width: 340px; padding: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-size-label); }
+.edit-save-pop p { margin: 0 0 6px; }
+/* Saving by itself, Save is only "save now": it is not lit as something waiting. */
+html.autosave .edit-ui button.tb-save:not(:disabled) { background: transparent; border-color: transparent; color: var(--ui-text); font-weight: 400; }
+.edit-bar label { color: var(--ui-muted); white-space: nowrap; }
+.edit-gap { width: 8px; }
+.edit-ui .edit-shared { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-size: var(--ui-size-caption); padding: 3px var(--ui-space-2); }
+.edit-shared[hidden] { display: none; }
+.edit-users { margin: 0 0 8px; padding: 0; list-style: none; }
+.edit-users li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding: 6px 0; font-size: var(--ui-size-body); color: var(--ui-text); border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); }
+.edit-users span { min-width: 0; overflow-wrap: anywhere; }
+.edit-ui .edit-done { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+.edit-toast { bottom: 36px; max-width: min(720px, 92vw); padding: 9px 14px; z-index: 120; /* (over the notes strip, the panels and the status bar; under a question and the menus) */ }
+.edit-toast.bad { border-color: var(--ui-danger); }
+
+/* A question (Save, Discard, Cancel), the history panel and the side-by-side comparison. */
+.edit-dialog { position: fixed; inset: 0; z-index: 150; /* (a question is above every panel and popover: only the menus, closed by then, are higher) */ display: grid; place-items: center; background: var(--ui-scrim); }
+.edit-sheet {
+  width: min(560px, 92vw); max-height: 86vh; overflow: auto; padding: 18px 20px var(--ui-space-4); background: var(--ui-raised);
+  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius-dialog); box-shadow: var(--ui-float);
+}
+/* The editor's own headings; a slide's picture in the slide list keeps its theme's (newcomer audit). */
+.edit-ui h2:not(.slide-copy h2) { margin: 0 0 8px; font: 700 var(--ui-size-heading)/1.3 var(--ui-font); color: var(--ui-text); }
+.edit-sheet p { margin: 0 0 8px; font-size: var(--ui-size-body); line-height: 1.4; color: var(--ui-text-soft); overflow-wrap: anywhere; }
+.edit-choices { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); margin-top: 14px; }
+/* One order for every question (cohesion audit 16): the way out (Cancel) at the left, the main choice at the right. */
+.edit-choices.out-first > :first-child:not(:last-child) { margin-right: auto; }
+.edit-choices button { padding: 7px 14px; font-size: var(--ui-size-body); }
+.edit-ui button.danger { background: var(--ui-danger-strong); border-color: var(--ui-danger-strong); color: var(--ui-danger-ink); font-weight: 700; }
+.edit-ui button.danger:hover { background: var(--ui-danger-strong); border-color: var(--ui-danger-ink); }
+/* The question before slides are taken out or deleted (outline.js). */
+.ws-uses { margin: 6px 0 4px; padding-left: 1.2em; }
+.ws-uses li { margin: 3px 0; }
+.ws-uses a { color: var(--ui-accent-text); }
+.ws-uses .gone { color: var(--ui-danger); }
+.ws-small { font-size: var(--ui-size-label); color: var(--ui-muted); }
+/* This slide's versions: a side panel as the rail's others (layout.css .sp-panel: the same place and look; its
+   .sp-head and .sp-body inside), the slide making room for it (workspace.js, html.slide-versions). */
+.edit-history {
+  position: fixed; right: calc(var(--ws-rail, 0px) / var(--menu-zoom, 1)); top: calc(var(--ws-top, 58px) / var(--menu-zoom, 1)); bottom: calc(var(--ws-foot, 0px) / var(--menu-zoom, 1));
+  width: calc(var(--ws-panel, 300px) / var(--menu-zoom, 1)); box-sizing: border-box; z-index: 60;
+  display: flex; flex-direction: column; background: var(--ui-bar); border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); font: var(--ui-size-label)/1.35 var(--ui-font);
+}
+.edit-history p { margin: 6px 0; font-size: var(--ui-size-label); line-height: 1.4; color: var(--ui-text-soft); overflow-wrap: anywhere; }
+.edit-version-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.edit-version-actions[hidden] { display: none; } /* no Restore while the current slide is the one chosen */
+.edit-versions button { display: block; width: 100%; margin: 0 0 5px; padding: 7px 9px; text-align: left; }
+.edit-versions button.on { border-color: var(--ui-accent); background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.edit-versions b, .edit-versions span, .edit-versions small { display: block; }
+.edit-versions h4 { margin: 10px 2px 6px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.edit-steps p { margin: 0 2px 6px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+.edit-versions button.edit-steps-forget { display: inline-block; width: auto; padding: 3px 10px; font-size: var(--ui-size-caption); }
+.edit-versions span { color: var(--ui-muted); }
+.edit-versions small { margin-top: 2px; color: var(--ui-text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edit-compare {
+  position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center; gap: 22px;
+  background: color-mix(in srgb, var(--ui-bg) 94%, transparent);
+}
+.edit-compare figure { margin: 0; }
+.edit-compare figcaption { margin-top: 8px; font: var(--ui-size-body)/1.3 var(--ui-font); color: var(--ui-text); text-align: center; }
+.edit-compare > button {
+  position: absolute; top: 14px; right: 14px; padding: 6px var(--ui-space-3); font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-text); cursor: pointer;
+  background: var(--ui-hover); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius);
+}
+
+/* The Code view (theme/code.js): the file's text at the left, the slide moved to the right.
+   The text is a <textarea> whose own letters are invisible; a painted copy behind it, laid
+   out identically, gives the colours. */
+.edit-ui button.on { border-color: var(--ui-accent); color: var(--ui-accent-text); }
+.edit-code {
+  position: fixed; left: 8px; top: 58px; bottom: 8px; width: calc(46vw - 16px); display: flex; flex-direction: column;
+  background: var(--ui-bar); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent); border-radius: var(--ui-radius-dialog); overflow: hidden;
+}
+.code-box { position: relative; flex: 1 1 0; min-height: 0; display: flex; }
+/* The handle that drags an element's lines (code.js), in the margin left of the line numbers. */
+.code-grip { position: absolute; left: 2px; width: 14px; z-index: 2; cursor: grab; border-radius: var(--ui-radius-small); color: var(--ui-faint);
+  display: flex; align-items: center; justify-content: center; font: var(--ui-size-caption)/1 var(--ui-font); }
+.code-grip::before { content: "⠿"; }
+.code-grip:hover { color: var(--ui-text); background: var(--ui-hover); }
+.code-grip[hidden] { display: none; }
+.edit-code.line-dragging, .edit-code.line-dragging .code-grip { cursor: grabbing; }
+/* The lines of what is being dragged, on the slide or here: lit more strongly. */
+.code-marks.dragging .code-mark { background: color-mix(in srgb, var(--ui-text) 10%, transparent); }
+.code-lines, .code-paint, .code-area {
+  margin: 0; padding: var(--ui-space-3) 0; border: 0; font: var(--ui-code-size)/1.5 var(--ui-mono, ui-monospace), "JetBrains Mono", Menlo, Consolas, monospace; tab-size: 2; white-space: pre;
+}
+.code-lines { flex: none; width: 42px; padding-right: 10px; overflow: hidden; text-align: right; color: var(--ui-faint); user-select: none; }
+.code-text { position: relative; flex: 1 1 0; min-width: 0; }
+.code-paint, .edit-ui .code-area { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding-right: var(--ui-space-3); overflow: auto; border-radius: 0; }
+.code-paint { color: var(--ui-text-soft); pointer-events: none; overflow: hidden; }
+.code-paint b { font-weight: 400; color: var(--ui-code-tag); }
+.code-paint u { text-decoration: none; color: var(--ui-code-value); }
+.code-paint i { font-style: normal; color: var(--ui-faint); }
+.edit-ui .code-area { resize: none; outline: none; background: transparent; color: transparent; caret-color: var(--ui-text); }
+.code-area::selection { background: var(--ui-selection); }
+/* The lines of what is chosen on the slide, lit up behind the text (code.js); lighter for what the mouse is over. */
+.code-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.code-mark { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--ui-text) 5%, transparent); } /* (a faint text tint, no bar: docs/DESIGN-LANGUAGE.md) */
+.code-mark.hover { background: var(--ui-hover); }
+/* The element a line of code stands for, outlined lightly on the slide while the mouse is over that line. */
+.code-hover-box { position: fixed; z-index: 55; pointer-events: none; outline: 2px dashed var(--ui-accent); outline-offset: 2px; border-radius: var(--ui-radius-small); }
+.code-hover-box[hidden] { display: none; }
+.code-hint { flex: none; padding: 7px var(--ui-space-3); font-size: var(--ui-size-label); line-height: 1.35; color: var(--ui-bg); background: var(--ui-warn); }
+.code-hint[hidden] { display: none; }
+:root.coding .edit-history { display: none; }
+
+/* The speaker notes (manuscript.js): short cues on a yellow slip under the slide, and in the
+   Handout focus under each section's text when asked for. */
+.script-head { flex: none; display: flex; align-items: baseline; gap: 10px; padding: 7px var(--ui-space-3) 6px; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.script-head b { font-weight: 700; font-size: var(--ui-size-label); color: var(--ui-text); }
+.notes-fold { margin-left: auto; padding: 1px var(--ui-space-2) !important; font-size: var(--ui-size-caption) !important; }
+/* (The notes are on the bar's colour, as every panel is (docs/DESIGN-LANGUAGE.md): white in light. Only the handout's
+   notes keep a yellow slip, on its paper: workspace.css .hd-notes.) */
+.pause-chip.auto { color: var(--ui-accent-ink); background: var(--ui-accent); border-color: var(--ui-accent); font-weight: 700; } /* "[step auto]": filled, apart from "▸ click" */
+.pause-chip { display: inline-block; margin: 0 0.25em; padding: 0 0.5em; border-radius: 0.7em; font-size: 0.8em; color: light-dark(#555, var(--ui-muted)); background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.08)); border: var(--ui-line-width) solid light-dark(rgba(0, 0, 0, 0.18), var(--ui-line)); user-select: all; cursor: default; }
+/* A cue shown as its text while the text cursor is on it (manuscript.js, settle): the notes' own type, a faint tint so it still reads as a cue. */
+.notes-area .cue-src { border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+.notes-area { overflow: auto; outline: none; color: var(--ui-text); text-align: left; cursor: text; min-height: 40px; padding: 10px 28px;
+  background: var(--ui-bar); font: var(--ui-size-body)/1.45 var(--ui-font); }
+.notes-area:focus { box-shadow: inset 3px 0 0 var(--ui-accent); }
+.notes-area :is(p, ul, ol) { margin: 0 0 0.4em; }
+.notes-area ul { padding-left: 1.3em; list-style: disc; }
+.notes-area ol { padding-left: 1.3em; list-style: decimal; }
+.notes-area :is(strong, b) { font-weight: 700; }
+.notes-area :is(em, i) { font-style: italic; }
+.edit-ui button.edit-has { padding-left: 7px; padding-right: 7px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-warn); border-color: color-mix(in srgb, var(--ui-warn) 50%, transparent); }
+
+/* While editing: everything on the slide is there at once and nothing on it reacts by itself. */
+:root.editing .reveal .slides section .fragment { opacity: 1; visibility: inherit; transform: none; }
+:root.editing .reveal .slides section.present .slide-body * { user-select: none; -webkit-user-drag: none; cursor: default; }
+:root.editing .reveal .slides section.present .slide-body .edit-typing,
+:root.editing .reveal .slides section.present .slide-body .edit-typing * { user-select: text; cursor: text; }
+:root.editing .reveal .slides .edit-typing { outline: none; }
+/* A text box with no words (editor.js, markEmpty): the placeholder's words greyed behind the cursor, in a row of no height so
+   that they give the box their width; one line high at least. */
+:root.editing .reveal .slides section .edit-empty { min-height: 1lh; }
+:root.editing .reveal .slides section .edit-empty::before { content: "Click to add text"; display: block; height: 0; color: color-mix(in srgb, currentColor 45%, transparent); font-style: italic; pointer-events: none; }
+:root.editing .reveal .slides section :is(h1, h2, h3, h4).edit-empty::before { content: "Click to add title"; }
+/* A contents list in a presentation without sections: said while editing only, so that it is seen and can be clicked. */
+:root.editing .reveal .slides section [data-contents] > ol:empty::before { content: "No sections to list yet"; display: block; color: color-mix(in srgb, currentColor 45%, transparent); font-style: italic; }
+:root.editing .reveal .slides section .el-text.edit-empty:not(:has(*)) { min-height: 1lh; }
+/* The least width of a text box in the editor, by what is in it and not by what the typing did: 120 px while it holds an empty
+   text (nothing, a lone line break, or a bold or a span left empty) and has no width of its own; and always, while it is typed
+   in, enough to see the cursor. (Whether a text has words CSS cannot see: "a line, then a break" gets the 120 px too.) */
+:root.editing .reveal .slides section .el-text:is(.edit-typing, :has(.edit-typing)) { min-width: 1em; }
+:root.editing .reveal .slides section .el-text:is(:empty, .edit-empty, :has(> br:only-child), :has(.edit-empty, :empty:not(br, img, video, audio, iframe, hr, wbr, input, svg *), :is(p, li, h1, h2, h3, h4, blockquote, b, strong, i, em, u, s, span, a, mark) > br:only-child)):not([style^="width:"], [style*=" width:"], [style*=";width:"]) { min-width: 120px; min-height: 1lh; }
+/* Selected text on the slide while editing, in the notes and on the handout: the usual selection blue behind text that
+   keeps its colour, in every scheme and on every slide (docs/DESIGN-LANGUAGE.md, Selected text; chrome.css
+   --ui-selection), never the theme's accent. theme/deck.css paints with these two while editing. */
+:root.editing :is(body, .reveal .slides section) { --selection: var(--ui-selection); }
+.notes-area::selection, .notes-area *::selection, .hd-text::selection, .hd-text *::selection { background: var(--ui-selection); }
+/* A value of the talk shown in the slide (data-meta): greyed, since it is not the slide's to change. */
+:root.editing .reveal .slides section.present .slide-body [data-meta] { opacity: 0.55; outline: var(--ui-line-width) dashed currentColor; outline-offset: 2px; }
+:root.editing .reveal .slides iframe, :root.editing .reveal .slides video, :root.editing .reveal .slides audio { pointer-events: none; }
+/* A sound played in place by its second click (editor.js, playInPlace): a player over its bar, never in the file. */
+:root.editing .reveal .slides .audio-box > audio.edit-player { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+:root.editing .reveal .slides .video-box > video.edit-player { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; background: #000; }
+:root.editing .reveal .progress { display: none !important; }
+
+/* The outline of the selected thing, with its eight handles, and the two snapping lines. They
+   sit inside the slide, in slide px; --k undoes the slide's scaling so that lines and handles
+   keep their size on screen. */
+.edit-box {
+  position: absolute; z-index: 50; box-sizing: border-box; pointer-events: none;
+  outline: calc(1.5px * var(--k, 1)) solid var(--ui-slide-frame);
+}
+.edit-box[hidden] { display: none; }
+.edit-handle {
+  position: absolute; width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); margin: calc(-5px * var(--k, 1));
+  box-sizing: border-box; background: var(--ui-slide-frame); border: 0; border-radius: var(--ui-round); pointer-events: auto;
+}
+/* The frame shows the level (Benjamin, 2026-12-22). Selected, one click: the solid line and filled handles above.
+   Editing, a second click (text typed in, .edit-typing; a table's cell selected, .edit-cell-on, tables.js): a thin
+   dashed line in the same colour and small hollow handles, as easy to press as the filled ones (::before).
+   Asked of the slide, never of the page: `:root:has(…)` made the browser work out every style on the page again each
+   time the editor measured something, and a new slide took 850 ms instead of 40 (familiar-check). */
+.reveal .slides section:has(:is(.edit-typing, .edit-cell-on)) > .edit-box:not(.also) { outline: calc(1px * var(--k, 1)) dashed var(--ui-slide-frame);
+    }
+.reveal .slides section:has(:is(.edit-typing, .edit-cell-on)) > .edit-box:not(.also) .edit-handle { width: calc(7px * var(--k, 1)); height: calc(7px * var(--k, 1));
+  margin: calc(-3.5px * var(--k, 1)); background: #ffffff; border: calc(1.5px * var(--k, 1)) solid var(--ui-slide-frame); }
+.reveal .slides section:has(:is(.edit-typing, .edit-cell-on)) > .edit-box:not(.also) .edit-handle::before { content: ""; position: absolute; inset: calc(-3px * var(--k, 1)); border-radius: var(--ui-round); }
+.edit-handle[data-h="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.edit-handle[data-h="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.edit-handle[data-h="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.edit-handle[data-h="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+.edit-handle[data-h="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.edit-handle[data-h="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.edit-handle[data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.edit-handle[data-h="w"] { left: 0; top: 50%; cursor: ew-resize; }
+/* The turn handle (rotate, as PowerPoint's): a round arrow above the frame's top middle on a short stem; drag to turn. */
+.edit-rotate { display: none; position: absolute; left: 50%; top: calc(-28px * var(--k, 1)); width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1));
+  margin-left: calc(-7px * var(--k, 1)); box-sizing: border-box; border-radius: var(--ui-round); background: #ffffff; pointer-events: auto; cursor: grab;
+  border: calc(1.5px * var(--k, 1)) solid var(--ui-slide-frame); }
+.edit-rotate::before { content: ""; position: absolute; left: 50%; top: 100%; width: calc(1.5px * var(--k, 1)); height: calc(13px * var(--k, 1));
+  margin-left: calc(-0.75px * var(--k, 1)); background: var(--ui-slide-frame); }
+.edit-rotate::after { content: "↻"; position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--ui-size-caption) * var(--k, 1)) / 1 var(--ui-font); color: var(--ui-slide-frame); }
+.edit-box.turnable:not(.also) .edit-rotate { display: block; }
+:root.edit-turning, :root.edit-turning * { cursor: grabbing !important; }
+.edit-angle { position: absolute; left: 50%; top: calc(-56px * var(--k, 1)); translate: -50% 0; padding: calc(2px * var(--k, 1)) calc(6px * var(--k, 1));
+  border-radius: calc(4px * var(--k, 1)); background: var(--ui-slide-frame); color: var(--ui-slide-ink); font: calc(var(--ui-size-caption) * var(--k, 1)) / 1.3 var(--ui-font); white-space: nowrap; pointer-events: none; }
+.edit-angle[hidden] { display: none; }
+/* The frame's edges: a strip on each side, half outside, where a press moves what is chosen. */
+.edit-edge { position: absolute; pointer-events: auto; cursor: move; --t: calc(8px * var(--k, 1)); }
+.edit-edge[data-edge="n"] { left: 0; right: 0; top: calc(var(--t) / -2); height: var(--t); }
+.edit-edge[data-edge="s"] { left: 0; right: 0; bottom: calc(var(--t) / -2); height: var(--t); }
+.edit-edge[data-edge="w"] { top: 0; bottom: 0; left: calc(var(--t) / -2); width: var(--t); }
+.edit-edge[data-edge="e"] { top: 0; bottom: 0; right: calc(var(--t) / -2); width: var(--t); }
+/* What is chosen, not being typed in, moves where it is pressed: the move cursor over it. */
+:root.editing .reveal .slides section .edit-chosen:not(.edit-typing) { cursor: move; }
+:root.editing .reveal .slides section :is(.edit-typing, .edit-typing *) { cursor: text; }
+/* A line or arrow: taken by its stroke (editor.js, lineNear), so its box lets the pointer through;
+   chosen, it shows a handle at each end instead of a frame with eight. */
+:root.editing .reveal .slides svg.shape:is([data-shape="line"], [data-shape="arrow-line"], [data-shape="arrow-both"], [data-shape="elbow"]),
+  :root.editing .reveal .slides .el.el-line { pointer-events: none; } /* (and its wrapper, format 2.0) */
+:root.editing .reveal .slides section.edit-over-line { cursor: move; }
+.edit-end { display: none; position: absolute; width: calc(12px * var(--k, 1)); height: calc(12px * var(--k, 1)); margin: calc(-6px * var(--k, 1));
+  box-sizing: border-box; background: #ffffff; border: calc(2px * var(--k, 1)) solid var(--ui-slide-frame); border-radius: var(--ui-round); pointer-events: auto; cursor: crosshair; z-index: 1; }
+.edit-box.line { outline: none; }
+.edit-box.line .edit-end { display: block; }
+.edit-box.line :is(.edit-handle, .edit-edge) { display: none; }
+/* A connector's places on the element under a line's end: the middle of each side; the one it snaps to filled. */
+.edit-ports { position: absolute; z-index: 51; pointer-events: none; box-sizing: border-box; outline: calc(1px * var(--k, 1)) dashed color-mix(in srgb, var(--ui-slide-frame) 60%, transparent); }
+.edit-ports[hidden] { display: none; }
+.edit-port { position: absolute; width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); margin: calc(-5px * var(--k, 1)); box-sizing: border-box;
+  border-radius: var(--ui-round); background: #ffffff; border: calc(2px * var(--k, 1)) solid var(--ui-slide-frame); }
+.edit-port.on { background: var(--ui-slide-frame); transform: scale(1.4); }
+.edit-port[data-side="top"] { left: 50%; top: 0; }
+.edit-port[data-side="right"] { left: 100%; top: 50%; }
+.edit-port[data-side="bottom"] { left: 50%; top: 100%; }
+.edit-port[data-side="left"] { left: 0; top: 50%; }
+/* A group (editor.js, groups): selected, its members show thin solid outlines inside its frame (dashed is the Editing
+   level's alone); a member selected, the group's box shows dashed around it (entered). Page-only classes, never in the file. */
+:root.editing .reveal .slides section:not(:has(> .edit-box.also)) .el-group.edit-chosen > * { outline: var(--ui-line-width) solid color-mix(in srgb, var(--ui-slide-frame) 55%, transparent); outline-offset: 0; }
+:root.editing .reveal .slides .el-group.edit-entered { outline: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-slide-frame) 55%, transparent); outline-offset: 0; }
+/* Text has a width only; its height follows from the words. */
+.edit-box.text:not(.fits, .table) .edit-handle:is([data-h="n"], [data-h="s"]) { display: none; } /* (a text box's top and bottom handles give it a fixed height) */
+/* The layout gallery under the Layout button: every layout, to look at (this slide drawn in it) and choose. Its tiles are
+   core/picker.js's (Built in, then Your library); here five even columns, each picture the layout's areas, centred, the
+   one pointed at or reached by the keys lit as the slide's own is, tinted. */
+.edit-gallery { z-index: 75; padding: 0 10px 10px; }
+.edit-gallery .sp-picker h4 { margin: 12px 2px 6px; }
+.edit-gallery .sp-picker .sp-cards { grid-template-columns: repeat(5, 160px); gap: var(--ui-space-2); }
+.edit-gallery .sp-picker .sp-card { align-items: center; gap: var(--ui-space-1); padding: 5px 5px var(--ui-space-1); text-align: center; }
+.edit-gallery .sp-picker .sp-card.on { background: none; }
+.edit-gallery .sp-picker .sp-card:is(:hover, :focus-visible) { border-color: var(--ui-accent); background: var(--ui-hover); }
+.edit-gallery .sp-picker .sp-card .layout-pic { width: 148px; height: 84px; }
+.edit-gallery .sp-picker .sp-card-name { max-width: 148px; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
+.edit-gallery .sp-picker .sp-card.on .sp-card-name { color: var(--ui-accent-text); font-weight: 700; }
+.edit-gallery-switches { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) 18px; margin: 10px 2px 0; font-size: var(--ui-size-label); }
+.edit-gallery-switches label { display: inline-flex; align-items: center; gap: var(--ui-space-1); }
+.edit-gallery :is(.edit-gallery-edit, .edit-gallery-save) { margin: 10px 8px 0 0; }
+/* While the slide only shows what a layout would look like, nothing on it is selected or outlined. */
+:root.layout-look .edit-box, :root.layout-look .edit-tools { display: none; }
+
+/* Under the selection: who places it, the layout ("Auto") or you ("Manual"). A click switches. */
+.edit-mode {
+  position: absolute; left: 50%; top: 100%; transform: translate(-50%, calc(7px * var(--k, 1))) scale(var(--k, 1)); transform-origin: top center;
+  display: flex; gap: 1px; padding: 2px; border-radius: var(--ui-radius); background: var(--ui-raised); box-shadow: 0 1px 4px var(--ui-shadow); pointer-events: auto;
+}
+.edit-mode button {
+  display: flex; align-items: center; gap: var(--ui-space-1); height: 20px; padding: 0 7px 0 5px; border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-muted); cursor: pointer;
+  font: var(--ui-size-caption)/1 var(--ui-font); white-space: nowrap;
+}
+.edit-mode button svg { flex: none; }
+.edit-mode button:hover { color: var(--ui-text); }
+.edit-mode button.on { background: var(--ui-slide-frame); color: var(--ui-slide-ink); }
+.edit-mode svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.edit-mode[hidden] { display: none; }
+/* Something is right under the selection: inside its bottom edge, clear of the handles; at the right of a low thing. */
+.edit-mode.inside { top: auto; bottom: 0; transform: translate(-50%, calc(-8px * var(--k, 1))) scale(var(--k, 1)); transform-origin: bottom center; }
+.edit-mode.beside { left: 100%; top: auto; bottom: calc(5px * var(--k, 1)); transform: translateX(calc(10px * var(--k, 1))) scale(var(--k, 1)); transform-origin: bottom left; }
+.edit-mode.inside.low { left: auto; right: 0; bottom: 50%; transform: translate(calc(-10px * var(--k, 1)), 50%) scale(var(--k, 1)); transform-origin: center right; }
+.reveal .slides section:has(.edit-typing) > .edit-box .edit-mode.inside { display: none; } /* (not over the words being typed) */
+/* A turned frame: only the frame and its handles turn. The buttons stand level under its lowest point (--drop, from the
+   frame's middle: editor.js place()), and the angle is said upright where it is. */
+.edit-box.turned .edit-mode { left: 50%; top: 50%; right: auto; bottom: auto; transform-origin: 0 0;
+  transform: rotate(calc(-1 * var(--turn, 0deg))) translate(calc(-50% * var(--k, 1)), calc(var(--drop, 0px) + 9px * var(--k, 1))) scale(var(--k, 1)); }
+.edit-box.turned .edit-angle { rotate: calc(-1 * var(--turn, 0deg)); }
+/* The places the layout has for the thing being dragged; the one it stands in is filled. */
+.edit-slot {
+  position: absolute; z-index: 48; box-sizing: border-box; pointer-events: none; border-radius: calc(4px * var(--k, 1));
+  border: calc(1.5px * var(--k, 1)) dashed color-mix(in srgb, var(--ui-slide-frame) 75%, transparent);
+}
+.edit-slot.on { border-style: solid; background: color-mix(in srgb, var(--ui-slide-frame) 12%, transparent); }
+/* Several things dragged into the layout: the line where they go in, along the top of their outline. */
+.edit-slot.on.many::before { content: ""; position: absolute; left: calc(-6px * var(--k, 1)); right: calc(-6px * var(--k, 1)); top: calc(-3px * var(--k, 1)); height: calc(4px * var(--k, 1)); border-radius: var(--ui-radius-small); background: var(--ui-slide-frame); }
+.edit-slot::before {
+  content: attr(data-slot); position: absolute; left: 0; bottom: 100%; padding: 0 calc(5px * var(--k, 1)); background: var(--ui-slide-frame); color: var(--ui-slide-ink);
+  font: 700 calc(var(--ui-size-caption) * var(--k, 1))/1.5 var(--ui-font); border-radius: calc(3px * var(--k, 1)) calc(3px * var(--k, 1)) 0 0;
+}
+/* What runs past its layout area's bottom: marked red from the area's edge down, with its small menu (Fit text, Continue on a new slide). */
+.edit-overflow {
+  position: absolute; z-index: 47; box-sizing: border-box; pointer-events: none;
+  border: calc(1.5px * var(--k, 1)) dashed #e5383b; border-top-style: solid; background: color-mix(in srgb, #e5383b 9%, transparent);
+}
+.edit-ui .edit-overflow-button {
+  position: absolute; right: 0; bottom: 100%; pointer-events: auto; cursor: pointer; border: 0; white-space: nowrap; /* (above the red line: what runs over may be past the slide's edge) */
+  padding: calc(2px * var(--k, 1)) calc(7px * var(--k, 1)); border-radius: calc(5px * var(--k, 1)) calc(5px * var(--k, 1)) 0 0; background: #e5383b; color: #fff; margin: 0;
+  font: 700 calc(var(--ui-size-caption) * var(--k, 1))/1.4 var(--ui-font);
+}
+.edit-overflow-menu { z-index: 130; display: flex; flex-direction: column; padding: var(--menu-pad); min-width: 190px; }
+.edit-ui .edit-overflow-item { text-align: left; padding: var(--menu-row-pad); border: 0; border-radius: var(--menu-row-radius); background: none; color: var(--ui-text); font: var(--ui-size-label) var(--ui-font); cursor: pointer; }
+.edit-ui .edit-overflow-item:hover:not([disabled]), .edit-ui .edit-overflow-item:focus-visible { background: var(--menu-row-hover); outline: none; }
+.edit-ui .edit-overflow-item[disabled] { color: var(--ui-faint); cursor: default; }
+/* The guides and distances while dragging (editor/areas.js, areas.css): the on-slide guide colour (core/chrome.css,
+   --ui-slide-guide), seen on a light slide and a dark one alike; its numbers white on it. */
+:root { --edit-guide: var(--ui-slide-guide); }
+
+/* The top bar and the row under it (toolbar.js): three zones of icon buttons. */
+.edit-bar { flex-wrap: nowrap; }
+.tb-zone { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.tb-context { flex: 1 1 auto; justify-content: safe center; padding: 0 6px; margin: 0 4px; border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); border-right: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); }
+.tb-right { gap: 6px; }
+.edit-ui button.tb { display: inline-flex; align-items: center; gap: var(--ui-space-1); padding: var(--ui-space-1) 5px; background: transparent; border-color: transparent; color: var(--ui-text-soft); line-height: 1; }
+.edit-ui button.tb:hover:not(:disabled) { background: var(--ui-hover); border-color: transparent; color: var(--ui-text); }
+.edit-ui button.tb.on { background: var(--ui-on-fill); color: var(--ui-on-ink); border-color: transparent; }
+.edit-ui button.tb span { font-size: var(--ui-size-label); }
+.tb-what { margin-right: 4px; font-size: var(--ui-size-caption); color: var(--ui-faint); white-space: nowrap; }
+.edit-ui button.tb-save { display: inline-flex; align-items: center; gap: 5px; }
+.edit-ui button.tb-save:not(:disabled) { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+/* The context's groups (toolbar.js): a thin line between them, and each group's name while there is room. */
+.tb-group { display: inline-flex; align-items: center; gap: 1px; padding: 0 7px; flex: none; }
+.tb-group + .tb-group, .tb-what + .tb-group { border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); }
+.tb-glabel { margin-right: 5px; font-size: var(--ui-size-caption); color: var(--ui-faint); white-space: nowrap; }
+.tb-unnamed .tb-glabel { display: none; }
+.edit-ui button.tb.tb-fold::after { content: "▾"; margin-left: 1px; font-size: 10px; color: var(--ui-muted); }
+/* Insert and Layout lead the row (2026-12-02): after their buttons a narrow ▾ for the rest (Insert's
+   whole menu, every layout); the row's kind ("Text") stands after them, set apart by a line. */
+.edit-ui button.tb.tb-rest { padding: var(--ui-space-1) 3px; }
+.edit-ui button.tb.tb-rest svg { display: none; }
+.edit-ui button.tb.tb-rest::after { content: "▾"; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.tb-lead + .tb-what { margin-left: 2px; padding-left: 9px; border-left: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 10%, transparent); }
+:root.edit-gallery-open .tb-context [data-tool="layout"] { background: var(--menu-opener-bg); color: var(--menu-opener-ink); }
+/* A context that has just changed shows itself, briefly. */
+.tb-context.tb-changed > * { animation: tb-in 0.16s ease-out; }
+@keyframes tb-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tb-context.tb-changed > * { animation: none; } }
+
+/* (Never taller than the window: a long one, the row's "…" in a short window, scrolls.) */
+/* The menus are core/menu.js's; the side-by-side choices (toolbar.js openRows) are placed as one. */
+.tb-rows { z-index: 200; display: flex; flex-direction: column; max-height: calc(100vh - 16px); overflow-y: auto; }
+/* The chart's dialog (Insert → Chart…, Chart data…): its kind, title and labels, then its numbers in a small grid. */
+.tb-chart-kinds { display: flex; flex-wrap: wrap; gap: 6px var(--ui-space-4); margin: 8px 0; }
+.tb-chart-field { display: grid; grid-template-columns: 12em 1fr; align-items: center; gap: var(--ui-space-2); margin: 4px 0; }
+.tb-chart-grid { border-collapse: collapse; margin: 10px 0 6px; max-width: 100%; display: block; overflow: auto; max-height: 40vh; }
+.tb-chart-grid th { font-weight: normal; font-size: var(--ui-size-caption); color: var(--menu-note, inherit); text-align: left; padding: 2px 6px; white-space: nowrap; }
+.tb-chart-grid td { padding: 1px; }
+.tb-chart-grid input { width: 7.5em; box-sizing: border-box; }
+.tb-chart-grid tr:first-child input, .tb-chart-grid td:first-child input { font-weight: bold; }
+.tb-chart-more { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-rows button { display: flex; align-items: center; background: transparent; }
+.tb-rows button:hover:not(:disabled), .tb-rows button:focus-visible { background: var(--menu-row-hover); }
+/* Choices set side by side (toolbar.js openRows; Size): a row each, its name and its parts, the one that holds tinted. */
+.tb-menu.tb-rows { min-width: 0; gap: 6px; padding: var(--ui-space-2) 10px; }
+.tb-rows .tb-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.tb-rows .tb-parts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1px; padding: 2px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.tb-menu.tb-rows button { justify-content: center; padding: var(--ui-space-1) 10px; border: 0; border-radius: var(--ui-radius); }
+.tb-menu.tb-rows button.on { background: var(--ui-on-fill); font-weight: 700; color: var(--ui-on-ink); }
+/* A swatch of a theme colour or background, drawn by the theme's own rules on a scrap of slide. */
+.tb-swatch { flex: none; width: 16px; height: 16px; border-radius: var(--ui-radius-small); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 30%, transparent); }
+.tb-swatch.tone { background: currentColor; }
+.tb-swatch.tone-text { color: var(--ui-text); }
+.tb-swatch.tone-accent { color: var(--ui-accent-text); }
+.tb-swatch.tone-muted { color: var(--ui-muted); }
+.tb-swatch.tone-alert { color: #e5484d; }
+.tb-swatch.tone-ok { color: #30a46c; }
+.tb-swatch.bg.none { background: repeating-linear-gradient(45deg, #444 0 3px, var(--ui-raised) 3px 6px); }
+.tb-swatch.bg-accent { background: var(--ui-accent); }
+.tb-swatch.bg-dark { background: #111317; }
+.tb-swatch.bg-white { background: #ffffff; }
+.tb-swatch.bg-light { background: var(--ui-text); }
+
+/* Crop (editor/crop.js): the whole picture in its place, the part shown framed and the rest dimmed;
+   the frame's handles are dark bars as PowerPoint's (L-shaped at the corners), in slide px with --k. */
+.crop-whole { position: absolute; z-index: 55; overflow: hidden; touch-action: none; outline: calc(1px * var(--k, 1)) dashed color-mix(in srgb, #ffffff 70%, transparent); }
+.crop-whole .crop-ghost { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; overflow: visible; pointer-events: none; }
+.crop-frame { position: absolute; box-sizing: border-box; cursor: move; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); outline: calc(1.5px * var(--k, 1)) solid #ffffff; }
+.crop-handle { --t: calc(6px * var(--k, 1)); --l: calc(22px * var(--k, 1)); position: absolute; box-sizing: border-box; background: #1a1a1a; border: calc(1px * var(--k, 1)) solid #ffffff; }
+.crop-handle:is([data-h="n"], [data-h="s"]) { left: 50%; width: var(--l); height: var(--t); margin-left: calc(var(--l) / -2); cursor: ns-resize; }
+.crop-handle:is([data-h="e"], [data-h="w"]) { top: 50%; height: var(--l); width: var(--t); margin-top: calc(var(--l) / -2); cursor: ew-resize; }
+.crop-handle[data-h="n"] { top: 0; } .crop-handle[data-h="s"] { bottom: 0; }
+.crop-handle[data-h="w"] { left: 0; } .crop-handle[data-h="e"] { right: 0; }
+.crop-handle:is([data-h="nw"], [data-h="ne"], [data-h="sw"], [data-h="se"]) { width: calc(var(--l) * 0.7); height: calc(var(--l) * 0.7); background: none; border: var(--t) solid #1a1a1a; outline: calc(1px * var(--k, 1)) solid #ffffff; outline-offset: calc(-1px * var(--k, 1)); }
+.crop-handle[data-h="nw"] { left: 0; top: 0; border-right: 0; border-bottom: 0; cursor: nwse-resize; }
+.crop-handle[data-h="ne"] { right: 0; top: 0; border-left: 0; border-bottom: 0; cursor: nesw-resize; }
+.crop-handle[data-h="sw"] { left: 0; bottom: 0; border-right: 0; border-top: 0; cursor: nesw-resize; }
+.crop-handle[data-h="se"] { right: 0; bottom: 0; border-left: 0; border-top: 0; cursor: nwse-resize; }
+:root.cropping .edit-box, :root.cropping .edit-float { visibility: hidden; }
+.tb-crop-bar { position: fixed; z-index: 76; display: flex; align-items: center; gap: var(--ui-space-2); padding: 6px var(--ui-space-2); background: var(--ui-raised); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius); }
+.tb-crop-bar span { color: var(--ui-muted); }
+
+/* A small window under the bar: the TeX of a formula, with the formula drawn as it is typed. */
+.tb-pop { z-index: 78; display: flex; flex-direction: column; gap: 6px; width: min(520px, 92vw); padding: var(--ui-space-3); }
+.tb-pop small { color: var(--ui-muted); }
+.edit-ui .tb-tex-text { font: var(--ui-size-body)/1.4 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+/* The format painter armed (painter.js): a brush over the slide, as PowerPoint's. */
+html.edit-painting .reveal .slides, html.edit-painting .reveal .slides * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 20 20' fill='white' stroke='black' stroke-width='1.3'%3E%3Cpath d='M4.5 3.5h9v4h-9z'/%3E%3Cpath d='M13.5 5.5h2v4h-6v2.5' fill='none'/%3E%3Cpath d='M8.5 12h3v5h-3z'/%3E%3C/svg%3E") 10 20, copy;
+}
+/* A shape's words typed on the shape itself (tools/shape.js shapeText): over the shape in slide px, centred as the drawn words are. */
+.reveal .slides section .tb-shape-text { position: absolute; z-index: 60; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; padding: var(--ui-space-1); }
+.reveal .slides section .tb-shape-words { width: 100%; max-height: 100%; overflow: auto; outline: none; text-align: center; line-height: 1.2; white-space: pre-wrap; overflow-wrap: break-word; cursor: text; caret-color: currentColor; }
+/* A line's words: over the line's middle, the words on the slide's background as they will be drawn. */
+.reveal .slides section .tb-line-text .tb-shape-words { width: auto; align-self: center; min-width: 1.5em; padding: 0 0.2em; background: var(--background); border-radius: var(--ui-radius-small); outline: var(--ui-line-width) dashed var(--accent); font-weight: 700; }
+.tb-tex-drawn.reveal { position: relative; width: auto; height: auto; min-height: 48px; padding: 10px var(--ui-space-3); overflow: auto; border-radius: var(--ui-radius); background: #ffffff; color: var(--ui-bg); font-size: 24px; }
+.tb-pop-row { display: flex; align-items: center; gap: var(--ui-space-2); justify-content: flex-end; }
+.tb-warn { margin-right: auto; color: var(--ui-warn) !important; }
+
+/* Several things selected (several.js): each a thin outline, all alike; the frame with the handles is around them all, a
+   little outside. Where the layout places any of them only the left and right handles show: it decides the height. */
+.edit-box.also { pointer-events: none; outline-width: calc(1px * var(--k, 1)); }
+/* Firefox draws an outline in whole px of the slide, rounded down, and the slide's zoom then makes it thinner than one px of
+   the screen: at Fit 82% the frame lost its right and bottom lines, or its left and right, by where they fell (2026-12-22).
+   There the width is rounded up, so every side is at least one px of the screen. Other browsers draw parts of a px. */
+@supports (-moz-appearance: none) {
+  .edit-box { outline-width: round(up, calc(1.5px * var(--k, 1)), 1px); }
+  .reveal .slides section:has(:is(.edit-typing, .edit-cell-on)) > .edit-box:not(.also), .edit-box.also { outline-width: round(up, calc(1px * var(--k, 1)), 1px); }
+}
+.edit-box.across .edit-handle:not([data-h="e"], [data-h="w"]) { display: none; }
+/* The theme's palette roles a drawn shape may take (editor/draw.js), in the talk's own colours. */
+.tb-swatch.tone-role-accent { color: var(--accent); } .tb-swatch.tone-role-panel { color: var(--panel); } .tb-swatch.tone-role-background { color: var(--background); }
+.tb-swatch.tone-role-text { color: var(--text); } .tb-swatch.tone-role-heading { color: var(--heading, var(--text)); } .tb-swatch.tone-role-muted { color: var(--muted); }
+.tb-swatch.tone-role-alert { color: var(--alert, #e5484d); } .tb-swatch.tone-role-ok { color: var(--ok, #30a46c); }
+/* Drawing a shape: the slide takes the pointer, a dashed box follows it (editor/draw.js). */
+.draw-veil { position: fixed; z-index: 65; cursor: crosshair; }
+.draw-ghost-line { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.draw-ghost-line line { stroke: var(--ui-accent); stroke-width: 3; stroke-linecap: round; }
+.draw-ghost-line polyline { fill: none; stroke: var(--ui-accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.draw-ghost { display: none; position: absolute; border: 2px dashed var(--ui-accent); background: var(--ui-picked); pointer-events: none; }
+.draw-hint { position: fixed; z-index: 66; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px var(--ui-space-3); border-radius: var(--ui-radius); background: var(--ui-raised); color: var(--ui-text); font: var(--ui-size-label) var(--ui-font); box-shadow: 0 6px 20px var(--ui-shadow); }
+/* A large picture just added: the offer to shrink it, going by itself (editor.js, offerShrink). */
+.edit-large { position: fixed; z-index: 95; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); max-width: min(620px, calc(100vw - 24px));
+  padding: 9px var(--ui-space-3); background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-dialog); box-shadow: 0 8px 26px var(--ui-shadow); font-size: var(--ui-size-label); }
+@media (any-pointer: coarse) { .edit-large button { min-height: 44px; } }
+/* Drag-to-select's rectangle (a marquee), as PowerPoint draws it: a thin outline over a faint fill. */
+.edit-marquee { position: absolute; z-index: 49; pointer-events: none; border: calc(1px * var(--k, 1)) solid var(--ui-slide-frame); background: color-mix(in srgb, var(--ui-slide-frame) 10%, transparent); }
+.edit-marquee[hidden] { display: none; }
+/* Where Line up, Distribute or Arrange will put each thing, while the pointer is on the tool (toolbar.js, preview). */
+.tb-ghost { position: absolute; z-index: 49; pointer-events: none; box-sizing: border-box;
+  border: calc(1.5px * var(--k, 1)) dashed var(--ui-accent); background: var(--ui-picked); }
+/* A Fixed text box whose text runs over (data-fit="fixed"): a small mark under it (its line is the level's: dashed means Editing). */
+.edit-box.overflow::after { content: "+"; position: absolute; left: 50%; bottom: calc(-18px * var(--k, 1)); transform: translateX(-50%);
+  width: calc(16px * var(--k, 1)); height: calc(16px * var(--k, 1)); border-radius: var(--ui-radius-small); background: #e0a400; color: #1d1d1d;
+  font: 700 calc(14px * var(--k, 1)) / calc(16px * var(--k, 1)) system-ui, sans-serif; text-align: center; }
+/* The floating toolbar beside what is chosen (toolbar.js floatBar): the row's buttons, smaller, on a raised card. */
+.edit-float { position: fixed; z-index: 60; display: flex; gap: 2px; padding: 3px; border-radius: var(--ui-radius); background: var(--ui-raised);
+  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); box-shadow: var(--ui-float); transition: opacity 0.2s; }
+.edit-float[hidden], html.edit-dragging .edit-float { display: none; }
+/* The look of a shape's words while they are typed (tools/shape.js shapeText): the floating toolbar's look, over the field. */
+.tb-shape-bar { position: fixed; z-index: 61; display: flex; gap: 2px; padding: 3px; border-radius: var(--ui-radius); background: var(--ui-raised);
+  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); box-shadow: var(--ui-float); }
+.tb-shape-bar .tb { min-height: 30px; }
+.edit-float.far:not(:focus-within) { opacity: 0.25; }
+.edit-float .tb { min-height: 30px; }
+/* The row over the slide (editor.js, nameField; placed by workspace.js's fit()): the header's edge button sits on its left
+   (footer.js), the slide's name centred over the slide, typed in place, "ID: <id>" small and grey on the right, ending at
+   the slide's right edge, the button and the id on its bottom line, next to the slide; at ui.scale, in the pages' colours. A long name wraps
+   upward, at most three lines (then an ellipsis) while not typed in, all of it while typed in; the row grows with it (fit()). The
+   side columns are as wide as the wider of the button and the id (--name-side), so that the name stays centred. */
+.edit-name-bar { position: fixed; z-index: 5; display: grid; grid-template-columns: var(--name-side, 100px) minmax(0, 1fr) var(--name-side, 100px);
+  align-items: end; box-sizing: border-box; font: calc(15px * var(--ui-scale, 1))/calc(18px * var(--ui-scale, 1)) var(--ui-font), sans-serif;
+  color: var(--ui-text); pointer-events: none; }
+.edit-name-bar > .edit-name, .edit-name-bar > .edit-name-id { pointer-events: auto; }
+.edit-name-probe { position: absolute; visibility: hidden; white-space: pre; font-weight: 700; pointer-events: none; }
+.edit-name-lines { position: absolute; left: 0; top: 0; visibility: hidden; font-weight: 700; overflow-wrap: anywhere; text-align: center; pointer-events: none; }
+html:not(.editing) .edit-name-bar { display: none; }
+html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a phone, workspace.js ROW(): it would lie over the slide) */
+.edit-name-bar[hidden] { display: none; }
+.edit-name { grid-column: 2; justify-self: center; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0;
+  padding: 0 calc(6px * var(--ui-scale, 1)); min-height: calc(20px * var(--ui-scale, 1)); font: inherit; font-weight: 700; color: var(--ui-text); text-align: center;
+  overflow-wrap: anywhere; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  cursor: text; background: transparent; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); }
+.edit-name:focus { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
+/* Zoomed, the row is pinned at the top of the slide's room, one line (workspace.js fit(): it does not move with the slide). */
+.edit-name-bar.pinned .edit-name:not(:focus) { -webkit-line-clamp: 1; line-clamp: 1; }
+.edit-name:hover { border-color: color-mix(in srgb, var(--ui-text) 18%, transparent); }
+.edit-name:focus { background: var(--ui-bg); border-color: var(--ui-accent); outline: none; }
+.edit-name:empty { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edit-name:empty::before { content: attr(data-placeholder); color: var(--ui-muted); font-weight: 400; font-style: italic; }
+.edit-name-id { grid-column: 3; justify-self: end; white-space: nowrap; font-size: calc(11px * var(--ui-scale, 1)); line-height: calc(20px * var(--ui-scale, 1)); color: var(--ui-muted); }

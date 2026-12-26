@@ -1,0 +1,38 @@
+<section id="free-mantis" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>Export: one file to hand out, or a PDF</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-picture" style="position:absolute; left:80px; top:185px; width:720px"><img src="export-dialog.webp" alt="The Export window: where to save, Include the speaker notes, Shrink embedded pictures, and As: one HTML file or a PDF"></div>
+  <div class="el el-text" style="position:absolute; left:835px; top:190px; width:365px">
+    <p class="size-s"><b>Export</b>, in the bar, opens this.</p>
+    <p class="size-s">You get one HTML file that opens with a double-click, to read or to present from.</p>
+    <p class="size-s">It has no speaker notes unless you tick the box.</p>
+  </div>
+  <aside class="lecture-notes">
+    <p><strong>Export</strong> (in the editor's bar, or Ctrl+Alt+E) opens the window in the picture, filled in the way you left it last time. Enter exports, so Ctrl+Alt+E and then Enter repeats your last export. On the library page it's Export… in a talk's ⋯ menu. Ctrl+P opens the same window as Print, which makes the PDF and prints it.</p>
+    <p><strong>The file</strong> is one HTML file with every slide, picture and local video inside it.</p>
+    <ul>
+      <li>It opens from disk in any modern browser, in the Read view.</li>
+      <li>Present starts the real presenter view from inside the file. No server is needed.</li>
+      <li>Speaker notes and slides marked presenter-only are removed from the file, not just hidden. Hidden slides are never in it.</li>
+      <li>A line in the file says when it was made and from which version of the slides.</li>
+    </ul>
+    <p><strong>Sharing it.</strong> Mail the file, hand it out on a USB stick, or put it on a web page. With a QR code to that page, like the one early in this talk, a whole room can read along on their phones.</p>
+    <p><strong>The choices in the window</strong></p>
+    <ul>
+      <li><strong>Where</strong> to save it. If you leave that empty, the file goes in the presentation's own folder.</li>
+      <li><strong>Include the speaker notes</strong> makes a copy for yourself. The file then says CONTAINS SPEAKER NOTES in red.</li>
+      <li><strong>Shrink embedded pictures</strong> makes a smaller file from large photos.</li>
+      <li><strong>As</strong>: one HTML file, a PDF with each slide and then its slide notes, or a PDF with the slides only.</li>
+      <li><strong>Advanced</strong> has the rest: a copy in the presentation's folder, a PDF backup beside it, the picture quality and the file's name.</li>
+    </ul>
+    <p><strong>The PDF</strong> has landscape pages in pairs: each slide, then a page with its slide notes. "PDF: the slides only" gives you one slide per page.</p>
+    <p><strong>YouTube.</strong> A YouTube slide becomes a still picture with a link, because YouTube refuses to play from a file on disk.</p>
+    <p>In a terminal: <code>slide-deck export robots-2027 --pdf</code>.</p>
+  </aside>
+  <aside class="notes">
+    <p><i>Demo: Export, then open the file from the folder.</i> Export and Enter give you the file you hand out. My speaker notes are never in it unless I tick the box, and then it says so in red. That's number two again: it's one plain file, and it opens anywhere. [next]</p>
+    <p><i>If asked about PowerPoint files: no, it exports HTML and PDF. If asked about videos: a video file is packed into the export. YouTube becomes a picture and a link.</i></p>
+  </aside>
+</section>

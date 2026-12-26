@@ -1,0 +1,27 @@
+/* The layout overlay (overlay.js): thin outlines over the slide in the editor, never in the slide. */
+.ov-layer { position: fixed; z-index: 6; pointer-events: none; overflow: hidden; }
+.ov-layer[hidden] { display: none; }
+.ov-box { position: absolute; box-sizing: border-box; }
+.ov-box > span {
+  position: absolute; left: -1px; top: -15px; padding: 0 var(--ui-space-1); font: 700 var(--ui-size-caption)/14px ui-monospace, Menlo, Consolas, monospace;
+  white-space: nowrap; color: #fff; border-radius: var(--ui-radius-small) var(--ui-radius-small) var(--ui-radius-small) 0;
+}
+/* A label's other places, when its usual one would cover another label (overlay.js, placeLabels). */
+.ov-el > span.at-in { top: 1px; left: 1px; border-radius: var(--ui-radius-small); }
+.ov-el > span.at-below { top: 100%; left: -1px; border-radius: 0 var(--ui-radius-small) var(--ui-radius-small) var(--ui-radius-small); }
+.ov-slot > span.at-bottom { top: auto; bottom: 1px; }
+.ov-margin { border: 0 solid rgba(236, 72, 153, 0.13); }
+.ov-slot { border: 1.5px dashed rgba(234, 120, 20, 0.9); background: rgba(234, 120, 20, 0.05); }
+.ov-slot > span { top: 1px; right: 1px; left: auto; background: rgba(234, 120, 20, 0.9); border-radius: var(--ui-radius-small); }
+.ov-el { border: var(--ui-line-width) solid var(--ui-slide-frame); }
+.ov-el > span { background: var(--ui-slide-frame); }
+.ov-el.ov-inner { border-style: dotted; border-color: color-mix(in srgb, var(--ui-slide-frame) 60%, transparent); }
+.ov-line { border: var(--ui-line-width) solid rgba(22, 163, 74, 0.55); background: rgba(22, 163, 74, 0.06); }
+.ov-legend {
+  position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: var(--ui-radius-small); font: var(--ui-size-caption)/16px ui-monospace, Menlo, Consolas, monospace;
+  color: #fff; background: rgba(17, 24, 39, 0.75);
+}
+.edit-bar .ov-button.on { color: var(--ui-on-ink); background: var(--ui-on-fill); }
+/* While dragging or resizing (not the overlay itself): the layout's places and margins, faintly. */
+.ov-layer.ov-faint .ov-slot { border: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-slide-frame) 45%, transparent); background: color-mix(in srgb, var(--ui-slide-frame) 4%, transparent); }
+.ov-layer.ov-faint .ov-margin { border-color: rgba(236, 72, 153, 0.07); }

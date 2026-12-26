@@ -1,0 +1,166 @@
+{
+  "no-id": [
+    "slides/t/bad/slide.html",
+    "has no id"
+  ],
+  "bad-id": [
+    "slides/t/bad/slide.html",
+    "is not an id"
+  ],
+  "duplicate-id": [
+    "slides/t/bad/slide.html",
+    "is also the id of"
+  ],
+  "two-sections": [
+    "slides/t/bad/slide.html",
+    "exactly one <section>"
+  ],
+  "script": [
+    "slides/t/bad/slide.html",
+    "<script>"
+  ],
+  "editor-attribute": [
+    "slides/t/bad/slide.html",
+    "the editor's own"
+  ],
+  "missing-file": [
+    "slides/t/bad/slide.html",
+    "no such file"
+  ],
+  "leaves-folder": [
+    "slides/t/bad/slide.html",
+    "leaves the slide's folder"
+  ],
+  "bad-shape": [
+    "slides/t/bad/slide.html",
+    "data-shape"
+  ],
+  "bad-colour": [
+    "slides/t/bad/slide.html",
+    "data-fill"
+  ],
+  "presentation-no-title": [
+    "presentations/p/presentation.json",
+    "is missing \"title\""
+  ],
+  "presentation-bad-transition": [
+    "presentations/p/presentation.json",
+    "transition"
+  ],
+  "presentation-duplicate-id": [
+    "presentations/q/presentation.json",
+    "unique among presentations"
+  ],
+  "presentation-unknown-theme": [
+    "presentations/p/presentation.json",
+    "neither the library's nor a built-in one"
+  ],
+  "theme-bad-colour": [
+    "themes/t/theme.json",
+    "palette/accent"
+  ],
+  "theme-extends-unknown": [
+    "themes/t/theme.json",
+    "extends"
+  ],
+  "layout-bad-kind": [
+    "layouts/l.json",
+    "slots/0/default"
+  ],
+  "library-format-version": [
+    "library.json",
+    "formatVersion"
+  ],
+  "bad-connector": [
+    "slides/t/bad/slide.html",
+    "should be <an element's id>:<top, right, bottom or left>"
+  ],
+  "bad-size": [
+    "slides/t/bad/slide.html",
+    "a text box's size is fixed or shrink"
+  ],
+  "bad-area": [
+    "slides/t/bad/slide.html",
+    "an area is a <div> directly in the section"
+  ],
+  "bad-reference": [
+    "references.bib",
+    "@article cannot be read"
+  ],
+  "bad-comment": [
+    "slides/t/bad/comments.json",
+    "comments/0/kind"
+  ],
+  "bad-comment-marks": [
+    "slides/t/bad/comments.json",
+    "comments/0/marks/0/kind"
+  ],
+  "wrap-bare-top": [
+    "slides/t/bad-slide/slide.html",
+    "./slide migrate slides/t/bad"
+  ],
+  "wrap-bare-area": [
+    "slides/t/bad-slide/slide.html",
+    "stands bare in the area \"2\""
+  ],
+  "wrap-bare-group": [
+    "slides/t/bad-slide/slide.html",
+    "stands bare in a group: in format 2.0 every thing is in a wrapper, here <div class=\"el el-shape\">"
+  ],
+  "wrap-old-text-box": [
+    "slides/t/bad-slide/slide.html",
+    "here <div class=\"el el-text\">"
+  ],
+  "wrap-no-type": [
+    "slides/t/bad-slide/slide.html",
+    "with no type"
+  ],
+  "wrap-unknown-type": [
+    "slides/t/bad-slide/slide.html",
+    "el-diagram is no type of the format"
+  ],
+  "wrap-drawn-footer": [
+    "slides/t/bad-slide/slide.html",
+    "drawn by a reader"
+  ],
+  "wrap-wrong-content": [
+    "slides/t/bad-slide/slide.html",
+    "in a wrapper of type picture"
+  ],
+  "wrap-equation-type": [
+    "slides/t/bad-slide/slide.html",
+    "el-equation is no type of the format"
+  ],
+  "wrap-two-things": [
+    "slides/t/bad-slide/slide.html",
+    "this one holds 2 elements"
+  ],
+  "wrap-content-on-wrapper": [
+    "slides/t/bad-slide/slide.html",
+    "src on the wrapper"
+  ],
+  "wrap-place-inside": [
+    "slides/t/bad-slide/slide.html",
+    "a thing's place and size are in its wrapper's style"
+  ],
+  "wrap-step-inside": [
+    "slides/t/bad-slide/slide.html",
+    "fragment on the <img> inside: it is the thing's and belongs on its wrapper"
+  ],
+  "wrap-heading-look": [
+    "slides/t/bad-slide/slide.html",
+    "data-fill on the <h2> inside"
+  ],
+  "wrap-shape-look": [
+    "slides/t/bad-slide/slide.html",
+    "its look is on its <svg"
+  ],
+  "wrap-quote": [
+    "slides/t/bad-slide/slide.html",
+    "el-quote is no type of the format"
+  ],
+  "folder-not-id": [
+    "slides/t/kinetic-energy/slide.html",
+    "not its id \"bad-slide\": from 2.0 a slide lives in slides/<topic>/<its id>/; ./slide migrate moves the folders"
+  ]
+}

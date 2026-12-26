@@ -1,0 +1,43 @@
+/* picker.css: the one theme and layout picker (core/picker.js), the editor's Themes and Layout panels and the
+   library page's Themes and Layouts tabs alike: tiles, a picture and a name (where it comes from and how many use
+   it on hover), ✎ and a copy icon in a tile's corner on hover or keyboard focus. Compact here, three to a row (the
+   editor's 300 px panel); the library page makes them larger (library/looks.css). */
+.sp-picker h4 { margin: 10px 2px 4px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-muted); }
+.sp-picker .sp-note { margin: 2px 2px 8px; font-size: var(--ui-size-label); color: var(--ui-muted); }
+.sp-picker .sp-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ui-space-1); }
+.sp-picker .sp-card { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 3px; margin: 0; min-height: 0; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius);
+  background: none; color: var(--ui-text); font: var(--ui-size-caption)/1.25 var(--ui-font); text-align: left; cursor: pointer; box-shadow: none; }
+.sp-picker .sp-card:hover { background: var(--ui-hover); }
+.sp-picker .sp-card.on { background: var(--ui-picked); } .sp-picker .sp-card.on :is(.theme-swatch, .layout-pic) { box-shadow: var(--ui-picked-ring); }
+.sp-picker .sp-card > :first-child { width: 100%; }
+.sp-picker .sp-card .theme-swatch, .sp-picker .sp-card .layout-pic { width: 100%; height: 44px; box-sizing: border-box; }
+.sp-picker .sp-card-name { font-size: var(--ui-size-caption); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The one in use, changed on this slide: dashed, not lit; the library's newer: an orange dot. */
+.sp-picker .sp-card.changed { outline: 1.5px dashed var(--ui-accent); outline-offset: -1.5px; background: none; }
+.sp-picker .sp-card-dot { position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: var(--ui-round); background: var(--ui-warn); box-shadow: 0 0 0 2px var(--ui-raised); }
+.sp-picker .sp-changed-note { margin: 4px 2px 0; font-size: var(--ui-size-caption); color: var(--ui-muted); display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-2); align-items: baseline; }
+.sp-picker button.sp-reset { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; font-size: var(--ui-size-caption); text-decoration: underline; cursor: pointer; }
+.sp-picker .sp-library { margin-top: 8px; }
+/* A layout's picture: its areas as plain boxes on a small slide; in a box what a new slide has there, sketched: a bar for a
+   heading, lines for text, a tinted ground for a picture. */
+.layout-pic { position: relative; display: block; border-radius: var(--ui-radius); border: var(--ui-line-width) solid var(--ui-line); background: #ffffff; box-shadow: 0 1px 3px var(--ui-shadow); overflow: hidden; flex: none; }
+.layout-pic i { position: absolute; box-sizing: border-box; background: #eef1f6; border: var(--ui-line-width) solid #aab4c6; border-radius: var(--ui-radius-small); }
+.layout-pic .lt-heading { background: linear-gradient(#5b6474, #5b6474) 6% center / 60% max(2px, 26%) no-repeat #eef1f6; }
+.layout-pic .lt-text { background: repeating-linear-gradient(#aab1bd 0 2px, transparent 2px 7px) 50% 60% / 88% 62% no-repeat #eef1f6; }
+.layout-pic .lt-picture { background: linear-gradient(#b8c6de, #b8c6de) bottom / 100% 35% no-repeat #dbe4f3; }
+/* The search at the top. */
+.sp-picker input.sp-search { display: block; width: 100%; box-sizing: border-box; margin: 2px 0 4px; padding: 5px var(--ui-space-2); font: var(--ui-size-label) var(--ui-font); }
+.sp-search-none { margin: 6px 2px; }
+/* ✎ and the copy icon in a card's corner: shown on hover and when the keyboard is on the card or an icon. */
+.sp-card-wrap { position: relative; min-width: 0; }
+.sp-card-wrap[hidden], .sp-group[hidden] { display: none; }
+.sp-card-wrap > .sp-card { width: 100%; height: 100%; }
+.sp-card-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 3px; opacity: 0; transition: opacity 0.1s; }
+.sp-picker .sp-card-tools button {
+  min-width: 0; min-height: 0; width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius); display: grid; place-items: center; cursor: pointer;
+  font: var(--ui-size-label)/22px var(--ui-font); color: var(--ui-text); background: color-mix(in srgb, var(--ui-sunken) 88%, transparent); box-shadow: 0 1px 4px var(--ui-shadow);
+}
+.sp-picker .sp-card-tools button svg { width: 14px; height: 14px; }
+.sp-card-wrap:hover .sp-card-tools, .sp-card-wrap:focus-within .sp-card-tools { opacity: 1; }
+.sp-picker .sp-card-tools button:hover, .sp-picker .sp-card-tools button:focus-visible { background: var(--ui-accent-fill); color: var(--ui-accent-ink); }
+@media (any-pointer: coarse) { .sp-card-tools { opacity: 1; } }

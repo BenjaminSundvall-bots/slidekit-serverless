@@ -1,0 +1,29 @@
+<section id="amused-broom" data-layout="plain 7e55">
+  <div data-area="1">
+    <div class="el el-text"><h2>Ask Claude for a change, accept what you like</h2></div>
+  </div>
+  <div data-area="2"></div>
+  <div class="el el-picture" style="position:absolute; left:80px; top:185px; width:760px"><img src="suggestions.webp" alt="The editor's Chat panel in Suggesting: the changes Claude suggests are outlined on the slide, each with Accept and Discard"></div>
+  <div class="el el-text" style="position:absolute; left:875px; top:190px; width:325px">
+    <p class="size-s"><b>Chat</b>, on the rail at the right. It needs Claude Code installed.</p>
+    <p class="size-s"><b>Editing</b>: it changes your files, and each answer has an Undo.</p>
+    <p class="size-s"><b>Suggesting</b>: you see before and after, as here.</p>
+  </div>
+  <aside class="lecture-notes">
+    <p>If you have Claude Code installed (the <code>claude</code> command), Chat on the editor's rail opens a chat about the talk in a panel at the right. The editor works fully without it. Without Claude Code, the panel just tells you so.</p>
+    <p><strong>What a chat is.</strong> Each presentation has its own chat. It's a Claude Code session running in the folder with your slides, and Show Claude this slide sends it a picture of the slide you're on. With each request, Claude is told which talk is open, which slide you're looking at and which slides you've selected. Each answer says how long it took and what it would cost at API prices. If you have a subscription, it counts against that.</p>
+    <p><strong>Two ways to work.</strong> You pick one at the top of the panel, as in Google Docs:</p>
+    <ul>
+      <li><strong>Editing</strong> changes your files right away. Under each answer it says Changed N files, with an Undo.</li>
+      <li><strong>Suggesting</strong> works on a separate copy. Each change shows up in the panel and on the slide as Before and After, with Accept and Discard.</li>
+    </ul>
+    <p><strong>What it can and can't do.</strong> Either way, Claude can draw a slide as a picture and check it for text that doesn't fit before it answers. Two things are blocked: pushing, and changing the tool's own folder.</p>
+    <p><strong>Comments.</strong> Comments on a slide's things (Ctrl+Alt+M, or Comments on the rail) are notes to yourself or a to-do list, kept in a <code>comments.json</code> beside the slide and never exported. A comment can carry an arrow, a box or a pen stroke. Ask Claude to do these hands the open ones to the chat, with a picture of the marks.</p>
+    <p><strong>In a terminal.</strong> You can install the same skill for Claude Code: <code>claude plugin marketplace add</code> and the tool's folder, then <code>claude plugin install slide-deck@slide-tool</code>.</p>
+  </aside>
+  <aside class="notes">
+    <p><i>Demo: ask it to shorten this slide in Suggesting, accept one piece.</i> You ask for a change, look at the before and after, and take the parts you like. That was the tour.</p>
+    <p><i>This is the last slide of the guide.</i> That's the whole tool. The address is at the bottom of the slide. Thank you. [next]</p>
+    <p><i>If asked about other assistants: the panel only talks to Claude Code today. Anything that edits files can work on the folder from a terminal.</i></p>
+  </aside>
+</section>

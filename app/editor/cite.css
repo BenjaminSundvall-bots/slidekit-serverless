@@ -1,0 +1,55 @@
+/* cite.css: Insert → Reference… and the card shown over a citation (editor/cite.js). */
+.cite-sheet { width: min(640px, 94vw); }
+.cite-sheet .cite-query, .cite-sheet .cite-source, .cite-sheet .cite-page {
+  box-sizing: border-box; padding: var(--ui-space-2) 10px; font: var(--ui-size-body)/1.4 var(--ui-font); color: var(--ui-text);
+  background: var(--ui-bg, transparent); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent); border-radius: var(--ui-radius);
+}
+.cite-sheet .cite-query, .cite-sheet .cite-source { width: 100%; }
+.cite-sheet .cite-source { margin-top: 8px; font-family: var(--ui-mono, ui-monospace, monospace); font-size: var(--ui-size-label); resize: vertical; }
+.cite-sheet .cite-page { width: 9em; margin-left: 6px; }
+.cite-page-label { display: block; margin-top: 10px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+.cite-page-label[hidden] { display: none; }
+.cite-results { list-style: none; margin: 8px 0 0; padding: 0; max-height: 40vh; overflow: auto; }
+.cite-results li { padding: 6px var(--ui-space-2); border-radius: var(--ui-radius); cursor: pointer; font-size: var(--ui-size-body); color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cite-results li { display: flex; gap: var(--ui-space-2); align-items: baseline; }
+.cite-results li b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.cite-results li .cite-year { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.cite-results li .cite-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cite-results li:hover, .cite-results li.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.cite-sheet .cite-said { margin: 8px 0 0; font-size: var(--ui-size-label); }
+.cite-sheet .cite-said:empty { display: none; }
+/* The card: the reference chosen, or what a paste gave, before it is cited. */
+.cite-preview { margin-top: 10px; padding: 10px var(--ui-space-3); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent); border-radius: var(--ui-radius); background: color-mix(in srgb, var(--ui-text) 4%, transparent); font-size: var(--ui-size-label); color: var(--ui-text); }
+.cite-preview.bad { border-color: color-mix(in srgb, var(--ui-danger) 55%, transparent); background: color-mix(in srgb, var(--ui-danger) 8%, transparent); }
+.cite-preview p { margin: 3px 0 0; line-height: 1.4; }
+.cite-preview b { display: block; font-size: var(--ui-size-body); font-weight: 700; line-height: 1.3; }
+.cite-preview .cite-found, .cite-preview .cite-wait { color: var(--ui-muted); }
+.cite-preview .cite-bad { color: var(--ui-danger); }
+/* The lesser ways, as small links at the foot's left: Write one by hand…, Manage references…. */
+.cite-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) 14px; }
+.edit-ui .cite-sheet .edit-choices button.cite-link { padding: 2px 0; font-size: var(--ui-size-label); background: none; border: 0; border-radius: var(--ui-radius-small); box-shadow: none; color: var(--ui-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.edit-ui .cite-sheet .edit-choices button.cite-link:hover, .edit-ui .cite-sheet .edit-choices button.cite-link:focus-visible { color: var(--ui-accent-text); }
+/* Manage references: every reference, the slides that cite it, Edit entry and Delete. */
+.cite-manage .cite-sheet { width: min(760px, 94vw); }
+.cite-manage-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 52vh; overflow: auto; }
+.cite-manage-list li { display: flex; align-items: center; gap: var(--ui-space-2); padding: 7px var(--ui-space-1); border-bottom: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); font-size: var(--ui-size-body); color: var(--ui-text); }
+.cite-manage-what { flex: 1 1 auto; min-width: 0; }
+.cite-manage-line { display: flex; gap: var(--ui-space-2); align-items: baseline; }
+.cite-manage-line b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cite-manage-line .cite-year { flex: none; color: var(--ui-muted); }
+.cite-manage-line .cite-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cite-manage-list small { display: block; margin-top: 1px; font-size: var(--ui-size-caption); color: var(--ui-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cite-manage-list small.none { color: var(--ui-faint, var(--ui-muted)); font-style: italic; }
+.edit-ui .cite-manage-list button { flex: none; padding: var(--ui-space-1) 10px; font-size: var(--ui-size-label); }
+.edit-ui .cite-manage-list button.cite-delete { color: var(--ui-danger); }
+.cite-details { margin-top: 8px; }
+.cite-details summary { cursor: pointer; color: var(--ui-muted); }
+.cite-card {
+  position: fixed; z-index: 80; max-width: min(520px, 92vw); padding: 10px var(--ui-space-3); background: var(--menu-bg); color: var(--ui-text);
+  border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); font-size: var(--ui-size-label);
+}
+.cite-card-row { display: flex; gap: 10px; align-items: flex-start; }
+.cite-card-row + .cite-card-row { margin-top: 8px; }
+.cite-card p { margin: 0; line-height: 1.4; flex: 1; }
+.cite-card a { color: var(--ui-accent-text); overflow-wrap: anywhere; }
+.edit-ui.cite-card button { flex: none; padding: var(--menu-button-pad); font-size: var(--ui-size-label); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); }

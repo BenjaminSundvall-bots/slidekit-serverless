@@ -1,0 +1,56 @@
+/* colour.css: the one colour picker (core/colour.js), as Google Slides' picker. */
+.cp-picker {
+  position: fixed; z-index: 1100; box-sizing: border-box; width: 266px; padding: 10px var(--ui-space-3) var(--ui-space-3); background: var(--menu-bg); color: var(--ui-text);
+  border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); font-size: var(--ui-size-label);
+}
+.cp-row-top { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cp-picker .cp-default {
+  display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px 0 6px; font: inherit; color: var(--ui-text); cursor: pointer;
+  background: transparent; border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 20%, transparent); border-radius: var(--ui-radius);
+}
+.cp-picker .cp-default:hover, .cp-picker .cp-default:focus-visible { background: var(--ui-hover); }
+.cp-default-dot, .cp-none-dot { width: 16px; height: 16px; border-radius: var(--ui-round); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 35%, transparent); box-sizing: border-box; }
+.cp-default-dot { background: linear-gradient(135deg, var(--ui-text) 50%, var(--ui-raised) 50%); }
+.cp-none-dot { background: linear-gradient(135deg, transparent 44%, #e53935 44% 56%, transparent 56%); }
+.cp-picker .cp-default.on { border-color: var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent); }
+.cp-picker .cp-default.on::after { content: "✓"; margin-left: 2px; color: var(--ui-accent); font-weight: 700; }
+.cp-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; font-size: var(--ui-size-caption); font-weight: 700; color: var(--ui-muted); }
+.cp-picker .cp-pen { min-width: 0; width: 22px; height: 22px; padding: 0; font-size: var(--ui-size-label); line-height: 1; color: var(--ui-muted); background: transparent; border: 0; border-radius: var(--ui-radius); cursor: pointer; }
+.cp-picker .cp-pen:hover, .cp-picker .cp-pen:focus-visible { color: var(--ui-text); background: color-mix(in srgb, var(--ui-text) 10%, transparent); }
+.cp-row { display: grid; grid-template-columns: repeat(10, 20px); gap: var(--ui-space-1); }
+.cp-grid { margin-top: 10px; display: grid; gap: var(--ui-space-1); }
+.cp-grid .cp-row:nth-child(2) { margin-bottom: 6px; }
+.cp-picker .cp-swatch {
+  position: relative; width: 20px; height: 20px; min-width: 0; padding: 0; border-radius: var(--ui-round); cursor: pointer; box-sizing: border-box;
+  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent);
+}
+.cp-picker .cp-swatch:hover { transform: scale(1.12); }
+.cp-picker .cp-swatch:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+/* The colour it has now: a check mark, white on dark swatches and black on light ones. */
+.cp-picker .cp-swatch.on::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--ui-size-label); font-weight: 700; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.5); }
+.cp-picker .cp-swatch.on.light::after { color: #111; text-shadow: none; }
+.cp-picker .cp-plus { display: inline-flex; align-items: center; justify-content: center; font-size: var(--ui-size-heading); line-height: 1; color: var(--ui-text); background: transparent; border-style: dashed; }
+.cp-picker .cp-more { padding: 3px var(--ui-space-2); font: inherit; color: var(--ui-text); background: transparent; border: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-text) 30%, transparent); border-radius: var(--ui-radius); cursor: pointer; grid-column: 1 / -1; justify-self: start; }
+
+/* ⊕: saturation and brightness, hue, the hex code and the old and new colour. */
+.cp-square {
+  --cp-hue: #ff0000; position: relative; height: 150px; border-radius: var(--ui-radius); cursor: crosshair; touch-action: none;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--cp-hue));
+}
+.cp-square:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.cp-knob { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: var(--ui-round); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); pointer-events: none; box-sizing: border-box; }
+.cp-picker .cp-hue {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 12px; margin: 12px 0 10px; padding: 0; border-radius: var(--ui-radius); border: 0;
+  background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00);
+}
+.cp-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: var(--ui-round); background: transparent; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); }
+.cp-hue::-moz-range-thumb { width: 10px; height: 10px; border-radius: var(--ui-round); background: transparent; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); }
+.cp-hue::-moz-range-track { background: transparent; }
+.cp-custom-row { display: flex; align-items: center; gap: 10px; }
+.cp-preview { display: inline-flex; border-radius: var(--ui-radius); overflow: hidden; border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent); }
+.cp-was, .cp-will { width: 26px; height: 26px; }
+.cp-was.cp-empty { background: linear-gradient(135deg, transparent 44%, #e53935 44% 56%, transparent 56%); }
+.cp-picker .cp-hex { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 var(--ui-space-2); font: var(--ui-size-label) var(--ui-mono, ui-monospace), Menlo, Consolas, monospace; color: var(--ui-text); background: transparent; border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 22%, transparent); border-radius: var(--ui-radius); }
+.cp-picker .cp-hex.bad { border-color: var(--ui-danger); }
+.cp-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+.cp-actions button { padding: var(--ui-space-1) var(--ui-space-3); font: inherit; }

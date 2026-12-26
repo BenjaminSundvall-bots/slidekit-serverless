@@ -1,0 +1,54 @@
+{
+  "about": "The roles of the interface (docs/DESIGN-LANGUAGE.md), the --ui-* properties of core/chrome.css. Every scheme in this folder, and one's own, sets every role under these names: the colours in \"tokens\", the rest in \"shape\". Read by app/backend/prefs.py, the Preferences popup (core/prefs.js) and prefs-check.",
+  "groups": [
+    {"name": "Surfaces", "tokens": [
+      ["bg", "The window: the library page, the presenter page"],
+      ["sunken", "Wells and inputs: text areas, the chat, the code pane"],
+      ["bar", "Tool and menu bars, lists, panels"],
+      ["raised", "Popups, cards, buttons"],
+      ["desk", "Around the slide"],
+      ["line", "Every border and divider"],
+      ["shadow", "Shadows under what floats"]]},
+    {"name": "Text", "tokens": [
+      ["text", "Normal text"],
+      ["text-soft", "Secondary text"],
+      ["muted", "Captions, hints"],
+      ["faint", "Placeholders, line numbers"]]},
+    {"name": "Accent and focus", "tokens": [
+      ["accent", "The accent as a fill: what is on, the main button"],
+      ["accent-ink", "Writing on the accent"],
+      ["accent-text", "The accent as text: links and accent words on a surface"],
+      ["focus", "Keyboard focus ring"]]},
+    {"name": "Status", "tokens": [
+      ["ok", "Saved, passed; added lines in a diff"],
+      ["warn", "Needs attention; changed meanwhile"],
+      ["danger", "Errors; removed lines in a diff"],
+      ["danger-strong", "Delete buttons (white writing on it)"]]},
+    {"name": "Code pane", "tokens": [
+      ["code-tag", "Tags"],
+      ["code-value", "Attribute values"]]}
+  ],
+  "shape": {
+    "about": "The roles that are not colours, set by every scheme in \"shape\" (the values here are slidekit's, and what a scheme that leaves one out gets). The type scale, the space step, the icon size and the on-slide colours are fixed in core/chrome.css: they are not a scheme's to change (docs/DESIGN-LANGUAGE.md, Other schemes).",
+    "roles": {
+      "font": ["Cantarell, Inter, system-ui, sans-serif", "The interface's font"],
+      "radius": ["6px", "Controls, cards and popups"],
+      "radius-dialog": ["10px", "Dialogs"],
+      "control": ["30px", "A control's height for a pointer"],
+      "control-touch": ["44px", "A control's height where a finger is expected"],
+      "line-width": ["1px", "Every line"],
+      "icon-stroke": ["1.6", "An icon's lines"]
+    }
+  },
+  "about2": "The ratios of docs/DESIGN-LANGUAGE.md (Contrast): text 7:1 on every surface; secondary, muted and faint text 5.5:1; the accent as text and the status colours 4.5:1; writing on the accent 4.5:1; the focus ring 3:1. In dark mode \"on\" is the accent writing on a 17% tint of itself, so there the accent is held to 4.5:1 as text too.",
+  "pairs": [
+    {"fg": ["text"], "bg": ["bg", "sunken", "bar", "raised", "desk"], "min": 7},
+    {"fg": ["text-soft", "muted", "faint"], "bg": ["bg", "sunken", "bar", "raised"], "min": 5.5},
+    {"fg": ["accent-text", "warn", "ok", "danger"], "bg": ["bg", "sunken", "bar", "raised"], "min": 4.5},
+    {"fg": ["accent"], "bg": ["bg", "sunken", "bar", "raised"], "min": 4.5, "mode": "dark"},
+    {"fg": ["code-tag", "code-value"], "bg": ["sunken"], "min": 4.5},
+    {"fg": ["accent-ink"], "bg": ["accent"], "min": 4.5},
+    {"fg": ["#ffffff"], "bg": ["danger-strong"], "min": 4.5},
+    {"fg": ["focus"], "bg": ["bg", "bar", "raised", "desk"], "min": 3}
+  ]
+}

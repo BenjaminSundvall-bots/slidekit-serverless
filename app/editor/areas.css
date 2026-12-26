@@ -1,0 +1,47 @@
+/* areas.css: the guides and distances while dragging (editor/areas.js), drawn in the overlay's layer (overlay.js) or the
+   measure layer, never in the slide. In screen px, not scaled with the slide: a line is 1 px at any zoom. One colour for
+   all of it, --edit-guide (editor.css), as Figma's; the numbers white in a small pill of it, in the tool's own font. */
+.ag-line, .ag-x, .ag-target, .ag-gap, .ag-size, .ag-dist, .ag-reach, .ag-pill, .ag-area { position: absolute; box-sizing: border-box; pointer-events: none; }
+/* An alignment guide: a thin solid line from the dragged thing to what it lines up with (the whole slide or area for
+   theirs), a small x at each point that lines up, and what it lines up with outlined lightly. */
+.ag-line.x { width: 0; border-left: var(--ui-line-width) solid var(--edit-guide); }
+.ag-line.y { height: 0; border-top: var(--ui-line-width) solid var(--edit-guide); }
+.ag-x { width: 0; height: 0; }
+.ag-x::before, .ag-x::after { content: ""; position: absolute; left: -3.5px; top: -0.5px; width: 7px; height: 1px; background: var(--edit-guide); transform: rotate(45deg); }
+.ag-x::after { transform: rotate(-45deg); }
+.ag-target { border: var(--ui-line-width) solid color-mix(in srgb, var(--edit-guide) 45%, transparent); }
+/* Equal gaps, distances (Alt) and equal sizes: a thin line with short ends, its number in a pill beside it. */
+.ag-gap.h, .ag-dist.h, .ag-size.h { height: 0; border-top: var(--ui-line-width) solid var(--edit-guide); }
+.ag-gap.v, .ag-dist.v, .ag-size.v { width: 0; border-left: var(--ui-line-width) solid var(--edit-guide); }
+:is(.ag-gap, .ag-dist, .ag-size).h::before, :is(.ag-gap, .ag-dist, .ag-size).h::after { content: ""; position: absolute; top: -3.5px; height: 7px; border-left: var(--ui-line-width) solid var(--edit-guide); }
+:is(.ag-gap, .ag-dist, .ag-size).h::before { left: -1px; } :is(.ag-gap, .ag-dist, .ag-size).h::after { right: 0; }
+:is(.ag-gap, .ag-dist, .ag-size).v::before, :is(.ag-gap, .ag-dist, .ag-size).v::after { content: ""; position: absolute; left: -3.5px; width: 7px; border-top: var(--ui-line-width) solid var(--edit-guide); }
+:is(.ag-gap, .ag-dist, .ag-size).v::before { top: -1px; } :is(.ag-gap, .ag-dist, .ag-size).v::after { bottom: 0; }
+.ag-reach.x { width: 0; border-left: var(--ui-line-width) dashed color-mix(in srgb, var(--edit-guide) 70%, transparent); }
+.ag-reach.y { height: 0; border-top: var(--ui-line-width) dashed color-mix(in srgb, var(--edit-guide) 70%, transparent); }
+:is(.ag-gap, .ag-dist, .ag-size) > span, .ag-pill {
+  position: absolute; padding: 0 5px; border-radius: var(--ui-radius-small); font: 700 var(--ui-size-caption)/16px var(--ui-font); white-space: nowrap;
+  color: var(--ui-slide-ink); background: var(--edit-guide);
+}
+:is(.ag-gap, .ag-dist, .ag-size).h > span { left: 50%; top: 4px; transform: translateX(-50%); }
+:is(.ag-gap, .ag-dist, .ag-size).v > span { top: 50%; left: 5px; transform: translateY(-50%); }
+/* While resizing: the size, W × H in slide px, centred under the selection. */
+.ag-pill { transform: translateX(-50%); }
+.ag-measure { position: fixed; z-index: 6; pointer-events: none; overflow: hidden; }
+.ag-measure[hidden] { display: none; }
+/* Dragging the gap: a handle in each gap of an evenly spaced selection (pointer events on the handles only). */
+.ag-gaps { position: fixed; z-index: 7; pointer-events: none; overflow: hidden; }
+.ag-gaps[hidden] { display: none; }
+.ag-gap-handle { position: absolute; pointer-events: auto; box-sizing: border-box; border-radius: var(--ui-radius-small); background: var(--edit-guide); border: var(--ui-line-width) solid var(--ui-slide-ink); transform: translate(-50%, -50%); touch-action: none; }
+.ag-gap-handle.h { width: 6px; height: 22px; cursor: ew-resize; }
+.ag-gap-handle.v { width: 22px; height: 6px; cursor: ns-resize; }
+.ag-gap-handle::before { content: ""; position: absolute; inset: -8px; } /* (a bigger target than it looks) */
+.ag-gap-handle:hover { background: color-mix(in srgb, var(--edit-guide) 80%, black); }
+html.ag-gap-h, html.ag-gap-h * { cursor: ew-resize !important; }
+html.ag-gap-v, html.ag-gap-v * { cursor: ns-resize !important; }
+/* The layout's area the dragged thing is over, named. */
+.ag-area { border: 1.5px solid color-mix(in srgb, var(--ui-slide-frame) 70%, transparent); background: color-mix(in srgb, var(--ui-slide-frame) 6%, transparent); border-radius: var(--ui-radius-small); }
+.ag-area > span {
+  position: absolute; top: 2px; left: 2px; padding: 0 5px; border-radius: var(--ui-radius-small); font: 700 var(--ui-size-caption)/15px var(--ui-font); white-space: nowrap;
+  color: var(--ui-slide-ink); background: color-mix(in srgb, var(--ui-slide-frame) 85%, black);
+}
