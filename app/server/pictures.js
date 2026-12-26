@@ -41,10 +41,10 @@
    *  one's own is set (neither SLIDE_DECK_HOME nor the config file names one), with the
    *  folder to offer, whether git is there, and whether the tool's own folder may serve as the demo
    *  for now (a clone may; an installed package's folder must not be written to). {} otherwise.
-   *  (Here: git is never there, the tool's folder is never a demo to write to, and no browser is offered.) */
+   *  (Here: git is git.js, the tool's folder is never a demo to write to, and no browser is offered.) */
   pictures.first_run = async () => {
     if (await S.deck.is_library() || (S.env || {}).SLIDE_DECK_HOME || (await S.deck.configured()).library || !S.deck.is_examples()) return {};
-    return { first: true, offer: S.deck.DEFAULT_LIBRARY, git: false, demo: false, chromium: null };
+    return { first: true, offer: S.deck.DEFAULT_LIBRARY, git: !!S.git, demo: false, chromium: null };
   };
 
   /** The drawer's job for picture n of a talk. (No drawer: nothing is put in line; what is given back can be
