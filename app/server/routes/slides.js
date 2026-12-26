@@ -240,7 +240,8 @@
     // Never for a library that was added and is not trusted (libraries.trusted), whatever the preference says.
     if ((await S.prefs.load()).effective["slides.scripts"] === true && await S.libraries.trusted()) data.scripts = true;
     data.notices = await S.deck.notices();  // what the id index repaired lately (a copied folder, a merge)
-    data.readonly_said = await S.deck.format_unknown() || (await S.libraries.readonly_for_you() ? S.libraries.READONLY_SAID : "");  // (a library of a format this tool does not know: the editor says it once)
+    data.readonly_said = await S.deck.format_unknown();
+    if (!data.readonly_said && await S.libraries.readonly_for_you()) data.readonly_said = S.libraries.READONLY_SAID;  // (here: Shared Libraries)  // (a library of a format this tool does not know: the editor says it once)
     return data;
   };
 
