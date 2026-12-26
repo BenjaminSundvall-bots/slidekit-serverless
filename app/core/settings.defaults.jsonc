@@ -91,6 +91,14 @@
   // …and after this many minutes since the entry began (up to 1440); 0 is the library's merge_minutes.
   "editor.autosave.cap": 0,
 
+  // ---------------------------------------------------------------- slides
+  // A slide's own code runs where the slide is shown: presenting, the presenter view, Read and an exported file
+  // (a <script> in its slide.html, a button's onclick, a javascript: link). Never where it is edited or in a
+  // picture of it. The code runs as part of this tool's page: it can read and change everything the tool can
+  // in this browser, every library kept here and a saved GitHub token included. false: no slide's code runs
+  // anywhere (as before 2026-12-26). Turn it off before opening slides you did not write.
+  "slides.scripts": true,
+
   // ---------------------------------------------------------------- Export (the Export dialog keeps its last settings here)
   // Include the speaker notes: off, so a file one hands out never has them by surprise.
   "export.notes": false,

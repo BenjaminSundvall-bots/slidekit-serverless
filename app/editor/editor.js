@@ -185,7 +185,10 @@
     const made = quietly(() => window.SlideDeck.render(index, text, true));
     section = made[0];
     // A slide holding a script, a handler or a javascript: address is drawn without it (core/sanitize.js); the file keeps
-    // it as written, and the Code view shows it. Said once a slide.
+    // it as written, and the Code view shows it. Said once a slide. With the slides' code on (the preference
+    // slides.scripts) the code runs where the slide is shown, never here: the page is the file being edited, and what a
+    // script drew or changed would be in the way; the script stays in the file as written.
+    if (section.deckCode && ui.toast && show.said !== file()) { show.said = file(); toast("This slide runs code when it is presented or read. It does not run here, where the slide is edited; the Code view shows it."); }
     if (section.deckRemoved && ui.toast && show.said !== file()) { show.said = file(); toast("This slide holds a script, which slide-deck does not run. The Code view shows it; delete it there to drop it from the file.", true); }
     load(text);
     rising.clear();

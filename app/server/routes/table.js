@@ -31,6 +31,7 @@
     ["GET", "json", "/api/sync/status", "history.get_sync_status", [], null],
     ["GET", "json", "/api/sync/brief", "history.get_sync_brief", [], null],
     ["GET", "json", "/api/sync/log", "history.sync_log", [S.DeckError], 400],
+    ["GET", "json", "/api/github/token", "history.get_github_token", [], null],  // (not Python's: the browser's sync is GitHub's web API)
     ["GET", "json", "/api/undo", "slides.get_undo", [], null],
     ["GET", "json", "/api/talk-pointers", "slides.get_talk_pointers", [S.DeckError], 400],
     ["GET", "json", "/api/looks", "looks.looks_listing", [S.DeckError], 404],
@@ -59,6 +60,7 @@
     ["POST", "raw", "/api/undo", "slides.post_undo", [], null],
     ["POST", "raw", "/api/beat", "history.post_beat", [], null],
     ["POST", "raw", "/api/close-entry", "history.post_beat", [], null],
+    ["POST", "raw", "/api/github/token", "history.post_github_token", [], null],  // (not Python's)
     ["POST", "raw", "/api/live", "live.post_live", [], null],
     ["POST", "body", "/api/upload-asset", "slides.post_upload_asset", [], null],
     ["POST", "body", "/api/look/upload", "looks.post_look_upload", [], null],

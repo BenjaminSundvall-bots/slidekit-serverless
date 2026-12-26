@@ -4,6 +4,8 @@
 // upstream, the versions (the tool's automatic ones marked and gathered into runs, one's own
 // standing out), and the settings: Automatic or Manual history, syncing by itself or by hand.
 // What it does is the server's (app/backend/sync.py, app/backend/history.py); styles in core/history.css.
+// In the browser version (app/server/) the other copy is a repository on GitHub, reached with a token kept on
+// this device: the panel knows it by GET /api/github/token answering, and then shows the token's row (tokenPart).
 window.SlideHistory = (() => {
   const core = window.SlideCore;
   const h = core.h;
@@ -22,7 +24,24 @@ window.SlideHistory = (() => {
   let said = { text: "", bad: false };
   const say = (text, bad) => { said = { text, bad: !!bad }; };
 
+  // (browser version) What a fetch or push under way is doing, shown in the status line while the action waits.
+  function watch() {
+    if (!data.github) return () => {};
+    const timer = setInterval(async () => {
+      try {
+        const { busy } = await get("/api/github/token");
+        if (!busy || !panel) return;
+        let line = panel.querySelector(".hp-said");
+        if (!line) { line = h("p", { className: "hp-said", role: "status" }); panel.querySelector(".hp-head").after(line); }
+        line.className = "hp-said";
+        line.textContent = busy;
+      } catch (error) { /* (asked again at the next turn) */ }
+    }, 700);
+    return () => clearInterval(timer);
+  }
+
   async function act(path, body, done) {
+    const unwatch = watch();
     try {
       const answer = await core.post(path, body || {});
       if (answer.ok === false || answer.error) say(answer.error || "That did not work.", true);
@@ -32,6 +51,7 @@ window.SlideHistory = (() => {
       say(error.message, true);
       return null;
     } finally {
+      unwatch();
       load(); // (what the action changed, read again)
     }
   }
@@ -65,14 +85,57 @@ window.SlideHistory = (() => {
     if (!s.git) return [];
     // The tool's own folder (its examples) is never synced: said, with no address to give (app/backend/sync.py, own()).
     if (s.own) return [h("h4", {}, "Sync address"), h("p", { className: "hp-quiet hp-own" }, s.own)];
-    const input = h("input", { type: "text", className: "hp-url", placeholder: "An address (https://…) or a folder", value: s.url || "" });
+    const hub = data.github; // (the browser version: a repository on GitHub, and nothing else for now)
+    const input = h("input", { type: "text", className: "hp-url", placeholder: hub ? "https://github.com/owner/repository" : "An address (https://…) or a folder", value: s.url || "" });
     input.setAttribute("aria-label", "Sync address");
-    input.title = "Where another copy of this library is kept: a git address (GitHub, GitLab, a server) or a folder, as a USB stick";
+    input.title = hub ? "Where another copy of this library is kept: a repository on GitHub (owner/repository is enough)"
+      : "Where another copy of this library is kept: a git address (GitHub, GitLab, a server) or a folder, as a USB stick";
     const test = button("Try it", "Whether the address answers (it changes nothing)", () => act("/api/sync/test", { url: input.value.trim() }, "The address answers."));
     const set = button(s.upstream ? "Use this address" : "Start syncing", s.upstream ? "Sync with this address instead" : "Send this library there, then keep the two in step",
       () => act("/api/sync/upstream", { url: input.value.trim() }, "Syncing: the other copy has everything."), "hp-main");
     return [h("h4", {}, "Sync address"), h("div", { className: "hp-row" }, input, test, set),
-      s.upstream ? null : h("p", { className: "hp-quiet" }, "Give an address to keep another copy of this library in step, on another computer or a server.")];
+      s.upstream ? null : h("p", { className: "hp-quiet" }, hub
+        ? "Give the address of a repository on GitHub to keep another copy of this library in step (a new, empty, private one is best). Only GitHub repositories can be synced from a browser for now."
+        : "Give an address to keep another copy of this library in step, on another computer or a server."),
+      ...(hub ? tokenPart(hub) : [])];
+  }
+
+  // ---------------------------------------------------------------- the GitHub token (browser version)
+  // GitHub's page for a new fine-grained token, filled in: the name, what it is for, 90 days, Contents: Read and write.
+  const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
+    name: "slide-deck",
+    description: 'For slide-deck. Steps: 1) Under "Repository access" choose "Only select repositories" and pick your slide libraries. 2) Leave "Contents" on "Read and write". 3) Click "Generate token", copy it and paste it into slide-deck.',
+    expires_in: "90", contents: "write" });
+  const TOKEN_SETTINGS = "https://github.com/settings/personal-access-tokens";
+  let swapping = false;
+  function tokenPart(hub) {
+    const link = (text, href, tip) => h("a", { href, target: "_blank", rel: "noopener noreferrer", title: tip }, text);
+    const field = () => {
+      const input = h("input", { type: "password", className: "hp-url", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false });
+      input.setAttribute("aria-label", "GitHub token");
+      const save = async () => {
+        if (!input.value.trim()) { say("Paste the token first.", true); return draw(); }
+        const answer = await act("/api/github/token", { token: input.value.trim() }, "The token is saved on this device.");
+        if (answer && answer.saved) swapping = false;
+      };
+      input.addEventListener("keydown", (event) => { if (event.key === "Enter") save(); });
+      return [input, button("Save token", "Keep the token on this device, for syncing with GitHub", save, "hp-main")];
+    };
+    if (!hub.saved) {
+      return [h("h4", {}, "GitHub token"),
+        h("p", { className: "hp-quiet hp-token" }, "Syncing with GitHub needs a token: a key that lets this device read and write your library's repository and nothing else. ",
+          link("Make a token on GitHub", TOKEN_URL, "Opens GitHub's page for a new token, filled in: choose your repository there, then Generate token"), ", copy it and paste it here."),
+        h("div", { className: "hp-row" }, ...field()),
+        h("p", { className: "hp-quiet" }, "It is kept on this device only, never inside the library.")];
+    }
+    return [h("h4", {}, "GitHub token"),
+      h("p", { className: "hp-quiet hp-token" }, `A token ending in …${hub.ending} is saved on this device. `,
+        link("Edit it on GitHub", TOKEN_SETTINGS, "Your tokens on GitHub: which repositories one covers, when it runs out")),
+      h("div", { className: "hp-row" },
+        swapping ? null : button("Swap…", "Put another token in its place", () => { swapping = true; draw(); }),
+        button("Remove", "Forget the token on this device (syncing stops until another is saved; the token itself stays valid on GitHub until you delete it there)",
+          () => { swapping = false; return act("/api/github/token", { token: "" }, "The token is removed from this device."); })),
+      swapping ? h("div", { className: "hp-row" }, ...field(), button("Cancel", "Keep the token that is saved", () => { swapping = false; draw(); })) : null];
   }
 
   // ---------------------------------------------------------------- settings
@@ -119,7 +182,8 @@ window.SlideHistory = (() => {
       h("div", { className: "hp-row" },
         button("Apply and go on", "One merge version that keeps what you chose; syncing goes on", () => act("/api/sync/resolve", { choices }, "Merged as you chose; syncing goes on."), "hp-main"),
         button("Later", "Leave it; syncing goes on and asks again at the next pull", () => act("/api/sync/continue", {}, "Left for later."))),
-      h("p", { className: "hp-quiet" }, "Or in a terminal: ", h("code", {}, `cd "${s.library}" && git pull`), " and resolve as git says."))];
+      // (No terminal reaches a library kept in the browser.)
+      data.github ? null : h("p", { className: "hp-quiet" }, "Or in a terminal: ", h("code", {}, `cd "${s.library}" && git pull`), " and resolve as git says."))];
   }
 
   // ---------------------------------------------------------------- the versions
@@ -180,8 +244,9 @@ window.SlideHistory = (() => {
     const ctx = context();
     const value = filter === "slide" ? ctx.slide : filter === "presentation" ? ctx.presentation : "";
     try {
-      const [status, log] = await Promise.all([get("/api/sync/status"), get(`/api/sync/log?what=${filter}&value=${encodeURIComponent(value || "")}`)]);
-      data = { status, commits: log.commits || [] };
+      const [status, log, hub] = await Promise.all([get("/api/sync/status"), get(`/api/sync/log?what=${filter}&value=${encodeURIComponent(value || "")}`),
+        get("/api/github/token").catch(() => null)]); // (only the browser version answers this one)
+      data = { status, commits: log.commits || [], github: hub && typeof hub.saved === "boolean" ? hub : null };
     } catch (error) {
       say("The history could not be read: " + error.message, true);
     }

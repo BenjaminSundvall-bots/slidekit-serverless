@@ -241,12 +241,17 @@
       return "deck-file:" + digest;  // theme/deck.js reads it from data["files"]
     };
 
+    let code = null;  // whether the slides' own code is kept (asked once)
     for (const slide of data.slides) {
       // A slide's own files lie in its folder in the library; they are read from there.
       assets = truthy(slide.assets) ? py.path.join(await deck.slides_dir(), slide.assets) : "";
       slide.assets = "";  // in the file everything is inside it; nothing is fetched from a folder
       // Written without what a reader must not run (sanitize.js; the file's own reader cleans it again as it draws).
-      let [text, cleaned] = S.sanitize.clean(slide.text);
+      // With the preference slides.scripts on (not in html_out.py), the slide's own code stays and the file says so
+      // (data.scripts, as /api/deck does: theme/deck.js runs it where the slide is shown).
+      if (code === null) code = (await S.prefs.load()).effective["slides.scripts"] === true;
+      if (code) data.scripts = true;
+      let [text, cleaned] = S.sanitize.clean(slide.text, code);
       report.cleaned += cleaned ? 1 : 0;
       text = await sub_async(text, new RegExp(`<youtube-video${E}([^>]*)>`, "gu"), youtube);
       if (args.no_video) {
@@ -578,6 +583,8 @@
       size: html_out.size(size), said: done.stdout.trim(), download: true });
   };
 })(typeof self !== "undefined" ? self : globalThis);
+// Added: with the preference slides.scripts on, the slides' own code stays in the file (prepare: sanitize.clean's
+// `code`, data.scripts); off, the slides are written as html_out.py writes them.
 // Not carried over: converted (--pptx, --beamer: app/convert/'s front and model, a separate command-line tool; main
 // says so); argparse's help texts and usage line (parse_args takes the same options); html_thumbs.py and pdf_out.py
 // (scripts for a headless Chromium, which a service worker cannot start: draw_thumbs, print_pdf and pdf_backup take

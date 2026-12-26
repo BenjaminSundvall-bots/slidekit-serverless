@@ -653,6 +653,46 @@ window.SlideShapes = (() => {
   // A file that is one whole <section …>, possibly after comments.
   const WHOLE = /^\s*(?:<!--[\s\S]*?-->\s*)*<section[\s>]/i;
   let deckFiles = null; // an exported file's own files, by hash (see filesShown)
+  // A slide's own code (the preference slides.scripts; the server says it with the presentation, an exported file in
+  // its data: `scripts`). It runs where a slide is shown: presenting, the presenter view's windows, Read, a page to
+  // print. Never in the editor (its page is the file being written: what a script changed would be in the way of the
+  // editing, and the script is kept in the file untouched), in a picture of a slide, or where slides are measured.
+  const codePlace = !workspace && thumb === null && !(host && host.app === "measure");
+  let deckCode = false; // whether this presentation's slides run their code here (set where the slides are filled in)
+  let codeReady = null; // settled once reveal.js has started: a slide's script finds window.Reveal ready
+  const started = new Promise((done) => { codeReady = done; });
+  // The scripts of sections just put into the page, run: once for each drawing of a slide. One parsed through a
+  // <template> never runs, so each is made again as a new element with the same attributes and text, in the same
+  // place (inside its <section>: document.currentScript.closest("section") is the script's own slide), in the order of
+  // the file. One with a src is waited for before the next, as a page read from a file does; a module runs when it is
+  // ready, as modules do. A script written in the slide runs in a block of its own, so two slides (or one slide drawn
+  // twice) may both say `const canvas = …`; a function it declares is still the page's, for a button's onclick.
+  // A script already run is never run again (a section kept and moved, fill's `keep`); a slide drawn anew runs anew.
+  // Whether a script is in the page, waited for up to two seconds: reveal.js takes the slides out for a moment as it
+  // lays out the pages to print, and a script runs only in the page.
+  const inPage = (el, tries = 40) => (el.isConnected || !tries ? Promise.resolve(el.isConnected)
+    : new Promise((done) => setTimeout(done, 50)).then(() => inPage(el, tries - 1)));
+  function runCode(sections) {
+    if (!deckCode || !codePlace) return;
+    const found = sections.flatMap((section) => [...section.querySelectorAll("script")]).filter((old) => !old.deckRan && window.SlideSanitize.runs(old));
+    found.forEach((old) => { old.deckRan = true; });
+    let line = started;
+    for (const old of found) {
+      line = line.then(() => inPage(old)).then((there) => new Promise((done) => {
+        if (!there) { done(); return; } // (the slide was drawn again meanwhile: that drawing runs its own)
+        const made = document.createElementNS(old.namespaceURI, "script");
+        for (const { name, value } of old.attributes) made.setAttribute(name, value);
+        const outside = made.hasAttribute("src") || made.hasAttribute("href") || made.hasAttribute("xlink:href");
+        const module = (made.getAttribute("type") || "").trim().toLowerCase() === "module";
+        made.textContent = outside || module ? old.textContent : "{" + old.textContent + "\n}";
+        made.deckRan = true;
+        made.deckSrc = old.deckSrc;
+        if (outside) made.onload = made.onerror = () => done();
+        old.replaceWith(made); // (a script written in the slide runs here, at once)
+        if (!outside) done();
+      }));
+    }
+  }
 
   const css = (href) => new Promise((resolve, reject) => {
     const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href });
@@ -996,11 +1036,18 @@ window.SlideShapes = (() => {
     if (lazy && !nearby(at)) text = text.replace(/<img\b(?![^>]*\sloading\s*=)/gi, '<img loading="lazy"');
     // Parsed inert (nothing in it runs or loads yet) and made safe in the same pass that numbers it (core/sanitize.js:
     // no script, no handler, no javascript: address); numbered first, so the numbers stay the file's.
+    // Where the slides run their code (runCode above) its scripts, handlers and javascript: addresses stay, except
+    // in its notes, whose text other pages show (the presenter view, Read).
     const parsed = document.createElement("template");
     parsed.innerHTML = text;
     const content = parsed.content;
-    let removed = 0;
-    content.querySelectorAll("*").forEach((el, k) => { el.deckSrc = k; if (window.SlideSanitize.element(el)) removed += 1; });
+    const keep = deckCode && codePlace;
+    let removed = 0, code = 0;
+    content.querySelectorAll("*").forEach((el, k) => {
+      el.deckSrc = k;
+      if (deckCode && window.SlideSanitize.code(el)) code += 1;
+      if (window.SlideSanitize.element(el, keep && !el.closest("aside.notes, aside.lecture-notes"))) removed += 1;
+    });
     let made = [...content.children];
     if (!WHOLE.test(text)) {
       made = [document.createElement("section")];
@@ -1008,6 +1055,7 @@ window.SlideShapes = (() => {
     }
     made.forEach((section) => {
       section.deckRemoved = removed; // (the editor says so: the slide holds what slide-deck does not run)
+      section.deckCode = code; // (and, with the slides' code on: this slide has code, which runs where it is shown)
       section.dataset.file = file;
       section.dataset.at = at;
       // The slide's id is its identity in the library, not an anchor of the page: reveal.js
@@ -1471,6 +1519,7 @@ window.SlideShapes = (() => {
     // in a long presentation costs one slide drawn, not all of them. The slide on show is made again (the
     // editor works in it), and so is everything when citations are drawn (their numbers follow the order).
     function fill(keep) {
+      deckCode = (full || deck).scripts === true;
       const pool = new Map();
       if (keep && !(full || deck).references) {
         const shown = window.Reveal && window.Reveal.getCurrentSlide && window.Reveal.getCurrentSlide();
@@ -1510,6 +1559,7 @@ window.SlideShapes = (() => {
       if (!deck.slides.length) slides.innerHTML = NONE;
       finish(deck.slides.length ? fresh : [...slides.children], thumb !== null);
       placed(kept);
+      runCode(fresh);
     }
     // Sections kept by fill(keep) at another place: what depends on the place is worked out again (the
     // data-meta values, the footer and the chapter bar); a footer that comes out the same is left alone.
@@ -1596,6 +1646,7 @@ window.SlideShapes = (() => {
       highlight: { ...(config.highlight || {}), beforeHighlight: (hljs) => hljs.configure({ languages: detect.filter((l) => hljs.getLanguage(l)) }) },
       plugins,
     });
+    codeReady(); // (the slides' own scripts run from here on: runCode)
     // Slides with an events list follow reveal.js's steps from here on (theme/events.js).
     if (window.SlideEvents && !workspace) window.SlideEvents.start(window.Reveal, { steering: leading });
     // Read keeps the address on the slide's id as one moves (#formal-note): copying the address shares
@@ -2497,6 +2548,7 @@ window.SlideShapes = (() => {
           finish(made, still);
           if (made.length && !still) keepAs(made, deck.slides[index], text);
           highlight(made);
+          runCode(made);
           window.Reveal.sync();
           window.Reveal.slide(at.h, at.v, Infinity);
           ahead(); // (the editor's slide, drawn when it is opened: its neighbours fetched ahead from then on)

@@ -12,6 +12,12 @@
 // made after this, from the slide's <youtube-video> and <figure data-embed>, so they keep working.
 // app/backend's export writes slides cleaned by the same rules in Python (format/sanitize.py); tests/sandbox-check.py
 // holds the two to the same cases. Loaded before theme/deck.js on every page that draws slides, and in an exported file.
+// A slide's own code (Benjamin, 2026-12-26: "I want to be able to run code"; the preference slides.scripts, on by
+// default): where a slide is shown (never where it is edited, nor in a picture of it) theme/deck.js asks for the slide
+// with its code kept, element(el, true): a <script>, the on… attributes and a javascript: address stay, and deck.js
+// runs the scripts once the slide is in the page. Everything else above is still taken out, and so is all of it
+// inside the slide's notes (their text is shown on other pages: the presenter view, Read). With the preference off
+// nothing changes from the above.
 window.SlideSanitize = (() => {
   const DROP = new Set(["script", "iframe", "object", "embed", "frame", "frameset", "applet", "portal", "fencedframe", "base", "link"]);
   const ADDRESS = new Set(["href", "xlink:href", "src", "action", "formaction", "poster", "data", "data-src", "codebase", "background",
@@ -30,9 +36,26 @@ window.SlideSanitize = (() => {
   // A value holding several addresses (srcset, a style's url()): a javascript: or vbscript: one anywhere in it.
   const holdsScript = (value) => /(?:java|vb)script:/i.test(String(value || "").replace(/[\u0000- ]/g, ""));
 
+  // A script a browser would run: no type, a JavaScript one, or a module. Any other type is data (a template, JSON,
+  // TeX) and never runs.
+  const JS_TYPE = /^(?:module|(?:text|application)\/(?:x-)?(?:java|ecma)script)$/i;
+  const runs = (el) => el.localName === "script" && (!(el.getAttribute("type") || "").trim() || JS_TYPE.test(el.getAttribute("type").trim()));
+  const javascript = (value) => String(value || "").replace(/[\t\n\r]/g, "").replace(/^[\u0000- ]+/, "").toLowerCase().startsWith("javascript:");
+  // Whether an element is code of the slide's own: a script that runs, a handler, a javascript: address.
+  function code(el) {
+    if (el.localName === "script") return runs(el);
+    for (const { name, value } of el.attributes) {
+      const lower = name.toLowerCase();
+      if (lower.startsWith("on") || (ADDRESS.has(lower) && javascript(value))) return true;
+    }
+    return false;
+  }
+
   // One element made safe in place: true when anything was taken out (the element itself, or attributes of it).
-  function element(el) {
+  // `keep` (the slide's own code runs here): a <script>, the handlers and a javascript: address stay.
+  function element(el, keep) {
     const tag = el.localName;
+    if (keep && tag === "script") return false;
     if (DROP.has(tag) || (tag === "meta" && el.hasAttribute("http-equiv"))
         || (ANIMATION.has(tag.toLowerCase()) && ANIMATED.some((name) => holdsScript(el.getAttribute(name))))) {
       el.remove();
@@ -42,6 +65,7 @@ window.SlideSanitize = (() => {
     for (let k = el.attributes.length - 1; k >= 0; k -= 1) {
       const { name, value } = el.attributes[k];
       const lower = name.toLowerCase();
+      if (keep && (lower.startsWith("on") || (ADDRESS.has(lower) && javascript(value)))) continue;
       if (lower.startsWith("on") || ATTRIBUTES.has(lower) || (ADDRESS.has(lower) && unsafeUrl(value)) || (LISTS.has(lower) && holdsScript(value))) {
         el.removeAttribute(name);
         out = true;
@@ -84,5 +108,5 @@ window.SlideSanitize = (() => {
     for (let k = 0; k < window.frames.length; k += 1) if (window.frames[k] === from) return true;
     return false;
   }
-  return { element, clean, fragment, html, unsafeUrl, fromOurs };
+  return { element, clean, fragment, html, unsafeUrl, fromOurs, code, runs };
 })();

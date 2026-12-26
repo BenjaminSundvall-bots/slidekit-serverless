@@ -34,10 +34,14 @@
       ...others.map((l) => h("option", { value: l.path, selected: l.path === chosen }, l.builtin ? l.name + (l.readonly ? " · read only" : " · the tool's own") : `${l.name} (${l.path})`)));
     select.addEventListener("change", () => { chosen = select.value; local.set("library:other", chosen); draw(); });
     const add = button("Add a library…", "Name a folder that is a library (it has slides/ and presentations/), to show it here", async () => {
-      const said = await page.ask({ title: "Add a library", text: "A folder that holds a library: its slides and presentations folders are inside it.",
-        fields: [{ name: "path", label: "Folder", value: "", hint: "For example ~/slides" }], action: "Add it", check: (v) => (v.path ? "" : "Type the folder's place.") });
+      // (The browser version also takes a library from GitHub: it is the one that answers /api/github/token.)
+      const hub = await fetch("/api/github/token", { cache: "no-store" }).then((r) => r.json()).then((a) => (typeof a.saved === "boolean" ? a : null), () => null);
+      const said = await page.ask({ title: "Add a library", text: "A folder that holds a library: its slides and presentations folders are inside it."
+        + (hub ? " Or the address of a library's repository on GitHub, to get a copy that stays in step with it" + (hub.saved ? "." : " (save a GitHub token first: Version history, GitHub token).") : ""),
+        fields: [{ name: "path", label: hub ? "Folder or GitHub address" : "Folder", value: "", hint: hub ? "For example slides, or https://github.com/owner/repository" : "For example ~/slides" }], action: "Add it", check: (v) => (v.path ? "" : "Type the folder's place.") });
       const path = said && said.path;
       if (!path) return;
+      if (hub && /^https?:/i.test(path.trim())) page.toast(["Getting the library from GitHub…"]);
       try {
         const answer = await post("/api/libraries/add", { path });
         chosen = answer.path;

@@ -12,10 +12,15 @@
 //   .git/objects/pack/*.pack + *.idx                     read only (deltas too); nothing here writes a pack
 //   .git/index                                           version 2 (read: 2, 3 and 4), see "the index" below
 //
-// Not here, and said so when asked: everything that talks to another repository (remote, fetch, push, pull,
-// ls-remote, clone), merge, rebase, revert, stash, and `@{u}`. Syncing with GitHub is to be built on the object
-// store's functions, which are public for that: S.git.repo, read_object, write_object, has_object, read_tree,
-// write_tree, read_commit, write_commit, resolve_ref, update_ref, resolve, flatten and missing_objects.
+// Another copy of the library is a remote as git keeps one ([remote "origin"] in .git/config, refs/remotes/…), but
+// the only remote a browser's page may talk to is GitHub, through its web API: `ls-remote`, `fetch` and `push` hand
+// over to app/server/github.js, which works on the object store's functions (S.git.repo, read_object,
+// write_object, has_object, read_tree, write_tree, read_commit, write_commit, resolve_ref, update_ref, resolve,
+// flatten, missing_objects, merge_bases, is_ancestor). An address that is not GitHub's is refused in words.
+// Bringing the other copy's commits in is here in full: `merge` (fast-forward, a real three-way merge by file and
+// by line with git's conflict marks, MERGE_HEAD and the index's three versions of a file in conflict, --abort),
+// `merge-tree --write-tree` (the same merge without touching anything), `rebase` (see there: all or nothing).
+// Not here, and said so when asked: pull, clone (S.github.clone makes a library from a repository), revert, stash.
 //
 // Who commits: user.name and user.email of the repository's config, else S.env.GIT_AUTHOR_NAME / GIT_AUTHOR_EMAIL,
 // else "slide-deck" <slide-deck@localhost> (unlike real git, where the environment comes first); the time is the
@@ -605,10 +610,13 @@
   };
 
   /** What a revision names: the id of a commit (or of what `rev:path` names), or null. "HEAD", a branch, a tag,
-   *  an id or its beginning, each with ~n, ^ or ^n after it; "rev:path". `@{…}` is not here (Unsupported). */
+   *  an id or its beginning, each with ~n, ^ or ^n after it; "rev:path"; `@{u}` (`@{upstream}`, `branch@{u}`): what
+   *  the branch follows on its remote. Any other `@{…}` is not here (Unsupported). */
   git.resolve = async (repo, rev) => {
     repo = await git.repo(repo);
-    if (rev.includes("@{")) throw new Unsupported(rev);
+    const follows = /^([^@^~:]*)@\{(?:u|upstream)\}/i.exec(rev);
+    if (follows) rev = (await upstream_of(repo, follows[1])).ref + rev.slice(follows[0].length);
+    else if (rev.includes("@{")) throw new Unsupported(rev);
     const colon = rev.indexOf(":");
     if (colon >= 0) {
       const commit = await git.resolve(repo, rev.slice(0, colon) || "HEAD");
@@ -1262,14 +1270,15 @@
       else if (a === "-q" || a === "--quiet") quiet = true;
       else if (a.startsWith("-")) throw new Unsupported(`rev-parse ${a}`);
       else {
-        if (a.includes("@{")) throw new Unsupported(`rev-parse ${a}`);
+        const follows = /^([^@^~:]*)@\{(?:u|upstream)\}$/i.exec(a), up = follows ? await upstream_of(ctx.repo, follows[1]) : null;
         const oid = await git.resolve(ctx.repo, a);
         if (!oid) {
           if (verify) throw new Fatal(quiet ? "" : "fatal: Needed a single revision", quiet ? 1 : 128, out);
           throw Object.assign(no_revision(a), { stdout: out + a + "\n" });
         }
         if (abbrev) {
-          if (a === "HEAD" || a === "@") out += branch_of(await head_of(ctx.repo)) + "\n";
+          if (up) out += `${up.remote}/${up.branch}\n`;
+          else if (a === "HEAD" || a === "@") out += branch_of(await head_of(ctx.repo)) + "\n";
           else if (await git.resolve_ref(ctx.repo, `refs/heads/${a}`) || a.startsWith("refs/")) out += a.replace(/^refs\/(heads|tags|remotes)\//, "") + "\n";
           else out += a + "\n";
         } else out += (short === null ? oid : await abbreviate(ctx.repo, oid, short)) + "\n";
@@ -1281,7 +1290,7 @@
   /** The commits a list of revisions names: [tips, tips whose history is left out] ("A", "A..B", "^A"). */
   const revisions = async (ctx, revs) => {
     const tips = [], hidden = [];
-    const one = async (rev) => { if (rev.includes("@{")) throw new Unsupported(`${ctx.command} ${rev}`); const oid = await git.resolve(ctx.repo, rev); if (!oid) throw Object.assign(no_revision(rev)); return (await git.read_commit(ctx.repo, oid)).oid; };
+    const one = async (rev) => { const oid = await git.resolve(ctx.repo, rev); if (!oid) throw Object.assign(no_revision(rev)); return (await git.read_commit(ctx.repo, oid)).oid; };
     for (const rev of revs) {
       if (rev.includes("...")) throw new Unsupported(`${ctx.command} ${rev}`);
       if (rev.includes("..")) { const [a, b] = rev.split(".."); hidden.push(await one(a || "HEAD")); tips.push(await one(b || "HEAD")); }
@@ -1292,8 +1301,14 @@
   };
 
   commands["rev-list"] = async (ctx, args) => {
-    const revs = args.filter((a) => !a.startsWith("--"));
-    if (args.filter((a) => a.startsWith("-")).join(" ") !== "--count" || !revs.length) throw new Unsupported(`rev-list ${args.join(" ")}`);
+    const revs = args.filter((a) => !a.startsWith("--")), flags = args.filter((a) => a.startsWith("-")).sort().join(" ");
+    if (flags === "--count --left-right" && revs.length === 1 && revs[0].includes("...")) {
+      // What each of two histories has that the other has not: "<left>\t<right>".
+      const [x, y] = revs[0].split("..."), [tips] = await revisions(ctx, [x || "HEAD", y || "HEAD"]);
+      const left = await ancestors(ctx.repo, [tips[0]]), right = await ancestors(ctx.repo, [tips[1]]);
+      return { status: 0, stdout: `${[...left].filter((oid) => !right.has(oid)).length}\t${[...right].filter((oid) => !left.has(oid)).length}\n` };
+    }
+    if (flags !== "--count" || !revs.length) throw new Unsupported(`rev-list ${args.join(" ")}`);
     const [tips, hidden] = await revisions(ctx, revs);
     const out = hidden.length ? await ancestors(ctx.repo, hidden) : new Set();
     let n = 0;
@@ -1342,8 +1357,12 @@
 
   commands["ls-files"] = async (ctx, args) => {
     const [options, paths] = split_paths(args);
-    if (options.some((a) => a !== "--error-unmatch")) throw new Unsupported(`ls-files ${options.join(" ")}`);
+    if (options.some((a) => !["--error-unmatch", "--others", "--exclude-standard"].includes(a)) || options.includes("--others") !== options.includes("--exclude-standard")) throw new Unsupported(`ls-files ${options.join(" ")}`);
     const specs = pathspecs(ctx, paths || []), index = await read_index(ctx.repo, true);
+    if (options.includes("--others")) {  // (the files git does not know and does not ignore)
+      const plain_ = await plain_paths(ctx);
+      return { status: 0, stdout: (await untracked(ctx, index, specs, false)).map((name) => quoted(name, plain_) + "\n").join("") };
+    }
     const names = [...index.entries.keys(), ...new Set(index.unmerged.map((e) => e.path))].sort(order), plain = await plain_paths(ctx);
     const under = ctx.cwd === ctx.repo.top ? "" : ctx.cwd.slice(ctx.repo.top.length + 1) + "/";
     const shown = names.filter((name) => (specs.length ? within(specs, name) : name.startsWith(under)));
@@ -1423,10 +1442,39 @@
 
   commands.diff = async (ctx, args) => {
     const [options, paths] = split_paths(args);
+    if (options.includes("--name-only")) return diff_names(ctx, options, paths);
     if (options.slice().sort().join(" ") !== "--cached --quiet") throw new Unsupported(`diff ${options.join(" ")}`);
     const index = await read_index(ctx.repo, true), specs = pathspecs(ctx, paths || []);
     const differs = (await staged(ctx, index, specs)).length > 0 || index.unmerged.some((e) => within(specs, e.path));
     return { status: differs ? 1 : 0 };
+  };
+
+  /** `git diff --name-only --no-renames` in the three ways the tool asks: `A...B` (what B changed since the two
+   *  parted), `<commit>` (what the working tree has that the commit has not), `--cached <commit>` (the index). */
+  const diff_names = async (ctx, options, paths) => {
+    const flags = options.filter((a) => a.startsWith("-")), revs = options.filter((a) => !a.startsWith("-")), repo = ctx.repo;
+    if (flags.some((a) => !["--name-only", "--no-renames", "--cached"].includes(a)) || !flags.includes("--no-renames") || revs.length !== 1 || paths) throw new Unsupported(`diff ${options.join(" ")}`);
+    const tree_of = async (oid) => (await git.read_commit(repo, oid)).tree;
+    let found = [];
+    if (revs[0].includes("...")) {
+      const [x, y] = revs[0].split("..."), [tips] = await revisions(ctx, [x || "HEAD", y || "HEAD"]);
+      const bases = await git.merge_bases(repo, tips[0], tips[1]);
+      if (!bases.length) throw new Fatal(`fatal: ${revs[0]}: no merge base`);
+      found = (await diff_trees(repo, await tree_of(bases[0]), await tree_of(tips[1]), [])).map((e) => e.path);
+    } else {
+      const [tips] = await revisions(ctx, revs), files = await git.flatten(repo, await tree_of(tips[0])), index = await read_index(repo, true);
+      const unmerged = new Set(index.unmerged.map((e) => e.path));
+      for (const path of new Set([...files.keys(), ...index.entries.keys(), ...unmerged])) {
+        const entry = index.entries.get(path), was = files.get(path);
+        if (unmerged.has(path) || !entry) { found.push(path); continue; }
+        if (!was || was.mode !== mode_text(entry.mode)) { found.push(path); continue; }
+        if (flags.includes("--cached")) { if (was.oid !== entry.oid) found.push(path); continue; }
+        const now = await file_now(repo, index, entry, path, false);
+        if (!now || now.oid !== was.oid) found.push(path);
+      }
+    }
+    const plain = await plain_paths(ctx);
+    return { status: 0, stdout: found.sort(order).map((path) => quoted(path, plain) + "\n").join("") };
   };
 
   /** The state of the working tree as `git status` sees it: {staged: Map path → entry of staged(), with renames
@@ -1551,11 +1599,14 @@
       else if (a.startsWith("-")) throw new Unsupported(`commit ${a}`);
       else named.push(a);
     }
-    if (!quiet) throw new Unsupported("commit without --quiet");
+    // A merge that was begun and stopped (git merge --no-commit, or one with conflicts, all resolved now) is ended by a commit with both parents.
+    const merging = await text_or_null(py.path.join(ctx.repo.gitdir, "MERGE_HEAD"));
+    if (!quiet && merging === null) throw new Unsupported("commit without --quiet");
     if (!messages.length) throw new Unsupported("commit without -m");
+    if (merging !== null && named.length) throw new Fatal("fatal: cannot do a partial commit during a merge.");
     if (only && !named.length) throw new Fatal("fatal: No paths with --include/--only does not make sense.");
-    for (const marker of ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"]) {
-      if (await fs.exists(py.path.join(ctx.repo.gitdir, marker))) throw new Unsupported("commit while a merge, rebase, cherry-pick or revert is in progress");
+    for (const marker of ["CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"]) {
+      if (await fs.exists(py.path.join(ctx.repo.gitdir, marker))) throw new Unsupported("commit while a rebase, cherry-pick or revert is in progress");
     }
     const index = await read_index(ctx.repo), head = await head_of(ctx.repo);
     if (index.unmerged.length) {
@@ -1582,17 +1633,18 @@
     }
     let tree = await tree_update(ctx.repo, before ? before.tree : null, changes);
     if (tree === null) tree = await git.write_object(ctx.repo, "tree", new Uint8Array(0));
-    if (before ? tree === before.tree : !changes.size) {
+    if (merging === null && (before ? tree === before.tree : !changes.size)) {
       if (touched) await write_index(ctx.repo, index);
       return { status: 1, stdout: await long_status(ctx, named.length ? await index_like_head(ctx, index, files) : index) };
     }
     const message = tidy_message(messages.join("\n\n"));
     if (!message) throw new Fatal("Aborting commit due to empty commit message.", 1);
     const [author, committer] = await identities(ctx);
-    const oid = await git.write_commit(ctx.repo, { tree, parents: before ? [before.oid] : [], author, committer, message });
+    const oid = await git.write_commit(ctx.repo, { tree, parents: before ? [before.oid, ...(merging || "").split(/\s+/).filter((p) => HEX40.test(p))] : [], author, committer, message });
     await git.update_ref(ctx.repo, "HEAD", oid);
     if (touched || !(await fs.isfile(py.path.join(ctx.repo.gitdir, "index")))) await write_index(ctx.repo, index);
-    return { status: 0 };
+    if (merging !== null) await end_merge(ctx.repo);
+    return { status: 0, stdout: quiet ? "" : `[${branch_of(head)} ${await abbreviate(ctx.repo, oid, 0)}] ${message_parts(message).subject}\n` };
   };
   /** The index a commit of some paths would have made its commit from, when that commit came to nothing: the
    *  last commit's files (what else is staged then reads as not staged, as git says it). */
@@ -1607,6 +1659,20 @@
 
   commands.checkout = async (ctx, args) => {
     const [options, paths] = split_paths(args);
+    if (options.length === 1 && (options[0] === "--ours" || options[0] === "--theirs") && paths && paths.length) {
+      // A file in conflict as one side has it (the index still says it is in conflict: `git add` ends that).
+      const stage = options[0] === "--ours" ? 2 : 3, index_ = await read_index(ctx.repo, true);
+      for (const spec of pathspecs(ctx, paths)) {
+        const inside = [...new Set(index_.unmerged.filter((e) => matches(spec, e.path)).map((e) => e.path))];
+        if (!inside.length && ![...index_.entries.keys()].some((path) => matches(spec, path))) throw new Fatal(`error: pathspec '${spec.given}' did not match any file(s) known to git`, 1);
+        for (const path of inside) {
+          const e = index_.unmerged.find((u) => u.path === path && u.stage === stage);
+          if (!e) throw new Fatal(`error: path '${path}' does not have ${stage === 2 ? "our" : "their"} version`, 1);
+          await fs.write(py.path.join(ctx.repo.top, path), (await git.read_object(ctx.repo, e.oid)).data);
+        }
+      }
+      return { status: 0 };
+    }
     if (options.length !== 1 || options[0].startsWith("-") || !paths || !paths.length) throw new Unsupported(`checkout ${args.join(" ")}`);
     const oid = await git.resolve(ctx.repo, options[0]);
     if (!oid) throw new Fatal(`fatal: invalid reference: ${options[0]}`);
@@ -1716,9 +1782,560 @@
     return { status: 0, stdout: out };
   };
 
+  // ---------------------------------------------------------------- merging: lines
+  // A text file changed on both sides is merged line by line, as git's own xdiff does it (xdiff/xmerge.c, level
+  // "zealous", style "merge"): what differs between the base and each side is found, changes that do not touch
+  // are both taken, changes that touch are a conflict unless they are the same change, and a conflict is narrowed
+  // to the lines the two sides really differ in. The lines that differ are found by Myers' algorithm and then
+  // moved as xdiff moves them (xdl_change_compact), so that the same edits give the same hunks as git's in all
+  // but unusual texts (xdiff also leaves out lines that occur very often before it compares: not done here).
+  const bin = (bytes) => { let out = ""; for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return out; };
+  const unbin = (text) => { const out = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i); return out; };
+  const split_lines = (text) => {
+    const out = [];
+    for (let at = 0; at < text.length;) { const cut = text.indexOf("\n", at); if (cut < 0) { out.push(text.slice(at)); break; } out.push(text.slice(at, cut + 1)); at = cut + 1; }
+    return out;
+  };
+  /** Which lines of a and of b (lists of numbers, one per distinct line) are not in the other: two lists of 0 and 1, each one longer than its text. */
+  const diff_marks = (a, b) => {
+    const n = a.length, m = b.length, ca = new Uint8Array(n + 1), cb = new Uint8Array(m + 1);
+    let start = 0, ea = n, eb = m;
+    while (start < n && start < m && a[start] === b[start]) start++;
+    while (ea > start && eb > start && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+    const N = ea - start, M = eb - start;
+    const all = () => { for (let i = start; i < ea; i++) ca[i] = 1; for (let j = start; j < eb; j++) cb[j] = 1; };
+    if (!N || !M) { all(); return [ca, cb]; }
+    const max = N + M, off = max + 1, v = new Int32Array(2 * max + 3), trace = [];
+    let found = -1;
+    outer: for (let d = 0; d <= max; d++) {
+      if (d > 4000) break;  // (two texts with little in common: all of it is said to differ)
+      trace.push(v.slice(off - d - 1, off + d + 2));
+      for (let k = -d; k <= d; k += 2) {
+        let x = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1, y = x - k;
+        while (x < N && y < M && a[start + x] === b[start + y]) { x++; y++; }
+        v[off + k] = x;
+        if (x >= N && y >= M) { found = d; break outer; }
+      }
+    }
+    if (found < 0) { all(); return [ca, cb]; }
+    let x = N, y = M;
+    for (let d = found; d > 0; d--) {
+      const saved = trace[d], get = (k) => saved[k + d + 1], k = x - y;
+      const from = k === -d || (k !== d && get(k - 1) < get(k + 1)) ? k + 1 : k - 1, px = get(from), py_ = px - from;
+      while (x > px && y > py_) { x--; y--; }
+      if (x === px) { cb[start + y - 1] = 1; y--; } else { ca[start + x - 1] = 1; x--; }
+    }
+    return [ca, cb];
+  };
+  /** xdiff's xdl_change_compact: each run of changed lines is moved up and down over equal lines to where git puts it. */
+  const compact = (lines, chg, other) => {
+    const n = lines.length, no = other.length - 1, at = (list, i) => i >= 0 && list[i];
+    const g = { start: 0, end: 0 }, go = { start: 0, end: 0 };
+    while (chg[g.end]) g.end++;
+    while (other[go.end]) go.end++;
+    const next = (list, length, group) => { if (group.end === length) return false; group.start = group.end + 1; for (group.end = group.start; list[group.end]; group.end++); return true; };
+    const previous = (list, group) => { if (group.start === 0) return false; group.end = group.start - 1; for (group.start = group.end; at(list, group.start - 1); group.start--); return true; };
+    const down = () => { if (g.end < n && lines[g.start] === lines[g.end]) { chg[g.start++] = 0; chg[g.end++] = 1; while (chg[g.end]) g.end++; return true; } return false; };
+    const up = () => { if (g.start > 0 && lines[g.start - 1] === lines[g.end - 1]) { chg[--g.start] = 1; chg[--g.end] = 0; while (at(chg, g.start - 1)) g.start--; return true; } return false; };
+    for (;;) {
+      if (g.end !== g.start) {
+        let size, earliest, matching;
+        do {
+          size = g.end - g.start; matching = -1;
+          while (up()) previous(other, go);
+          earliest = g.end;
+          if (go.end > go.start) matching = g.end;
+          while (down()) { next(other, no, go); if (go.end > go.start) matching = g.end; }
+        } while (size !== g.end - g.start);
+        if (g.end !== earliest && matching !== -1) while (go.end === go.start) { if (!up()) break; previous(other, go); }
+      }
+      if (!next(chg, n, g)) break;
+      next(other, no, go);
+    }
+  };
+  /** What turns a into b: [{i1, chg1 (lines of a that go, from i1), i2, chg2 (lines of b that come, from i2)}]. */
+  const diff_script = (a, b) => {
+    const [ca, cb] = diff_marks(a, b), out = [];
+    compact(a, ca, cb); compact(b, cb, ca);
+    for (let i = a.length, j = b.length; i > 0 || j > 0; i--, j--) {
+      if ((i > 0 && ca[i - 1]) || (j > 0 && cb[j - 1])) {
+        const l1 = i, l2 = j;
+        while (i > 0 && ca[i - 1]) i--;
+        while (j > 0 && cb[j - 1]) j--;
+        out.unshift({ i1: i, i2: j, chg1: l1 - i, chg2: l2 - j });
+      }
+    }
+    return out;
+  };
+  /** Three texts (one character a byte) merged: {text, conflicts: how many}. `name1`, `name2`: what the conflict marks call the two sides. */
+  const merge_lines = (base, ours, theirs, name1, name2) => {
+    const ids = new Map(), id = (line) => { let n = ids.get(line); if (n === undefined) { n = ids.size; ids.set(line, n); } return n; };
+    const O = split_lines(base), A = split_lines(ours), B = split_lines(theirs), o = O.map(id), a = A.map(id), b = B.map(id);
+    const s1 = diff_script(o, a), s2 = diff_script(o, b);
+    if (!s1.length) return { text: theirs, conflicts: 0 };
+    if (!s2.length) return { text: ours, conflicts: 0 };
+    const list = [];
+    const append = (mode, i0, chg0, i1, chg1, i2, chg2) => {
+      const m = list[list.length - 1];
+      if (m && (i1 <= m.i1 + m.chg1 || i2 <= m.i2 + m.chg2)) {
+        if (mode !== m.mode) m.mode = 0;
+        m.chg0 = i0 + chg0 - m.i0; m.chg1 = i1 + chg1 - m.i1; m.chg2 = i2 + chg2 - m.i2;
+      } else list.push({ mode, i0, chg0, i1, chg1, i2, chg2 });
+    };
+    const differ = (x, y, count) => { for (let i = 0; i < count; i++) if (a[x + i] !== b[y + i]) return true; return false; };
+    let p = 0, q = 0;
+    while (p < s1.length && q < s2.length) {
+      const x = s1[p], y = s2[q];
+      if (x.i1 + x.chg1 < y.i1) { append(1, x.i1, x.chg1, x.i2, x.chg2, y.i2 - y.i1 + x.i1, x.chg1); p++; continue; }
+      if (y.i1 + y.chg1 < x.i1) { append(2, y.i1, y.chg1, x.i2 - x.i1 + y.i1, y.chg1, y.i2, y.chg2); q++; continue; }
+      if (x.i1 !== y.i1 || x.chg1 !== y.chg1 || x.chg2 !== y.chg2 || differ(x.i2, y.i2, x.chg2)) {
+        const off = x.i1 - y.i1, ffo = off + x.chg1 - y.chg1;
+        let i0 = x.i1, i1 = x.i2, i2 = y.i2;
+        if (off > 0) { i0 -= off; i1 -= off; } else i2 += off;
+        let chg0 = x.i1 + x.chg1 - i0, chg1 = x.i2 + x.chg2 - i1, chg2 = y.i2 + y.chg2 - i2;
+        if (ffo < 0) { chg0 -= ffo; chg1 -= ffo; } else chg2 += ffo;
+        append(0, i0, chg0, i1, chg1, i2, chg2);
+      }
+      const e1 = x.i1 + x.chg1, e2 = y.i1 + y.chg1;
+      if (e1 >= e2) q++;
+      if (e2 >= e1) p++;
+    }
+    for (; p < s1.length; p++) { const x = s1[p]; append(1, x.i1, x.chg1, x.i2, x.chg2, x.i1 + B.length - O.length, x.chg1); }
+    for (; q < s2.length; q++) { const y = s2[q]; append(2, y.i1, y.chg1, y.i1 + A.length - O.length, y.chg1, y.i2, y.chg2); }
+    // A conflict is narrowed to what the two sides differ in (the lines they share in it are plain text again) …
+    for (let k = 0; k < list.length; k++) {
+      const m = list[k];
+      if (m.mode || !m.chg1 || !m.chg2) continue;
+      const script = diff_script(a.slice(m.i1, m.i1 + m.chg1), b.slice(m.i2, m.i2 + m.chg2));
+      if (!script.length) { m.mode = 4; continue; }
+      const parts = script.map((x) => ({ mode: 0, i0: m.i0, chg0: m.chg0, i1: x.i1 + m.i1, chg1: x.chg1, i2: x.i2 + m.i2, chg2: x.chg2 }));
+      list.splice(k, 1, ...parts);
+      k += parts.length - 1;
+    }
+    // … and two conflicts with three lines or fewer between them are one.
+    for (let k = 0; k + 1 < list.length;) {
+      const m = list[k], after = list[k + 1];
+      if (m.mode !== 0 || after.mode !== 0 || after.i1 - (m.i1 + m.chg1) > 3) { k++; continue; }
+      m.chg1 = after.i1 + after.chg1 - m.i1; m.chg2 = after.i2 + after.chg2 - m.i2;
+      list.splice(k + 1, 1);
+    }
+    const crlf = (L, i) => {
+      if (i < L.length - 1) return L[i].endsWith("\r\n") ? 1 : 0;
+      if (!L.length) return -1;
+      if (L[i] !== undefined && L[i].endsWith("\n")) return L[i].endsWith("\r\n") ? 1 : 0;
+      if (!i) return -1;
+      return L[i - 1].endsWith("\r\n") ? 1 : 0;
+    };
+    const side = (L, from, count, cr) => { const text = L.slice(from, from + count).join(""); return count && !text.endsWith("\n") ? text + (cr ? "\r\n" : "\n") : text; };
+    let out = "", at = 0, conflicts = 0;
+    for (const m of list) {
+      if (m.mode === 0) {
+        let cr = crlf(A, m.i1 ? m.i1 - 1 : 0);
+        if (cr) cr = crlf(B, m.i2 ? m.i2 - 1 : 0);
+        if (cr) cr = crlf(O, 0);
+        const end = cr > 0 ? "\r\n" : "\n";
+        conflicts++;
+        out += A.slice(at, m.i1).join("") + `<<<<<<< ${name1}${end}` + side(A, m.i1, m.chg1, cr > 0) + `=======${end}` + side(B, m.i2, m.chg2, cr > 0) + `>>>>>>> ${name2}${end}`;
+      } else if (m.mode & 3) {
+        out += A.slice(at, m.i1).join("");
+        if (m.mode & 1) out += A.slice(m.i1, m.i1 + m.chg1).join("");
+        if (m.mode & 2) out += B.slice(m.i2, m.i2 + m.chg2).join("");
+      } else continue;
+      at = m.i1 + m.chg1;
+    }
+    return { text: out + A.slice(at).join(""), conflicts };
+  };
+  git.merge_text = (base, ours, theirs, name1 = "ours", name2 = "theirs") => {
+    const made = merge_lines(bin(py.bytes(base)), bin(py.bytes(ours)), bin(py.bytes(theirs)), name1, name2);
+    return { data: unbin(made.text), conflicts: made.conflicts };
+  };
+
+  // ---------------------------------------------------------------- merging: histories and trees
+  /** The newest commits both histories share (none: they have nothing in common). */
+  git.merge_bases = async (repo, one, two) => {
+    repo = await git.repo(repo);
+    const mine = await ancestors(repo, [one]), shared = [...await ancestors(repo, [two])].filter((oid) => mine.has(oid));
+    const parents = [];
+    for (const oid of shared) parents.push(...(await git.read_commit(repo, oid)).parents);
+    const older = await ancestors(repo, parents), found = [];
+    for (const oid of shared) if (!older.has(oid)) found.push(await git.read_commit(repo, oid));
+    return found.sort((a, b) => b.committer.time - a.committer.time).map((c) => c.oid);
+  };
+  /** Whether the history of `tip` holds `oid`. */
+  git.is_ancestor = async (repo, oid, tip) => (await ancestors(await git.repo(repo), [tip])).has(oid);
+  const is_binary = (data) => { for (let i = 0, n = Math.min(data.length, 8000); i < n; i++) if (data[i] === 0) return true; return false; };
+  /** The trees of two commits merged from the tree they both stand on (null: none), file by file, as git's `ort`
+   *  does it in what a library meets: a file only one side changed is that side's; a text file both changed is
+   *  merged by lines; a file one side moved and the other changed is merged where it was moved to. A conflict is a
+   *  file both changed in the same lines (its text gets git's marks), a binary file both changed (ours stays), or
+   *  a file one side changed and the other removed (the changed one stays).
+   *  → {tree: the merged tree, changes: Map path → {mode, oid} | null (what differs from ours), conflicts: Map
+   *  path → {kind, o, a, b}, said: what git prints}.
+   *  Not done, unlike git: a file moved by both sides to two places, a moved folder taking the other side's new
+   *  files with it, several common ancestors merged first (the newest is taken), links and submodules merged. */
+  const merge_trees = async (repo, base, ours, theirs, names) => {
+    const O = base ? await git.flatten(repo, base) : new Map(), A = await git.flatten(repo, ours), B = await git.flatten(repo, theirs);
+    const same = (x, y) => (!x && !y) || (!!x && !!y && x.oid === y.oid && x.mode === y.mode);
+    const cases = new Map();
+    for (const path of new Set([...O.keys(), ...A.keys(), ...B.keys()])) cases.set(path, { o: O.get(path) || null, a: A.get(path) || null, b: B.get(path) || null, pa: path, pb: path });
+    // A file one side moved: looked for only when a file that is gone on one side was changed on the other.
+    if (base && [...cases.values()].some((c) => c.o && ((!c.a && c.b && !same(c.o, c.b)) || (!c.b && c.a && !same(c.o, c.a))))) {
+      const moved = async (side) => { const out = new Map(); for (const e of await with_renames(repo, await diff_trees(repo, base, side, []))) if (e.status === "R") out.set(e.from, e.path); return out; };
+      const ra = await moved(ours), rb = await moved(theirs);
+      for (const [mine, from_a] of [[ra, true], [rb, false]]) {
+        for (const [from, to] of mine) {
+          const c = cases.get(from), t = cases.get(to), other = from_a ? rb : ra;
+          if (!c || !c.o || !t) continue;
+          if (other.has(from)) {  // (both moved it: to the same place, it is merged there)
+            if (other.get(from) === to && from_a) { cases.set(to, { o: c.o, a: t.a, b: t.b, pa: to, pb: to }); cases.delete(from); }
+            continue;
+          }
+          const theirs_now = from_a ? c.b : c.a;
+          if (!theirs_now || same(c.o, theirs_now) || (from_a ? t.b : t.a) || t.o) continue;
+          cases.set(to, from_a ? { o: c.o, a: t.a, b: c.b, pa: to, pb: from } : { o: c.o, a: c.a, b: t.b, pa: from, pb: to });
+          cases.delete(from);
+        }
+      }
+    }
+    const result = new Map(), conflicts = new Map(), said = [], read = async (x) => x ? (await git.read_object(repo, x.oid)).data : new Uint8Array(0);
+    for (const path of [...cases.keys()].sort(order)) {
+      const c = cases.get(path), { o, a, b } = c;
+      if (same(a, b)) { if (a) result.set(path, a); continue; }
+      if (same(o, a)) { if (b) result.set(path, b); continue; }
+      if (same(o, b)) { if (a) result.set(path, a); continue; }
+      if (a && b) {
+        const mode = a.mode === b.mode || !o || o.mode === b.mode ? a.mode : b.mode;
+        // (content that only one side changed is that side's, with the other's mode: nothing to merge line by line)
+        const one = o && o.oid === a.oid ? b.oid : o && o.oid === b.oid ? a.oid : null;
+        if (one) { result.set(path, { mode, oid: one }); continue; }
+        let made = null;
+        if ([o, a, b].every((x) => !x || KIND(x.mode) === "file") && a.oid !== b.oid) {
+          const [x, y, z] = [await read(o), await read(a), await read(b)];
+          if (!is_binary(x) && !is_binary(y) && !is_binary(z)) made = merge_lines(bin(x), bin(y), bin(z), c.pa !== c.pb ? `${names.ours}:${c.pa}` : names.ours, c.pa !== c.pb ? `${names.theirs}:${c.pb}` : names.theirs);
+          else said.push(`warning: Cannot merge binary files: ${path} (${names.ours} vs. ${names.theirs})`);
+        }
+        said.push(`Auto-merging ${path}`);
+        const text = a.oid === b.oid ? a.oid : made ? await git.write_object(repo, "blob", unbin(made.text)) : null;
+        if (text && !(made && made.conflicts)) { result.set(path, { mode, oid: text }); continue; }
+        const kind = o ? "content" : "add/add", binary = !made;
+        conflicts.set(path, { kind: binary ? "binary" : kind, o, a, b });
+        result.set(path, text ? { mode, oid: text } : a);
+        said.push(`CONFLICT (${kind}): Merge conflict in ${path}`);
+        continue;
+      }
+      conflicts.set(path, { kind: "modify/delete", o, a, b });
+      result.set(path, a || b);
+      said.push(`CONFLICT (modify/delete): ${path} deleted in ${a ? names.theirs : names.ours} and modified in ${a ? names.ours : names.theirs}.  Version ${a ? names.ours : names.theirs} of ${path} left in tree.`);
+    }
+    const folders = new Set();
+    for (const path of result.keys()) for (let cut = path.lastIndexOf("/"); cut > 0; cut = path.lastIndexOf("/", cut - 1)) folders.add(path.slice(0, cut));
+    for (const path of result.keys()) if (folders.has(path)) throw new Fatal(`fatal: after this merge '${path}' would be a file and a folder at once: that is not merged in the browser`);
+    const changes = new Map();
+    for (const path of A.keys()) if (!result.has(path)) changes.set(path, null);
+    for (const [path, now] of result) { const was = A.get(path); if (!was || was.oid !== now.oid || was.mode !== now.mode) changes.set(path, now); }
+    let tree = await tree_update(repo, ours, changes);
+    if (tree === null) tree = await git.write_object(repo, "tree", new Uint8Array(0));
+    return { tree, changes, conflicts, said };
+  };
+
+  // ---- the working tree and the index, changed by a merge
+  /** Refuses (as git does) when one of `paths` holds changes that are not committed, or a file git does not know. */
+  const refuse_dirty = async (ctx, index, files, paths, what = "merge") => {
+    const dirty = [], strangers = [];
+    for (const path of [...paths].sort(order)) {
+      const entry = index.entries.get(path), was = files.get(path);
+      if (index.unmerged.some((e) => e.path === path)) { dirty.push(path); continue; }
+      if (entry) {
+        const now = await file_now(ctx.repo, index, entry, path, false);
+        if (!was || was.oid !== entry.oid || !now || now.oid !== entry.oid) dirty.push(path);
+      } else if (was) dirty.push(path);
+      else if (await stat_or_null(py.path.join(ctx.repo.top, path))) strangers.push(path);
+    }
+    const listed = (list) => list.map((path) => `\t${path}\n`).join("");
+    if (dirty.length) throw new Fatal(`error: Your local changes to the following files would be overwritten by ${what}:\n${listed(dirty)}Please commit your changes or stash them before you ${what}.\nAborting`, 1);
+    if (strangers.length) throw new Fatal(`error: The following untracked working tree files would be overwritten by ${what}:\n${listed(strangers)}Please move or remove them before you ${what}.\nAborting`, 1);
+  };
+  /** A folder that has become empty goes, and the folders above it that are empty then. */
+  const prune = async (top, folder) => {
+    while (folder !== top && folder.startsWith(top + "/")) {
+      try { if ((await fs.listdir(folder)).length) return; await fs.rmdir(folder); } catch (e) { if (!(e instanceof S.OSError)) throw e; return; }
+      folder = py.path.dirname(folder);
+    }
+  };
+  /** Makes the working tree and the index hold `changes` (Map path → {mode, oid} | null for a file that goes);
+   *  `conflicts` (Map path → {o, a, b}) are written to the index as git writes a file in conflict: its three versions. */
+  const write_changes = async (ctx, index, changes, conflicts = new Map()) => {
+    const top = ctx.repo.top;
+    for (const [path, now] of changes) {
+      if (now !== null) continue;
+      const full = py.path.join(top, path);
+      if (await stat_or_null(full)) { await fs.remove(full); await prune(top, py.path.dirname(full)); }
+      index.entries.delete(path);
+      index.unmerged = index.unmerged.filter((e) => e.path !== path);
+    }
+    for (const [path, now] of changes) {
+      if (now === null) continue;
+      const full = py.path.join(top, path);
+      if (now.mode !== "160000") await fs.write(full, (await git.read_object(ctx.repo, now.oid)).data);
+      const stat = await stat_or_null(full);
+      set_entry(index, path, parseInt(now.mode, 8), { oid: now.oid, size: stat ? stat.size : 0, ms: stat ? ms_of(stat.mtime) : 0 });
+    }
+    for (const [path, c] of conflicts) {
+      index.entries.delete(path);
+      index.unmerged = index.unmerged.filter((e) => e.path !== path);
+      [c.o, c.a, c.b].forEach((x, i) => { if (x) index.unmerged.push({ path, mode: parseInt(x.mode, 8), oid: x.oid, size: 0, mtime: 0, nsec: 0, flags: 0, more: 0, stage: i + 1 }); });
+    }
+    delete index.folders;
+    await write_index(ctx.repo, index);
+  };
+  const tree_changes = async (repo, before, after) => new Map((await diff_trees(repo, before, after, [])).map((e) => [e.path, e.now]));
+  const MERGE_FILES = ["MERGE_HEAD", "MERGE_MODE", "MERGE_MSG"];
+  const end_merge = async (repo) => { for (const name of MERGE_FILES) { const path = py.path.join(repo.gitdir, name); if (await fs.isfile(path)) await fs.remove(path); } };
+
+  commands.merge = async (ctx, args) => {
+    let commit = true, ff = true, unrelated = false, message = null, rev = null, abort = false;
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a === "--no-edit") continue;
+      if (a === "--no-commit") commit = false;
+      else if (a === "--no-ff") ff = false;
+      else if (a === "--allow-unrelated-histories") unrelated = true;
+      else if (a === "--abort") abort = true;
+      else if (a === "-m") message = args[++i] || "";
+      else if (a.startsWith("-") || rev !== null) throw new Unsupported(`merge ${a}`);
+      else rev = a;
+    }
+    const repo = ctx.repo, head = await head_of(repo), marker = (name) => py.path.join(repo.gitdir, name);
+    if (abort) {
+      if (!(await fs.isfile(marker("MERGE_HEAD")))) throw new Fatal("fatal: There is no merge to abort (MERGE_HEAD missing).");
+      // What the merge wrote goes back to the last commit's; a file with changes of one's own that it did not touch stays.
+      const index = await read_index(repo), files = await head_files(ctx), back = new Map();
+      for (const e of index.unmerged) back.set(e.path, files.get(e.path) || null);
+      for (const [path, e] of index.entries) { const was = files.get(path); if (!was || was.oid !== e.oid || was.mode !== mode_text(e.mode)) back.set(path, was || null); }
+      for (const [path, was] of files) if (!index.entries.has(path)) back.set(path, was);
+      await write_changes(ctx, index, back);
+      await end_merge(repo);
+      return { status: 0 };
+    }
+    if (rev === null) throw new Unsupported("merge without a commit to merge");
+    if (await fs.isfile(marker("MERGE_HEAD"))) throw new Fatal("fatal: You have not concluded your merge (MERGE_HEAD exists).\nPlease, commit your changes before you merge.");
+    const theirs = await git.resolve(repo, rev);
+    if (!theirs) throw new Fatal(`merge: ${rev} - not something we can merge`, 1);
+    if (!head.oid) throw new Unsupported("merge into a branch without a commit");
+    const bases = await git.merge_bases(repo, head.oid, theirs);
+    if (bases.includes(theirs)) return { status: 0, stdout: "Already up to date.\n" };
+    const index = await read_index(repo), files = await head_files(ctx), mine = await git.read_commit(repo, head.oid), other = await git.read_commit(repo, theirs);
+    if (ff && bases.includes(head.oid)) {
+      const changes = await tree_changes(repo, mine.tree, other.tree);
+      await refuse_dirty(ctx, index, files, changes.keys());
+      await write_changes(ctx, index, changes);
+      await write_own(marker("ORIG_HEAD"), head.oid + "\n");
+      await git.update_ref(repo, "HEAD", theirs);
+      return { status: 0, stdout: `Updating ${await abbreviate(repo, head.oid, 0)}..${await abbreviate(repo, theirs, 0)}\nFast-forward\n` };
+    }
+    if (!bases.length && !unrelated) throw new Fatal("fatal: refusing to merge unrelated histories");
+    const merged = await merge_trees(repo, bases.length ? (await git.read_commit(repo, bases[0])).tree : null, mine.tree, other.tree, { ours: "HEAD", theirs: rev });
+    await refuse_dirty(ctx, index, files, new Set([...merged.changes.keys(), ...merged.conflicts.keys()]));
+    const said = merged.said.map((line) => line + "\n").join("");
+    const text = tidy_message(message !== null ? message : `Merge commit '${rev}'`);
+    if (merged.conflicts.size || !commit) {
+      await write_changes(ctx, index, merged.changes, merged.conflicts);
+      await write_own(marker("ORIG_HEAD"), head.oid + "\n");
+      await write_own(marker("MERGE_HEAD"), theirs + "\n");
+      await write_own(marker("MERGE_MODE"), ff ? "" : "no-ff");
+      await write_own(marker("MERGE_MSG"), text + (merged.conflicts.size ? `\n# Conflicts:\n${[...merged.conflicts.keys()].map((path) => `#\t${path}\n`).join("")}` : ""));
+      if (merged.conflicts.size) throw new Fatal("", 1, said + "Automatic merge failed; fix conflicts and then commit the result.\n");
+      return { status: 0, stdout: said + "Automatic merge went well; stopped before committing as requested\n" };
+    }
+    await write_changes(ctx, index, merged.changes);
+    await write_own(marker("ORIG_HEAD"), head.oid + "\n");
+    const [author, committer] = await identities(ctx);
+    const oid = await git.write_commit(repo, { tree: merged.tree, parents: [head.oid, theirs], author, committer, message: text });
+    await git.update_ref(repo, "HEAD", oid);
+    return { status: 0, stdout: said + "Merge made by the 'ort' strategy.\n" };
+  };
+
+  commands["merge-tree"] = async (ctx, args) => {
+    const revs = args.filter((a) => !a.startsWith("-")), flags = args.filter((a) => a.startsWith("-"));
+    if (!flags.includes("--write-tree") || !flags.includes("--name-only") || !flags.includes("--no-messages") || revs.length !== 2
+      || flags.some((a) => !["--write-tree", "--name-only", "--no-messages", "--allow-unrelated-histories"].includes(a))) throw new Unsupported(`merge-tree ${args.join(" ")}`);
+    const repo = ctx.repo, [one, two] = [await git.resolve(repo, revs[0]), await git.resolve(repo, revs[1])];
+    if (!one || !two) throw new Fatal(`fatal: ${one ? revs[1] : revs[0]} - not something we can merge`);
+    const bases = await git.merge_bases(repo, one, two);
+    if (!bases.length && !flags.includes("--allow-unrelated-histories")) throw new Fatal("fatal: refusing to merge unrelated histories");
+    const merged = await merge_trees(repo, bases.length ? (await git.read_commit(repo, bases[0])).tree : null, (await git.read_commit(repo, one)).tree, (await git.read_commit(repo, two)).tree, { ours: revs[0], theirs: revs[1] });
+    const plain = await plain_paths(ctx), names = [...merged.conflicts.keys()].sort(order).map((path) => quoted(path, plain) + "\n").join("");
+    return { status: merged.conflicts.size ? 1 : 0, stdout: merged.tree + "\n" + names };
+  };
+
+  commands["merge-base"] = async (ctx, args) => {
+    const revs = args.filter((a) => a !== "--is-ancestor");
+    if (revs.length !== 2 || revs.some((a) => a.startsWith("-"))) throw new Unsupported(`merge-base ${args.join(" ")}`);
+    const [tips] = await revisions(ctx, revs);
+    if (args.includes("--is-ancestor")) return { status: await git.is_ancestor(ctx.repo, tips[0], tips[1]) ? 0 : 1 };
+    const bases = await git.merge_bases(ctx.repo, tips[0], tips[1]);
+    return bases.length ? { status: 0, stdout: bases[0] + "\n" } : { status: 1 };
+  };
+
+  commands["ls-tree"] = async (ctx, args) => {
+    const revs = args.filter((a) => !a.startsWith("-"));
+    if (args.filter((a) => a.startsWith("-")).sort().join(" ") !== "--name-only -r" || revs.length !== 1) throw new Unsupported(`ls-tree ${args.join(" ")}`);
+    const oid = await git.resolve(ctx.repo, revs[0]);
+    if (!oid) throw new Fatal(`fatal: Not a valid object name ${revs[0]}`);
+    const plain = await plain_paths(ctx);
+    return { status: 0, stdout: [...(await git.flatten(ctx.repo, (await git.read_commit(ctx.repo, oid)).tree)).keys()].map((path) => quoted(path, plain) + "\n").join("") };
+  };
+
+  commands.rm = async (ctx, args) => {
+    const [options, paths] = split_paths(args);
+    if (options.some((a) => !["-q", "--quiet", "--ignore-unmatch"].includes(a)) || !paths || !paths.length) throw new Unsupported(`rm ${args.join(" ")}`);
+    const specs = pathspecs(ctx, paths), index = await read_index(ctx.repo);
+    const gone = [...new Set([...index.entries.keys(), ...index.unmerged.map((e) => e.path)])].filter((path) => within(specs, path)).sort(order);
+    if (!gone.length && !options.includes("--ignore-unmatch")) throw new Fatal(`fatal: pathspec '${specs[0].given}' did not match any files`);
+    for (const path of gone) {
+      const full = py.path.join(ctx.repo.top, path);
+      index.entries.delete(path);
+      index.unmerged = index.unmerged.filter((e) => e.path !== path);
+      if (await stat_or_null(full)) { await fs.remove(full); await prune(ctx.repo.top, py.path.dirname(full)); }
+    }
+    if (gone.length) { delete index.folders; await write_index(ctx.repo, index); }
+    return { status: 0, stdout: options.includes("-q") || options.includes("--quiet") ? "" : gone.map((path) => `rm '${path}'\n`).join("") };
+  };
+
+  /** `git rebase [--autostash] <upstream>`: the commits here that the upstream has not are made again on top of
+   *  it, one by one (a merge among them is left out, and one that changes nothing there is dropped, as git does).
+   *  Nothing is moved until all of them fit: a commit that does not fit ends it with nothing changed, so there is
+   *  never a rebase left half done here, and `rebase --abort` has nothing to give up. Changes that are not
+   *  committed stay where they are (they are in other files, or it is refused), which is what --autostash is for. */
+  commands.rebase = async (ctx, args) => {
+    if (args.length === 1 && args[0] === "--abort") throw new Fatal("fatal: No rebase in progress?");
+    const revs = args.filter((a) => a !== "--autostash");
+    if (revs.length !== 1 || revs[0].startsWith("-")) throw new Unsupported(`rebase ${args.join(" ")}`);
+    const repo = ctx.repo, head = await head_of(repo), onto = await git.resolve(repo, revs[0]);
+    if (!onto) throw new Fatal(`fatal: invalid upstream '${revs[0]}'`);
+    if (!head.oid || !head.ref) throw new Unsupported("rebase without a branch checked out");
+    const theirs = await ancestors(repo, [onto]), mine = [], seen = new Set();
+    const place = async (oid) => {  // (parents first)
+      if (seen.has(oid) || theirs.has(oid)) return;
+      seen.add(oid);
+      const c = await git.read_commit(repo, oid);
+      for (const p of c.parents) await place(p);
+      mine.push(c);
+    };
+    await place(head.oid);
+    if (theirs.has(head.oid) && head.oid === onto) return { status: 0, stdout: `Current branch ${branch_of(head)} is up to date.\n` };
+    const [, committer] = await identities(ctx);
+    let tip = onto, tree = (await git.read_commit(repo, onto)).tree;
+    for (const c of mine) {
+      if (c.parents.length > 1) continue;
+      const before = c.parents.length ? (await git.read_commit(repo, c.parents[0])).tree : null;
+      const merged = await merge_trees(repo, before, tree, c.tree, { ours: "HEAD", theirs: `${await abbreviate(repo, c.oid, 0)} (${message_parts(c.message).subject})` });
+      if (merged.conflicts.size) throw new Fatal(`error: could not apply ${await abbreviate(repo, c.oid, 0)}... ${message_parts(c.message).subject}`, 1, merged.said.map((line) => line + "\n").join(""));
+      if (merged.tree === tree) continue;
+      tip = await git.write_commit(repo, { tree: merged.tree, parents: [tip], author: c.author, committer, message: c.message });
+      tree = merged.tree;
+    }
+    const index = await read_index(repo), files = await head_files(ctx), changes = await tree_changes(repo, (await git.read_commit(repo, head.oid)).tree, tree);
+    await refuse_dirty(ctx, index, files, changes.keys(), "rebase");
+    await write_changes(ctx, index, changes);
+    await write_own(py.path.join(repo.gitdir, "ORIG_HEAD"), head.oid + "\n");
+    await git.update_ref(repo, "HEAD", tip);
+    return { status: 0, stdout: `Successfully rebased and updated ${head.ref}.\n` };
+  };
+
+  // ---------------------------------------------------------------- another copy: GitHub
+  // A remote is kept in .git/config as git keeps it ([remote "origin"] url, fetch; [branch "main"] remote, merge),
+  // and what it has is refs/remotes/<remote>/<branch>, so real git finds its way in a library made here. Talking
+  // to it is app/server/github.js (GitHub's web API: the only remote a page of a browser may reach): ls-remote,
+  // fetch and push hand over to it, with the objects of this repository. Any other address is refused in words.
+  /** What the branch (the checked-out one when not named) follows: {remote, branch, ref: "refs/remotes/origin/main"}. */
+  const upstream_of = async (repo, branch) => {
+    if (!branch || branch === "HEAD" || branch === "@") {
+      const head = await head_of(repo);
+      if (!head.ref) throw new Fatal("fatal: HEAD does not point to a branch");
+      branch = branch_of(head);
+    }
+    const remote = await config_get({ repo }, `branch.${branch}.remote`), merge = await config_get({ repo }, `branch.${branch}.merge`);
+    if (!remote || !merge) throw new Fatal(`fatal: no upstream configured for branch '${branch}'`);
+    const theirs = merge.replace(/^refs\/heads\//, "");
+    return { remote, branch: theirs, ref: `refs/remotes/${remote}/${theirs}` };
+  };
+  git.upstream = async (repo) => { try { return await upstream_of(await git.repo(repo), ""); } catch (e) { if (e instanceof Fatal) return null; throw e; } };
+  const github = (work) => work().catch((e) => { if (S.github && e instanceof S.github.Refused) throw new Fatal(`fatal: GitHub: ${e.message}`); throw e; });
+  const remote_url = async (ctx, name) => {
+    const url = await config_get(ctx, `remote.${name}.url`);
+    if (url === null) throw new Fatal(`fatal: '${name}' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.`);
+    return url;
+  };
+
+  commands.remote = async (ctx, args) => {
+    const [what, name, url] = args, key = `remote.${name}.url`;
+    if (!["get-url", "add", "set-url"].includes(what) || args.length !== (what === "get-url" ? 2 : 3) || args.some((a) => a.startsWith("-"))) throw new Unsupported(`remote ${args.join(" ")}`);
+    const now = await config_get({ repo: ctx.repo }, key);
+    if (what === "add") {
+      if (now !== null) throw new Fatal(`error: remote ${name} already exists.`, 3);
+      await config_set(ctx.repo, key, url);
+      await config_set(ctx.repo, `remote.${name}.fetch`, `+refs/heads/*:refs/remotes/${name}/*`);
+      return { status: 0 };
+    }
+    if (now === null) throw new Fatal(`error: No such remote '${name}'`, 2);
+    if (what === "set-url") { await config_set(ctx.repo, key, url); return { status: 0 }; }
+    return { status: 0, stdout: now + "\n" };
+  };
+
+  commands["ls-remote"] = async (ctx, args) => {
+    const named = args.filter((a) => a !== "--heads");
+    if (named.length !== 1 || named[0].startsWith("-")) throw new Unsupported(`ls-remote ${args.join(" ")}`);
+    const url = (await config_get(ctx, `remote.${named[0]}.url`)) || named[0];
+    const heads = await github(() => S.github.heads(url));
+    return { status: 0, stdout: heads.map((head) => `${head.sha}\trefs/heads/${head.name}\n`).join("") };
+  };
+
+  /** `git fetch <remote>`: the branch this one follows there (else the branch of the same name) is brought here
+   *  with everything it stands on, and refs/remotes/<remote>/<branch> says where it is. (git brings every branch
+   *  of the remote; the tool looks at this one only.) */
+  commands.fetch = async (ctx, args) => {
+    if (args.length !== 1 || args[0].startsWith("-")) throw new Unsupported(`fetch ${args.join(" ")}`);
+    const repo = ctx.repo, name = args[0], url = await remote_url(ctx, name), head = await head_of(repo);
+    const follows = await git.upstream(repo), branch = follows && follows.remote === name ? follows.branch : head.ref ? branch_of(head) : null;
+    if (!branch) throw new Unsupported("fetch without a branch checked out");
+    const found = await github(() => S.github.fetch(repo, url, branch));
+    if (found.sha) await write_own(py.path.join(repo.gitdir, "refs", "remotes", name, branch), found.sha + "\n");
+    await write_own(py.path.join(repo.gitdir, "FETCH_HEAD"), found.sha ? `${found.sha}\t\tbranch '${branch}' of ${url}\n` : "");
+    return { status: 0 };
+  };
+
+  /** `git push` (to what the branch follows) and `git push -u <remote> HEAD:refs/heads/<branch>`. */
+  commands.push = async (ctx, args) => {
+    let track = false;
+    const named = [];
+    for (const a of args) { if (a === "-u" || a === "--set-upstream") track = true; else if (a.startsWith("-")) throw new Unsupported(`push ${a}`); else named.push(a); }
+    const repo = ctx.repo, head = await head_of(repo);
+    if (!head.oid || !head.ref) throw new Fatal("error: src refspec HEAD does not match any\nerror: failed to push some refs");
+    let remote, branch;
+    if (!named.length) {
+      const follows = await upstream_of(repo, "").catch((e) => { if (e instanceof Fatal) throw new Fatal(`fatal: The current branch ${branch_of(head)} has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin ${branch_of(head)}\n`); throw e; });
+      [remote, branch] = [follows.remote, follows.branch];
+    } else {
+      const m = /^(?:HEAD|@|([^:]+)):(?:refs\/heads\/)?(.+)$/.exec(named[1] || `HEAD:${branch_of(head)}`);
+      if (named.length > 2 || !m || (m[1] && m[1] !== branch_of(head))) throw new Unsupported(`push ${args.join(" ")}`);
+      [remote, branch] = [named[0], m[2]];
+    }
+    const url = await remote_url(ctx, remote);
+    const done = await github(() => S.github.push(repo, url, branch, head.oid));
+    if (done.rejected) {
+      throw new Fatal(`To ${url}\n ! [rejected]        ${branch_of(head)} -> ${branch} (${done.rejected})\nerror: failed to push some refs to '${url}'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again.`, 1);
+    }
+    await write_own(py.path.join(repo.gitdir, "refs", "remotes", remote, branch), head.oid + "\n");
+    if (track) { await config_set(repo, `branch.${branch_of(head)}.remote`, remote); await config_set(repo, `branch.${branch_of(head)}.merge`, `refs/heads/${branch}`); }
+    return { status: 0, stderr: `To ${url}\n   ${branch_of(head)} -> ${branch}\n` };
+  };
+
   // ---------------------------------------------------------------- running a command
-  const READS = new Set(["rev-parse", "rev-list", "cat-file", "show", "check-ignore", "ls-files", "diff", "status", "log"]);
-  const ELSEWHERE = new Set(["remote", "fetch", "push", "pull", "ls-remote", "clone"]);
+  const READS = new Set(["rev-parse", "rev-list", "cat-file", "show", "check-ignore", "ls-files", "diff", "status", "log", "merge-base", "ls-tree"]);
+  // What talks to GitHub does not wait its turn, nor make others wait: it reads objects and adds objects, which no
+  // other command minds, and names where the remote stands at its end (a status asked meanwhile is answered).
+  const ELSEWHERE = new Set(["fetch", "push", "ls-remote"]);
   let turn = Promise.resolve();
 
   const execute = async (directory, args) => {
@@ -1730,7 +2347,7 @@
       else break;
     }
     const command = args[0], rest = args.slice(1);
-    if (!command || !Object.hasOwn(commands, command)) throw new Unsupported(ELSEWHERE.has(command) && rest.length && !rest[0].startsWith("-") && command === "remote" ? `${command} ${rest[0]}` : String(command || ""));
+    if (!command || !Object.hasOwn(commands, command)) throw new Unsupported(String(command || ""));
     const cwd = py.path.normpath(String(directory));
     if (!(await fs.isdir(cwd))) throw new Fatal(`fatal: cannot change to '${directory}': No such file or directory`);
     const repo = await git.repo(cwd);
@@ -1757,6 +2374,7 @@
         throw e;
       }
     };
+    if (ELSEWHERE.has(String(args.find((a, i) => !String(a).startsWith("-") && args[i - 1] !== "-c")))) return run();
     const mine = turn.then(run, run);
     turn = mine.catch(() => {});
     return mine;
@@ -1767,7 +2385,7 @@
     return [done.status === 0, done.status === 0 ? done.stdout : done.stderr];
   };
 })(typeof self !== "undefined" ? self : globalThis);
-// Not carried over (asked for, each answers "git: '<what>' is not supported in the browser"): remote, fetch, push,
-// pull, ls-remote, clone, merge, merge-tree, rebase, revert, rm, diff-tree, stash, `@{u}` and A...B; of the commands
+// Not carried over (asked for, each answers "git: '<what>' is not supported in the browser"): pull, clone, revert,
+// diff-tree, stash; of the commands
 // that are here, every option the tool does not pass (log without --format, commit without --quiet and -m, status
 // without --porcelain, diff other than --cached --quiet, show of anything but <commit>:<file>, …).

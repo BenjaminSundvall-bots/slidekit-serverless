@@ -27,10 +27,30 @@
   };
 
   // The History panel: branch, upstream, ahead/behind, last fetch, uncommitted, a merge in progress, syncing.
-  routes.get_sync_status = async (_a) => S.sync.status();
+  // (here: asking is also when the watcher takes its turn, there being no thread: sync.kick.)
+  routes.get_sync_status = async (_a) => { S.sync.kick(); return S.sync.status(); };
 
   // The editor's save status: is there an upstream, how many versions wait, the last push, what is wrong (local git only).
-  routes.get_sync_brief = async (_a) => S.sync.brief();
+  routes.get_sync_brief = async (_a) => { S.sync.kick(); return S.sync.brief(); };
+
+  // (here only) The GitHub token of this device (app/server/github.js): whether one is saved and its last four
+  // characters, never the token; and what a fetch or push under way is doing, for the panel to show while it waits.
+  routes.get_github_token = async (_a) => S.github.describe();
+
+  routes.post_github_token = async (h, _c) => {
+    // Saves the token on this device ({"token": "…"}), or removes it ({"token": ""}). Answered before the gates of
+    // a write: the token is no part of a library, and is wanted before there is one to open.
+    let told;
+    try {
+      told = py.json_loads(await h.read_body(4096));
+      if (!py.is_dict(told) || typeof told.token !== "string") throw new S.ValueError("expected a token");
+    } catch (e) {
+      if (!(e instanceof S.ValueError)) throw e;
+      return h.send_json({ error: "bad request" }, 400);
+    }
+    try { return h.send_json(await S.github.set_token(told.token)); }
+    catch (e) { if (!(e instanceof S.github.Refused)) throw e; return h.send_json({ error: e.message }, 400); }
+  };
 
   routes.get_version = async (a) => ({ text: await S.deck.slide_version(a.file || "", a.id || "") });
 
@@ -53,6 +73,7 @@
       // (no thread here: Python's watcher swept every two seconds. A heartbeat is the moment something runs, so the
       // round is done now, after this entry's own beat: entries whose pages went silent close.)
       await S.history.sweep();
+      S.sync.kick();  // (and the sync watcher's turn, which was a thread's too)
       return h.send_json({ open, ...(await S.history.state(entry)) });
     }
     const said = await S.history.close(entry, "closed by the page");
@@ -71,7 +92,8 @@
     };
     const name = path.slice("/api/sync/".length);
     const act = Object.hasOwn(acts, name) ? acts[name] : null;
-    return act ? h.send_json(await act()) : h.send_json({ error: "no such action" }, 404);
+    // (here: one piece of syncing at a time, the watcher's turn included: sync.alone.)
+    return act ? h.send_json(await S.sync.alone(act)) : h.send_json({ error: "no such action" }, 404);
   };
 
   routes.post_history_mode = async (h, { text }) =>
@@ -82,4 +104,5 @@
     // Manual history's "Save version…" (and Ctrl+S there): the changed files, one commit, the user's words.
     h.send_json(await S.history.save_version(text("text")));
 })(typeof self !== "undefined" ? self : globalThis);
-// Not carried over: nothing. (post_beat also does one round of history.sweep(), which Python's thread did.)
+// Not carried over: nothing. (post_beat also does one round of history.sweep(), which Python's thread did, and it,
+// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, post_github_token.)

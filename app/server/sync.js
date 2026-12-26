@@ -1,18 +1,26 @@
-// sync.py carried over, as far as it stands without a remote: the library's git as the History panel shows it (5e,
-// 2026-12-01): status, the upstream, push and pull, the commit list, restoring, and syncing by itself.
+// sync.py carried over: the library's git as the History panel shows it (5e, 2026-12-01): status, the upstream, push
+// and pull, the commit list, restoring, and syncing by itself.
 //
 // Setting an upstream is the opt-in to syncing: with one, and with auto-sync on (library.json
-// "sync": {"auto": true, "interval": 5}, the default), the server fetched every `interval` minutes
-// and pushed a minute after the last commit. Off, the panel has Push and Pull buttons. The tool pushes only to
+// "sync": {"auto": true, "interval": 5}, the default), the tool fetches every `interval` minutes
+// and pushes a minute after the last commit (SLIDE_DECK_PUSH_DELAY seconds, batched: several commits
+// in that minute are one push). Off, the panel has Push and Pull buttons. The tool pushes only to
 // the upstream the user set, and only while auto-sync is on or when Push is pressed.
 //
-// (The library's repository is real and git is app/server/git.js, which does everything but talk to another
-// repository: `@{u}`, remote, fetch, push and ls-remote answer [false, "git: '…' is not supported in the browser"].
-// Every function here is Python's, and takes the path Python took in a repository that has no upstream: status()
-// tells the branch and what is uncommitted, brief() says there is no upstream, the buttons answer "No upstream is
-// set", the commit list is the library's. Where a function's later part could only run with an upstream (after
-// "if not remote: return"), that part is left out and named at the end of this file. Syncing gets a browser-native
-// home later (GitHub through its web API, on git.js's object store); nothing of it is invented here.)
+// Pulling brings the upstream's commits in. When every local commit not yet pushed is one of the
+// tool's automatic ones (trailer "Slide-Deck: auto"), they are rebased onto the upstream, so the
+// history stays a line and nobody's own commit is ever rewritten. When any is the user's own, it is
+// a merge, which rewrites nothing. A pull that would conflict is never resolved silently: it is
+// tried first without touching anything (git merge-tree), and if it conflicts, syncing pauses, the
+// local work stays committed as it is, and the panel lists the files with "keep mine" or "take
+// theirs" for each.
+//
+// (Here git is app/server/git.js and the other copy is a repository on GitHub, reached through its web API
+// (app/server/github.js): the only kind of upstream a browser can talk to. Every function is Python's and runs the
+// git commands Python ran. What differs is marked "(here: …)": GitHub's words are said as they are; an address may
+// be written owner/repository; a repository that already has commits of its own is joined with the library instead
+// of being refused; and there is no thread, so the watcher's turn (tick) is taken when a page asks how syncing
+// stands (kick), one piece of syncing at a time (alone).)
 (function (root) {
   "use strict";
   const S = root.SlideServer, py = S.py, fs = S.fs;
@@ -21,9 +29,9 @@
   /** text.splitlines() */
   const lines = (text) => { const out = String(text).split(/\r\n|\r|\n/); if (out.length && out[out.length - 1] === "") out.pop(); return out; };
 
-  // (In memory only: a worker that is stopped starts again with these. Without an upstream nothing ever sets them but go_on,
-  // wake and set_settings, which set what they already are.)
-  sync.STATE = { paused: false, conflict: null, error: "", pushed: 0.0, pulled: 0.0, thread: null, after_pull: [], resting: null };
+  // (In memory only: a worker that the browser stops starts again with these, as a server started again did. A
+  // conflict that was waiting is found again by the next pull. `thread`: the watcher's turn under way; `kicked`: when it was last begun.)
+  sync.STATE = { paused: false, conflict: null, error: "", pushed: 0.0, pulled: 0.0, thread: null, after_pull: [], resting: null, kicked: 0.0 };
   Object.defineProperty(sync, "PUSH_DELAY", { get: () => Number((S.env || {}).SLIDE_DECK_PUSH_DELAY || "60"), enumerable: true, configurable: true });
   sync.AUTO = "Slide-Deck: auto";
 
@@ -41,6 +49,9 @@
 
   /** A git error as a sentence a person can act on. */
   sync.plain_error = (text) => {
+    // (here: what GitHub's web API refused is a sentence already (github.js): it is said as it is.)
+    const told = /(?:^|\n)fatal: GitHub: ([^\n]+)/.exec(text || "");
+    if (told) return told[1];
     const low = (text || "").toLowerCase();
     const has = (...words) => words.some((w) => low.includes(w));
     if (has("authentication failed", "permission denied", "could not read username", "access denied", "403", "publickey")) {
@@ -99,7 +110,7 @@
   };
 
   /** [remote, branch name on it] of the checked-out branch's upstream, or [null, null]: always
-   *  none for the tool's own repository, so that nothing below syncs it. (And always none here: git.js has no `@{u}`.) */
+   *  none for the tool's own repository, so that nothing below syncs it. */
   sync.upstream = async () => {
     if (await sync.own()) return [null, null];
     const [known, out] = await sync.git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}");
@@ -171,12 +182,16 @@
 
   /** The library's upstream, set from the panel: tested first, then the remote "origin" (made or
    *  changed), and the first push with tracking. {"ok", "error", "status"}.
-   *  (Here the test never passes: its answer says that ls-remote is not supported in the browser.) */
+   *  (here: owner/repository is taken for https://github.com/owner/repository. And a repository that has commits
+   *  this library has not (one made on GitHub with a README, or another device's library) made Python's first push
+   *  fail with "pull first", though nothing could be pulled without an upstream: here the upstream is set all the
+   *  same, the two are joined by a pull (a merge, or the conflict to choose in), and then the push is made.) */
   sync.set_upstream = async (url) => {
     url = (url || "").trim();
     sync.wake();
     if (await sync.own()) return { ok: false, error: sync.OWN };
     if (!url) return { ok: false, error: "Say where the upstream is (an address, or a folder on this computer)." };
+    url = S.github.address(url) || url;
     const tried = await sync.test(url);
     if (!tried.ok) return tried;
     const has = (await sync.git("remote", "get-url", "origin"))[0];
@@ -185,6 +200,16 @@
     await S.history.close_all("before the first push");
     const branch = (await sync.git("rev-parse", "--abbrev-ref", "HEAD"))[1].trim();
     [known, out] = await sync.git("push", "-u", "origin", `HEAD:refs/heads/${branch}`);
+    if (!known && /\[rejected\]/.test(out)) {
+      await sync.git("config", `branch.${branch}.remote`, "origin");
+      await sync.git("config", `branch.${branch}.merge`, `refs/heads/${branch}`);
+      [known, out] = await sync.git("fetch", "origin");
+      if (!known) return { ok: false, error: sync.plain_error(out), status: await sync.status() };
+      const got = await sync.pull();
+      if (!got.ok) return { ...got, status: await sync.status() };
+      const sent = await sync.push();
+      return { ...sent, status: await sync.status() };
+    }
     if (!known) return { ok: false, error: sync.plain_error(out), status: await sync.status() };
     await sync.git("fetch", "origin");
     sync.STATE.pushed = py.time();
@@ -218,24 +243,136 @@
     return known ? lines(out).filter((line) => line.trim()).map((line) => [line.split("\x1f")[0], (line.split("\x1f").concat([""]))[1].includes("auto")]) : [];
   };
 
-  /** Brings the upstream's commits in (fetch, then rebase or merge: see the top of sync.py).
-   *  (Without an upstream, which is always here, it says so; what came after is not carried over.) */
-  sync.pull = async () => {
-    sync.wake();
-    const [remote] = await sync.upstream();
-    if (!remote) return { ok: false, error: "No upstream is set." };
-    // (not reached without an upstream: the fetch, the look for conflicts, the rebase or merge)
-    return { ok: false, error: "Syncing is not in the browser version yet." };
+  /** The files a merge of the upstream would conflict in, found without touching anything ([] when none).
+   *  (here: --allow-unrelated-histories, so that a repository begun on GitHub can be joined; see set_upstream.) */
+  sync.conflicts = async () => {
+    const [known, out] = await sync.git("merge-tree", "--write-tree", "--name-only", "--no-messages", "--allow-unrelated-histories", "HEAD", "@{u}");
+    if (known) return [];
+    const found = lines(out).slice(1).map((line) => line.trim()).filter(Boolean);
+    return found.length ? found : ["(the upstream's history and this one cannot be joined)"];
   };
 
-  /** The paused pull, done with the user's choice per file: {"<file>": "mine" | "theirs"}.
-   *  (Nothing is ever paused here, so nothing waits; what came after is not carried over.) */
-  sync.resolve = async (choices) => {  // eslint-disable-line no-unused-vars
+  /** Why a pull or a resolve must not start, or "": changes not yet a version (Manual history keeps
+   *  them so; a file edited by hand) in files the upstream changed too. Those would have to be put
+   *  aside and back, and putting back can fail and leave them in git's stash. Changes elsewhere are
+   *  never touched: a merge leaves them in place, and a rebase puts them back cleanly (2026-12-05). */
+  sync.in_the_way = async (again) => {
+    let [known, theirs] = await sync.git("diff", "--name-only", "--no-renames", "HEAD...@{u}");
+    // (here: two histories with nothing in common have no point where they parted: every file of the upstream is one it "changed".)
+    if (!known && !(await sync.git("merge-base", "HEAD", "@{u}"))[0]) [known, theirs] = await sync.git("ls-tree", "-r", "--name-only", "@{u}");
+    const [seen, mine] = await sync.git("diff", "--name-only", "--no-renames", "HEAD");
+    const [listed, fresh] = await sync.git("ls-files", "--others", "--exclude-standard");
+    const marked = await sync.git("diff", "--cached", "--name-only", "--no-renames", "HEAD");
+    if (!(known && seen && listed && marked[0])) return sync.plain_error(!known ? theirs : !seen ? mine : !listed ? fresh : marked[1]);
+    if (marked[1].trim()) {  // (git add by hand: a merge would refuse, and a rebase would unmark them)
+      return `Some changes here are marked for a commit but not committed (${marked[1].split(/\s+/).filter(Boolean).join(", ")}): nothing was changed.`
+        + ` Commit them in a terminal first (or unmark them), then ${again}.`;
+    }
+    const here = new Set(mine.split("\n").concat(fresh.split("\n")));
+    const both = py.sorted([...new Set(theirs.split("\n"))].filter((name) => name && here.has(name)));
+    if (!both.length) return "";
+    return `Some changes here are not yet a version, in files the upstream changed too (${both.join(", ")}): nothing was changed.`
+      + ` Make them a version first (Save version, or commit them in a terminal), then ${again}.`;
+  };
+
+  /** A merge or rebase given up: `git <what> --abort`, tried again for a few seconds while another git
+   *  holds the library a moment, so that it is not left half done (a rebase's put-aside changes with it).
+   *  "" when given up, else what is left half done, in words. */
+  sync.abort = async (what) => {
+    for (let i = 0; i < 15; i++) {
+      await sync.git(what, "--abort");
+      if (!(await S.deck.git_busy(S.deck.HOME))) return "";
+      await py.sleep(0.2);
+    }
+    return sync.busy_explained();
+  };
+
+  /** The hooks of a pull that brought something in. (Python's caches of the library are kept by fs.generation here,
+   *  which every written file changes: nothing to forget.) */
+  const after_pull = async () => {
+    for (const hook of sync.STATE.after_pull) {
+      try { await hook(); } catch (e) { /* (a hook never stops a pull) */ }
+    }
+  };
+
+  /** Brings the upstream's commits in (fetch, then rebase or merge: see the top of this file).
+   *  A conflict pauses syncing and is said, never resolved here. Changes not yet a version stay in the
+   *  working tree as they are: in files the upstream changed too, nothing is pulled (in_the_way). */
+  sync.pull = async () => {
     sync.wake();
-    const conflict = sync.STATE.conflict;
+    const STATE = sync.STATE;
+    const [remote] = await sync.upstream();
+    if (!remote) return { ok: false, error: "No upstream is set." };
+    if (await S.deck.git_busy(S.deck.HOME)) return { ok: false, error: await sync.busy_explained() };
+    await S.history.close_all("before a pull");
+    const fetched = await sync.fetch();
+    if (!fetched.ok) return fetched;
+    const behind = parseInt((await sync.git("rev-list", "--count", "HEAD..@{u}"))[1].trim() || "0", 10) || 0;
+    if (!behind) return { ok: true, error: "", how: "nothing to bring in" };
+    const clash = await sync.conflicts();
+    if (clash.length) {
+      STATE.paused = true;
+      STATE.conflict = { files: clash, upstream: (await sync.git("rev-parse", "--short", "@{u}"))[1].trim(), at: py.time() };
+      return { ok: false, error: "The upstream changed the same lines as this library: syncing is paused until you choose, file by file.", conflict: STATE.conflict };
+    }
+    const why = await sync.in_the_way("pull again");
+    if (why) {
+      STATE.error = why;
+      return { ok: false, error: why };
+    }
+    const mine = await sync.unpushed();
+    let how, known, out;
+    if (mine.length && mine.every(([, auto]) => auto)) {
+      how = "rebase";  // (a rebase wants no changes about: the others are put aside and back, cleanly, as none is in a file it changes)
+      [known, out] = await sync.git("rebase", "--autostash", "@{u}");
+    } else {
+      how = "merge";  // (no --autostash: a merge leaves changes in other files where they are)
+      [known, out] = await sync.git("merge", "--no-edit", "--allow-unrelated-histories", "-m", `Merge the upstream into this library (sync)\n\n${sync.AUTO}`, "@{u}");
+    }
+    const error = known ? "" : await sync.abort(how) || sync.plain_error(out);
+    if (known) STATE.pulled = py.time();
+    STATE.error = error;
+    if (known) await after_pull();
+    return { ok: known, error, how };
+  };
+
+  /** The paused pull, done with the user's choice per file: {"<file>": "mine" | "theirs"}. One
+   *  merge commit that says what was kept; syncing goes on. */
+  sync.resolve = async (choices) => {
+    sync.wake();
+    const STATE = sync.STATE, conflict = STATE.conflict;
     if (!conflict) return { ok: false, error: "Nothing is waiting to be resolved." };
-    // (not reached without an upstream: the merge with the choices)
-    return { ok: false, error: "Syncing is not in the browser version yet." };
+    const files = conflict.files;
+    const missing = files.filter((f) => !["mine", "theirs"].includes(choices[f]));
+    if (missing.length) return { ok: false, error: "Choose mine or theirs for: " + missing.join(", ") };
+    await S.history.close_all("before resolving");
+    const why = await sync.in_the_way("choose again");
+    if (why) return { ok: false, error: why };
+    // Every step's answer is looked at: a step that failed (another git at work in the library a moment)
+    // must not end in a commit of the file with git's conflict marks in it, nor in "nothing to commit".
+    // No --autostash: changes not yet a version are in other files (in_the_way), and stay where they are.
+    let [known, out] = await sync.git("merge", "--no-commit", "--no-ff", "--allow-unrelated-histories", "@{u}");
+    if (!(await sync.git("rev-parse", "-q", "--verify", "MERGE_HEAD"))[0]) {  // (a merge that conflicts fails too, but has begun)
+      return { ok: false, error: sync.plain_error(out) };
+    }
+    for (const file of files) {
+      // The side chosen has the file: it is taken; it has none (that side deleted it): it goes.
+      if ((await sync.git("cat-file", "-e", `${choices[file] === "mine" ? "HEAD" : "MERGE_HEAD"}:${file}`))[0]) {
+        [known, out] = await sync.git("checkout", choices[file] === "mine" ? "--ours" : "--theirs", "--", file);
+        if (known) [known, out] = await sync.git("add", "--", file);
+      } else {
+        [known, out] = await sync.git("rm", "-q", "--ignore-unmatch", "--", file);
+      }
+      if (!known) return { ok: false, error: await sync.abort("merge") || sync.plain_error(out) };
+    }
+    const said = files.map((f) => `${f}: ${choices[f] === "mine" ? "mine" : "theirs"}`).join(", ");
+    [known, out] = await sync.git("commit", "--no-edit", "-m", `Merge the upstream into this library, choosing per file\n\n${said}\n\n${sync.AUTO}`);
+    if (!known) return { ok: false, error: await sync.abort("merge") || sync.plain_error(out) };
+    STATE.paused = false;
+    STATE.conflict = null;
+    STATE.pulled = py.time();
+    await after_pull();
+    return { ok: true, error: "", status: await sync.status() };
   };
 
   /** Syncing again after a pause, the conflict left to the next pull. */
@@ -247,8 +384,7 @@
   // ---------------------------------------------------------------- the commit list
   /** The library's commits, newest first: {"id", "short", "time", "subject", "auto", "pushed",
    *  "items": [{"kind", "id", "path", "file", "title"}]}. what: all, manual, slide (value: a slide's key or id),
-   *  presentation (value: its name).
-   *  (Nothing is ever pushed from here, there being no upstream: "pushed" is false.) */
+   *  presentation (value: its name). */
   sync.log = async (what = "all", value = "", n = 200) => {
     let paths = [];
     const top = await sync.top();
@@ -341,26 +477,87 @@
   };
 
   // ---------------------------------------------------------------- syncing by itself
-  /** The watcher tries again at its next turn (a setting changed, or the user pressed a button).
-   *  (no thread here: there is no watcher; the mark is kept as Python kept it.) */
+  /** What a refused or failed pull could depend on here, found without the network: the last version
+   *  and the changes not yet one. */
+  sync.here_now = async () => [(await sync.git("rev-parse", "HEAD"))[1].trim(), (await sync.git("status", "--porcelain"))[1]];
+
+  /** The watcher tries again at its next turn (a setting changed, or the user pressed a button). */
   sync.wake = () => {
     sync.STATE.resting = null;
   };
 
-  /** One turn of the watcher. Nothing while paused, without an upstream, with auto-sync off, or while git is busy:
-   *  here there is never an upstream, so a turn does nothing. */
-  sync.tick = async (now = null) => {  // eslint-disable-line no-unused-vars
-    const config = await sync.settings();
-    const [remote] = await sync.upstream();
-    if (!config.auto || !remote || sync.STATE.paused || await S.deck.git_busy(S.deck.HOME)) return "";
-    return "";  // (not reached without an upstream: the fetch, pull and push of a turn)
+  /** The watcher rests from `now` after a fetch, pull or push that failed, the error shown (`said`). → the error */
+  sync.rest = async (now, error, said = true) => {
+    if (said) sync.STATE.error = error;
+    sync.STATE.resting = { at: now, here: await sync.here_now(), error };
+    return error;
   };
 
-  /** (no thread here: Python's loop called tick() every `period` seconds; nothing is started.) */
+  /** One turn of the watcher: fetch every `interval` minutes, pull what came, and push a minute
+   *  after the last commit. Nothing while paused, without an upstream, with auto-sync off, or while
+   *  git is busy. After a fetch, pull or push that was refused or failed it rests (nothing by itself)
+   *  until a new version or change here, a setting, a button, or `interval` minutes, the error still said. */
+  sync.tick = async (now = null) => {
+    now = now || py.time();
+    const STATE = sync.STATE, config = await sync.settings();
+    const [remote] = await sync.upstream();
+    const paused = STATE.paused, resting = STATE.resting;
+    if (!config.auto || !remote || paused || await S.deck.git_busy(S.deck.HOME)) return "";
+    if (resting && now - resting.at < config.interval * 60 && py.cmp(resting.here, await sync.here_now()) === 0) return STATE.error;
+    const where = await sync.top();
+    const fetched = py.path.join(where, ".git", "FETCH_HEAD");
+    const last_fetch = await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0;
+    const counted = async () => {
+      const [known, counts] = await sync.git("rev-list", "--left-right", "--count", "HEAD...@{u}");
+      const found = counts.split(/\s+/).filter(Boolean);
+      return known && found.length ? found.slice(0, 2).map((n) => parseInt(n, 10)) : [0, 0];
+    };
+    let [ahead, behind] = await counted();
+    const last_commit = parseInt((await sync.git("log", "-1", "--format=%ct"))[1].trim() || "0", 10) || 0;
+    if (now - last_fetch > config.interval * 60 || (ahead && now - last_commit > sync.PUSH_DELAY)) {
+      let done = await sync.fetch();
+      if (!done.ok) return sync.rest(now, done.error);  // (no network: a failed fetch leaves FETCH_HEAD's time, so every turn would try again)
+      // (reached again: what the rest said, when it was that, is over)
+      if (resting && STATE.error === resting.error) STATE.error = "";
+      STATE.resting = null;
+      [ahead, behind] = await counted();
+      if (behind) {
+        done = await sync.pull();
+        if (!done.ok) return sync.rest(now, done.error, !done.conflict);  // (a conflict pauses instead, and the panel says it its own way)
+      }
+    }
+    if (ahead && now - last_commit > sync.PUSH_DELAY) {
+      const done = await sync.push();
+      return done.ok ? "" : sync.rest(now, done.error);
+    }
+    return "";
+  };
+
+  /** (no thread here: Python's loop called tick() every `period` seconds. Nothing runs in a browser while no page
+   *  asks, so the turn is taken when one does: see kick.) */
   sync.start = (period = 5.0) => {};  // eslint-disable-line no-unused-vars
+
+  // ---- (here only) what stands in for the thread and its lock
+  let turn = Promise.resolve();
+  /** One piece of syncing at a time: a turn of the watcher and a button pressed in a page never run into each
+   *  other's merge. → what `work` returns */
+  sync.alone = (work) => {
+    const mine = turn.then(work, work);
+    turn = mine.catch(() => {});
+    return mine;
+  };
+  /** The watcher's turn, taken when a page asks how syncing stands (the editor's save status: /api/sync/brief, a few
+   *  seconds after a save and every 20 s while versions wait; its heartbeat: /api/beat; the History panel:
+   *  /api/sync/status), at most every `period` seconds and never two at once. The asker is not kept waiting: the
+   *  answer it gets is what is known now. → the turn under way (for the worker to stay awake until it ends), or null. */
+  sync.kick = (period = 5.0) => {
+    const STATE = sync.STATE, now = py.time();
+    if (STATE.thread || now - STATE.kicked < period) return STATE.thread;
+    STATE.kicked = now;
+    STATE.thread = sync.alone(() => sync.tick()).catch((e) => { STATE.error = String(e && e.message || e); })  // (the watcher never dies; the panel shows the error)
+      .then(() => { STATE.thread = null; });
+    return STATE.thread;
+  };
 })(typeof self !== "undefined" ? self : globalThis);
-// Not carried over (all of it git at work, reached only with an upstream; it gets a browser-native home later):
-// conflicts, in_the_way, abort, here_now, rest; what pull() did after "No upstream is set" (fetch, the look for
-// conflicts, rebase or merge, the after_pull hooks), what resolve() did with a conflict waiting, what tick() did
-// with an upstream; the watcher's thread (start); STATE's lock; git()'s timeout and its environment (no password
-// asked for).
+// Not carried over: the watcher's thread (start: see kick), STATE's lock (see alone), git()'s timeout and its
+// environment (no password is ever asked for here: the token is on the device or it is not).

@@ -3,8 +3,8 @@
 > **Serverless rewrite in progress.** The tool is being moved from a local Python server to a service worker, so it
 > runs from any static host with nothing to install: the pages are unchanged, and `app/server/` (its README says
 > how) answers what `app/backend/` did, over files kept in the browser. Try it at
-> <https://benjaminsundvall-bots.github.io/slidekit-serverless/>. Not there yet in the browser: syncing with
-> GitHub, slide pictures, PDF export (print the exported file), the chat. PowerPoint and Beamer conversion stays a command-line
+> <https://benjaminsundvall-bots.github.io/slidekit-serverless/>. Syncing with GitHub (History → sync, with a token) is new and has not
+> yet been tried against GitHub itself. Not there yet in the browser: slide pictures, PDF export (print the exported file), the chat. PowerPoint and Beamer conversion stays a command-line
 > tool (`app/convert/`, with the Python in `app/backend/`). The first prototype is in `prototype/`.
 
 

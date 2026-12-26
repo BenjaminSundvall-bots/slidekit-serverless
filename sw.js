@@ -28,6 +28,9 @@ async function toolFile(url) {
   } catch (e) { const hit = await cache.match(url); if (hit) return hit; throw e; }
 }
 
+// An address on this computer (http://127.0.0.1:<port> or http://localhost:<port>), or null.
+const localApi = (said) => { try { const url = new URL(String(said)); return url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname) ? url.origin : null; } catch (e) { return null; } };
+
 let ready = null;
 function start() {
   if (!ready) ready = (async () => {
@@ -37,6 +40,9 @@ function start() {
     S.storage = opfs ? "opfs" : idb ? "indexeddb" : "memory";
     for (const top of ["lib", "config", "data"]) S.fs.mount("/" + top, opfs ? new S.fs.OpfsStore("slide-deck/" + top) : idb ? new S.fs.IdbStore("slide-deck-" + top) : new S.fs.MemoryStore());
     S.env = S.env || {};
+    // While developing on this computer, syncing may be pointed at a stand-in for GitHub's API that runs on this
+    // computer too (tests/server/github-mock.mjs): see "slide-deck:github-api" below. Never on a hosted tool.
+    if (DEV) { try { const api = localApi(JSON.parse(new TextDecoder().decode(await S.fs.read("/config/dev.json"))).GITHUB_API); if (api) S.env.GITHUB_API = api; } catch (e) { /* none set */ } }
     if (S.start) await S.start();
     // What the last worker left open in the version history is closed now (history.js; no thread watches here).
     if (S.history && S.history.start) await S.history.start();
@@ -94,7 +100,24 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const address = addressOf(new URL(event.request.url));
   if (address === null) return;
-  event.respondWith(answer(event.request, address).catch((e) => new Response(JSON.stringify({ error: "the tool failed: " + (e && e.message || e) }), { status: 500, headers: { "Content-Type": "application/json; charset=utf-8" } })));
+  const made = answer(event.request, address);
+  event.respondWith(made.catch((e) => new Response(JSON.stringify({ error: "the tool failed: " + (e && e.message || e) }), { status: 500, headers: { "Content-Type": "application/json; charset=utf-8" } })));
+  // (Syncing by itself takes its turn when a page asks how it stands (app/server/sync.js, kick): the worker stays
+  // awake until that turn is over.)
+  if (/^\/api\/(sync\/(brief|status)|beat)\b/.test(address)) event.waitUntil(made.then(() => S.sync && S.sync.STATE.thread, () => {}));
+});
+// For the checks, on this computer only: GitHub's API is asked at another address on this computer. A hosted tool
+// (any host but localhost) ignores the message, and so does this one for an address elsewhere: no page can send the
+// token anywhere but to api.github.com.
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!DEV || !data || data.type !== "slide-deck:github-api") return;
+  const api = data.api ? localApi(data.api) : null, port = event.ports[0];
+  event.waitUntil(start().then(async () => {
+    if (api) { S.env.GITHUB_API = api; await S.fs.write("/config/dev.json", JSON.stringify({ GITHUB_API: api })); }
+    else { delete S.env.GITHUB_API; if (await S.fs.isfile("/config/dev.json")) await S.fs.remove("/config/dev.json"); }
+    if (port) port.postMessage({ api: S.github.api() });
+  }));
 });
 // A page asks what the worker is (the first page shows it; checks use it).
 self.addEventListener("message", (event) => {

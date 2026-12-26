@@ -88,9 +88,10 @@ by the language (a missing key, `int("x")`), JavaScript gives `undefined` or `Na
 **No processes, no threads.** `deck.git(…)` is there: `git.js` is git as far as the tool runs it (`S.git.run(folder,
 …arguments)` → `[worked, output]`, with git's exit status and words), over a real repository in the library's folder
 (`.git`: loose objects, refs, a version 2 index; packs are read). Carry the code that calls git over as it is. An
-invocation `git.js` does not know answers `[false, "git: '…' is not supported in the browser"]`, as does everything
-with a remote (syncing comes later, through GitHub's web API, on `S.git`'s object store): add the invocation to
-`git.js`, checked against real git, rather than work around it. Any other program (`fc-list`, a file
+invocation `git.js` does not know answers `[false, "git: '…' is not supported in the browser"]`: add the invocation to
+`git.js`, checked against real git, rather than work around it. A remote is a repository on GitHub, reached through
+its web API (`github.js`: `fetch`, `push`, `ls-remote` in `git.js` call it; a token kept in `/config/github.json`);
+`node tests/server/sync-check.mjs` tries it end to end against `tests/server/github-mock.mjs` and real git. Any other program (`fc-list`, a file
 dialog, a browser) is not there: take the path Python took when it was missing, and say so in a comment. Locks go
 away. A background loop (`history.start`, `pictures`, `sync.start`) is not started: keep the function that does one
 round, leave the thread out, and say `// (no thread here: …)`.

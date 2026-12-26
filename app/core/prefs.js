@@ -462,6 +462,8 @@
       row(["presenter.audience_window"], "Offer the audience's window", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.audience_window"] !== false }); box.addEventListener("change", () => set("presenter.audience_window", box.checked)); return box; })(), "When the presenter view opens without one. Off: present without an audience window (rehearsing, one screen); the Audience button opens one any time."),
       row(["presenter.strip"], "Filmstrip", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.strip"] !== false }); box.addEventListener("change", () => set("presenter.strip", box.checked)); return box; })(), "Slides before and after the one on show, by section, under it; off: the next slide's preview instead."),
       row(["presenter.strip.around"], "Filmstrip: slides each side", numberPref("presenter.strip.around", 0, 6, 1), "0 is by the window's width (2, or 3 on a wide screen)."),
+      h("h4", {}, "Slides"),
+      row(["slides.scripts"], "Slides run their code", (() => { const box = h("input", { type: "checkbox", checked: data.effective["slides.scripts"] !== false }); box.addEventListener("change", () => set("slides.scripts", box.checked)); return box; })(), "A slide's own code (a script in its file, a button that does something) runs when the slide is presented, read or exported; never while it is edited. That code can do everything this tool can in this browser: read and change every library kept here, and use a saved GitHub token. Turn this off before you open slides you did not write. It applies to pages opened after the change."),
     ];
   }
 
@@ -745,7 +747,7 @@
   // ---------------------------------------------------------------- the popup
   const TABS =[["colours", "Colours", () => ["mode", "scheme.light", "scheme.dark"]],
     ["fonts", "Fonts and size", () => ["font.ui", "font.code", "font.code.size", "font.read.size", "ui.scale", ...barKeys()]],
-    ["layout", "Editing and presenting", () => Object.keys(data.defaults).filter((k) => (k.startsWith("editor.") && !k.startsWith("editor.autosave.")) || k.startsWith("presenter."))],
+    ["layout", "Editing and presenting", () => Object.keys(data.defaults).filter((k) => (k.startsWith("editor.") && !k.startsWith("editor.autosave.")) || k.startsWith("presenter.") || k.startsWith("slides."))],
     ["history", "History", () => ["editor.autosave.idle", "editor.autosave.cap"]],
     ["keys", "Keys", () => Object.keys(data.defaults).filter((k) => k.startsWith("keys."))],
     ["about", "About", () => []]];

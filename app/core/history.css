@@ -24,6 +24,7 @@
 .hp-said.bad { background: color-mix(in srgb, var(--ui-danger) 16%, transparent); }
 .hp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
 .hp-url { flex: 1 1 220px; min-width: 0; padding: 5px var(--ui-space-2); font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.hp-token a { color: var(--ui-accent-text); }
 .hp-interval { width: 56px; padding: 2px var(--ui-space-1); font: inherit; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 .hp-choice { display: inline-flex; align-items: center; gap: var(--ui-space-1); margin-right: 12px; cursor: pointer; }
 .hp-conflict { margin: 10px 0; padding: 10px var(--ui-space-3); border: var(--ui-line-width) solid var(--ui-warn); border-radius: var(--ui-radius-dialog); background: color-mix(in srgb, var(--ui-warn) 10%, transparent); }

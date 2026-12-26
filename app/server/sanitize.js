@@ -2,6 +2,7 @@
 // out of a slide's HTML text.
 //
 //     S.sanitize.clean(text) → [text, how many were taken out]
+//     S.sanitize.clean(text, true) → the same with the slide's own code left in (below)
 //
 // The same rules as the pages' app/core/sanitize.js, which cleans every slide before it is drawn; this one is for
 // what is written without a page: the export's one file (html_out.js) holds its slides cleaned.
@@ -78,7 +79,12 @@
   });
 
   /** The slide's text without what a reader must not run, and how many elements were cleaned (0: the text as it was). */
-  sanitize.clean = (text) => {
+  /** `code` (added here, not in sanitize.py: the preference slides.scripts, Benjamin 2026-12-26): the slide's own code
+   *  stays, a <script>, the on… attributes and a javascript: address; everything else goes as before. */
+  sanitize.clean = (text, code = false) => {
+    const javascript = (v) => String(v || "").replace(/[\t\n\r]/g, "").replace(/^[\x00-\x20]+/, "").toLowerCase().startsWith("javascript:");
+    const dropped = (tag, attrs) => !(code && tag === "script") && sanitize.dropped(tag, attrs);
+    const bad_attribute = (name, v) => !(code && (name.startsWith("on") || (sanitize.ADDRESS.has(name) && javascript(v)))) && sanitize.bad_attribute(name, v);
     // (_Cleaner: the reader and what it does at each tag, in one place.)
     const cuts = [], n = text.length;
     let removed = 0, skip = null /* [tag, depth, start offset] while inside an element that goes */, foreign = 0;
@@ -98,16 +104,16 @@
         if (tag === skip[0] && !closed) skip[1] += 1;
         return;
       }
-      if (sanitize.dropped(tag, attrs)) {
+      if (dropped(tag, attrs)) {
         removed += 1;
         if (closed || sanitize.VOID.has(tag)) cuts.push([start, end, ""]);
         else skip = [tag, 1, start];
         return;
       }
       if (sanitize.FOREIGN.has(tag) && !closed) foreign += 1;
-      if (attrs.some(([name, v]) => sanitize.bad_attribute(name, v))) {
+      if (attrs.some(([name, v]) => bad_attribute(name, v))) {
         removed += 1;
-        const kept = attrs.filter(([name, v]) => !sanitize.bad_attribute(name, v)).map(([name, v]) => v === null ? ` ${name}` : ` ${name}="${py.html_escape(v, true)}"`).join("");
+        const kept = attrs.filter(([name, v]) => !bad_attribute(name, v)).map(([name, v]) => v === null ? ` ${name}` : ` ${name}="${py.html_escape(v, true)}"`).join("");
         cuts.push([start, end, `<${source.slice(1, 1 + tag.length)}${kept}${closed ? " /" : ""}>`]);
       }
     };
@@ -212,5 +218,6 @@
     return [out.join(""), removed];
   };
 })(typeof self !== "undefined" ? self : globalThis);
+// Added: clean's `code` (the preference slides.scripts: the export keeps the slides' own code, html_out.js).
 // Not carried over: nothing of sanitize.py. Of html.parser: what it did with text, character references between
 // tags, comments' and declarations' words (handle_data, handle_comment, handle_decl …), which the cleaner did not use.

@@ -231,6 +231,9 @@
     // The editor (?editor=1) changes real slides only: it gets no References slides (generated).
     const data = await S.deck.bundle(name, thumb ? int(thumb[1]) : null, asked.edit === "1", asked.editor !== "1");
     if (asked.read === "1") await S.deck.for_readers(data);
+    // The slides' own code runs where they are shown (the preference slides.scripts; theme/deck.js reads this). Not in
+    // routes/slides.py: the Python server never says it, and its pages run no slide's code.
+    if ((await S.prefs.load()).effective["slides.scripts"] === true) data.scripts = true;
     data.notices = await S.deck.notices();  // what the id index repaired lately (a copied folder, a merge)
     data.readonly_said = await S.deck.format_unknown();  // (a library of a format this tool does not know: the editor says it once)
     return data;
@@ -578,5 +581,6 @@
     return h.send_json({ written: written.length, history: written.length ? await versions.commit_now(written, await versions.items_of(written), "restore", "brought back") : "" });
   };
 })(typeof self !== "undefined" ? self : globalThis);
+// Added: deck_answer's `scripts` (the preference slides.scripts: the pages run the slides' own code where shown).
 // Not carried over: the locks and `import` lines; os.utime in undo_prune (a store keeps no date it can be given);
 // gzip's and difflib's own modules (the browser's CompressionStream; S.uses.SequenceMatcher).

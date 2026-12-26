@@ -147,7 +147,23 @@
     const libraries = S.libraries, deck = S.deck;
     try {
       if (path === "/api/libraries/add") {
-        return h.send_json({ path: await libraries.remember(text("path")), libraries: await libraries.known() });
+        // (here: an address on GitHub makes a library from that repository: app/server/github.js's clone, the
+        // browser's `git clone`, into a folder of the repository's name; the library then syncs with it.)
+        let folder = text("path");
+        if (/^(https?:\/\/|git@)/i.test(folder.trim())) {
+          const at = S.github.parse(folder);
+          if (!at) throw new libraries.Refused(S.github.NOT_GITHUB);
+          let target = libraries.folder_named(at.repo);
+          for (let n = 2; await S.fs.exists(target); n++) target = libraries.folder_named(`${at.repo}-${n}`);
+          try { await S.sync.alone(() => S.github.clone(folder, target)); }
+          catch (e) { if (!(e instanceof S.github.Refused)) throw e; throw new libraries.Refused(e.message); }
+          if (!(await libraries.is_library(target))) {
+            await S.fs.rmtree(target);
+            throw new libraries.Refused(`${at.owner}/${at.repo} is not a library (it has no slides/ and presentations/)`);
+          }
+          folder = target;
+        }
+        return h.send_json({ path: await libraries.remember(folder), libraries: await libraries.known() });
       }
       if (path === "/api/libraries/open") {
         const [root_, builtin] = await libraries.root_of(text("path"));

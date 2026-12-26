@@ -311,3 +311,61 @@ exported file carries them, so nothing needs the internet there. A key that no `
 "(key?)" and `./slide validate` names it.
 
 ![A slide that cites three works, with their full references at its foot](../screenshots/references.png)
+
+## Code in a slide
+
+A slide may bring its own code: a live demo, a small widget, a canvas that draws. Write it in the
+slide's `slide.html`, last in the `<section>`:
+
+```html
+<section id="quiet-otter">
+  <div class="el el-text"><h2>A bouncing dot</h2></div>
+  <div class="el el-text"><p><canvas width="640" height="360"></canvas></p></div>
+  <div class="el el-text"><p><button onclick="restart()">Again</button></p></div>
+  <script>
+    const slide = document.currentScript.closest("section");   // this script's own slide
+    const pen = slide.querySelector("canvas").getContext("2d");
+    function restart() { pen.clearRect(0, 0, 640, 360); pen.fillRect(20, 20, 40, 40); }
+    restart();
+  </script>
+</section>
+```
+
+- **Where it runs.** Where the slide is shown: the presentation, the presenter view (its previews and the
+  audience's window, each on its own), Read, a page to print, and an exported HTML file. It does not run
+  in the editor, where the slide is the file being written, nor in a slide's picture. The editor says so
+  once ("This slide runs code when it is presented or read") and saves the script exactly as written.
+- **When.** Once each time the slide is drawn, which is when the presentation opens, not when the slide
+  comes on show; reveal.js has started by then, so `Reveal.on("slidechanged", (e) => { if (e.currentSlide
+  === slide) … })` starts something as the slide arrives. A slide is drawn again, and its code runs again,
+  when the presenter view hides or shows slides during a run.
+- **Its own slide.** `document.currentScript.closest("section")`, as above. A slide used twice in a
+  presentation is in the page twice, and each has its own run of the script: look things up inside `slide`,
+  not in `document`.
+- **Its own names.** A script written in the slide runs in a block of its own: `const` and `let` stay in
+  that slide, so two slides may both say `const canvas`. A `function` it declares is the page's, so a
+  button's `onclick="restart()"` finds it; give such functions names no other slide uses.
+- **Files.** `<script src="widget.js"></script>` reads a file in the slide's folder, as a picture is read,
+  and the next script waits for it. An exported file holds it inside.
+- **Modules.** `<script type="module">` runs too, a little later, as modules do. It has no
+  `document.currentScript`: it finds its slide with
+  `document.querySelector('section[data-slide-id="quiet-otter"]')`. A module read from a file
+  (`type="module" src="…"`) runs once per page, however often the slide is drawn, and what it imports
+  from other files is not in an exported file.
+- **Data.** A script of another type (`type="application/json"`, `"text/template"`) never runs; it stays
+  in the slide for the code to read.
+- **Handlers and links.** `onclick` and the other `on…` attributes and a `javascript:` link work. In the
+  speaker notes and slide notes they are still taken out, and so is any script there.
+- **Still taken out everywhere:** `<iframe>`, `<object>`, `<embed>`, `<base>`, `<link>`, `<meta http-equiv>`.
+  A video is `<youtube-video>` or `<video>`, a page shown live a slide link.
+
+This is the browser version (the tool run without `./run`), with Preferences → Editing and presenting →
+**Slides run their code** on, which it is unless you turn it off (`"slides.scripts"` in settings.json).
+`./run`'s pages and `./slide export` never run a slide's code, and `./slide validate` still reports a
+script as an error.
+
+**What to know before you leave it on.** A slide's code runs as part of the tool's page. It can do
+whatever the tool can do in this browser: read and change every library kept here, and use a GitHub
+token saved for syncing. Your own slides are yours to trust. Turn the setting off before you open a
+library or a presentation that someone else wrote, and on again afterwards; with it off, slides are
+shown without their code, as before, and their files are not changed.

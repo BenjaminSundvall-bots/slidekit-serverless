@@ -96,6 +96,9 @@
   (everywhere: the editor, presenting, Read, pictures, exports) and `./slide validate` reports each as an
   error. A video is `<youtube-video src="…">` or `<video>`, another slide shown live a slide link; the tool
   makes their players itself.
+  The one exception is a slide Benjamin asks to run code (a live demo, a widget): the browser version runs a
+  slide's `<script>`, handlers and `javascript:` links where the slide is shown, while Preferences → Slides
+  run their code is on (`docs/manual/by-hand.md`, "Code in a slide": how it finds its slide, what still goes).
 
 ## With the user
 
