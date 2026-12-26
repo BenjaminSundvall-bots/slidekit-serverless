@@ -148,7 +148,21 @@
   const freeName = (base) => core.freeName(base, talks.map((t) => t.name));
   // New presentation (Benjamin, 2026-12-02): the title only; the editor then opens with its Themes
   // panel, as Google Slides does. The default theme until one is chosen there.
-  function newTalk() {
+  // In the browser version there is no question first (Benjamin, 2026-12-26): the presentation is made as
+  // "Untitled presentation" and the editor opens with its name being edited (workspace.js, ?rename), which names
+  // its folder too.
+  async function newTalk() {
+    if (HOSTED) {
+      try {
+        const file = freeName("untitled");
+        await post("/api/new", { name: file, title: "Untitled presentation" });
+        location.href = urls.editor(file) + "&rename";
+      } catch (error) { toast(["Could not make the presentation: " + error.message], true); }
+      return;
+    }
+    return newTalkAsked();
+  }
+  function newTalkAsked() {
     const title = h("input", { type: "text", name: "title", placeholder: "Why robots fall over", autocomplete: "off", required: true });
     const name = h("input", { type: "text", name: "name", autocomplete: "off", spellcheck: false,
       title: "The presentation's folder and address: letters, digits, - and _" });

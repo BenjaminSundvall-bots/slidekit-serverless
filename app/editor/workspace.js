@@ -671,7 +671,7 @@
     // (one entry in the history, merged with quick saves), Esc goes back. The file keeps its
     // name, so nothing that names it breaks; "Rename the folder too…" beside the box does that,
     // through git, after saying what points at the file.
-    function startRename() {
+    function startRename(event, fresh = false) {  // (`fresh`: a presentation just made, named for the first time: its folder is named too)
       const was = deck.title || deck.name;
       const input = el("input", { type: "text", className: "ws-talk-input", value: was, spellcheck: true });
       input.setAttribute("aria-label", "The presentation's title");
@@ -688,6 +688,15 @@
         box.replaceWith(talkName);
         const title = input.value.trim();
         if (!save || !title || title === was) return;
+        if (fresh) {
+          try {
+            const taken = (await core.get("/api/presentations")).presentations.map((t) => t.name);
+            const to = core.freeName(core.slug(title, "presentation"), taken);
+            const answer = await core.post("/api/rename-talk", { deck: deck.name, to, title });
+            location.replace(core.urls.editor(answer.name) + "&themes");
+            return;
+          } catch (error) { /* the title alone, below */ }
+        }
         try {
           const answer = await core.post("/api/retitle", { deck: deck.name, title });
           deck.title = answer.title;
@@ -736,6 +745,13 @@
       } catch (error) { api.toast("The file was not renamed: " + error.message, true); }
     }
     if (!lone) talkName.addEventListener("click", startRename);
+    // A presentation just made on the library page (?rename): its name is what is typed first.
+    if (!lone && new URLSearchParams(location.search).has("rename")) {
+      const address = new URL(location.href);
+      address.searchParams.delete("rename");
+      history.replaceState(history.state, "", address);
+      setTimeout(() => startRename(null, true), 0);
+    }
 
     // The slide on screen, said in the bar's free room: its title (else its file's name), its
     // path small and grey (a click copies it), and how many presentations show it (a click
