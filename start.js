@@ -13,6 +13,8 @@
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await new Promise((done) => navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }));
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    location.replace(location.pathname.endsWith("/index.html") ? base : location.href);
+    // (What follows # is kept: a link from another device carries its token there, app/core/other-device.js. An
+    // address with a # put in its own place would not be loaded again, so the page is reloaded.)
+    if (location.pathname.endsWith("/index.html")) location.replace(base + location.hash); else location.reload();
   } catch (e) { say("The tool could not start: " + (e && e.message || e)); }
 })();

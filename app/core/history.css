@@ -25,6 +25,17 @@
 .hp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
 .hp-url { flex: 1 1 220px; min-width: 0; padding: 5px var(--ui-space-2); font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 .hp-token a { color: var(--ui-accent-text); }
+/* "Use on another device" (core/other-device.js): the code dark on light in every scheme (od-swap where the text is the lighter). */
+.od-code { width: 260px; max-width: 100%; margin: var(--ui-space-3) auto; color: var(--ui-text); background-color: var(--ui-bar); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; }
+.od-code.od-swap { color: var(--ui-bar); background-color: var(--ui-text); }
+.od-code .qr { display: block; width: 100%; height: auto; }
+.od-code .qr-ground { fill: var(--ui-bar); }
+.od-code.od-swap .qr-ground { fill: var(--ui-text); }
+.od-row { display: flex; align-items: center; gap: var(--ui-space-1); margin: var(--ui-space-2) 0; }
+.od-label { flex: none; width: 3.5em; font-weight: 700; font-size: var(--ui-size-label); }
+.od-text { flex: 1; min-width: 0; padding: 5px var(--ui-space-2); font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.od-warn { color: var(--ui-warn); font-size: var(--ui-size-label); }
+@media (any-pointer: coarse) { .od-row .button, .od-text { min-height: var(--ui-control-touch); } }
 .hp-interval { width: 56px; padding: 2px var(--ui-space-1); font: inherit; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 .hp-choice { display: inline-flex; align-items: center; gap: var(--ui-space-1); margin-right: 12px; cursor: pointer; }
 .hp-conflict { margin: 10px 0; padding: 10px var(--ui-space-3); border: var(--ui-line-width) solid var(--ui-warn); border-radius: var(--ui-radius-dialog); background: color-mix(in srgb, var(--ui-warn) 10%, transparent); }

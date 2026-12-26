@@ -35,7 +35,30 @@
 
   // (here only) The GitHub token of this device (app/server/github.js): whether one is saved and its last four
   // characters, never the token; and what a fetch or push under way is doing, for the panel to show while it waits.
-  routes.get_github_token = async (_a) => S.github.describe();
+  // With ?repo=owner/repository (a link from another device, core/other-device.js): also `library`, the folder of the
+  // library known here that syncs with that repository, or "".
+  routes.get_github_token = async (asked) => {
+    const said = await S.github.describe(), want = asked && asked.repo ? S.github.address(asked.repo) : null;
+    if (!want) return said;
+    let library = "";
+    for (const known of await S.libraries.known()) {
+      if (known.builtin || !known.there || library) continue;
+      const got = await S.git.exec(known.path, "remote", "get-url", "origin").catch(() => null);
+      if (got && got.status === 0 && (S.github.address(got.stdout.trim()) || "").toLowerCase() === want.toLowerCase()) library = known.path;
+    }
+    return { ...said, library };
+  };
+
+  routes.post_github_token_reveal = async (h, _c) => {
+    // The token itself ({"reveal": true} → {"token": "…"}), for "Use on another device" (core/other-device.js) to
+    // show as a code, a link and text: the one answer that holds it, only to a request that asks in these words,
+    // never to a GET, and written nowhere.
+    let told = null;
+    try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
+    if (!py.is_dict(told) || told.reveal !== true) return h.send_json({ error: "bad request" }, 400);
+    const token = await S.github.token();
+    return token ? h.send_json({ token }) : h.send_json({ error: "No GitHub token is saved on this device." }, 404);
+  };
 
   routes.post_github_token = async (h, _c) => {
     // Saves the token on this device ({"token": "…"}), or removes it ({"token": ""}). Answered before the gates of
@@ -48,7 +71,11 @@
       if (!(e instanceof S.ValueError)) throw e;
       return h.send_json({ error: "bad request" }, 400);
     }
-    try { return h.send_json(await S.github.set_token(told.token)); }
+    // ({"keep": true}: a token that differs from the one saved is not put in its place; the answer then says
+    // "other": true, for the page to ask first. A link from another device, core/other-device.js.)
+    const now = told.keep === true ? await S.github.token() : "";
+    if (now && told.token.trim() && now !== told.token.trim()) return h.send_json({ ...(await S.github.describe()), other: true });
+    try { return h.send_json({ ...(await S.github.set_token(told.token)), ...(now ? { same: true } : {}) }); }
     catch (e) { if (!(e instanceof S.github.Refused)) throw e; return h.send_json({ error: e.message }, 400); }
   };
 
@@ -105,4 +132,4 @@
     h.send_json(await S.history.save_version(text("text")));
 })(typeof self !== "undefined" ? self : globalThis);
 // Not carried over: nothing. (post_beat also does one round of history.sweep(), which Python's thread did, and it,
-// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, post_github_token.)
+// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, post_github_token, post_github_token_reveal.)

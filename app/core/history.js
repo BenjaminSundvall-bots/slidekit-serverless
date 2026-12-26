@@ -132,6 +132,8 @@ window.SlideHistory = (() => {
       h("p", { className: "hp-quiet hp-token" }, `A token ending in …${hub.ending} is saved on this device. `,
         link("Edit it on GitHub", TOKEN_SETTINGS, "Your tokens on GitHub: which repositories one covers, when it runs out")),
       h("div", { className: "hp-row" },
+        swapping ? null : button("Use on another device…", "Show this token as a code to scan and a link to copy, so another device can sync without a new token",
+          () => core.load("/core/other-device.js").then(() => window.SlideOtherDevice.share(data.status && data.status.url))),
         swapping ? null : button("Swap…", "Put another token in its place", () => { swapping = true; draw(); }),
         button("Remove", "Forget the token on this device (syncing stops until another is saved; the token itself stays valid on GitHub until you delete it there)",
           () => { swapping = false; return act("/api/github/token", { token: "" }, "The token is removed from this device."); })),

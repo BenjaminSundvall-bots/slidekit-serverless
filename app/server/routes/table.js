@@ -62,6 +62,7 @@
     ["POST", "raw", "/api/beat", "history.post_beat", [], null],
     ["POST", "raw", "/api/close-entry", "history.post_beat", [], null],
     ["POST", "raw", "/api/github/token", "history.post_github_token", [], null],  // (not Python's)
+    ["POST", "raw", "/api/github/token/reveal", "history.post_github_token_reveal", [], null],  // (not Python's: the token itself, for "Use on another device")
     ["POST", "raw", "/api/live", "live.post_live", [], null],
     ["POST", "raw", "/api/pictures/draw", "pictures.post_draw", [], null],  // (not Python's: the picture a page drew, a PNG)
     ["POST", "body", "/api/upload-asset", "slides.post_upload_asset", [], null],
