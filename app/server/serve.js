@@ -12,6 +12,8 @@
   const READONLY_OK = new Set(["/api/library/init", "/api/preferences", "/api/preferences/scheme", "/api/look/draft", "/api/export", "/api/convert", "/api/choose-file", "/api/reveal"]);
   // … and while the open library is of a format this tool does not know (deck.format_unknown, SPEC §1).
   const FORMAT_OK = new Set([...READONLY_OK].filter((p) => p !== "/api/library/init"));
+  // … and while it is read only for this person (libraries.readonly_for_you), also what fetches it (a push says no in sync.js).
+  const SYNC_OK = new Set(["/api/sync/pull", "/api/sync/now", "/api/sync/push", "/api/sync/test", "/api/sync/continue"]);
   const QUIET_POSTS = new Set(["/api/undo", "/api/beat", "/api/close-entry", "/api/live", "/api/look/draft", "/api/preferences", "/api/convert"]);
 
   /** What a handler is given as `h` (Python's `self`): the request, and the ways to answer. Each send_…() returns
@@ -58,6 +60,9 @@
   serve.translate_path = async (path) => {
     const clean = py.unquote(path.split("?")[0].split("#")[0]);
     const parts = clean.split("/").filter((p) => p && p !== "." && p !== "..");
+    // (here: /slides/~/<library>/… is a file of another library on this device: a borrowed slide's original, shown
+    // beside the copy, app/server/borrow.js.)
+    if (clean.startsWith("/slides/~/") && parts.length > 3) return py.path.join("/lib", parts[2], "slides", ...parts.slice(3));
     if (clean.startsWith("/slides/")) return py.path.join(await S.deck.slides_dir(), ...parts.slice(1));
     if (clean.startsWith("/vendor/")) return py.path.join(await S.deck.vendor_dir(), ...parts.slice(1));
     return S.deck.tool_file(clean);
@@ -112,7 +117,11 @@
     else if (m && ["present", "study", "read"].some((k) => k in flags) && !["thumb", "audience", "embedded"].some((k) => k in flags)) await opened(py.unquote(m[1]));
     if (m) file = "/viewer/index.html";  // every presentation is shown by the same page, the viewer
     if (file.endsWith("/")) file += "index.html";
-    return h.send_file(await serve.translate_path(file));
+    const sent = await h.send_file(await serve.translate_path(file));
+    // (here: a file of a library that is not trusted, or of another library, opened as a page of its own (a slide's
+    // .html or .svg behind a link) runs nothing and is no part of this site: libraries.trusted.)
+    if (path.startsWith("/slides/") && (path.startsWith("/slides/~/") || !(await S.libraries.trusted()))) sent.headers["Content-Security-Policy"] = "sandbox";
+    return sent;
   }
 
   async function do_POST(h, full) {
@@ -125,6 +134,9 @@
     // Whatever is written now must show in the next answer: what is kept in memory is looked at afresh.
     S.fs.generation += 1;
     if (await S.deck.examples_readonly() && !(READONLY_OK.has(path) || path.startsWith("/api/libraries/"))) return h.send_json({ error: S.deck.READONLY_SAID }, 403);
+    // (here: … and while the open library is read only for this person: one added from a GitHub repository their token
+    // may not push to, libraries.readonly_for_you. Copying out of it is /api/libraries/.)
+    if (await S.libraries.readonly_for_you() && (!(FORMAT_OK.has(path) || path.startsWith("/api/libraries/") || SYNC_OK.has(path)) || (path === "/api/convert" && "file" in py.parse_qs(query)))) return h.send_json({ error: S.libraries.READONLY_SAID }, 403);
     const unknown = await S.deck.format_unknown();
     if (unknown && (!(FORMAT_OK.has(path) || path.startsWith("/api/libraries/")) || (path === "/api/convert" && "file" in py.parse_qs(query)))) return h.send_json({ error: unknown }, 403);
     try {

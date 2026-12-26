@@ -75,7 +75,16 @@
     // "other": true, for the page to ask first. A link from another device, core/other-device.js.)
     const now = told.keep === true ? await S.github.token() : "";
     if (now && told.token.trim() && now !== told.token.trim()) return h.send_json({ ...(await S.github.describe()), other: true });
-    try { return h.send_json({ ...(await S.github.set_token(told.token)), ...(now ? { same: true } : {}) }); }
+    try {
+      const said = await S.github.set_token(told.token);
+      // (Whose token it is, asked of GitHub once: the libraries' histories are written in that name from now on,
+      // unless one names someone already: github.identify.)
+      if (said.saved) {
+        const user = await S.github.whoami().catch(() => null);
+        if (user) { said.user = user.name; for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false); }
+      }
+      return h.send_json({ ...said, ...(now ? { same: true } : {}) });
+    }
     catch (e) { if (!(e instanceof S.github.Refused)) throw e; return h.send_json({ error: e.message }, 400); }
   };
 

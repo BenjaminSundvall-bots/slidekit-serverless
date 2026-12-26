@@ -53,7 +53,56 @@
   // (the built-in examples can be changed where the tool is a clone one may write to: never here)
   libraries.builtin_writable = () => S.deck.tool_is_clone();
 
-  libraries.readonly = (root_, builtin) => !!builtin && !libraries.builtin_writable();
+  /** (here: also a library added from a GitHub repository this device's token may not push to: info() below.
+   *  That is read from the config file, so this is async here and its callers await it.) */
+  libraries.readonly = async (root_, builtin) => (!!builtin && !libraries.builtin_writable()) || (!builtin && (await libraries.info(root_)).readonly === true);
+
+  // ---- (here only: Shared Libraries, ROADMAP; Benjamin, 2026-12-26) what this device knows of a library that was
+  // not made on it. Kept in the config file, never in the library: "shared": {"previous": "/lib/slides", "info":
+  // {"/lib/talks": {"from": "acme/talks", "trusted": false, "readonly": true, "checked": 1798300000}}}.
+  // A library without an entry was made on this device: it is one's own, trusted, and may be written.
+  //   from:     the GitHub repository it was added from (owner/repository)
+  //   trusted:  whether its slides' own code may run (asked once when it is added; false until answered)
+  //   asked:    whether that question was answered
+  //   readonly: GitHub said this device's token may not push to it (asked when it is added and when it is fetched)
+  //   mine:     added as one's own library (the welcome's "I already have a library on GitHub"): trusted, no question
+  // "previous": the library that was open before the one open now, which "Copy to…" offers first.
+  libraries.READONLY_SAID = "This library is read only for you: you can copy from it into your own";
+  const shared = async () => { const found = (await S.deck.configured()).shared; return py.is_dict(found) ? found : {}; };
+  libraries.shared = shared;
+  const infos = async () => { const found = (await shared()).info; return py.is_dict(found) ? found : {}; };
+  /** What is known of a library that was added, {} for one made here (or the tool's own). */
+  libraries.info = async (path) => {
+    const found = (await infos())[py.path.normpath(String(path || S.deck.HOME))];
+    return py.is_dict(found) ? found : {};
+  };
+  /** Sets keys of a library's entry (null: the whole entry goes). */
+  libraries.set_info = async (path, changes) => {
+    path = py.path.normpath(String(path));
+    const all = { ...(await infos()) };
+    if (changes === null) delete all[path]; else all[path] = { ...(py.is_dict(all[path]) ? all[path] : {}), ...changes };
+    await S.places.set_config({ shared: { ...(await shared()), info: all } }, S.deck.CONFIG);
+  };
+  /** Whether the open library (or `path`) is read only for this person. */
+  libraries.readonly_for_you = async (path = null) => (await libraries.info(path || S.deck.HOME)).readonly === true;
+  /** Whether a library's slides may run their own code: one made here, or one the person said they trust. */
+  libraries.trusted = async (path = null) => {
+    const found = await libraries.info(path || S.deck.HOME);
+    return !Object.keys(found).length || found.trusted === true;
+  };
+  /** The GitHub repository a library syncs with ("owner/repository"), "" for none: what it was added from, else its
+   *  remote "origin". */
+  libraries.repository = async (path) => {
+    const told = (await libraries.info(path)).from;
+    if (typeof told === "string" && told) return told;
+    if (!S.git || !(await S.git.repo(path))) return "";
+    const got = await S.git.exec(path, "remote", "get-url", "origin");
+    const at = got.status === 0 ? S.github.parse(got.stdout.trim()) : null;
+    return at ? `${at.owner}/${at.repo}` : "";
+  };
+  /** The quiet word beside a library's name: "" for one's own, else "read only", "not trusted" or "shared". */
+  libraries.tag = (found) => !Object.keys(found).length ? "" : found.readonly === true ? (found.trusted === true ? "read only" : "read only, not trusted")
+    : found.trusted !== true ? "not trusted" : found.mine === true ? "" : "shared";
 
   /** The libraries one knows: the open one, those named in the config file's "libraries", and
    *  the built-in examples last. Each {"path", "name", "open", "builtin", "there"}. */
@@ -65,10 +114,18 @@
       if (!S.deck.is_examples(path) && !paths.includes(path)) paths.push(path);
     }
     const out = [];
+    // (here: what the switcher shows too: whether it is one's own, where it came from, its tag, whether it was the
+    // one open before. One's own come first.)
+    const previous = (await shared()).previous;
     for (const p of paths) {
+      const found = await libraries.info(p);
       out.push({ path: p, name: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
-        builtin: false, there: await libraries.is_library(p) });
+        builtin: false, there: await libraries.is_library(p),
+        own: !Object.keys(found).length || found.mine === true, previous: p === previous, from: await libraries.repository(p).catch(() => ""),
+        readonly: found.readonly === true, trusted: !Object.keys(found).length || found.trusted === true, asked: !Object.keys(found).length || found.asked === true,
+        tag: libraries.tag(found) });
     }
+    out.sort((a, b) => b.own - a.own);
     out.push({ path: libraries.BUILTIN, name: "Examples (built in)", open: S.deck.is_examples(), builtin: true, there: true, readonly: !libraries.builtin_writable() });
     return out;
   };
@@ -167,7 +224,7 @@
     const by_id = by_ids(slides);
     const talks = await libraries.presentations_of(root_, builtin);
     const [themes, layouts] = await libraries.looks_of(root_, builtin);
-    return { path: builtin ? name : root_, builtin, readonly: libraries.readonly(root_, builtin),
+    return { path: builtin ? name : root_, builtin, readonly: await libraries.readonly(root_, builtin),
       presentations: [...talks].map(([n, t]) => ({ name: n, id: t.id, title: t.title,
         slides: walk(get(t.data, "outline")).filter((i) => by_id.get(i.slide) || slides.has(i.slide)).length })),
       slides: py.sorted([...slides], ([k]) => k).map(([k, s]) => ({ key: k, id: s.id, title: s.title, topic: k.split("/")[0] })),
@@ -309,8 +366,8 @@
   libraries.copy = async (kind, name, src, dst, replace = false) => {
     const [src_root, src_builtin] = await libraries.root_of(src);
     const [dst_root, dst_builtin] = await libraries.root_of(dst);
-    if (libraries.readonly(dst_root, dst_builtin || S.deck.is_examples(dst_root))) {
-      throw new Refused("the built-in examples cannot be changed in an installed tool; copy into a library of your own");
+    if (await libraries.readonly(dst_root, dst_builtin || S.deck.is_examples(dst_root))) {
+      throw new Refused(dst_builtin || S.deck.is_examples(dst_root) ? "the built-in examples cannot be changed in an installed tool; copy into a library of your own" : libraries.READONLY_SAID);
     }
     const unknown = await S.deck.format_unknown(dst_root);
     if (unknown) throw new Refused(unknown);  // (a library of a format this tool does not know takes nothing in: SPEC §1)
@@ -391,8 +448,8 @@
    *  a presentation there without its slide. */
   libraries.removable = async (kind, name, src) => {
     const [root_, builtin] = await libraries.root_of(src);
-    if (libraries.readonly(root_, builtin || S.deck.is_examples(root_))) {
-      throw new Refused("the built-in examples cannot be moved out of an installed tool, only copied");
+    if (await libraries.readonly(root_, builtin || S.deck.is_examples(root_))) {
+      throw new Refused(builtin || S.deck.is_examples(root_) ? "the built-in examples cannot be moved out of an installed tool, only copied" : libraries.READONLY_SAID);
     }
     const unknown = await S.deck.format_unknown(root_);
     if (unknown) throw new Refused(unknown);  // (nor gives anything up: a move out of it is refused, a copy is not)

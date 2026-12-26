@@ -40,6 +40,9 @@
         : "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
     if (asked.open !== "1") headers["Content-Disposition"] = "attachment; filename*=UTF-8''" + py.quote(name_);
     headers["Content-Length"] = String(blob.length);
+    // (here: an exported page of a library that is not trusted may have come with it: it runs apart from this site,
+    // where it reaches none of the tool's files: libraries.trusted.)
+    if (name_.endsWith(".html") && !(await S.libraries.trusted())) headers["Content-Security-Policy"] = "sandbox allow-scripts allow-popups allow-downloads";
     const answer = h.answer(200, headers, blob);
     if (target.startsWith(allowed[2] + "/")) await fs.remove(target);
     return answer;

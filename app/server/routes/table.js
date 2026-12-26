@@ -22,6 +22,8 @@
     ["GET", "json", "/api/libraries", "library.get_libraries", [], null],
     ["GET", "json", "/api/libraries/view", "library.get_libraries_view", ["libraries.Refused"], 400],
     ["GET", "json", "/api/library", "library.library_slides", [], null],
+    ["GET", "json", "/api/borrowed", "borrow.get_borrowed", [], null],  // (not Python's: Shared Libraries, app/server/borrow.js)
+    ["GET", "json", "/api/borrowed/compare", "borrow.get_compare", [...NOT_THERE], 404],  // (not Python's)
     ["GET", "json", "/api/refs", "library.refs", [S.DeckError], 404],
     ["GET", "json", "/api/uses", "library.uses_of", [S.DeckError], 404],
     ["GET", "json", "/api/preferences/version", "settings.get_preferences_version", [], null],
@@ -83,6 +85,7 @@
     ["POST", "write", "/api/choose-file", "library.post_choose_file", [], null],
     ["POST", "write", "/api/reveal", "library.post_reveal", [], null],
     ["POST", "write", "/api/libraries/", "library.post_libraries", [], null],
+    ["POST", "write", "/api/borrowed/", "borrow.post_borrowed", [], null],  // (not Python's)
     ["POST", "write", "/api/library/init", "library.post_library_init", [], null],
     ["POST", "write", "/api/tutorial", "library.post_tutorial", [], null],
     ["POST", "write", "/api/retitle", "slides.post_retitle", [], null],

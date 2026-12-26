@@ -212,6 +212,8 @@
     if (name === "_slide") {
       // One slide alone, in the theme asked for: what a slide's own picture is drawn from.
       const data = await S.deck.lone(asked.slide || "");
+      // (here: ?original=1: a borrowed slide's original as it is now, in the copy's place: borrow.js's comparison.)
+      if (asked.original === "1") await S.borrow.original(data, asked.slide || "");
       if (/^[a-z0-9-]+$/.test(asked.theme || "")) data.theme = { name: asked.theme };
       // Nothing of any talk on it: no number, date or title in the footer (the theme's logo stays).
       data.footer = { center: "", right: "" };
@@ -233,9 +235,10 @@
     if (asked.read === "1") await S.deck.for_readers(data);
     // The slides' own code runs where they are shown (the preference slides.scripts; theme/deck.js reads this). Not in
     // routes/slides.py: the Python server never says it, and its pages run no slide's code.
-    if ((await S.prefs.load()).effective["slides.scripts"] === true) data.scripts = true;
+    // Never for a library that was added and is not trusted (libraries.trusted), whatever the preference says.
+    if ((await S.prefs.load()).effective["slides.scripts"] === true && await S.libraries.trusted()) data.scripts = true;
     data.notices = await S.deck.notices();  // what the id index repaired lately (a copied folder, a merge)
-    data.readonly_said = await S.deck.format_unknown();  // (a library of a format this tool does not know: the editor says it once)
+    data.readonly_said = await S.deck.format_unknown() || (await S.libraries.readonly_for_you() ? S.libraries.READONLY_SAID : "");  // (a library of a format this tool does not know: the editor says it once)
     return data;
   };
 
