@@ -1,0 +1,18 @@
+// The first page's script (index.html, and 404.html for an address opened before the tool's worker was here):
+// starts the service worker that is the tool's server (sw.js), then opens the address again, which the worker
+// now answers. `data-base` on the script tag is the folder the tool is hosted in, relative to the page.
+(async () => {
+  const say = (text) => { document.getElementById("said").textContent = text; };
+  const base = new URL(document.currentScript.dataset.base || "./", document.currentScript.src).pathname;
+  if (!("serviceWorker" in navigator)) return say("This browser cannot run the tool here: it has no service workers (a private window in Firefox has none; an ordinary window does).");
+  const tries = Number(sessionStorage.getItem("slide-deck-start") || 0);
+  if (tries > 3) { sessionStorage.removeItem("slide-deck-start"); return say("The tool did not start. Reload the page to try again; if it stays so, the browser's console says why."); }
+  sessionStorage.setItem("slide-deck-start", String(tries + 1));
+  try {
+    await navigator.serviceWorker.register(base + "sw.js", { scope: base });
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise((done) => navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    location.replace(location.pathname.endsWith("/index.html") ? base : location.href);
+  } catch (e) { say("The tool could not start: " + (e && e.message || e)); }
+})();

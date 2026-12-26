@@ -1,0 +1,2 @@
+/* highlight.js's mojolicious, from reveal.js 6.0.2's plugin (app/backend/fetch-vendor.py) */
+RevealHighlight().hljs.registerLanguage(`mojolicious`,(()=>{const m={exports:{}};((e,t)=>{function n(e){return{name:`Mojolicious`,subLanguage:`xml`,contains:[{className:`meta`,begin:`^__(END|DATA)__$`},{begin:`^\\s*%{1,2}={0,2}`,end:`$`,subLanguage:`perl`},{begin:`<%{1,2}={0,2}`,end:`={0,1}%>`,subLanguage:`perl`,excludeBegin:!0,excludeEnd:!0}]}}t.exports=n})(m.exports,m);return m.exports})());

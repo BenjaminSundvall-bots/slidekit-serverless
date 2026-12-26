@@ -3,7 +3,7 @@ presentations/*/exports/
 # Each slide's own picture: drawn again when missing, never in git.
 slides/**/thumbnail.png
 # Fetched by ./install, removed by ./uninstall (see .project.toml); in a worktree often a link to the clone's.
-/vendor
+# (vendor/ is in the repository now: a static host has no install step.)
 # Written by ./slide export; listed as data in .project.toml.
 exports/
 # What the checks write (screenshots from --shots, timings, logs: tests/suite.py); listed as data in .project.toml.

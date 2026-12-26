@@ -1,0 +1,2 @@
+/* highlight.js's julia-repl, from reveal.js 6.0.2's plugin (app/backend/fetch-vendor.py) */
+RevealHighlight().hljs.registerLanguage(`julia-repl`,(()=>{const m={exports:{}};((e,t)=>{function n(e){return{name:`Julia REPL`,contains:[{className:`meta.prompt`,begin:/^julia>/,relevance:10,starts:{end:/^(?![ ]{6})/,subLanguage:`julia`}}],aliases:[`jldoctest`]}}t.exports=n})(m.exports,m);return m.exports})());

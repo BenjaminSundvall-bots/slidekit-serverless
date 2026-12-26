@@ -1,0 +1,2 @@
+/* highlight.js's ldif, from reveal.js 6.0.2's plugin (app/backend/fetch-vendor.py) */
+RevealHighlight().hljs.registerLanguage(`ldif`,(()=>{const m={exports:{}};((e,t)=>{function n(e){return{name:`LDIF`,contains:[{className:`attribute`,match:`^dn(?=:)`,relevance:10},{className:`attribute`,match:`^\\w+(?=:)`},{className:`literal`,match:`^-`},e.HASH_COMMENT_MODE]}}t.exports=n})(m.exports,m);return m.exports})());

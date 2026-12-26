@@ -1,0 +1,116 @@
+# app/server/
+
+The tool's backend, in the browser. What `app/backend/` (Python) did behind the server's addresses is done
+here by a service worker (`sw.js` at the top of the repository) over files kept in the browser, so the tool is a
+folder of static files anyone can host. The pages (`app/core/`, `editor/`, `library/`, `viewer/`, `theme/`) are
+unchanged: they ask the same addresses (`/api/deck/pitch`, `/theme/looks/…`, `/slides/…`) and the worker answers.
+
+Each file is one Python file carried over, function for function, with the same names:
+
+| Here | Was |
+|---|---|
+| `server.js` | the namespace `SlideServer` (`S`), the errors, `S.py` (what stood in for Python's standard library) |
+| `fs.js` | the files: one tree, `/tool` (read only), `/lib/<name>` (libraries), `/config`, `/data` |
+| `serve.js` | `serve.py`: one request in, one answer out; static files, the pages' addresses, the gates of a write |
+| `routes/table.js` | `routes/__init__.py`: every address in one table |
+| `routes/<area>.js` | `routes/<area>.py`: the handlers, `S.routes.<area>.<name>` |
+| `deck-*.js` | `deck.py`, in parts; all of them fill `S.deck` |
+| `<name>.js` | `<name>.py` (`looks`, `prefs`, `ids`, `places`, …): `S.<name>` |
+
+No build step and no modules: every file is a plain script that adds to `self.SlideServer`, as the pages' own
+files add to `SlideCore`. `sw.js` loads them with `importScripts`; `tests/server/harness.mjs` loads them in Node.
+
+## Rules for carrying a Python file over
+
+**Shape.** One file per Python file (or per part of `deck.py`), same function names (snake_case stays), same
+order, the docstrings kept as comments (the reasons in them matter). Begin with
+
+```js
+(function (root) {
+  "use strict";
+  const S = root.SlideServer, py = S.py, fs = S.fs;
+  const deck = S.deck = S.deck || {};
+  …
+})(typeof self !== "undefined" ? self : globalThis);
+```
+
+and put every function and constant other files may use on the module's object (`deck.load = async (name) => …`).
+A module-level value Python changed while running (`deck.HOME`) is a property read where it is used, never copied.
+**Never read another module while the file loads** (no `const SLIDE = S.deck.SLIDE` at the top of another file):
+files load in name order, and functions find each other when they are called.
+
+**Async.** Reading or writing a file is async here. A function that does it, or calls one that does, is `async`
+and its callers `await` it. A function that only works on its arguments stays sync. Calling a function of
+another file: `await` it unless you have read its Python and it touches no file (awaiting a plain value is
+harmless; forgetting an `await` is the commonest fault of a port). Mind callbacks: `Array.sort`, `String.replace`
+with a function, `filter`, `some` cannot await; gather what they need first, or use a `for` loop.
+
+**Files.** Paths are "/"-separated strings in one tree: `deck.ROOT` is `/tool`, a library is `/lib/<name>`,
+`places.config_dir()` is `/config`, `places.data_dir()` is `/data`. `os.path.join` → `py.path.join`;
+`os.path.isfile(p)` → `await fs.isfile(p)`; `open(p).read()` → `await fs.read_text(p)` (bytes: `fs.read`);
+`places.write_atomic(p, text)` and any write → `await fs.write(p, text)` (it makes the folders);
+`os.listdir`/`os.scandir`/`os.walk` → `fs.listdir`/`fs.scandir`/`fs.walk` (names come sorted; see `fs.js`);
+`shutil.rmtree`/`copytree`/`move`, `os.rename`/`replace`/`remove` → `fs.rmtree`/`copytree`/`rename`/`remove`;
+`os.path.realpath`/`abspath` → `py.path.normpath`; `expanduser` → nothing. `/tool` cannot be written (OSError).
+There are no links, no permissions, no `os.access`: `/tool` is never writable, everything else is.
+`os.environ.get("X")` → `S.env.X` (an object the host fills; usually empty).
+
+**What is kept in memory.** Python kept answers for a second or until a file's date changed (`_INDEX["at"]`,
+`time.monotonic()`). Here `fs.generation` is a number that changes with every write: keep the answer with the
+generation it was made at and make it again when the number differs. Do not use clocks for this.
+
+**Regular expressions.** Python's `\w`, `\W`, `\d`, `\b` match any language's letters in text; JavaScript's only
+ASCII. Where a pattern meets a person's words (a slide's name, a topic, a folder, a title: Swedish å, ä, ö are
+everyday here), write `[\p{L}\p{N}_]` for `\w` with the `u` flag (and `[^\p{L}\p{N}_]` for `\W`). `(?i)`, `(?s)`,
+`(?x)` at a pattern's start are flags (`i`, `s`; a verbose pattern is written compactly). `re.match` matches at the
+start only (`^`), `re.fullmatch` the whole (`^…$`), `re.search` anywhere. `(?P<n>…)` → `(?<n>…)`. `\Z` → `$`.
+`re.sub` changes every match (`g`), `count=1` the first. In a replacement, Python's `\1` is `$1`, and a `$` in
+the replacement text is special in JavaScript: pass a function when the replacement holds text you do not control.
+
+**Python and JavaScript differ quietly.** An empty list, dict or string is false in Python; `[]` and `{}` are
+true here (`.length`, `Object.keys(x).length`). `a or b` gives `b` for an empty list. `sorted` → `py.sorted(list,
+key, reverse)` (stable, Python's order; never `localeCompare`); a tuple key is an array. `x in dict` →
+`key in obj` or `Object.hasOwn`; an object reorders keys that look like numbers, so use a `Map` when keys can.
+`str.split()` without arguments → `.split(/\s+/).filter(Boolean)`; `.strip("x")` strips those characters, not
+whitespace. `//` is `Math.floor(a / b)`; `int(x)` truncates; `round()` rounds half to even. `str(1.0)` is "1.0"
+in Python: where a file's bytes depend on it, write it out. `len()` of text counts characters, `.length` UTF-16
+units (the same outside emoji). `dict.get(k, d)` → `k in o ? o[k] : d` (not `o[k] || d`, when 0 or "" may be
+stored). `json.dumps(x, …)` → `py.json_dumps(x, {indent, ensure_ascii, sort_keys})`: Python's default writes
+non-ASCII as `\uXXXX` unless `ensure_ascii=False`, and so does this. `json.loads` → `py.json_loads` (ValueError).
+
+**Errors.** `raise deck.DeckError("…")` → `throw new S.DeckError("…")`; `OSError`, `ValueError`, `UnicodeError`,
+`KeyError` are `S.OSError` … (`server.js`); a module's own exception classes extend them and live on the module
+(`deck.Changed`). `except OSError:` → `catch (e) { if (!(e instanceof S.OSError)) throw e; … }`: never swallow
+an error Python would not have caught. Where Python relied on a `KeyError`/`TypeError`/`ValueError` being raised
+by the language (a missing key, `int("x")`), JavaScript gives `undefined` or `NaN`: test for it and throw.
+
+**No processes, no threads.** `deck.git(…)` is there and always answers `[false, "…"]`, as on a computer without
+git: carry the code that calls it over as it is, and it takes the path Python took without git. (The version
+history and syncing get a browser-native home later; do not invent one.) Any other program (`fc-list`, a file
+dialog, a browser) is not there: take the path Python took when it was missing, and say so in a comment. Locks go
+away. A background loop (`history.start`, `pictures`, `sync.start`) is not started: keep the function that does one
+round, leave the thread out, and say `// (no thread here: …)`.
+
+**Routes.** `routes/table.js` says what a handler is given. `self` is `h`: `h.send_json(payload, status)`,
+`h.send_bytes(body, kind, status, keep)`, `h.send_empty(status, location)`, `h.send_error(status, message)`,
+`await h.send_file(path)`, `await h.read_body(limit)`, `h.headers.get(name)`, `h.base`. Each `send_…` returns the
+answer: a handler must `return` it. `given(key, kind, default)` takes the kind as a word: `"str"`, `"bool"`,
+`"int"`, `"number"`, `"list"`, `"dict"`, or a list of them.
+
+**What is not carried over.** The command line (`main`, argparse, printing), and what only the checks or a release
+use. End the file with a comment `// Not carried over: name (why), …` so nothing is lost silently.
+
+## Checking a port against Python
+
+The Python backend is still in the repository and is the reference.
+
+```sh
+tests/server/ref.sh 8771 /tmp/pair          # two copies of the example library, and the Python server on one
+python3 -B tests/server/pycall.py --lib /tmp/pair/ref-lib deck.load '["pitch"]' > a.json
+node tests/server/jscall.mjs      --lib /tmp/pair/js-lib  deck.load '["pitch"]' > b.json && diff a.json b.json
+node tests/server/diff.mjs --ref 8771 --dir /tmp/pair GET /api/presentations POST /api/retitle '{"deck":"pitch","title":"New"}'
+```
+
+`pycall`/`jscall` call one function (or `--eval` an expression) and print JSON in the same shape; `diff.mjs` sends
+requests to both backends, compares the answers, then compares the two libraries file by file. A richer library
+for checks is `tests/library/` (`ref.sh <port> <folder> tests/library`).
