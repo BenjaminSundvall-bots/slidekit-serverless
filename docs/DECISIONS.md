@@ -3680,3 +3680,10 @@ are. One long `docs/MANUAL.md`: 30,000 words in one file is the same wall in ano
 - Decision: the `slide` script is gone; the one command line left is `./convert DIR import|export` (PowerPoint, Beamer), on a library folder on a computer. The Python behind it (`app/cli/main.py`, `app/backend/`, `app/convert/`) stays until the converter is cut loose from it; the documents and Python checks that name `./slide` are stale.
 - Reason: Benjamin, 2026-12-26: the browser does the rest.
 - Who: Benjamin (the decision), Claude (serverless).
+
+## 2026-12-26 — What else went with the server, and what stays
+
+- Removed: `prototype/` (the first serverless experiment; its storage and token flow are in the tool now), `.project.toml`, `scripts/uninstall-lib.sh`, `scripts/readme-shots.py`.
+- Stays until the Python checks run against the browser version: `app/backend/`, `app/cli/main.py`, the checks in `tests/` and the scripts they use (bench, migrate, parity, docs, release notes, find-break, icons). `pyproject.toml` stays: it is the version's one place, read by the browser backend too. `scripts/compare-shots.py` is the converter's.
+- Reason: Benjamin, 2026-12-26, on Claude's suggestion: the Python checks are the only tests the editor has.
+- Who: Benjamin (the decision), Claude (serverless).

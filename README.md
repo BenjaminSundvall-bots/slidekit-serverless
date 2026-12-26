@@ -5,7 +5,7 @@
 > how) answers what `app/backend/` did, over files kept in the browser. Try it at
 > <https://benjaminsundvall-bots.github.io/slidekit-serverless/>. Syncing with GitHub (History → sync, with a token) is new and has not
 > yet been tried against GitHub itself. Not there yet in the browser: slide pictures, PDF export (print the exported file), the chat. PowerPoint and Beamer conversion stays a command-line
-> tool (`app/convert/`, with the Python in `app/backend/`). The first prototype is in `prototype/`.
+> tool (`app/convert/`, with the Python in `app/backend/`).
 
 
 A slide tool where you make each slide once and every presentation that needs it points to it.

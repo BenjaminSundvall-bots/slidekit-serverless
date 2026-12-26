@@ -20,8 +20,6 @@ in `tests/` (its README).
 - `google-fonts-list.py`: Google Fonts' family list that comes with the tool, made again at a release.
 - `icons.py`: the tabs' icons as files (`app/core/icons/`), from core.js.
 - `compare-shots.py`: our slides beside their PowerPoint and Beamer exports, to look at.
-- `readme-shots.py`: the pictures of the README and the manual (`docs/manual/`; the files are in `docs/screenshots/`) taken again by name, from the checks' temporary library, at the size each file has; `--list` says which are scripted and which are still made by hand, `--into-docs` writes over the files.
-- `uninstall-lib.sh`: what `./uninstall` sources (do not edit: the project plugin keeps it).
 
 Pixel parity (`parity.py`, not a check: it holds the slot as one). It draws every slide of a library, each
 slide in a presentation of its own making (`parity-every-slide`, every slide shown), in four ways: a thumbnail
