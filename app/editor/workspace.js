@@ -52,11 +52,14 @@
   const LIST = () => (drawer() ? 0 : 200 * scale());
   // The bar (title and menus, 64 px) and the row of tools (40 px); taller where a finger taps (workspace.css: --ws-top).
   // (A phone's bar is one row of 52 px, and its row of tools is at the bottom, under the thumb: phone.css.)
-  const TOP = () => (phone() ? 52 : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
+  // (A phone held upright, under 600 px wide: its row of tools is under the bar, 48 px, and nothing but the strip of slides
+  // is at the bottom. On its side the row stays at the bottom.)
+  const upright = () => innerWidth < 600;
+  const TOP = () => (phone() ? (upright() ? 100 : 52) : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
   // The side panel's rail at the right and the status bar at the bottom; neither on a phone.
   const RAIL = () => (phone() ? 0 : 68 * scale()); // (the rail's width: layout.css .sp-rail, workspace.css --ws-rail)
   // (On a phone the foot is the row of tools, 52 px and what the screen's own edge takes: measured, as phone.css draws it.)
-  const FOOT = () => (phone() ? Math.round((document.querySelector(".edit-context") || document.body).getBoundingClientRect().height) || 52 * scale() : (matchMedia("(any-pointer: coarse)").matches ? 44 : 24) * scale()); // (by touch its buttons are 44 px, as every control)
+  const FOOT = () => (phone() ? upright() ? 0 : Math.round((document.querySelector(".edit-context") || document.body).getBoundingClientRect().height) || 52 * scale() : (matchMedia("(any-pointer: coarse)").matches ? 44 : 24) * scale()); // (by touch its buttons are 44 px, as every control)
   const orientation = () => "side";
   // The row straight over the slide (Benjamin's mockup, 2026-12-09): the header's edge button on its left (footer.js, 20 px),
   // the slide's name centred (editor.js, placeName), its id on the right; 20 px at ui.scale. None on a phone.
@@ -126,6 +129,7 @@
       root.style.setProperty("--ph-strip", (stacked ? strip : 0) + "px");
       root.style.setProperty("--ws-top", TOP() + "px");
     } else if (root.style.getPropertyValue("--ph-rest")) for (const name of ["--ph-rest", "--ph-strip", "--ws-top"]) root.style.removeProperty(name);
+    if (root.classList.contains("ph-top") !== (small && upright())) root.classList.toggle("ph-top", small && upright());
     if (root.classList.contains("ph-stacked") !== stacked) root.classList.toggle("ph-stacked", stacked);
     if (root.classList.contains("ph-side") !== (small && !stacked)) root.classList.toggle("ph-side", small && !stacked);
     // Zoomed (zoom.js): the stage is larger or smaller than Fit, moved about, and clipped to the room.

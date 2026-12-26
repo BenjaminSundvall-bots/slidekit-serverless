@@ -1,6 +1,6 @@
 /* phone.css: the editor on a phone (html.ws-phone: under 600 px wide or under 520 px high, workspace.js). Nothing here
    reaches a wider window. The slide is the work and stands at the top, as wide as the screen; what the screen has left
-   is the speaker notes; the tools are at the bottom, under the thumb: the strip of slides (phone.js) and the row of tools
+   is the speaker notes; at the bottom, under the thumb, are the strip of slides (phone.js) and, on its side, the row of tools
    (toolbar.js's own row, moved there). workspace.js's fit() says where things go:
      --ws-top   the bar's height (one row of 52 px)        --ws-foot  the row of tools at the bottom
      --ph-rest  where the room beside the slide begins: under it (html.ph-stacked, a phone upright) or at its right
@@ -64,7 +64,7 @@ html.ws-phone .ws-list-button {
 }
 html.ph-side .ws-list-button { bottom: 0; height: var(--ws-foot, 52px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 html.ph-side.workspace .edit-context { left: 52px; }
-html.ph-stacked:is(.ph-float, .ph-keys, .paneling, .slide-versions, .commenting, .chatting, .handout-focus) .ws-list-button { display: none; }
+html.ph-stacked:not(.ph-top):is(.ph-float, .ph-keys, .paneling, .slide-versions, .commenting, .chatting, .handout-focus) .ws-list-button, html.ph-top:is(.ph-keys, .handout-focus) .ws-list-button { display: none; }
 html.ph-side.ph-keys .ws-list-button { display: none; }
 
 /* ---------------------------------------------------------------- the strip of slides (phone.js) */
@@ -75,7 +75,7 @@ html.ph-stacked .ph-strip {
   background: var(--ui-bar); border-top: var(--ui-line-width) solid var(--ui-line);
   overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; 
 }
-html.ph-stacked:is(.ph-float, .ph-keys, .handout-focus) .ph-strip { display: none; }
+html.ph-stacked:is(.ph-keys, .handout-focus) .ph-strip, html.ph-stacked:not(.ph-top).ph-float .ph-strip { display: none; }
 .ph-strip::-webkit-scrollbar, html.ws-phone .edit-context::-webkit-scrollbar, html.ws-phone .edit-float::-webkit-scrollbar { display: none; }
 .edit-ui .ph-slide {
   flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 0; margin: 0; padding: 2px; border: 0; border-radius: var(--ui-radius);
@@ -143,3 +143,19 @@ html.ws-phone .edit-gallery .sp-picker .sp-card-name { max-width: 100%; }
 /* Drawing a shape (draw.js): the finger draws, the page does not move; its hint over the bars. */
 html.ws-phone .draw-veil { touch-action: none; }
 html.ws-phone .draw-hint { bottom: calc(var(--ws-foot, 52px) + var(--ph-low) + var(--ui-space-2)); width: max-content; max-width: calc(100% - var(--ui-space-4)); box-sizing: border-box; text-align: center; }
+
+/* ---------------------------------------------------------------- upright (html.ph-top, workspace.js): the row of tools under the bar
+   At the bottom is the strip of slides, and over it the tools of what is selected; with the keyboard up the strip
+   is away and those tools stand on the keyboard. */
+html.ph-top { --ph-low: var(--ph-strip, 0px); }
+html.ph-top.ph-float { --ph-low: calc(var(--ph-strip, 0px) + var(--ph-dock)); }
+html.ph-top.ph-keys { --ph-low: 0px; }
+html.ph-top.ph-keys.ph-float { --ph-low: var(--ph-dock); }
+html.ph-top.workspace .edit-context {
+  top: 52px; bottom: auto; height: 48px; padding: 0 var(--ui-space-2); transform: none;
+  border-top: 0; border-bottom: var(--ui-line-width) solid var(--ui-line);
+}
+html.ph-top .edit-float { bottom: calc(var(--ph-low) - var(--ph-dock) + var(--ph-keys)); }
+html.ph-top .ph-strip, html.ph-top .ws-list-button { padding-bottom: env(safe-area-inset-bottom, 0px); }
+html.ph-top :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-top.workspace aside.hp { bottom: calc((var(--ph-low) + var(--ph-keys)) / var(--menu-zoom, 1)); }
+html.ph-top .edit-gallery { top: 100px !important; bottom: auto; max-height: calc(100% - 100px - var(--ph-strip, 0px)); border-radius: 0 0 var(--ui-radius-dialog) var(--ui-radius-dialog); border-width: 0 0 var(--ui-line-width); }
