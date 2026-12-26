@@ -3718,3 +3718,6 @@ are. One long `docs/MANUAL.md`: 30,000 words in one file is the same wall in ano
 - Alternatives rejected: the notes as one folded line (it leaves the same empty desk); a second set of buttons for a phone (the row and the floating toolbar are the registry's, moved by CSS); moving things by finger (the phone mode's rule, 5c, kept).
 - Known limits: seen in Chromium's phone emulation only; the keyboard simulated; no phone, no Firefox for Android, no Safari.
 - Who: Benjamin (the request), Claude (the phone editor).
+
+## 2026-12-27 — On a phone a finger moves and resizes things, and no swipe changes slide in the editor
+Benjamin, on his phone. The phone mode had refused a finger's drag (a tap chose and typed only) and offered a swipe on the slide to change slide in its place; the swipe fired while he moved things. Now the phone takes the same presses as every other screen (handles with a larger place to press, the Manual and Auto buttons), reveal.js's own touch navigation is off in the editor, and slides are changed from the strip or the list. Rejected: keeping the swipe for when nothing is selected (tried the same evening: still in the way).

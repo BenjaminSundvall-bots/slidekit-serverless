@@ -3,8 +3,6 @@
 //   the strip of slides: a row of small pictures over the row of tools, the slide on show marked, a tap goes to one,
 //     "+" at its end makes a new slide after the one on show; the drawer (☰) stays for reordering and chapters. A
 //     picture is the slide's own copy (SlideDeck.copyOf, as the list's), made when it comes into view.
-//   a swipe left or right on the slide goes to the next or the one before, when nothing is selected or being typed (a finger does
-//     not drag things on a phone, workspace.js, so the gesture is free).
 //   the on-screen keyboard: what it covers is said to phone.css (--ph-keys, html.ph-keys), which lifts the rows of
 //     tools, the notes' and a sheet's foot over it.
 //   html.ph-float while the tools of what is selected are shown (toolbar.js's floating toolbar, docked by phone.css).
@@ -96,33 +94,10 @@ window.SlidePhone = (() => {
     rows();
   }
 
-  // ---------------------------------------------------------------- a swipe on the slide
-  function swipes(stage) {
-    let from = null;
-    stage.addEventListener("touchstart", (event) => {
-      const editor = window.SlideEditor && window.SlideEditor.host;
-      from = on() && event.touches.length === 1 && !(editor && (editor.editing || editor.selected)) && !(window.SlideZoom && window.SlideZoom.zoomed())
-        && !(window.visualViewport && window.visualViewport.scale > 1.01) ? { x: event.touches[0].clientX, y: event.touches[0].clientY, t: event.timeStamp } : null;
-    }, { passive: true });
-    stage.addEventListener("touchmove", (event) => { if (event.touches.length > 1) from = null; }, { passive: true });
-    stage.addEventListener("touchend", (event) => {
-      const start = from, touch = event.changedTouches[0];
-      from = null;
-      if (!start || !touch || event.touches.length) return;
-      // (A finger moving a thing sideways is not a swipe: only with nothing selected, before and after.)
-      const editor = window.SlideEditor && window.SlideEditor.host;
-      if (editor && (editor.selected || editor.editing)) return;
-      const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
-      if (Math.abs(dx) < 64 || Math.abs(dx) < 2.5 * Math.abs(dy) || event.timeStamp - start.t > 600) return;
-      const to = view.here() + (dx < 0 ? 1 : -1);
-      if (to >= 0 && to < deck.slides.length) view.go(to);
-    }, { passive: true });
-  }
 
   function start() {
     view = window.SlideDeck;
     deck = view.deck;
-    const stage = document.querySelector("body > .reveal");
     if (deck.name) {
       strip = h("nav", { className: "edit-ui ws-ui ph-strip" });
       strip.setAttribute("aria-label", "Slides");
@@ -145,7 +120,6 @@ window.SlidePhone = (() => {
       // every change to it (outline.js): the strip follows the list.
       const list = document.querySelector(".ws-list .ws-scroll");
       if (list) new MutationObserver(later).observe(list, { childList: true, subtree: true });
-      if (stage) swipes(stage);
     }
     new MutationObserver(() => { docked(); if (on() && strip && !drawnFor) later(); }).observe(root, { attributes: true, attributeFilter: ["class"] });
     // (The floating toolbar is made when first needed, toolbar.js: found when it joins the page, then watched.)

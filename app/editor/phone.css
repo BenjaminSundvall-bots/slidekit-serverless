@@ -114,8 +114,8 @@ html.ws-phone .edit-float.far:not(:focus-within) { opacity: 1; }
 /* (On its side the slide has the screen's height: the tools dock under the notes beside it.) */
 html.ph-side .edit-float { left: var(--ph-rest) !important; border-left: var(--ui-line-width) solid var(--ui-line); }
 html.ws-phone .edit-float > * { flex: none; }
-/* No moving by hand on a phone (workspace.js): no Manual and Auto buttons on the slide, no handle to turn. */
-html.ws-phone .edit-box.edit-box :is(.edit-mode, .edit-rotate) { display: none; }
+/* A finger moves and resizes things: each handle has a larger place to press than it shows. */
+html.ws-phone .edit-handle::after { content: ""; position: absolute; inset: calc(-14px * var(--k, 1)); }
 /* The Header and Footer rows beside the slide: Insert → Header and footer… on a phone, and the Layout panel's switches. */
 html.ws-phone .ft-edges { display: none; }
 

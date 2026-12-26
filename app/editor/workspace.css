@@ -495,12 +495,10 @@ html.ws-drawer .ws-slide-info { display: none; }
 html.ws-drawer .ws-talk { max-width: 30vw; }
 @media (prefers-reduced-motion: reduce) { html.ws-drawer .ws-list { transition: none; } }
 /* The reduced phone mode: no handles to drag, no code pane (its button says why). */
-html.ws-phone .edit-handle { display: none; }
 html.ws-phone [data-tool="code-view"], html.ws-phone .ws-back { display: none; }
 html.ws-phone .ws-present { margin-left: 4px; padding: 6px 10px; }
 /* A finger on the slide does not scroll or zoom the page: it chooses, types and (on a tablet) drags. */
 html.workspace body > .reveal { touch-action: none; }
-html.ws-phone body > .reveal { touch-action: manipulation; }
 /* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
 @media (any-pointer: coarse) {
   html.workspace { --ws-top: calc(116px * var(--ui-scale, 1)); }

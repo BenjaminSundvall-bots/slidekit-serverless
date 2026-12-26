@@ -3806,7 +3806,7 @@
     if (text && el && isGroup(el)) text = null;
     const wanted = el ? list.indexOf(el) : -1, wantedText = text ? text.deckSrc : -1;
     event.preventDefault();
-    if (insideGroup && !editing && !(event.pointerType === "touch" && root.classList.contains("ws-phone"))) {
+    if (insideGroup && !editing) {
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
       drag = { kind: "move", start: point(event), text: null, changed: false, enter: el, enterText: textAt(event.target), clicks: event.detail };
       return;
@@ -3839,7 +3839,7 @@
     }
     // A press on empty slide starts drag-to-select (a marquee): what the rectangle touches is
     // chosen, as in Google Slides; with Shift or Ctrl it is added to what was chosen.
-    const noDrag = event.pointerType === "touch" && document.documentElement.classList.contains("ws-phone");
+    const noDrag = false; // (a finger on a phone moves and resizes things as any pointer does: Benjamin, 2026-12-27)
     if (wanted < 0 && !noDrag) {
       const add = event.ctrlKey || event.metaKey || event.shiftKey;
       const base = add ? [selected, ...also].filter(Boolean) : [];

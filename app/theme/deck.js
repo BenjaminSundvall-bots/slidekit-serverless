@@ -1639,6 +1639,8 @@ window.SlideShapes = (() => {
       // No transition either: a card that slides in is the slide, and it must not move again once there.
       // And the slide fills its place (no margin, no progress bar: the bar above says where one is), as its copies do.
       // The address is the slide's id, written below (reveal.js's own number, written up to a second late, came after it).
+      // In the editor a finger on the slide chooses, moves and resizes things: it never changes slide.
+      ...(host && host.app === "editor" ? { touch: false } : {}),
       ...(reading === "student" ? { fragments: false, touch: false, transition: "none", backgroundTransition: "none", margin: 0, progress: false, hash: false } : {}),
       // reveal.js's postMessage API (any window may call Reveal's methods) only where the cockpit steers its previews
       // with it (viewer/present.js: setState, slide, triggerKey); the guard at the top lets only the tool's windows in.

@@ -74,7 +74,7 @@
         try {
           if (root.classList.contains("coding")) api.toggleCode();
           // (Said once in this browser, not at every opening: a phone is where the page is opened most often.)
-          if (!fit.told && !panel.phoneTold) { fit.told = panel.phoneTold = true; keep(); api.toast("A small screen: choose and type on a slide, its notes, its layout, the order of slides. Moving and resizing things, and the code, are on a larger screen."); }
+          if (!fit.told && !panel.phoneTold) { fit.told = panel.phoneTold = true; keep(); api.toast("A small screen: the code view is on a larger screen."); }
         } catch (error) { /* not ready yet: said next time */ }
       }, 1500);
     }
