@@ -26,7 +26,7 @@
   // ---------------------------------------------------------------- addresses
   const q = encodeURIComponent;
   const urls = {
-    library: (tab) => "/" + (tab ? "#" + tab : ""),
+    library: (tab) => (window.SLIDE_BASE || "/") + (tab ? "#" + tab : ""),
     // The editor on a talk (at a slide of it), or on one slide of the library by itself. `at`: the
     // place's number in the editor's list (from 1), for a slide the talk shows more than once.
     editor: (talk, slide, at) => "/editor/?" + (talk ? "talk=" + q(talk) + (slide ? "&slide=" + q(slide) + (at ? "&at=" + q(at) : "") : "") : "slide=" + q(slide || "")),
