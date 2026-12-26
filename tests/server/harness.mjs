@@ -29,7 +29,7 @@ export class NodeStore {
 /** Every file of app/server/, in the order they are loaded: server.js, fs.js, then the rest by name. */
 export function serverFiles() {
   const top = path.join(REPO, "app", "server"), out = [];
-  const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) { if (e.isDirectory()) walk(path.join(dir, e.name)); else if (e.name.endsWith(".js") && e.name !== "build.js") out.push(path.relative(top, path.join(dir, e.name)).split(path.sep).join("/")); } };
+  const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) { if (e.isDirectory()) walk(path.join(dir, e.name)); else if (e.name === "bundle.js") continue; /* (made from the others: scripts/server-build.mjs) */ else if (e.name.endsWith(".js") && e.name !== "build.js") out.push(path.relative(top, path.join(dir, e.name)).split(path.sep).join("/")); } };
   walk(top);
   const first = ["server.js", "fs.js"];
   return [...first, ...out.filter((f) => !first.includes(f))];

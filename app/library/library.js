@@ -1165,7 +1165,7 @@
     if (core.keys.is(event, "library.help") && !/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) && !event.target.isContentEditable && !event.target.closest(".prefs-pop")) { event.preventDefault(); core.coach.toggle("library"); }
   });
   // The editor's files are fetched while the library page is looked at, so its first opening does not wait for them.
-  if (HOSTED && navigator.serviceWorker) setTimeout(() => navigator.serviceWorker.controller?.postMessage("slide-deck:warm"), 1500);
+  if (HOSTED && navigator.serviceWorker) navigator.serviceWorker.controller?.postMessage("slide-deck:warm");
   early();
   load();
 })();

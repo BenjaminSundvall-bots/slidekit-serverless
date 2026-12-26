@@ -5,11 +5,14 @@
 // with or without it. Since a link a page follows must lie under BASE for this worker to answer it, the pages'
 // own files are served with BASE put before the tool's addresses in them (prefixed, below).
 importScripts("app/server/build.js");
-importScripts(...self.SLIDE_BUILD.scripts.map((file) => "app/server/" + file));
+// (On a host the backend's files come as one, made by scripts/server-build.mjs; on this computer one by one, as written.)
+if (["localhost", "127.0.0.1"].includes(self.location.hostname) && !self.location.pathname.startsWith("/as-hosted/")) importScripts(...self.SLIDE_BUILD.scripts.map((file) => "app/server/" + file));
+else importScripts("app/server/bundle.js?" + self.SLIDE_BUILD.id);
 
 const S = self.SlideServer, BUILD = self.SLIDE_BUILD;
 const SCOPE = new URL(self.registration.scope), BASE = SCOPE.pathname;
-const DEV = ["localhost", "127.0.0.1"].includes(SCOPE.hostname);
+// (Served on this computer under /as-hosted/, the worker keeps the tool's files as it does on the hosted site: for trying that.)
+const DEV = ["localhost", "127.0.0.1"].includes(SCOPE.hostname) && !BASE.startsWith("/as-hosted/");
 const CACHE = "slide-deck-tool-" + BUILD.id;
 // The first part of every address the tool answers itself.
 const ROOTS = ["api", "core", "editor", "library", "viewer", "theme", "vendor", "slides", "presentations", "thumbnails", "presenter", "handout", "format", "templates"];
@@ -18,9 +21,32 @@ const PASS = /^\/(sw\.js|404\.html|start\.js|app\/server\/|prototype\/|docs\/|\.
 
 // The tool's own files: from this worker's cache when they are there (the tool then works offline), else fetched
 // and kept. While developing on this computer the network is asked first.
+// The packs (scripts/server-build.mjs): the files a page opens with, end to end in two files. The first of a pack's
+// files that is missed fetches the whole pack and cuts it apart into the cache, so a first visit asks for two files
+// and not three hundred. A pack that cannot be had changes nothing: each file is then fetched by itself.
+const PACK_OF = new Map(), packing = [];
+(BUILD.packs || []).forEach((pack, i) => pack.files.forEach(([file]) => PACK_OF.set(file, i)));
+const fileUrl = (file) => new URL(file.split("/").map(encodeURIComponent).join("/"), SCOPE).href;
+function unpack(i) {
+  const pack = BUILD.packs[i];
+  return packing[i] = packing[i] || (async () => {
+    const cache = await caches.open(CACHE);
+    if (await cache.match(fileUrl(pack.files[pack.files.length - 1][0]))) return;  // (the last one in is the mark of a pack unpacked)
+    const answer = await fetch(new URL("app/server/" + pack.file + "?" + BUILD.id, SCOPE).href, { cache: "no-cache" });
+    if (!answer.ok) return;
+    const all = new Uint8Array(await answer.arrayBuffer());
+    if (all.length !== pack.files.reduce((sum, [, size]) => sum + size, 0)) return;
+    let at = 0;
+    for (const [file, size] of pack.files) { await cache.put(fileUrl(file), new Response(all.slice(at, at + size))); at += size; }
+  })().catch(() => {});
+}
 async function toolFile(url) {
   const cache = await caches.open(CACHE);
-  if (!DEV) { const hit = await cache.match(url); if (hit) return hit; }
+  if (!DEV) {
+    let hit = await cache.match(url); if (hit) return hit;
+    let file = null; try { file = decodeURIComponent(url.slice(SCOPE.href.length)); } catch (e) {}
+    if (PACK_OF.has(file)) { await unpack(PACK_OF.get(file)); hit = await cache.match(url); if (hit) return hit; }
+  }
   try {
     const answer = await fetch(url, { cache: "no-cache" });
     if (answer.ok) await cache.put(url, answer.clone());
@@ -119,19 +145,9 @@ self.addEventListener("message", (event) => {
     if (port) port.postMessage({ api: S.github.api() });
   }));
 });
-// A page says it has time: the files the editor and the viewer open with are fetched and kept, a few at a time,
-// so the first presentation opens without waiting for each of them.
-const WARM = /^(app\/(editor|core|theme|viewer)\/|templates\/|format\/rules\/|vendor\/reveal\.js\/dist\/(reset\.css|reveal\.css|reveal\.js)$)/;
-let warmed = null;
+// A page says it has time: both packs are fetched, so the editor's first opening waits for nothing.
 self.addEventListener("message", (event) => {
-  if (event.data !== "slide-deck:warm") return;
-  warmed = warmed || (async () => {
-    const cache = await caches.open(CACHE), todo = Object.keys(BUILD.files).filter((file) => WARM.test(file) && BUILD.files[file] < 2 * 1024 * 1024);
-    todo.sort((a, b) => a.startsWith("app/viewer/") - b.startsWith("app/viewer/")).reverse();  // (the editor's first, the viewer's last)
-    const one = async () => { for (let file; (file = todo.pop());) { const url = new URL(file.split("/").map(encodeURIComponent).join("/"), SCOPE).href; try { if (!(await cache.match(url))) await toolFile(url); } catch (e) { return; } } };
-    await Promise.all([one(), one(), one(), one(), one(), one()]);
-  })();
-  event.waitUntil(warmed);
+  if (event.data === "slide-deck:warm" && !DEV) event.waitUntil(Promise.all((BUILD.packs || []).map((pack, i) => unpack(i))));
 });
 // A page asks what the worker is (the first page shows it; checks use it).
 self.addEventListener("message", (event) => {
