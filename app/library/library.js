@@ -834,7 +834,10 @@
     tabs.listed("slides", topicsShown.flatMap((topic) => shown.filter((s) => s.topic === topic).map((s) => s.slide)));
     tabs.paint();
     if (!shown.length) { slidesEl.replaceChildren(h("p", { className: "empty" }, library.length ? "No slide's title, path or presentations match." : "The library is empty. ", library.length ? "" : h("code", {}, "./slide new <topic>/<name>"))); return; }
-    const topics = [...new Set(shown.map((s) => s.topic))].sort();
+    // A topic that is a presentation's own folder of slides, named by its id, is shown by the presentation's title.
+    const titled = new Map((talks || []).filter((t) => t.id && t.id === t.name).map((t) => [t.name, t.title || t.name]));
+    const topicLabel = (topic) => titled.get(topic) || topic;
+    const topics = [...new Set(shown.map((s) => s.topic))].sort((a, b) => topicLabel(a).localeCompare(topicLabel(b)));
     const grid = tabs.as("slides") === "grid";
     // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
     // off, its title and where it is used (no live frame: a slide no presentation shows has no talk to draw it in).
@@ -882,10 +885,10 @@
         // A click on the row selects the slide, a second click opens it by itself (selection, above).
         return tabs.item(row, "slides", slide.slide, () => { location.href = alone; }, more);
       });
-      const rename = button("Rename…", `Rename the topic ${topic} with all its slides; presentations keep showing them`, () => slideAction("topic", topic), "topic-rename");
-      const add = button("+ Slide", `A new slide in ${topic}, on its own: it opens in the editor`, () => newSlide(topic), "topic-rename");
+      const rename = titled.has(topic) ? "" : button("Rename…", `Rename the topic ${topic} with all its slides; presentations keep showing them`, () => slideAction("topic", topic), "topic-rename");
+      const add = button("+ Slide", `A new slide in ${topicLabel(topic)}, on its own: it opens in the editor`, () => newSlide(topic), "topic-rename");
       // (The topic in plain type, without the folder's slash: library audit, small fix on jargon.)
-      return [h("h2", { className: "part topic" }, h("span", { className: "topic-name", title: `The folder slides/${topic}/` }, topic), h("small", {}, ` ${rows.length} slide${rows.length === 1 ? "" : "s"} `), rename, " ", add),
+      return [h("h2", { className: "part topic" }, h("span", { className: "topic-name", title: `The folder slides/${topic}/` }, topicLabel(topic)), h("small", {}, ` ${rows.length} slide${rows.length === 1 ? "" : "s"} `), rename, " ", add),
         grid ? h("div", { className: drawn() ? "slides" : "slides words-view" }, ...rows) : h("table", { className: "talks library" }, h("tbody", {}, ...rows))];
     }));
   }
