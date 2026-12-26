@@ -21,4 +21,4 @@ __pycache__/
 .claude/worktrees/
 .claude/settings.local.json
 # uv build writes the package here.
-dist/
+/dist/
