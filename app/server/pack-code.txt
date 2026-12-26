@@ -27844,7 +27844,25 @@ window.SlidePhone = (() => {
   }
 
 
+  // ---------------------------------------------------------------- the whole screen, on its side
+  // A phone on its side has little height, and the browser's own bars take much of it: the first touch there asks
+  // for the whole screen (a browser gives it only at a touch). Turned upright again, the page leaves it. Left by
+  // hand (Back), it is not asked for again until the page is opened anew.
+  function wholeScreen() {
+    const el = document.documentElement, low = () => on() && innerWidth > innerHeight && innerHeight < 520;
+    if (!el.requestFullscreen) return;
+    let refused = false, ours = false;
+    document.addEventListener("pointerup", (event) => {
+      if (event.pointerType !== "touch" || refused || document.fullscreenElement || !low()) return;
+      ours = true;
+      el.requestFullscreen({ navigationUI: "hide" }).catch(() => { refused = true; });
+    }, true);
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && ours && low()) refused = true; });
+    window.addEventListener("resize", () => { if (document.fullscreenElement === el && ours && on() && innerWidth < innerHeight) document.exitFullscreen().catch(() => {}); });
+  }
+
   function start() {
+    wholeScreen();
     view = window.SlideDeck;
     deck = view.deck;
     if (deck.name) {
