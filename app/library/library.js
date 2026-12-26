@@ -950,6 +950,7 @@
   function firstRun(where) {
     document.querySelector(".first-run")?.remove();
     if (!where.first || (where.demo && remembered("first-run-later", false))) return;
+    if (where.browser) return firstRunBrowser(where);
     const path = h("input", { type: "text", value: where.offer, spellcheck: false, ariaLabel: "Folder for your library",
       title: "Any folder outside the tool's own; it is made if it is not there" });
     const examples = h("input", { type: "checkbox", checked: true });
@@ -981,6 +982,52 @@
       parts[2].append(button("Not now", "Look around the tool's own demo first; ./slide library init makes the library later", () => { remember("first-run-later", true); firstRun(where); }, "button"));
     }
     talksEl.before(h("section", { className: "first-run", ariaLabel: "Make your library" }, ...parts));
+  }
+
+  // The browser version's welcome: one choice, no folder to name (the library is kept in the browser). The tutorial
+  // start is still to come (ROADMAP: The Journey), so it is shown stamped Soon.
+  function firstRunBrowser(where) {
+    const fail = (error) => toast(["That did not work: " + error.message], true);
+    const tutorial = h("button", { type: "button", className: "button primary first-run-soon", disabled: true, title: "Still to come: a first presentation to play with, straight in the editor" },
+      "Start with the tutorial", h("span", { className: "soon-tag" }, "Soon"));
+    const empty = button("Start empty", "Make your library, with nothing in it yet", async () => {
+      empty.disabled = true;
+      try { await post("/api/library/init", { path: where.offer, examples: false }); location.href = location.pathname; }
+      catch (error) { empty.disabled = false; fail(error); }
+    }, "button");
+    const form = h("div", { className: "first-run-hub", hidden: true });
+    const hub = button("I already have a library on GitHub", "Get your library from its GitHub repository", async () => {
+      if (!form.hidden) { form.hidden = true; return; }
+      try {
+        const state = await get("/api/github/token");
+        await core.load("/core/history.js");
+        const token = h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
+        const address = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, ariaLabel: "The library's repository on GitHub" });
+        const fetchIt = button("Get my library", "", async () => {
+          if (!address.value.trim() || (!state.saved && !token.value.trim())) return;
+          fetchIt.disabled = true;
+          try {
+            if (token.value.trim()) await post("/api/github/token", { token: token.value.trim() });
+            toast(["Getting the library from GitHub…"]);
+            const answer = await post("/api/libraries/add", { path: address.value.trim() });
+            await post("/api/libraries/open", { path: answer.path });
+            location.href = location.pathname;
+          } catch (error) { fetchIt.disabled = false; fail(error); }
+        }, "button primary");
+        form.replaceChildren(
+          state.saved ? h("p", { className: "hint" }, `A token ending in …${state.ending} is saved on this device.`)
+            : h("p", { className: "hint" }, "GitHub lets this page reach your repository with a token. ",
+              h("a", { href: window.SlideHistory.tokenUrl, target: "_blank", rel: "noopener noreferrer" }, "Create one on GitHub"),
+              ", or on a device that has one: History, Use on another device, and scan its code here."),
+          h("div", { className: "first-run-row" }, ...(state.saved ? [] : [h("label", {}, "Token ", token)]), h("label", {}, "Repository ", address), fetchIt));
+        form.hidden = false;
+        (state.saved ? address : token).focus();
+      } catch (error) { fail(error); }
+    }, "link-button");
+    talksEl.before(h("section", { className: "first-run", ariaLabel: "Start" },
+      startMark(), h("h2", {}, "Make slides in your browser"),
+      h("p", {}, "Your slides stay on this device until you choose to back them up. Below are two example presentations to look at."),
+      h("div", { className: "first-run-row first-run-start" }, tutorial, empty, hub), form));
   }
 
   // The demo's way to a library of one's own (newcomer audit item 20): the welcome's form, brought

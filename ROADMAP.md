@@ -506,6 +506,11 @@ know. **Only here**: the features unique to this tool (a slide in several presen
 Slide notes and Read, the Code panel, the chat, live slide links, the insert popup, plain files
 in git) highlighted so they can be found among the rest, each with one line on what it is for.
 
+The first minutes belong here too (Benjamin, 2026-12-26): the welcome's "Start with the tutorial" is
+stamped Soon until then. It should be fun and exciting, a first presentation one plays with straight
+in the editor, not a list of steps to tick off (a four-step tour was proposed and turned down as
+forced and boring).
+
 ## To decide before 1.0: the backend's language
 
 A decision to take, not a plan (Benjamin, 2026-12-09): whether to rewrite the backend (the command line,

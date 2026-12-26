@@ -467,5 +467,5 @@ window.SlideHistory = (() => {
     panel.focus();
     document.addEventListener("keydown", keys, true);
   }
-  return { open, close, reload: load, menu: openMenu, menuOpen: () => !!menu && !inline, embed, unembed };
+  return { open, close, reload: load, menu: openMenu, menuOpen: () => !!menu && !inline, embed, unembed, tokenUrl: TOKEN_URL };
 })();

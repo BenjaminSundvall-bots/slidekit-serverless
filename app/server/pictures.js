@@ -44,7 +44,7 @@
    *  (Here: git is git.js, the tool's folder is never a demo to write to, and no browser is offered.) */
   pictures.first_run = async () => {
     if (await S.deck.is_library() || (S.env || {}).SLIDE_DECK_HOME || (await S.deck.configured()).library || !S.deck.is_examples()) return {};
-    return { first: true, offer: S.deck.DEFAULT_LIBRARY, git: !!S.git, demo: false, chromium: null };
+    return { first: true, offer: S.deck.DEFAULT_LIBRARY, git: !!S.git, demo: false, chromium: null, browser: true };
   };
 
   /** The drawer's job for picture n of a talk. (No drawer: nothing is put in line; what is given back can be
