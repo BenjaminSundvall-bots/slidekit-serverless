@@ -3,7 +3,7 @@
 //   the strip of slides: a row of small pictures over the row of tools, the slide on show marked, a tap goes to one,
 //     "+" at its end makes a new slide after the one on show; the drawer (☰) stays for reordering and chapters. A
 //     picture is the slide's own copy (SlideDeck.copyOf, as the list's), made when it comes into view.
-//   a swipe left or right on the slide goes to the next or the one before, when nothing is being typed (a finger does
+//   a swipe left or right on the slide goes to the next or the one before, when nothing is selected or being typed (a finger does
 //     not drag things on a phone, workspace.js, so the gesture is free).
 //   the on-screen keyboard: what it covers is said to phone.css (--ph-keys, html.ph-keys), which lifts the rows of
 //     tools, the notes' and a sheet's foot over it.
@@ -101,7 +101,7 @@ window.SlidePhone = (() => {
     let from = null;
     stage.addEventListener("touchstart", (event) => {
       const editor = window.SlideEditor && window.SlideEditor.host;
-      from = on() && event.touches.length === 1 && !(editor && editor.editing) && !(window.SlideZoom && window.SlideZoom.zoomed())
+      from = on() && event.touches.length === 1 && !(editor && (editor.editing || editor.selected)) && !(window.SlideZoom && window.SlideZoom.zoomed())
         && !(window.visualViewport && window.visualViewport.scale > 1.01) ? { x: event.touches[0].clientX, y: event.touches[0].clientY, t: event.timeStamp } : null;
     }, { passive: true });
     stage.addEventListener("touchmove", (event) => { if (event.touches.length > 1) from = null; }, { passive: true });
@@ -109,6 +109,9 @@ window.SlidePhone = (() => {
       const start = from, touch = event.changedTouches[0];
       from = null;
       if (!start || !touch || event.touches.length) return;
+      // (A finger moving a thing sideways is not a swipe: only with nothing selected, before and after.)
+      const editor = window.SlideEditor && window.SlideEditor.host;
+      if (editor && (editor.selected || editor.editing)) return;
       const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
       if (Math.abs(dx) < 64 || Math.abs(dx) < 2.5 * Math.abs(dy) || event.timeStamp - start.t > 600) return;
       const to = view.here() + (dx < 0 ? 1 : -1);
