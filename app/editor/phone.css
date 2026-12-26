@@ -159,3 +159,22 @@ html.ph-top .edit-float { bottom: calc(var(--ph-low) - var(--ph-dock) + var(--ph
 html.ph-top .ph-strip, html.ph-top .ws-list-button { padding-bottom: env(safe-area-inset-bottom, 0px); }
 html.ph-top :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-top.workspace aside.hp { bottom: calc((var(--ph-low) + var(--ph-keys)) / var(--menu-zoom, 1)); }
 html.ph-top .edit-gallery { top: 100px !important; bottom: auto; max-height: calc(100% - 100px - var(--ph-strip, 0px)); border-radius: 0 0 var(--ui-radius-dialog) var(--ui-radius-dialog); border-width: 0 0 var(--ui-line-width); }
+
+/* ---------------------------------------------------------------- on its side with room beside the slide (html.ph-beside, workspace.js)
+   The slide has the screen's whole height at the left; the column at its right holds the bar, the row of tools,
+   then the speaker notes or a panel, and at its foot the tools of what is selected. */
+html.ph-beside.workspace .edit-bar { left: var(--ph-rest); border-left: var(--ui-line-width) solid var(--ui-line); }
+html.ph-beside .ws-list-button { left: var(--ph-rest); top: 52px; bottom: auto; width: 52px; height: 48px; padding: 0; border-top: 0; border-left: var(--ui-line-width) solid var(--ui-line); border-bottom: var(--ui-line-width) solid var(--ui-line); }
+html.ph-beside.ph-keys .ws-list-button { display: inline-flex; }
+html.ph-beside.workspace .edit-context {
+  left: calc(var(--ph-rest) + 52px); top: 52px; bottom: auto; height: 48px; padding: 0 var(--ui-space-2); transform: none;
+  border-top: 0; border-bottom: var(--ui-line-width) solid var(--ui-line);
+}
+html.ph-beside.workspace .edit-notes { top: 100px; }
+html.ph-beside :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-beside.workspace aside.hp {
+  left: calc(var(--ph-rest) / var(--menu-zoom, 1)); right: 0; width: auto; top: calc(100px / var(--menu-zoom, 1)); z-index: 60;
+}
+html.ph-beside .edit-gallery { left: var(--ph-rest) !important; top: 100px !important; bottom: 0; max-height: none; border-radius: 0; border-width: 0 0 0 var(--ui-line-width); }
+/* (The column may be narrow: Present's ▾ is away as it is upright, its ways to present in ⋮ → View.) */
+html.ph-beside .edit-bar .ws-present-more { display: none; }
+html.ph-beside .edit-ui .ws-present { border-radius: var(--ui-radius); }

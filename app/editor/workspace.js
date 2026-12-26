@@ -55,11 +55,14 @@
   // (A phone held upright, under 600 px wide: its row of tools is under the bar, 48 px, and nothing but the strip of slides
   // is at the bottom. On its side the row stays at the bottom.)
   const upright = () => innerWidth < 600;
-  const TOP = () => (phone() ? (upright() ? 100 : 52) : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
+  // (A phone on its side, where the slide at the screen's whole height leaves 230 px beside it: the bar, the row of
+  // tools and the speaker notes are all in that column, and the slide has every pixel of the height: html.ph-beside.)
+  const beside = () => { try { return phone() && !upright() && innerWidth - (Math.ceil((innerHeight - 8) * view.config.width / view.config.height) + 8) >= 230; } catch (e) { return false; } };
+  const TOP = () => (phone() ? (upright() ? 100 : beside() ? 0 : 52) : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
   // The side panel's rail at the right and the status bar at the bottom; neither on a phone.
   const RAIL = () => (phone() ? 0 : 68 * scale()); // (the rail's width: layout.css .sp-rail, workspace.css --ws-rail)
   // (On a phone the foot is the row of tools, 52 px and what the screen's own edge takes: measured, as phone.css draws it.)
-  const FOOT = () => (phone() ? upright() ? 0 : Math.round((document.querySelector(".edit-context") || document.body).getBoundingClientRect().height) || 52 * scale() : (matchMedia("(any-pointer: coarse)").matches ? 44 : 24) * scale()); // (by touch its buttons are 44 px, as every control)
+  const FOOT = () => (phone() ? upright() || beside() ? 0 : Math.round((document.querySelector(".edit-context") || document.body).getBoundingClientRect().height) || 52 * scale() : (matchMedia("(any-pointer: coarse)").matches ? 44 : 24) * scale()); // (by touch its buttons are 44 px, as every control)
   const orientation = () => "side";
   // The row straight over the slide (Benjamin's mockup, 2026-12-09): the header's edge button on its left (footer.js, 20 px),
   // the slide's name centred (editor.js, placeName), its id on the right; 20 px at ui.scale. None on a phone.
@@ -93,7 +96,7 @@
     const small = phone(), strip = small && !lone ? Math.round(72 * scale()) : 0;
     const wideK = (innerWidth - 8) / view.config.width, roomTall = innerHeight - TOP() - FOOT() - 8;
     const stacked = small && roomTall - view.config.height * wideK >= 110 + strip;
-    const side = stacked ? 0 : paneled ? (room < 700 && !small ? room : Math.min(room, 300 * scale()))
+    const side = stacked || beside() ? 0 : paneled ? (room < 700 && !small ? room : Math.min(room, 300 * scale()))
       : chatting && !(coding && !below) ? (room < 700 ? room : 300 * scale())
       : coding && !below ? (room < 760 ? room : Math.round(Math.max(280, Math.min(room - 240, room * (panel.share || core.pref("editor.split.beside", 0.36)))))) : 0;
     // (On a short screen, a phone on its side, the notes take at most a quarter of the height: the slide comes first.)
@@ -129,6 +132,7 @@
       root.style.setProperty("--ph-strip", (stacked ? strip : 0) + "px");
       root.style.setProperty("--ws-top", TOP() + "px");
     } else if (root.style.getPropertyValue("--ph-rest")) for (const name of ["--ph-rest", "--ph-strip", "--ws-top"]) root.style.removeProperty(name);
+    if (root.classList.contains("ph-beside") !== (small && !stacked && beside())) root.classList.toggle("ph-beside", small && !stacked && beside());
     if (root.classList.contains("ph-top") !== (small && upright())) root.classList.toggle("ph-top", small && upright());
     if (root.classList.contains("ph-stacked") !== stacked) root.classList.toggle("ph-stacked", stacked);
     if (root.classList.contains("ph-side") !== (small && !stacked)) root.classList.toggle("ph-side", small && !stacked);
