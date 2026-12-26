@@ -17,6 +17,7 @@ Each file is one Python file carried over, function for function, with the same 
 | `deck-*.js` | `deck.py`, in parts; all of them fill `S.deck` |
 | `<name>.js` | `<name>.py` (`looks`, `prefs`, `ids`, `places`, …): `S.<name>` |
 | `git.js` | the `git` program Python ran, as far as the tool runs it: `S.git` |
+| `borrow.js`, `routes/borrow.js` | not Python's (Shared Libraries): `S.borrow`, a slide or presentation copied between libraries with a note of where it came from (`origin.json`), and "the original has changed"; `libraries.js` also keeps, per added library, where it came from, read only and trust (`/config/config.json`, `shared`) |
 
 No build step and no modules: every file is a plain script that adds to `self.SlideServer`, as the pages' own
 files add to `SlideCore`. `sw.js` loads them with `importScripts`; `tests/server/harness.mjs` loads them in Node.

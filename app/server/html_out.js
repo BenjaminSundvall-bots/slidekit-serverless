@@ -250,7 +250,8 @@
       // Written without what a reader must not run (sanitize.js; the file's own reader cleans it again as it draws).
       // With the preference slides.scripts on (not in html_out.py), the slide's own code stays and the file says so
       // (data.scripts, as /api/deck does: theme/deck.js runs it where the slide is shown).
-      if (code === null) code = (await S.prefs.load()).effective["slides.scripts"] === true;
+      // (Never from a library that was added and is not trusted: libraries.trusted.)
+      if (code === null) code = (await S.prefs.load()).effective["slides.scripts"] === true && await S.libraries.trusted();
       if (code) data.scripts = true;
       let [text, cleaned] = S.sanitize.clean(slide.text, code);
       report.cleaned += cleaned ? 1 : 0;

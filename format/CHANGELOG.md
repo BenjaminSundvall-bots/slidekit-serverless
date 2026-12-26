@@ -12,6 +12,9 @@ puts bare things into it. The reference tool writes 2.0 from the switch (`format
 and opens a library in format 1, or one whose library.json does not say its format, read only, naming
 `./slide migrate`. The validator checks 2.x only (`version.json` `reads` is `["2"]`, 2026-12-10).
 
+- 2026-12-26: a copied slide MAY say where it came from: `origin.json` in its folder (the library, the slide's id there, the
+  commit and the folder's tree id it was taken at); a presentation copied whole MAY carry `"origin"` in its presentation.json
+  (SPEC §3, Where a copy came from). Additive: a reader that does not know them ignores them, the validator reads past them.
 - 2026-12-23: a pause cue takes minutes, `[pause 2m]`, as well as seconds; a bare number, `[pause 5]`, is seconds, and a writer
   writes the s. Additive, but a reader that knows only seconds does not take `[pause 2m]` for a cue.
 - 2026-12-22: a layout's areas are numbers in its order (`data-area="1"`, `data-continues="3"`), with no names and no types.

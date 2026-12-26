@@ -8,6 +8,14 @@
   S.routes = S.routes || {};
   const routes = S.routes.library = S.routes.library || {};
 
+  /** (here) What the pages show of a library beside its name: {shared: {own, from, readonly, trusted, asked, tag}}. */
+  routes.shared_of = async (path) => {
+    const found = await S.libraries.info(path);
+    const own = !Object.keys(found).length || found.mine === true;
+    return { shared: { own, from: await S.libraries.repository(path).catch(() => ""), readonly: found.readonly === true, trusted: !Object.keys(found).length || found.trusted === true,
+      asked: !Object.keys(found).length || found.asked === true, tag: S.libraries.tag(found) } };
+  };
+
   /** What is kept in memory of the library is looked at afresh (Python: deck._INDEX["at"] = deck._PRES["at"] =
    *  deck._LIBRARY["at"] = 0.0). */
   const forget = () => {
@@ -47,6 +55,8 @@
       // (Python wrote the person's home folder as "~"; a path in the tree has none.)
       library: { path: S.deck.HOME, own: await S.deck.is_library(),
         examples: S.deck.is_examples(), readonly: S.deck.examples_readonly(),
+        // (here: its name, and what this device knows of a library that was added: Shared Libraries, libraries.js)
+        name: py.path.basename(S.deck.HOME), ...(await routes.shared_of(S.deck.HOME)),
         // (a format this tool does not know: the page says so in its one line; "" otherwise)
         format: await S.deck.format_unknown(),
         // (why, for the badge: "older" or "unsaid", which ./slide migrate brings up, or "newer")
@@ -150,27 +160,103 @@
         // (here: an address on GitHub makes a library from that repository: app/server/github.js's clone, the
         // browser's `git clone`, into a folder of the repository's name; the library then syncs with it.)
         let folder = text("path");
-        if (/^(https?:\/\/|git@)/i.test(folder.trim())) {
+        // (owner/repository too, when no library here has that name: the switcher's Add a library.)
+        const short = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/.test(folder.trim()) && !(await libraries.is_library(libraries.folder_named(folder.trim())));
+        if (/^(https?:\/\/|git@)/i.test(folder.trim()) || short) {
           const at = S.github.parse(folder);
           if (!at) throw new libraries.Refused(S.github.NOT_GITHUB);
+          // (the same repository is not added twice: the library that follows it is the answer)
+          for (const known of await libraries.known()) {
+            if (!known.builtin && known.there && (known.from || "").toLowerCase() === `${at.owner}/${at.repo}`.toLowerCase()) {
+              return h.send_json({ path: known.path, already: true, ...(await routes.shared_of(known.path)), libraries: await libraries.known() });
+            }
+          }
           let target = libraries.folder_named(at.repo);
           for (let n = 2; await S.fs.exists(target); n++) target = libraries.folder_named(`${at.repo}-${n}`);
-          try { await S.sync.alone(() => S.github.clone(folder, target)); }
+          let made;
+          try { made = await S.sync.alone(() => S.github.clone(folder, target)); }
           catch (e) { if (!(e instanceof S.github.Refused)) throw e; throw new libraries.Refused(e.message); }
           if (!(await libraries.is_library(target))) {
             await S.fs.rmtree(target);
             throw new libraries.Refused(`${at.owner}/${at.repo} is not a library (it has no slides/ and presentations/)`);
           }
           folder = target;
+          // What this device knows of it (libraries.info): where it came from, whether GitHub lets this token push
+          // to it (else it is read only here), and that its slides' code does not run until the person says they
+          // trust it ({"mine": true}: one's own library, got back on a new device: trusted, never asked).
+          const mine = request.mine === true;
+          await libraries.set_info(target, { from: `${at.owner}/${at.repo}`, readonly: !made.push, trusted: mine, asked: mine, ...(mine ? { mine: true } : {}), checked: Math.floor(py.time()) });
+          await S.github.identify(target).catch(() => false);
         }
-        return h.send_json({ path: await libraries.remember(folder), libraries: await libraries.known() });
+        const kept = await libraries.remember(folder);
+        return h.send_json({ path: kept, ...(await routes.shared_of(kept)), libraries: await libraries.known() });
+      }
+      if (path === "/api/libraries/new") {
+        // (here) Another library kept on this device, by its name; it is opened. The name is the folder under /lib.
+        const name = text("name").trim();
+        if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,62}$/u.test(name) || name.endsWith(".") || name.endsWith(" ")) throw new libraries.Refused("Give the library a name of letters, digits, spaces, - and _ (it is a folder's name).");
+        const target = libraries.folder_named(name);
+        if (await S.fs.exists(target)) throw new libraries.Refused(`There is a library called ${name} already: choose another name.`);
+        const was = deck.HOME;
+        if (await libraries.is_library(was) && !deck.is_examples()) await libraries.remember(was);
+        try { await deck.library_init(target, false); }
+        catch (e) { if (!(e instanceof S.DeckError)) throw e; throw new libraries.Refused(e.message); }
+        forget();
+        await libraries.remember(target);
+        if (!deck.is_examples(was)) await S.places.set_config({ shared: { ...(await libraries.shared()), previous: was } }, deck.CONFIG);
+        S.pictures.RENDER.keys.clear();
+        await S.github.identify(target).catch(() => false);
+        return h.send_json({ path: target, libraries: await libraries.known() });
+      }
+      if (path === "/api/libraries/trust") {
+        // (here) The answer to "Trust this library?", and the switcher's way to change it: its slides' code runs or not.
+        const [root_, builtin] = await libraries.root_of(text("path") || deck.HOME);
+        if (builtin || !Object.keys(await libraries.info(root_)).length) throw new libraries.Refused("A library made on this device is your own: there is nothing to ask.");
+        await libraries.set_info(root_, { trusted: request.trusted === true, asked: true });
+        forget();
+        return h.send_json({ path: root_, ...(await routes.shared_of(root_)), libraries: await libraries.known() });
+      }
+      if (path === "/api/libraries/remove") {
+        // (here) An added library taken off this device: its folder here goes; the repository on GitHub is not touched.
+        // Only one that was added from GitHub (it can be added again), never the open one, never with versions GitHub lacks.
+        const [root_, builtin] = await libraries.root_of(text("path"));
+        const found = await libraries.info(root_);
+        if (builtin || !Object.keys(found).length) throw new libraries.Refused("Only a library that was added from GitHub can be removed here.");
+        if (py.path.normpath(root_) === py.path.normpath(deck.HOME)) throw new libraries.Refused("That library is open: open another one first.");
+        const follows = await S.git.upstream(root_), head = (await S.git.head(root_)).oid, theirs = follows ? await S.git.resolve_ref(root_, follows.ref) : null;
+        if (request.force !== true && (!theirs || (head !== theirs && !(await S.git.is_ancestor(root_, head, theirs))))) {
+          return h.send_json({ error: "That library has versions here that are not on GitHub yet: they would be lost.", unsent: true }, 409);
+        }
+        await S.sync.alone(() => fs.rmtree(root_));
+        await libraries.set_info(root_, null);
+        const listed = (await deck.configured()).libraries;
+        await S.places.set_config({ libraries: (Array.isArray(listed) ? listed : []).filter((p) => libraries.folder_named(p) !== root_) }, deck.CONFIG);
+        forget();
+        return h.send_json({ removed: root_, libraries: await libraries.known() });
+      }
+      if (path === "/api/libraries/fetch") {
+        // (here) The added libraries fetched now ({path}: that one), waited for: the borrowed list's Check now.
+        const one = text("path");
+        const done = await S.sync.alone(() => one ? S.borrow.refresh(libraries.folder_named(one)).then((d) => [{ path: libraries.folder_named(one), ...d }]) : S.borrow.refresh_all());
+        return h.send_json({ fetched: done, libraries: await libraries.known() });
+      }
+      if (path === "/api/libraries/borrow") {
+        // (here) A slide or a presentation copied from one library into another with a note of where it came from
+        // (app/server/borrow.js). {kind, name, from, to}: `to` names the library it goes to (the open one when not said).
+        // ({"look": true}: nothing is copied; the answer says how many slides it would bring and which hold code.)
+        if (request.look === true) return h.send_json(await S.borrow.look(text("kind"), text("name"), text("from") || deck.HOME));
+        try { return h.send_json(await S.borrow.take(text("kind"), text("name"), text("from") || deck.HOME, text("to") || deck.HOME)); }
+        catch (e) { if (!(e instanceof S.borrow.Refused)) throw e; throw new libraries.Refused(e.message); }
       }
       if (path === "/api/libraries/open") {
         const [root_, builtin] = await libraries.root_of(text("path"));
-        if (libraries.readonly(root_, builtin)) {
+        // (here: a library that is read only for this person is opened all the same, to look in and copy from: serve.js refuses its writes.)
+        if (builtin && await libraries.readonly(root_, builtin)) {
           throw new libraries.Refused("the built-in examples are read only in an installed tool: copy them into a library of your own");
         }
         if (await libraries.is_library(deck.HOME) && !deck.is_examples()) await libraries.remember(deck.HOME);  // the one left stays known, to go back to
+        // (here: the one left is the one "Copy to…" offers first)
+        if (py.path.normpath(deck.HOME) !== py.path.normpath(root_) && !deck.is_examples()) await S.places.set_config({ shared: { ...(await libraries.shared()), previous: deck.HOME } }, deck.CONFIG);
         deck.HOME = root_;
         forget();
         if (!builtin) await libraries.remember(root_);
@@ -204,6 +290,7 @@
     const wanted = text("path").trim() || deck.DEFAULT_LIBRARY;
     const said = await deck.library_init(wanted, ("examples" in request ? request.examples : true) !== false);
     forget();
+    if (S.github && S.github.identify) await S.github.identify(deck.HOME).catch(() => false);  // (here: the history in the GitHub account's name, when a token is saved)
     // The welcome's "Download a private browser for slide pictures", where it was offered: in the background.
     // (Never offered here, first_run's "chromium" being null; a page that sends it all the same is answered as
     // Python answered: nothing is downloaded. The answer to the question is kept in the config file, as
@@ -227,5 +314,7 @@
     return h.send_json({ name: first_, history: await S.history.commit_now(written, [["lib", "examples", "the examples added"]], "new") });
   };
 })(typeof self !== "undefined" ? self : globalThis);
+// Added here (Shared Libraries, 2026-12-26): /api/libraries/new, /trust, /remove, /fetch, /borrow; what /add records of a
+// library from GitHub; shared_of and the "shared" of /api/presentations; a read-only library may be opened.
 // Not carried over: CHOOSER (the tkinter dialog's program), and what choose_file and reveal ran (a dialog, open,
 // explorer, xdg-open: no other program is here).

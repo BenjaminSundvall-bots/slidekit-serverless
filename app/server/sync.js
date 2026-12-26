@@ -230,6 +230,8 @@
     const [remote] = await sync.upstream();
     if (!remote) return { ok: false, error: "No upstream is set: set one first." };
     if (await S.deck.git_busy(S.deck.HOME)) return { ok: false, error: await sync.busy_explained() };
+    // (here: a library that is read only for this person only fetches: libraries.readonly_for_you.)
+    if (await S.libraries.readonly_for_you()) return { ok: false, error: S.libraries.READONLY_SAID + "." };
     await S.history.close_all("before a push");
     const [known, out] = await sync.git("push");
     if (known) { sync.STATE.pushed = py.time(); sync.STATE.error = ""; }
@@ -516,7 +518,8 @@
     const last_commit = parseInt((await sync.git("log", "-1", "--format=%ct"))[1].trim() || "0", 10) || 0;
     if (now - last_fetch > config.interval * 60 || (ahead && now - last_commit > sync.PUSH_DELAY)) {
       let done = await sync.fetch();
-      if (!done.ok) return sync.rest(now, done.error);  // (no network: a failed fetch leaves FETCH_HEAD's time, so every turn would try again)
+      if (!done.ok) return sync.rest(now, done.error);
+      await sync.rights();  // (here: whether this device may still push to it, asked with the fetch)  // (no network: a failed fetch leaves FETCH_HEAD's time, so every turn would try again)
       // (reached again: what the rest said, when it was that, is over)
       if (resting && STATE.error === resting.error) STATE.error = "";
       STATE.resting = null;
@@ -526,11 +529,22 @@
         if (!done.ok) return sync.rest(now, done.error, !done.conflict);  // (a conflict pauses instead, and the panel says it its own way)
       }
     }
-    if (ahead && now - last_commit > sync.PUSH_DELAY) {
+    if (ahead && now - last_commit > sync.PUSH_DELAY && !(await S.libraries.readonly_for_you())) {
       const done = await sync.push();
       return done.ok ? "" : sync.rest(now, done.error);
     }
     return "";
+  };
+
+  /** (here only) An added library's right to push, asked of GitHub again (libraries.info "readonly"): with a fetch,
+   *  never with every request. A library made on this device is not asked about. */
+  sync.rights = async () => {
+    const found = await S.libraries.info(S.deck.HOME);
+    if (!Object.keys(found).length) return;
+    const got = await sync.git("remote", "get-url", (await sync.upstream())[0] || "origin");
+    if (!got[0]) return;
+    try { await S.libraries.set_info(S.deck.HOME, { readonly: !(await S.github.may_push(got[1].trim())), checked: Math.floor(py.time()) }); }
+    catch (e) { if (!(e instanceof S.github.Refused)) throw e; }
   };
 
   /** (no thread here: Python's loop called tick() every `period` seconds. Nothing runs in a browser while no page

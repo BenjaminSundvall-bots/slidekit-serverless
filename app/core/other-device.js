@@ -68,7 +68,7 @@ window.SlideOtherDevice = (() => {
         text: `Your other device syncs a library with ${repo} on GitHub. Add it here now? This device gets a copy that stays in step with it, and opens it.` });
       if (!add) return;
       say("Getting the library from GitHub…");
-      const added = await core.post("/api/libraries/add", { path: "https://github.com/" + repo });
+      const added = await core.post("/api/libraries/add", { path: "https://github.com/" + repo, mine: true });
       await core.post("/api/libraries/open", { path: added.path });
       location.reload();
     } catch (error) { say("That did not work: " + error.message, true); }

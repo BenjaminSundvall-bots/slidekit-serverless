@@ -699,6 +699,44 @@ Every file a slide uses MUST be in the slide's own folder, named relative to it 
 Attributes that name a file: `src`, `href`, `data-src`, `poster`, `data-background`, `data-background-image`, `data-background-video`.
 <!-- /generated:files -->
 
+### Where a copy came from
+
+A slide that was copied from another library MAY say so in a file `origin.json` in its folder. It is an
+addition: a reader that does not know it ignores the file, shows the slide as any other, and keeps the
+file with the slide's folder when it copies or moves the slide; nothing in `slide.html` refers to it,
+so no edit of the slide loses it. The reference tool's validator reads past it (it reports nothing for
+the file). A writer that copies a slide inside one library and gives the copy a new id SHOULD leave the
+file as it is (the copy came from the same original).
+
+```json
+{
+  "library": "acme/talks",
+  "slide": "quiet-otter",
+  "path": "slides/robots/quiet-otter",
+  "commit": "9f2c…",
+  "tree": "41ab…",
+  "copy": "c07d…",
+  "at": "2026-12-26T10:00:00Z"
+}
+```
+
+| Key | | Value | What it is |
+|---|---|---|---|
+| `library` | MUST | text | the library it came from: `owner/repository` on GitHub, or the library's name where it has no repository |
+| `slide` | MUST | an id | the slide's id in that library (the copy has an id of its own) |
+| `path` | MAY | text | the slide's folder there, from the library's top |
+| `commit` | MAY | 40 hex digits, or `""` | the commit of that library the copy was taken at |
+| `tree` | MAY | 40 hex digits, or `""` | the git tree id of the slide's folder in that commit: the version that was copied. The original has changed when its folder's tree id is another one now |
+| `copy` | MAY | 40 hex digits | the git tree id of the copy's own folder as it was taken, without `origin.json` and without the files git ignores: the copy was changed since when its folder's tree id is another one |
+| `at` | MAY | a time (ISO 8601, UTC) | when it was copied |
+| `updated` | MAY | a time | when the copy was last replaced by the original as it was then (`commit`, `tree` and `copy` are of that moment) |
+| `declined` | MAY | 40 hex digits | a version of the original (a tree id) that was looked at and not taken: a tool offers that version no more |
+
+A presentation that was copied whole MAY say the same of itself in its `presentation.json`, as
+`"origin": {"library", "presentation" (its id there), "name" (its folder there), "commit", "at"}`; each
+of its slides carries its own `origin.json`. Removing the file (or the key) is how a copy stops following
+its original; nothing else changes.
+
 ### Comments
 
 A slide MAY have comments: notes to self ("check this number") and instructions to carry out ("make

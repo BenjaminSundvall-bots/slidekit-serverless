@@ -405,3 +405,31 @@ body.side-by-side > header.top { grid-column: 1 / -1; }
 .new-talk-field input[type="text"] { font: inherit; padding: 7px 9px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: var(--bg, transparent); color: var(--text); }
 .new-talk-more summary { cursor: pointer; font-size: var(--ui-size-label); color: var(--muted, inherit); }
 .new-talk-error { color: var(--ui-danger); margin: 8px 0 0; }
+
+/* Several libraries (library/shared.js; the browser version). The library's name in the status line is the switcher. */
+.library-switch { display: inline-flex; align-items: center; gap: var(--ui-space-1); padding: 2px var(--ui-space-2); border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.library-switch:hover, .library-switch[aria-expanded="true"] { border-color: var(--line); background: var(--panel); }
+.library-caret { color: var(--muted); font-size: var(--ui-size-caption); }
+.library-tag { margin-left: 0; }
+body.library-readonly :is(#new, #import, .topic-rename, .start-strip) { display: none; }
+/* The one component that adds a library: the first visit's welcome and the switcher's dialog. */
+.add-library-part { margin: var(--ui-space-4) 0 0; font-size: var(--ui-size-label); color: var(--muted); font-weight: 700; }
+.add-library .first-run-row { margin-top: var(--ui-space-2); }
+.add-library .hint { margin: 0; font-size: var(--ui-size-label); color: var(--muted); }
+.other-ask.add-library-ask { width: min(560px, calc(100vw - 2 * var(--ui-space-4))); max-width: none; box-sizing: border-box; }
+.add-library-ask .first-run-row input { flex: 1; min-width: 0; font: inherit; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: var(--bg, transparent); color: var(--text); }
+.add-library-ask .first-run-row label { flex: 1 1 220px; }
+/* A slide copied from another library: where it came from, and that its original has changed. */
+.borrowed { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); margin-left: var(--ui-space-2); vertical-align: baseline; }
+.borrowed-from { padding: 0; border: 0; background: none; color: var(--muted); font: var(--ui-size-caption) var(--ui-font); text-align: left; }
+button.borrowed-from { cursor: pointer; }
+button.borrowed-from:hover { color: var(--text); text-decoration: underline; }
+button.borrowed-update { background: none; font-family: var(--ui-font); cursor: pointer; }
+button.borrowed-update:hover { background: var(--panel); }
+.label .borrowed, .card-text .borrowed { display: flex; margin: 2px 0 0; }
+.borrowed-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
+.borrowed-filter { padding: 2px 10px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-round); background: none; color: var(--muted); font: var(--ui-size-label) var(--ui-font); cursor: pointer; }
+.borrowed-filter:hover { color: var(--text); }
+.borrowed-filter.on { border-color: var(--accent); color: var(--ui-accent-text); }
+.borrowed-tools .link-button { font-size: var(--ui-size-label); }
+@media (max-width: 640px) { td .borrowed { display: flex; margin-left: 0; } }

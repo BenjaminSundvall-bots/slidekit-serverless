@@ -22,7 +22,11 @@ import { fileURLToPath } from "node:url";
 const GIT = fs.existsSync("/usr/bin/git") ? "/usr/bin/git" : "git";
 const HEX = /^[0-9a-f]{40}$/;
 
-export async function start({ port = 0, root, token = "mock-token-0000" } = {}) {
+// `users`: more tokens, each an account of its own: {"<token>": {login, id, name, push}}; `push: false` is an
+// account that may read the repositories and not write to them (GET /repos/o/r says permissions.push false, a write
+// is 403). GET /user says whose token it is (the first token's account is "mock-user", id 1, which may push).
+export async function start({ port = 0, root, token = "mock-token-0000", users = {} } = {}) {
+  const accounts = { [token]: { login: "mock-user", id: 1, name: "Mock User", push: true }, ...users };
   const state = { fail: "", truncate: 0, wait: 2, stats: {}, limited: 0 };
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "github-mock-"));
   let serial = 0;
@@ -167,18 +171,20 @@ export async function start({ port = 0, root, token = "mock-token-0000" } = {}) 
     const kind = `${request.method} ${rest.replace(/[0-9a-f]{40}/g, "{sha}").replace(/^(\/git\/(?:ref|refs|matching-refs)\/heads)(\/.*)?$/, "$1/{branch}").replace(/^\/contents\/.*/, "/contents/{path}") || "/"}`;
     state.stats[kind] = (state.stats[kind] || 0) + 1;
     if (state.fail === "slow") await new Promise((done) => setTimeout(done, 400));
-    if ((request.headers.authorization || "") !== "Bearer " + token || state.fail === "401") return fail(401, "Bad credentials");
+    const account = accounts[(request.headers.authorization || "").replace(/^Bearer /, "")];
+    if (!account || state.fail === "401") return fail(401, "Bad credentials");
     if (state.fail === "limit") return fail(403, "API rate limit exceeded for user ID 1.", { "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": String(Math.floor(Date.now() / 1000) + 1800) });
     if (state.fail === "secondary" && state.limited++ < 2) return fail(403, "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.", { "Retry-After": String(state.wait) });
     if (state.fail === "403") return fail(403, "Resource not accessible by personal access token");
-    if (state.fail === "readonly" && write) return fail(403, "Resource not accessible by personal access token");
+    if ((state.fail === "readonly" || account.push === false) && write) return fail(403, "Resource not accessible by personal access token");
+    if (url.pathname === "/user" && !write) return send(200, { login: account.login, id: account.id, name: account.name === undefined ? null : account.name, type: "User" });
     if (!m) return fail(404, "Not Found");
     const [, owner, name] = m, dir = repo_of(owner, name), base = api(`http://${request.headers.host}`, owner, name);
     if (!dir) return fail(404, "Not Found");
     const EMPTY = "Git Repository is empty.";
     let p;
     // ---- the repository
-    if (rest === "" && !write) return send(200, { id: 1, name, full_name: `${owner}/${name}`, private: true, default_branch: default_branch(dir), permissions: { admin: false, push: state.fail !== "readonly", pull: true } });
+    if (rest === "" && !write) return send(200, { id: 1, name, full_name: `${owner}/${name}`, private: true, default_branch: default_branch(dir), permissions: { admin: false, push: state.fail !== "readonly" && account.push !== false, pull: true } });
     // ---- refs
     if ((p = /^\/git\/ref\/(heads\/.+)$/.exec(rest)) && !write) {
       if (empty(dir)) return fail(409, EMPTY);

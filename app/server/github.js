@@ -79,6 +79,42 @@
     await fs.write(github.token_file(), py.json_dumps({ token }, { indent: 2 }) + "\n");
     return github.describe();
   };
+  /** Whose token it is, as GitHub says (GET /user): {login, id, name}, kept beside the token and asked once per token;
+   *  null without a token, or when GitHub does not tell (offline, a token that may not ask). For the name in the
+   *  libraries' histories (identify below): Shared Libraries, 2026-12-26. */
+  github.whoami = async () => {
+    const found = await S.places.read_json(github.token_file(), {}, true);
+    if (typeof found.token !== "string" || !found.token) return null;
+    if (py.is_dict(found.user) && found.user.login) return found.user;
+    let told;
+    try { told = await call(null, "GET", "/user"); } catch (e) { if (!(e instanceof Refused)) throw e; return null; }
+    if (!py.is_dict(told) || typeof told.login !== "string" || !told.login) return null;
+    const user = { login: told.login, id: told.id, name: typeof told.name === "string" && told.name.trim() ? told.name.trim() : told.login };
+    const now = await S.places.read_json(github.token_file(), {}, true);
+    if (now.token === found.token) await fs.write(github.token_file(), py.json_dumps({ ...now, user }, { indent: 2 }) + "\n");
+    return user;
+  };
+  /** A library's history is written in the account's name: user.name its name (or login) and user.email its
+   *  no-reply address at GitHub, unless the repository names someone already (the person set it, or it was set
+   *  here before for the same account). → true when it was set. */
+  github.identify = async (folder) => {
+    const user = await github.whoami();
+    if (!user || !S.git || !(await S.git.repo(folder))) return false;
+    const email = `${user.id}+${user.login}@users.noreply.github.com`;
+    const now = await S.git.exec(folder, "config", "user.name"), mail = await S.git.exec(folder, "config", "user.email");
+    const named = now.status === 0 ? now.stdout.trim() : "", mailed = mail.status === 0 ? mail.stdout.trim() : "";
+    if (named && mailed !== email) return false;  // (someone's own name: left)
+    if (named === user.name && mailed === email) return false;
+    await S.git.exec(folder, "config", "user.name", user.name);
+    await S.git.exec(folder, "config", "user.email", email);
+    return true;
+  };
+  /** Whether this device's token may push to a repository: GitHub's own word (permissions.push of GET /repos/o/r);
+   *  a repository that does not say (one read without rights) may not. */
+  github.may_push = async (url) => {
+    const info = await call(need(url), "GET", "");
+    return !!(py.is_dict(info.permissions) && info.permissions.push === true);
+  };
   github.remove_token = async () => {
     if (await fs.isfile(github.token_file())) await fs.remove(github.token_file());
     return github.describe();
@@ -514,7 +550,7 @@
       await run("checkout", sha, "--", ".");
       await run("config", `branch.${branch}.remote`, "origin");
       await run("config", `branch.${branch}.merge`, `refs/heads/${branch}`);
-      return { folder, branch, sha };
+      return { folder, branch, sha, push: !!(py.is_dict(info.permissions) && info.permissions.push === true) };
     } catch (e) { await fs.rmtree(folder); throw e; }
   };
 })(typeof self !== "undefined" ? self : globalThis);
