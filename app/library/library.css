@@ -57,15 +57,12 @@ h2.part { margin: 22px 0 8px; font-size: var(--ui-size-body); font-weight: 700; 
 .first-run-row input { flex: 1; min-width: 0; font: inherit; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: var(--bg, transparent); color: var(--text); }
 .first-run-check { display: block; margin: 0 0 10px; }
 .first-run .hint { margin: 0; font-size: var(--ui-size-label); }
-.first-run .first-run-quiet { color: var(--muted); font-size: var(--ui-size-label); }
-.first-run-backup { margin-top: var(--ui-space-2); }
-.first-run-backup .first-run-row { margin: var(--ui-space-2) 0; }
 .first-run-more { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-6); align-items: center; margin-top: var(--ui-space-6); padding-top: var(--ui-space-4); border-top: var(--ui-line-width) solid var(--line); }
 .first-run-hub { margin-top: var(--ui-space-3); }
+/* A first visit shows the welcome alone: the tool's examples and the bar's lists wait for a library. */
+body.first-visit :is(#status, #talks, #found, #slides, #looks, header .tabs, #search, #new, #import, .view-wrap, .ui-history) { display: none; }
+.backup-offer { display: block; margin-top: var(--ui-space-1); color: var(--muted); }
 .first-run a { color: inherit; }
-.first-run .first-run-soon { position: relative; opacity: 0.55; cursor: default; text-decoration: none; }
-.first-run-soon .soon-tag { margin-left: var(--ui-space-2); display: inline-block; padding: 1px var(--ui-space-1) 0; border: 1.5px solid var(--ui-danger); border-radius: var(--ui-radius-small);
-  color: var(--ui-danger); font: 700 var(--ui-size-caption)/1.35 var(--ui-font); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-6deg); }
 .empty code, #toast code { font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
 
 /* Start a new presentation (library audit item 1): Blank, then one card per theme, as PowerPoint's home screen. */

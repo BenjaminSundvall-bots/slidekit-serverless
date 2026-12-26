@@ -965,10 +965,20 @@
   // first visit waits for the examples to be fetched: nothing here says a library was made on this device yet.
   const HOSTED = typeof window.SLIDE_BASE === "string";
   const early = () => { if (HOSTED && !local.get("library:made", false) && !document.querySelector(".first-run")) firstRunBrowser({ offer: "/lib/slides" }); };
+  // A library kept on this device only says so beside its name, with the way to a copy on GitHub (History's Sync).
+  async function backUp() {
+    document.querySelector(".backup-offer")?.remove();
+    const brief = await get("/api/sync/brief").catch(() => null);
+    if (!brief || brief.upstream) return;
+    document.getElementById("status").append(h("span", { className: "backup-offer" }, "On this device only · ",
+      button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it", () => core.openHistory(), "link-button")));
+  }
   function firstRun(where) {
     if (HOSTED) local.set("library:made", !where.first);
     if (where.first && where.browser && document.querySelector(".first-run")) return;  // (drawn early: left as it is, with what is typed in it)
     document.querySelector(".first-run")?.remove();
+    document.body.classList.toggle("first-visit", !!(where.first && where.browser));
+    if (HOSTED && where.own) backUp();
     if (!where.first || (where.demo && remembered("first-run-later", false))) return;
     if (where.browser) return firstRunBrowser(where);
     const path = h("input", { type: "text", value: where.offer, spellcheck: false, ariaLabel: "Folder for your library",
@@ -1014,42 +1024,20 @@
     const tokenField = () => h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
     const hubState = async () => { await core.load("/core/history.js").catch(() => null); return get("/api/github/token").catch(() => ({ saved: false })); };
 
-    // The new library, ready to create: its name, and (asked for) the GitHub repository that keeps a copy.
+    // The new library, ready to create: its name. (A copy on GitHub is offered once it is made: backUp below.)
     const name = h("input", { type: "text", value: "slides", spellcheck: false, ariaLabel: "The library's name" });
-    const backup = h("div", { className: "first-run-backup", hidden: true });
-    let repo = null, token = null, state = { saved: false };
     const create = button("Create library", "A library of your own, kept in this browser", async () => {
-      const wants = repo && repo.value.trim();
-      if (!name.value.trim() || (wants && !state.saved && !token.value.trim())) return (wants ? token : name).focus();
+      if (!name.value.trim()) return name.focus();
       create.disabled = true;
       try {
         await post("/api/library/init", { path: name.value.trim(), examples: false });
         local.set("library:made", true);
-      } catch (error) { create.disabled = false; return fail(error); }
-      if (wants) {
-        try {
-          if (token.value.trim()) await post("/api/github/token", { token: token.value.trim() });
-          toast(["Connecting the library to GitHub…"]);
-          await post("/api/sync/upstream", { url: wants });
-        } catch (error) {  // (the library is made; the repository is tried again from History)
-          await ask({ title: "The library is made, but it is not connected to GitHub.", text: error.message + " Try again from History (the clock, top right).", notice: true, action: "OK" });
-        }
-      }
-      location.href = location.pathname;
+        location.href = location.pathname;
+      } catch (error) { create.disabled = false; fail(error); }
     }, "button primary");
     name.addEventListener("keydown", (event) => { if (event.key === "Enter") create.click(); });
-    const backupLink = button("Back it up to a GitHub repository…", "Every change is then also kept in the repository, and other devices can get the library from it. It can be added later, from History.", async () => {
-      if (!backup.hidden) { backup.hidden = true; repo.value = ""; return; }
-      state = await hubState();
-      repo = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, ariaLabel: "A GitHub repository that keeps a copy" });
-      token = tokenField();
-      backup.replaceChildren(h("div", { className: "first-run-row" }, h("label", {}, "Repository ", repo)),
-        ...(state.saved ? [] : [tokenHint({}), h("div", { className: "first-run-row" }, h("label", {}, "Token ", token))]));
-      backup.hidden = false;
-      repo.focus();
-    }, "link-button first-run-quiet");
 
-    // Below the line: a library that is already on GitHub, and the tutorial still to come (ROADMAP: The Journey).
+    // Below the line: a library that is already on GitHub.
     const form = h("div", { className: "first-run-hub", hidden: true });
     const hub = button("I already have a library on GitHub", "Get your library from its GitHub repository", async () => {
       if (!form.hidden) { form.hidden = true; return; }
@@ -1076,14 +1064,12 @@
         (saved.saved ? address : theirs).focus();
       } catch (error) { fail(error); }
     }, "link-button");
-    const tutorial = h("button", { type: "button", className: "link-button first-run-soon", disabled: true, title: "Still to come: a first presentation to play with, straight in the editor" },
-      "Start with the tutorial", h("span", { className: "soon-tag" }, "Soon"));
+    document.body.classList.add("first-visit");  // (the tool's examples are not listed behind the welcome: library.css)
     talksEl.before(h("section", { className: "first-run", ariaLabel: "Start" },
       startMark(), h("h2", {}, "Make slides in your browser"),
       h("p", {}, "Your slides are kept in a library on this device. Give it a name and begin."),
       h("div", { className: "first-run-row" }, h("label", {}, "Name ", name), create),
-      backupLink, backup,
-      h("div", { className: "first-run-more" }, hub, tutorial), form));
+      h("div", { className: "first-run-more" }, hub), form));
     if (matchMedia("(pointer: fine)").matches) { name.focus(); name.select(); }  // (not on a phone: its keyboard would cover the card)
   }
 
