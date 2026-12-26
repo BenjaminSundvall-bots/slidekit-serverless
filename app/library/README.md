@@ -10,6 +10,7 @@ a tab, with a strip to start a new presentation. It is a page of its own: `index
 | `library.js`, `library.css` | `SlideLibraryPage` | the page: the four tabs' specs, Presentations' grid or list and Slides' rows with their ⋯ menus, the New presentation strip |
 | `looks.js`, `looks.css` | `SlideLooks` | the Themes and Layouts tabs, fetched when one is first opened: the editor's picker (`core/picker.js`: the Themes and Layout panels' tiles, built-ins copy-only, ✎ and copy in the corner, usage on hover), each tile one of the tab's things (tab.js), narrowed by the top bar's search; a second click opens the editor (`&look=theme:<name>`), where every change to a look is made; New theme… and New layout… (`make`), the copy icon "… (copy)" |
 | `libraries.js` | `SlideLibraries` | the Libraries panel: several libraries side by side, copying and moving between them |
+| `shared.js` | `SlideShared` | the browser version's several libraries: the switcher (the library's name in the status line), the one component that adds a library (`adder`: the first visit's welcome and the switcher's "Add a library" dialog), the trust question, "Copy to…", and on the Slides tab where a copied slide came from, "Update available" and the Borrowed slides filter (the comparison is `core/borrowed.js`) |
 
 How it talks to the others: it reads and writes through the server (`/api/presentations`,
 `/api/library`, `/api/looks` and the rest, listed in `app/backend/routes/__init__.py`), and opens the other pages
