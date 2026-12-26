@@ -45,7 +45,7 @@ h2.part { margin: 22px 0 8px; font-size: var(--ui-size-body); font-weight: 700; 
 /* An empty library: the two ways to begin. */
 .welcome { max-width: 620px; margin: 40px auto; padding: 28px var(--ui-space-8); text-align: center; background: var(--panel); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); }
 .welcome h2 { margin: 0 0 8px; color: var(--text); font-size: var(--ui-size-title); }
-.welcome .starts { display: flex; gap: var(--ui-space-3); justify-content: center; margin: 20px 0 12px; }
+.welcome .starts { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); justify-content: center; margin: 20px 0 12px; }
 .welcome .start { font-size: var(--ui-size-heading); padding: 9px 18px; }
 .welcome .hint { margin: 0; font-size: var(--ui-size-label); }
 /* The first run: make your library (library.js firstRun). */
@@ -61,7 +61,9 @@ h2.part { margin: 22px 0 8px; font-size: var(--ui-size-body); font-weight: 700; 
 .first-run-soon { position: relative; opacity: 0.55; cursor: default; }
 .first-run-soon .soon-tag { position: absolute; right: -10px; top: -9px; padding: 1px var(--ui-space-1) 0; border: 1.5px solid var(--ui-danger); border-radius: var(--ui-radius-small);
   background: var(--panel); color: var(--ui-danger); font: 700 var(--ui-size-caption)/1.35 var(--ui-font); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-6deg); }
-.first-run-hub { margin-top: var(--ui-space-3); }
+.first-run-hub, .first-run-new { margin-top: var(--ui-space-3); }
+.first-run a { color: inherit; }
+.first-run-new .first-run-row { margin: var(--ui-space-2) 0; }
 .empty code, #toast code { font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
 
 /* Start a new presentation (library audit item 1): Blank, then one card per theme, as PowerPoint's home screen. */
