@@ -21,8 +21,9 @@
 // poster (a file of the slide), else YouTube's picture, fetched unless --no-posters.
 //
 // What differs here, each said where it is (no program can be run from a service worker):
-// - the filmstrip's small pictures were drawn by a headless Chromium (html_thumbs.py): there is none, so the file is
-//   written as Python wrote it without one, and the presenter view's filmstrip shows the slides' titles (draw_thumbs);
+// - the filmstrip's small pictures were drawn by a headless Chromium (html_thumbs.py): there is none, so only the
+//   pictures the pages have drawn already are used, when every slide has one (draw_thumbs); else the file is
+//   written as Python wrote it without one, and the presenter view's filmstrip shows the slides' titles;
 // - a PDF was printed from the file by a headless Chromium (pdf_out.py): refused, with what to do instead (print_pdf,
 //   main), and no PDF backup is made beside the copy (pdf_backup);
 // - pictures are not made smaller (shrink): they are kept as they are, as Python kept them without a browser;
@@ -370,9 +371,50 @@
   /** The filmstrip's small pictures (html_thumbs.py), one per slide, drawn from the file itself in a headless
    *  Chromium. Returns [the data URIs, or null when no browser could draw them (the filmstrip then shows titles), and
    *  what drew them or why not].
-   *  (No program can be started here: Python's answer without Playwright and without uv, before anything is drawn.
-   *  Nothing of html_thumbs.py is carried over: it is a script for that browser.) */
-  html_out.draw_thumbs = async (name, page, report, folder) => [null, html_out.NO_BROWSER];
+   *  (No program can be started here, so nothing is drawn from the file. What html_thumbs.py did with a slide whose
+   *  picture the tool already had is done: that picture (drawn by a page and kept, pictures.js) is made smaller, by
+   *  this worker's own canvas. That is done only when every slide's picture is there, in this talk's look, with no
+   *  slide left out before it; a slide whose picture is not the audience's (steps, a video: report.plain), which
+   *  html_thumbs.py drew from the file, keeps its title, as one it could not draw. Otherwise, and where the worker
+   *  has no canvas (the checks in Node), the answer is Python's without Playwright and without uv.) */
+  html_out.draw_thumbs = async (name, page, report, folder) => {  // eslint-disable-line no-unused-vars
+    const deck = S.deck, none = [null, html_out.NO_BROWSER];
+    if (truthy(report.left) || typeof root.OffscreenCanvas !== "function" || typeof root.createImageBitmap !== "function") return none;
+    let keys;
+    try { keys = (await deck.describe(name)).slides.map((s) => s.thumb); }
+    catch (e) { if (!(e instanceof S.DeckError)) throw e; keys = []; }
+    if (keys.length !== report.slides) return none;
+    const paths = keys.map((key) => py.path.join(deck.thumbnails_dir(), key + ".png"));
+    for (const path of paths) if (!(await fs.isfile(path))) return none;
+    const thumbs = [];
+    try {
+      for (let i = 0; i < paths.length; i++) thumbs.push(report.plain[i] ? await html_out.small(await fs.read(paths[i]), html_out.THUMB_SIZE[0], 0.8) : null);
+    } catch (e) { return none; }  // (a picture this browser cannot read or write)
+    report.thumbs_reused = thumbs.filter(Boolean).length;
+    if (!report.thumbs_reused) return none;
+    return [thumbs, { thumbs, type: thumbs.find(Boolean).split(";")[0].slice(5), browser: "this browser" }];
+  };
+
+  /** html_thumbs.py's SMALL: a PNG as a data URI `w` pixels wide, in its own proportions: WebP when this browser
+   *  can write it, else JPEG. Halved in steps, so the small picture stays sharp (one large step drops lines). */
+  html_out.small = async (png, w, quality) => {
+    const image = await root.createImageBitmap(new Blob([png], { type: "image/png" }));
+    const canvas = (width, height, from) => {
+      const made = new root.OffscreenCanvas(width, height), c = made.getContext("2d");
+      c.imageSmoothingQuality = "high";
+      c.drawImage(from, 0, 0, width, height);
+      return made;
+    };
+    let source = image, sw = image.width, sh = image.height;
+    while (sw / 2 >= w * 1.5) { sw = Math.round(sw / 2); sh = Math.round(sh / 2); source = canvas(sw, sh, source); }
+    const out = canvas(w, Math.round(w * image.height / image.width), source);  // (4:3 is 240 × 180)
+    let blob = await out.convertToBlob({ type: "image/webp", quality });
+    if (blob.type !== "image/webp") blob = await out.convertToBlob({ type: "image/jpeg", quality: Math.min(0.9, quality + 0.05) });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = "";
+    for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+    return `data:${blob.type};base64,${btoa(binary)}`;
+  };
 
   /** The presentation's one automatic copy (Benjamin, 2026-12-01): <name>.html, or "<name> (with
    *  notes).html" when the speaker notes are in it; the PDF likewise. No date in the name: the file's

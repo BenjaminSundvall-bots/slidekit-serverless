@@ -16,6 +16,7 @@
   const ROUTES = S.routes.ROUTES = [
     ["GET", "json", "/api/pictures", "pictures.get_pictures", [], null],
     ["GET", "json", "/api/library-pictures", "pictures.library_pictures", [], null],
+    ["GET", "json", "/api/pictures/draw", "pictures.get_draw", [...NOT_THERE], 404],  // (not Python's: the page draws a missing picture)
     ["GET", "json", "/api/presentations", "library.presentations", [], null],
     ["GET", "json", "/api/deck-stamp", "library.deck_stamp", [S.DeckError, S.OSError], 404],
     ["GET", "json", "/api/libraries", "library.get_libraries", [], null],
@@ -62,6 +63,7 @@
     ["POST", "raw", "/api/close-entry", "history.post_beat", [], null],
     ["POST", "raw", "/api/github/token", "history.post_github_token", [], null],  // (not Python's)
     ["POST", "raw", "/api/live", "live.post_live", [], null],
+    ["POST", "raw", "/api/pictures/draw", "pictures.post_draw", [], null],  // (not Python's: the picture a page drew, a PNG)
     ["POST", "body", "/api/upload-asset", "slides.post_upload_asset", [], null],
     ["POST", "body", "/api/look/upload", "looks.post_look_upload", [], null],
     ["POST", "body", "/api/convert", "convert.post_convert", [], null],

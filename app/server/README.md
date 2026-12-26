@@ -96,6 +96,13 @@ dialog, a browser) is not there: take the path Python took when it was missing, 
 away. A background loop (`history.start`, `pictures`, `sync.start`) is not started: keep the function that does one
 round, leave the thread out, and say `// (no thread here: …)`.
 
+**Slide pictures.** No headless browser draws them: `pictures.js` keeps Python's answers for a computer that could
+not draw (`RENDER.possible` false), and the page that asks for a missing picture (410) draws it itself
+(`app/core/slide-pictures.js`; `RENDER.page`, said to the pages as `by: "page"`): `GET /api/pictures/draw` says what
+to show and the picture's key, `POST /api/pictures/draw` takes the PNG and keeps it where Python kept it
+(`deck.thumbnails_dir()/<key>.png`, a slide's own `thumbnail.png`), refusing one whose key is no longer the slide's.
+`node tests/server/pictures-check.mjs` tries the backend's part.
+
 **Routes.** `routes/table.js` says what a handler is given. `self` is `h`: `h.send_json(payload, status)`,
 `h.send_bytes(body, kind, status, keep)`, `h.send_empty(status, location)`, `h.send_error(status, message)`,
 `await h.send_file(path)`, `await h.read_body(limit)`, `h.headers.get(name)`, `h.base`. Each `send_…` returns the

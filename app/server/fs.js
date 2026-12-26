@@ -244,12 +244,13 @@
   /** The file as text. OSError when it is not there, UnicodeError when it is not UTF-8. */
   // (Line ends are made "\n", as Python's text mode did: a file written on Windows reads the same.)
   fs.read_text = async (path) => py.text(await fs.read(path)).replace(/\r\n?/g, "\n");
-  /** Write a file (text, bytes or a Blob), making its folders. */
-  fs.write = async (path, data) => {
+  /** Write a file (text, bytes or a Blob), making its folders. `quiet`: fs.generation stays, for a file that
+   *  nothing kept in memory is made from (a slide's picture: pictures.js, keep). */
+  fs.write = async (path, data, quiet = false) => {
     const [store, rel] = find(path);
     if (!store || !rel) throw new S.OSError(`cannot write ${path}`);
     await store.put(rel, typeof data === "string" ? py.utf8(data) : data);
-    changed();
+    if (!quiet) changed();
   };
   fs.makedirs = async (path) => { const [store, rel] = find(path); if (!store) throw new S.OSError(`cannot make ${path}`); if (rel) await store.mkdir(rel); changed(); };
   /** os.listdir: the names in a folder, sorted. OSError when it is not a folder. */

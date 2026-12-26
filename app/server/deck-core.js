@@ -882,6 +882,9 @@
    *  change, and the next listing names the new one); with `fresh`, one older than the slide's file
    *  counts as none (what the background drawer looks for). */
   deck.own_picture = async (slide, fresh = false) => {
+    // (Where the page draws the pictures (pictures.RENDER.page) one older than its slide always counts as none:
+    // nothing draws it again in the background, and the page that is told of none draws it.)
+    if (S.pictures && S.pictures.RENDER.page && S.pictures.RENDER.possible === false) fresh = true;
     try {
       const picture = await fs.getmtime(await deck.thumbnail_path(slide));
       return fresh && picture < await fs.getmtime(await deck.slide_path(slide)) ? null : Math.trunc(picture * 1000);

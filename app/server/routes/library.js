@@ -42,7 +42,7 @@
   routes.presentations = async (_asked) => {
     const times = await S.opened.all_times();
     const listed = (await S.deck.library())[0].map((t) => ({ ...t, ...(Object.hasOwn(times, t.name) ? { opened: times[t.name] } : {}) }));
-    return { presentations: listed, pictures: S.pictures.RENDER.possible, notices: S.deck.notices(),
+    return { presentations: listed, pictures: S.pictures.said(), ...(S.pictures.RENDER.possible === false && S.pictures.RENDER.page ? { pictures_by: "page" } : {}), notices: S.deck.notices(),
       // Which library is open: its folder, and whether it is one of its own or the demo that comes with the tool.
       // (Python wrote the person's home folder as "~"; a path in the tree has none.)
       library: { path: S.deck.HOME, own: await S.deck.is_library(),

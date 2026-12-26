@@ -1029,7 +1029,7 @@
       const answer = await get("/api/presentations");
       talks = answer.presentations;
       pictures = answer.pictures !== false;
-      core.pictures.told(answer.pictures); // (null while the server is still finding out)
+      core.pictures.told(answer.pictures, answer.pictures_by); // (null while the server is still finding out; by "page": this page draws them)
       notices(answer.notices);
       // Which library is open: a folder of its own, or the demo that comes with the tool.
       const where = libraryWhere = answer.library || {};

@@ -52,33 +52,54 @@
   // 3 s (a picture takes about a tenth of a second once the drawer runs; a doubling wait showed one
   // drawn at 3.3 s only at 6 s), then after 1, 2, 4 … s, at most 30 s apart and 24 times in all, and
   // then given up (giveUp shows the slide live or by title).
-  let canDraw = null, asking = null, askedAt = 0;
+  // Where the tool runs without a server (app/server/, in the browser) nothing can draw in the background: the
+  // answer says by: "page", and a picture that is missing is drawn by this page itself, when it has nothing else to
+  // do (core/slide-pictures.js, fetched when the first one is missing), kept by the backend and then asked for again.
+  let canDraw = null, asking = null, askedAt = 0, byPage = false, drawer = null;
   function picturesPossible() {
     if (canDraw !== null) return Promise.resolve(canDraw);
     if (!asking || Date.now() - askedAt > 2000) {
       askedAt = Date.now();
       asking = fetch("/api/pictures", { cache: "no-store" }).then((r) => r.json())
-        .then((a) => { if (typeof a.pictures === "boolean") canDraw = a.pictures; return a.pictures; }, () => null);
+        .then((a) => { if (typeof a.pictures === "boolean") canDraw = a.pictures; byPage = a.by === "page"; return a.pictures; }, () => null);
     }
     return asking;
   }
+  const pageDrawer = () => drawer || (drawer = new Promise((done) => {
+    const script = document.createElement("script");
+    script.src = "/core/slide-pictures.js";
+    script.onload = () => done(window.SlidePictures || null);
+    script.onerror = () => done(null);
+    document.head.append(script);
+  }));
   function loadPicture(image, src, giveUp) {
     let tries = 0;
+    // Drawn by this page, once: asked for again when it is kept; one that still does not load is given up.
+    const drawHere = async () => {
+      const made = tries === 1 && await pageDrawer().then((draws) => !!draws && draws.draw(image, src));
+      if (!image.isConnected) return;
+      // (an address this page has not shown before: the browser shows a picture it has in memory without asking)
+      if (made) image.src = src + (src.includes("?") ? "&" : "?") + "try=" + Date.now().toString(36);
+      else if (giveUp) giveUp();
+    };
     image.addEventListener("error", async () => {
       tries += 1;
       if (!image.isConnected) return;
       if (tries > 24 || (await picturesPossible()) === false) { if (giveUp) giveUp(); return; }
+      if (byPage) { drawHere(); return; }
       const wait = tries <= 12 ? 250 : Math.min(1000 * 2 ** (tries - 13), 30000);
       setTimeout(() => { if (image.isConnected) image.src = src + (src.includes("?") ? "&" : "?") + "try=" + tries; }, wait);
     });
     // Low: a page's own requests go before its pictures (Firefox otherwise queued a search behind a list's
     // first pictures on its six connections, 250-300 ms at the busiest moment; Chromium already ranks them so).
     image.fetchPriority = "low";
+    // (One this page is already waiting to draw is known to be missing: not asked for, waited for with the others.)
+    if (byPage && window.SlidePictures && window.SlidePictures.waits(src)) { tries = 1; drawHere(); return image; }
     image.src = src;
     return image;
   }
-  // known(): true, false, or null while not known; told(v): what /api/presentations already said.
-  const pictures = { possible: picturesPossible, known: () => canDraw, told: (v) => { if (typeof v === "boolean") canDraw = v; }, load: loadPicture };
+  // known(): true, false, or null while not known; told(v, by): what /api/presentations already said.
+  const pictures = { possible: picturesPossible, known: () => canDraw, told: (v, by) => { if (typeof v === "boolean") canDraw = v; byPage = by === "page"; }, load: loadPicture };
 
   // ---------------------------------------------------------------- the presenter channel
   // A speaker view and the window that shows the talk to the audience find each other by the
