@@ -1,0 +1,215 @@
+// routes/library.py carried over: the library: its presentations and slides for the library page, search, who
+// shows a slide, several libraries (app/server/libraries.js), the first run's library, the examples, and the
+// system's save dialog and file manager (neither is there in a browser: the answers say so, as Python's did on a
+// computer without them).
+(function (root) {
+  "use strict";
+  const S = root.SlideServer, py = S.py, fs = S.fs;
+  S.routes = S.routes || {};
+  const routes = S.routes.library = S.routes.library || {};
+
+  /** What is kept in memory of the library is looked at afresh (Python: deck._INDEX["at"] = deck._PRES["at"] =
+   *  deck._LIBRARY["at"] = 0.0). */
+  const forget = () => {
+    S.deck._INDEX.at = 0;
+    S.deck._LIBRARY.at = 0;
+    S.deck._PRES.generation = -1;
+    fs.generation += 1;
+  };
+  /** text[:n], by characters as Python counts them. */
+  const first = (text, n) => /[\ud800-\udfff]/.test(text) ? Array.from(text).slice(0, n).join("") : text.slice(0, n);
+
+  /** The system's save dialog (tkinter, in a process of its own); {"path"}, {"cancelled": true} or {"unavailable": why}.
+   *  (No dialog can be opened from here: the answer is the one Python gave without tkinter or a display, and the
+   *  page asks for a name in a field instead. S.env.SLIDE_DECK_CHOOSE still answers for the dialog, for checks.) */
+  routes.choose_file = async (folder, name, title) => {  // eslint-disable-line no-unused-vars
+    const given = (S.env || {}).SLIDE_DECK_CHOOSE;
+    if (given) return given === "unavailable" ? { unavailable: "no dialog here (check)" } : { path: given, cancelled: false };
+    return { unavailable: "the browser version has no save dialog of the system's" };
+  };
+
+  /** Opens the folder that holds `path` in the system's file manager (the file chosen, where it can).
+   *  (There is no file manager for the browser's own files: a file that is there is answered as where none could
+   *  be opened. `path` is a path in the tree, "/lib/slides/presentations/pitch/exports/pitch.html".) */
+  routes.reveal = async (path) => {
+    path = py.path.normpath("/" + String(path || "").replace(/^~\/?/, ""));
+    if (path === "/" || !(await fs.exists(path))) return { error: "that file is not there any more" };
+    return { error: "no file manager could be opened: the library is kept in the browser" };
+  };
+
+  /** The library page's list: one line per talk, no slides. A talk's slides are asked for when it is opened.
+   *  "opened": when it was last opened on this computer (seconds), for Last opened; none for one never opened here. */
+  routes.presentations = async (_asked) => {
+    const times = await S.opened.all_times();
+    const listed = (await S.deck.library())[0].map((t) => ({ ...t, ...(Object.hasOwn(times, t.name) ? { opened: times[t.name] } : {}) }));
+    return { presentations: listed, pictures: S.pictures.RENDER.possible, notices: S.deck.notices(),
+      // Which library is open: its folder, and whether it is one of its own or the demo that comes with the tool.
+      // (Python wrote the person's home folder as "~"; a path in the tree has none.)
+      library: { path: S.deck.HOME, own: await S.deck.is_library(),
+        examples: S.deck.is_examples(), readonly: S.deck.examples_readonly(),
+        // (a format this tool does not know: the page says so in its one line; "" otherwise)
+        format: await S.deck.format_unknown(),
+        // (why, for the badge: "older" or "unsaid", which ./slide migrate brings up, or "newer")
+        formatAge: (await S.deck.format_age())[0],
+        // (whether a deletion can be brought back: the library is in git)
+        versioned: (await S.deck.git(S.deck.HOME, "rev-parse", "--git-dir"))[0], ...(await S.pictures.first_run()) } };
+  };
+
+  /** What the open presentation is on disk, in short: its file and every slide it shows (time and
+   *  size). The editor asks every few seconds; when it changed (Claude, a git pull, a terminal),
+   *  it reads the presentation again and shows what differs (editor/outline.js, sync).
+   *  (A file's time is the store's, in seconds: the stamp is not the one Python gave for the same files, and
+   *  need not be. It changes when a file does.) */
+  routes.deck_stamp = async (asked) => {
+    const name = asked.deck || "";
+    const parts = [await S.deck.file_stamp(name)];
+    for (const slide of await S.deck.slide_files(name)) {
+      try {
+        const status = await fs.stat(py.path.join(S.deck.slides_dir(), slide));
+        parts.push(`${slide}:${Math.round(status.mtime * 1e6)}:${status.size}`);
+      } catch (e) {
+        if (!(e instanceof S.OSError)) throw e;
+        parts.push(`${slide}:gone`);
+      }
+    }
+    return { stamp: (await py.sha1(parts.join("|"))).slice(0, 16) };
+  };
+
+  /** Every slide of the library, by topic, with the talks that use it. */
+  routes.library_slides = async (asked) => {
+    if (asked.index === "1") {
+      // The editor's Reuse slides searches this in the browser, on every keystroke: compact,
+      // the words cut short, and when each slide file last changed (for "recent").
+      const [top, dates] = await S.deck.change_dates();
+      const where = (s) => top ? py.path.relpath(py.path.join(S.deck.slides_dir(), s), top) : s;
+      const slides = [];
+      for (const s of (await S.deck.library())[1]) {
+        slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, text: first(s.text, 600), notes: first(s.notes || "", 400),
+          uses: s.uses.map((u) => ({ talk: u.talk, title: u.title, shown: u.shown })),
+          changed: Object.hasOwn(dates, where(s.slide)) ? dates[where(s.slide)] : "", pic: await S.deck.own_picture(s.slide) });
+      }
+      return { slides };
+    }
+    // "pic": the slide's own picture's version (deck.own_picture), so the page's address for it is kept by the browser.
+    // ("name": its own, data-name, "" for none; "placeholder": what shows without one, the card's Rename… field's grey words.)
+    const slides = [];
+    for (const s of (await S.deck.library())[1]) {
+      slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, name: s.name, placeholder: s.placeholder,
+        manuscript: s.manuscript, uses: s.uses, pic: await S.deck.own_picture(s.slide) });
+    }
+    return { slides, notices: S.deck.notices() };
+  };
+
+  routes.refs = async (asked) => {
+    await S.deck.slide_path(asked.slide || "");
+    return { uses: await S.deck.users_of(asked.slide || "") };
+  };
+
+  /** The editor's "Used in N" panel (editor/uses.js): every place that shows a slide, and its likely copies. */
+  routes.uses_of = async (asked) => {
+    await S.deck.slide_path(asked.slide || "");
+    // (app/server/uses.js is carried over by itself; until it is there, the panel is told so)
+    if (!S.uses || !S.uses.places) throw new S.DeckError("where a slide is used is not in the browser version yet");
+    return { places: await S.uses.places(asked.slide || ""), copies: await S.uses.copies(asked.slide || "") };
+  };
+
+  routes.search = async (asked) => {
+    const said = "limit" in asked ? asked.limit : "60";
+    const limit = /^[0-9]+$/.test(said) ? Math.min(parseInt(said, 10), 200) : 60;
+    const [found, total] = await S.deck.search(asked.q || "", limit);
+    return { matches: found, total };
+  };
+
+  // Several libraries (app/server/libraries.js): the ones known, the open one, the built-in examples.
+  routes.get_libraries = async (_a) => ({ libraries: await S.libraries.known() });
+
+  // Another library, for the side panel: its presentations, slides, themes and layouts (read from its folder).
+  routes.get_libraries_view = async (a) => S.libraries.summary(a.path || "");
+
+  routes.get_talk = async (h, { asked, m }) =>
+    // ?all=1: the hidden slides too (the speaker view's filmstrip shows them ghosted).
+    h.send_answer(() => S.deck.describe(m[1], null, asked.all === "1"), S.routes.NOT_THERE, 404);
+
+  routes.post_choose_file = async (h, { text }) =>
+    // The Export dialog in a browser without showSaveFilePicker (Firefox): the system's own save dialog,
+    // opened by the server on its computer. None there (here: never): the answer says so, and the page asks
+    // for a path in a field instead.
+    h.send_json(await routes.choose_file(text("folder"), text("name"), text("title")));
+
+  routes.post_reveal = async (h, { text }) =>
+    // "Show in folder": the system's file manager at the file.
+    h.send_json(await routes.reveal(text("path")));
+
+  routes.post_libraries = async (h, { path, request, text }) => {
+    // Several libraries: add one to those known, open one (the server's library from now on),
+    // or copy or move a slide, a presentation, a theme or a layout from one to another.
+    // (A library is named by its folder under /lib, or by its name alone: libraries.folder_named.)
+    const libraries = S.libraries, deck = S.deck;
+    try {
+      if (path === "/api/libraries/add") {
+        return h.send_json({ path: await libraries.remember(text("path")), libraries: await libraries.known() });
+      }
+      if (path === "/api/libraries/open") {
+        const [root_, builtin] = await libraries.root_of(text("path"));
+        if (libraries.readonly(root_, builtin)) {
+          throw new libraries.Refused("the built-in examples are read only in an installed tool: copy them into a library of your own");
+        }
+        if (await libraries.is_library(deck.HOME) && !deck.is_examples()) await libraries.remember(deck.HOME);  // the one left stays known, to go back to
+        deck.HOME = root_;
+        forget();
+        if (!builtin) await libraries.remember(root_);
+        await S.places.set_config({ library: root_ }, deck.CONFIG);
+        S.pictures.RENDER.keys.clear();
+        return h.send_json({ path: root_, libraries: await libraries.known() });
+      }
+      let target = text("to") || deck.HOME;
+      target = deck.is_examples(libraries.folder_named(target)) ? libraries.BUILTIN : target;
+      if (path === "/api/libraries/clashes") {
+        // What a copy or move would meet there with the same id: the page then offers Replace or Keep both.
+        return h.send_json(await libraries.clashes(text("kind"), text("name"), text("from"), target));
+      }
+      if (path === "/api/libraries/transfer") {
+        const done = await libraries.transfer(text("kind"), text("name"), text("from"), target, request.move === true, request.replace === true);
+        forget();
+        return h.send_json(done);
+      }
+    } catch (e) {
+      if (!(e instanceof libraries.Refused)) throw e;
+      return h.send_json({ error: e.message }, 400);
+    }
+    return h.send_json({ error: "no such action" }, 404);
+  };
+
+  routes.post_library_init = async (h, { request, text }) => {
+    // The first run's welcome: make the library one asked for, with the examples unless told not to, and open it
+    // from now on (the config file). (deck.library_init says how a path is read here: a name under /lib.)
+    const deck = S.deck;
+    if (!Object.keys(await S.pictures.first_run()).length) return h.send_json({ error: "a library is set already" }, 400);
+    const wanted = text("path").trim() || deck.DEFAULT_LIBRARY;
+    const said = await deck.library_init(wanted, ("examples" in request ? request.examples : true) !== false);
+    forget();
+    // The welcome's "Download a private browser for slide pictures", where it was offered: in the background.
+    // (Never offered here, first_run's "chromium" being null; a page that sends it all the same is answered as
+    // Python answered: nothing is downloaded. The answer to the question is kept in the config file, as
+    // browsers.remember kept it.)
+    if (request.chromium === true && !S.pictures.RENDER.possible) {
+      await S.pictures.download_browser(h.base);
+    } else if (request.chromium === false) {
+      await S.places.set_config({ chromium: false });
+    }
+    return h.send_json({ said, path: deck.HOME, open: await fs.isdir(py.path.join(deck.presentations_dir(), deck.EXAMPLES[0])) ? deck.EXAMPLES[0] : "" });
+  };
+
+  routes.post_tutorial = async (h) => {
+    // The library page's "Start with the examples": the tool's pitch and tutorial copied into this library, as one commit;
+    // the page then opens the first one copied (the pitch).
+    const deck = S.deck;
+    const written = await deck.add_tutorial();
+    if (!written.length) return h.send_json({ error: "the examples are part of this library already" }, 400);
+    const found = deck.EXAMPLES.find((name) => written.some((w) => w.includes("/" + py.path.join("presentations", name) + "/")));
+    const first_ = found === undefined ? deck.EXAMPLES[0] : found;
+    return h.send_json({ name: first_, history: await S.history.commit_now(written, [["lib", "examples", "the examples added"]], "new") });
+  };
+})(typeof self !== "undefined" ? self : globalThis);
+// Not carried over: CHOOSER (the tkinter dialog's program), and what choose_file and reveal ran (a dialog, open,
+// explorer, xdg-open: no other program is here).

@@ -1,0 +1,85 @@
+// routes/history.py carried over: the version history and syncing: a slide's versions, the History panel's commit
+// list and actions (app/server/sync.js), Automatic or Manual history and its entries (app/server/history.js, which
+// Python's files called `versions`).
+(function (root) {
+  "use strict";
+  const S = root.SlideServer, py = S.py;
+  S.routes = S.routes || {};
+  const routes = S.routes.history = S.routes.history || {};
+
+  /** The library's history mode, and in Manual what is waiting to be saved as a version. */
+  routes.history_mode = async (asked) => {
+    const left = await S.history.mode() === "manual" ? await S.history.uncommitted() : [];
+    return { ...(await S.history.state(asked.entry)), waiting: left.map((p) => py.path.relpath(p, S.deck.HOME)) };
+  };
+
+  /** The History panel's commit list: all, manual only, one slide's, one presentation's. */
+  routes.sync_log = async (asked) => {
+    const n = /^[0-9]+$/.test(asked.n || "") ? parseInt(asked.n, 10) : 200;  // (the clock's dropdown asks for a few)
+    return { commits: await S.sync.log("what" in asked ? asked.what : "all", asked.value || "", Math.max(1, Math.min(n, 500))) };
+  };
+
+  /** The editor's History panel: a slide file's versions from git. */
+  routes.slide_history = async (asked) => {
+    const history = await S.deck.slide_history(asked.file || "");
+    return { git: history.git, reason: "reason" in history ? history.reason : "", uncommitted: "uncommitted" in history ? history.uncommitted : false,
+      versions: history.versions.map((v) => ({ id: v.id, date: v.date, subject: v.subject })) };
+  };
+
+  // The History panel: branch, upstream, ahead/behind, last fetch, uncommitted, a merge in progress, syncing.
+  routes.get_sync_status = async (_a) => S.sync.status();
+
+  // The editor's save status: is there an upstream, how many versions wait, the last push, what is wrong (local git only).
+  routes.get_sync_brief = async (_a) => S.sync.brief();
+
+  routes.get_version = async (a) => ({ text: await S.deck.slide_version(a.file || "", a.id || "") });
+
+  routes.post_beat = async (h, { path }) => {
+    // The editor's entry of the version history (app/server/history.js): "still here" every few
+    // seconds, and "done" when the slide is left, Ctrl+S is pressed or the page closes
+    // (sent with keepalive or sendBeacon, so it may come as text/plain).
+    let entry;
+    try {
+      const body = await h.read_body(4096);
+      const told = py.json_loads(body.length ? body : "{}");
+      if (!py.is_dict(told)) throw new S.ValueError("expected an object");  // (Python: AttributeError, caught too)
+      entry = told.entry ? String(told.entry) : "";
+    } catch (e) {
+      if (!(e instanceof S.ValueError)) throw e;
+      return h.send_json({ error: "bad request" }, 400);
+    }
+    if (path === "/api/beat") {
+      const open = S.history.beat(entry);
+      // (no thread here: Python's watcher swept every two seconds. A heartbeat is the moment something runs, so the
+      // round is done now, after this entry's own beat: entries whose pages went silent close.)
+      await S.history.sweep();
+      return h.send_json({ open, ...(await S.history.state(entry)) });
+    }
+    const said = await S.history.close(entry, "closed by the page");
+    return h.send_json({ history: said, ...(await S.history.state()) });
+  };
+
+  routes.post_sync = async (h, { path, request, given, text }) => {
+    // The History panel's actions (app/server/sync.js). Pushing goes only to the upstream the user set.
+    const interval = request.interval;
+    const acts = {
+      upstream: () => S.sync.set_upstream(text("url")), test: () => S.sync.test(text("url") || null),
+      push: () => S.sync.push(), pull: () => S.sync.pull(), now: () => S.sync.now(), continue: () => S.sync.go_on(),
+      resolve: () => S.sync.resolve(given("choices", "dict", {})),
+      settings: () => S.sync.set_settings(given("auto", "bool", null), typeof interval === "number" ? interval : null),
+      restore: () => S.sync.restore(text("commit"), text("kind"), text("id")),
+    };
+    const name = path.slice("/api/sync/".length);
+    const act = Object.hasOwn(acts, name) ? acts[name] : null;
+    return act ? h.send_json(await act()) : h.send_json({ error: "no such action" }, 404);
+  };
+
+  routes.post_history_mode = async (h, { text }) =>
+    // Preferences → History: Automatic or Manual, the library's own (library.json).
+    h.send_json(await S.history.set_mode(text("mode")));
+
+  routes.post_save_version = async (h, { text }) =>
+    // Manual history's "Save version…" (and Ctrl+S there): the changed files, one commit, the user's words.
+    h.send_json(await S.history.save_version(text("text")));
+})(typeof self !== "undefined" ? self : globalThis);
+// Not carried over: nothing. (post_beat also does one round of history.sweep(), which Python's thread did.)

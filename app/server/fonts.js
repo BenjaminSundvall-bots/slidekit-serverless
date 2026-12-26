@@ -248,7 +248,7 @@
     let total = 0;
     try {
       const answer = await fetch(url, { headers: browser ? {} : { "User-Agent": AGENT }, redirect: "manual", credentials: "omit", referrerPolicy: "no-referrer",
-        cache: "no-store", ...(root.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}) });
+        ...(root.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}) });
       // (a redirect that is not followed has no status a browser's script may see: said as 302)
       if (answer.type === "opaqueredirect" || !answer.ok) throw new HTTPError(answer.status || 302);
       const reader = answer.body ? answer.body.getReader() : null;

@@ -286,7 +286,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
 
   /** A new id that is not in `taken` (the ids the library has: a list, a Set, or anything that can be gone through). */
   ids.fresh = (taken = []) => {
-    taken = new Set(taken);
+    taken = new Set(taken && typeof taken[Symbol.iterator] !== "function" ? Object.keys(taken) : taken);  // (a table of ids is taken by its keys)
     for (let i = 0; i < 200; i++) {
       const made = `${choice(ids.ADJECTIVES)}-${choice(ids.NOUNS)}`;
       if (!taken.has(made)) return made;

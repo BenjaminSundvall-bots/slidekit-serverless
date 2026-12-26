@@ -1004,7 +1004,7 @@
     path = py.path.normpath(String(path || deck.DEFAULT_LIBRARY).replace(/\\/g, "/"));
     if (!(path.startsWith("/lib/") && path.length > "/lib/".length)) {
       const last = py.path.basename(path);
-      if (!last || last === "." || last === ".." || last === "~") throw new S.DeckError(`'${path}' does not name a folder for a library`);
+      if (!last || last === "." || last === ".." || last === "~" || path === "/lib") throw new S.DeckError(`'${path}' does not name a folder for a library`);
       path = py.path.join("/lib", last);
     }
     const inside = path === py.path.normpath(deck.ROOT) || path.startsWith(py.path.normpath(deck.ROOT) + "/");

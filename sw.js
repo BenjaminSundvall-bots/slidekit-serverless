@@ -31,13 +31,17 @@ async function toolFile(url) {
 let ready = null;
 function start() {
   if (!ready) ready = (async () => {
-    S.fs.mount("/tool", new S.fs.HttpStore(SCOPE.href, BUILD.files, 0, toolFile));
+    S.fs.mount("/tool", new S.fs.HttpStore(SCOPE.href, BUILD.files, BUILD.stamp, toolFile));
     // The person's files: the origin's private file system where this worker can write it, else IndexedDB.
     const opfs = await S.fs.OpfsStore.usable(), idb = !opfs && !!self.indexedDB;
     S.storage = opfs ? "opfs" : idb ? "indexeddb" : "memory";
     for (const top of ["lib", "config", "data"]) S.fs.mount("/" + top, opfs ? new S.fs.OpfsStore("slide-deck/" + top) : idb ? new S.fs.IdbStore("slide-deck-" + top) : new S.fs.MemoryStore());
     S.env = S.env || {};
     if (S.start) await S.start();
+    // What the last worker left open in the version history is closed now (history.js; no thread watches here).
+    if (S.history && S.history.start) await S.history.start();
+    // The undo steps kept in files are held to their size, as the server did when it started.
+    if (S.routes.slides && S.routes.slides.undo_prune) await S.routes.slides.undo_prune().catch(() => {});
   })();
   return ready;
 }
@@ -56,7 +60,7 @@ function addressOf(url) {
 
 // BASE before the tool's addresses in a page's own text, where the text names them as "/core/…", '/editor/…',
 // `/presentations/…` or url(/theme/…), and before a bare "/" a link or a jump goes to.
-const NAMED = new RegExp("([\"'`(])/(" + ROOTS.join("|") + ")/", "g");
+const NAMED = new RegExp("([\"'`]|url\\()/(" + ROOTS.join("|") + ")/", "g");
 const HOME = /((?:href=|location\.href\s*=\s*|location\.assign\(|location\.replace\(|window\.open\()["'`])\/(["'`?#])/g;
 const prefixed = (text, html) => {
   let out = BASE === "/" ? text : text.replace(NAMED, (all, before, top) => `${before}${BASE}${top}/`).replace(HOME, (all, before, after) => `${before}${BASE}${after}`);

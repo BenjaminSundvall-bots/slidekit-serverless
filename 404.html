@@ -9,9 +9,20 @@
 <p id="said">Starting slide-deck…</p>
 <script>
   // Any address of the tool opened before its worker is here lands on this page (a static host's "not found").
-  // The tool's folder: the first part of the address on github.io (name.github.io/<repository>/), else the top.
-  const base = /\.github\.io$/.test(location.hostname) ? "/" + location.pathname.split("/")[1] + "/" : "/";
-  const script = document.createElement("script");
-  script.src = base + "start.js"; script.dataset.base = "./";
-  document.body.appendChild(script);
+  // The tool's folder is found by asking for its start.js from the top of the site downwards
+  // (name.github.io/<repository>/ is one folder down).
+  (async () => {
+    const parts = location.pathname.split("/").filter(Boolean);
+    for (let i = 0; i <= parts.length; i++) {
+      const base = "/" + parts.slice(0, i).map((p) => p + "/").join("");
+      try {
+        const found = await fetch(base + "start.js", { method: "HEAD" });
+        if (!found.ok) continue;
+        const script = document.createElement("script");
+        script.src = base + "start.js"; script.dataset.base = "./";
+        return document.body.appendChild(script);
+      } catch (e) { /* the next folder */ }
+    }
+    document.getElementById("said").textContent = "There is no such page here.";
+  })();
 </script>

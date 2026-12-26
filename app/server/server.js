@@ -16,7 +16,7 @@
   class KeyError extends PyError {}
   class DeckError extends PyError {}      // deck.DeckError: said to the person as it is
   Object.assign(S, { PyError, OSError, ValueError, UnicodeError, KeyError, DeckError });
-  S.not_found = (path) => Object.assign(new OSError(`No such file or directory: '${path}'`), { code: "ENOENT" });
+  S.not_found = (path) => Object.assign(new OSError(`[Errno 2] No such file or directory: '${path}'`), { code: "ENOENT" });
   /** Whether an error is one of the listed classes (Python's `except (A, B)`). */
   S.is_error = (error, kinds) => [].concat(kinds || []).some((kind) => error instanceof kind);
 
@@ -25,7 +25,7 @@
   const encoder = new TextEncoder();
   py.utf8 = (text) => encoder.encode(text);
   py.text = (bytes) => {
-    try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)  /* (a BOM stays in the text, as in Python) */; }
     catch (e) { throw new UnicodeError("the file is not UTF-8 text"); }
   };
   py.bytes = (data) => typeof data === "string" ? py.utf8(data) : data instanceof Uint8Array ? data : new Uint8Array(data);
@@ -155,15 +155,27 @@
     if (quote) out = out.replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
     return out;
   };
-  /** html.unescape, for the entities slides hold: the named ones below and the numeric ones. */
-  const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", ndash: "–", mdash: "—", hellip: "…", rarr: "→", larr: "←", times: "×", middot: "·", copy: "©", deg: "°", laquo: "«", raquo: "»", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bull: "•", shy: "\u00ad", minus: "−", le: "≤", ge: "≥", ne: "≠", euro: "€", pound: "£", aring: "å", auml: "ä", ouml: "ö", Aring: "Å", Auml: "Ä", Ouml: "Ö", eacute: "é", uuml: "ü", Uuml: "Ü" };
-  py.html_unescape = (text) => String(text).replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);?/g, (all, name) => {
-    if (name[0] === "#") {
-      const code = /^#[xX]/.test(name) ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
-      try { return String.fromCodePoint(code); } catch (e) { return all; }
+  /** html.unescape: numeric characters, every named one (entities.js), and the legacy names without their ";". */
+  const WIN1252 = { 128: "\u20ac", 130: "\u201a", 131: "\u0192", 132: "\u201e", 133: "\u2026", 134: "\u2020", 135: "\u2021", 136: "\u02c6", 137: "\u2030", 138: "\u0160", 139: "\u2039", 140: "\u0152", 142: "\u017d", 145: "\u2018", 146: "\u2019", 147: "\u201c", 148: "\u201d", 149: "\u2022", 150: "\u2013", 151: "\u2014", 152: "\u02dc", 153: "\u2122", 154: "\u0161", 155: "\u203a", 156: "\u0153", 158: "\u017e", 159: "\u0178" };
+  py.html_unescape = (text) => String(text).includes("&") ? String(text).replace(/&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)/g, (all, s) => {
+    const table = S.entities || { named: {}, legacy: [] };
+    if (s[0] === "#") {
+      const code = /^#[xX]/.test(s) ? parseInt(s.slice(2).replace(/;$/, ""), 16) : parseInt(s.slice(1).replace(/;$/, ""), 10);
+      if (code in WIN1252) return WIN1252[code];
+      if ([0x81, 0x8d, 0x8f, 0x90, 0x9d].includes(code)) return String.fromCharCode(code);
+      if ((code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff || code === 0) return "\ufffd";
+      // (What Python's html module calls invalid code points are left out.)
+      if ((code >= 0x1 && code <= 0x8) || code === 0xb || (code >= 0xe && code <= 0x1f) || (code >= 0x7f && code <= 0x9f) || (code >= 0xfdd0 && code <= 0xfdef) || (code & 0xfffe) === 0xfffe) return "";
+      return String.fromCodePoint(code);
     }
-    return Object.prototype.hasOwnProperty.call(ENTITIES, name) ? ENTITIES[name] : all;
-  });
+    if (s.endsWith(";") && Object.prototype.hasOwnProperty.call(table.named, s.slice(0, -1))) return table.named[s.slice(0, -1)];
+    // The longest legacy name the text begins with; what follows it stays.
+    for (let n = s.length; n > 1; n--) {
+      const name = s.slice(0, n);
+      if (table.legacy.includes(name)) return table.named[name] + s.slice(n);
+    }
+    return all;
+  }) : String(text);
   py.re_escape = (text) => String(text).replace(/[.*+?^${}()|[\]\\\-#&~\s]/g, "\\$&");
   /** fnmatch.fnmatch(name, pattern), case kept. */
   py.fnmatch = (name, pattern) => new RegExp("^" + Array.from(pattern, (c) => c === "*" ? ".*" : c === "?" ? "." : py.re_escape(c)).join("") + "$", "s").test(name);

@@ -1,5 +1,13 @@
 # slide-deck
 
+> **Serverless rewrite in progress.** The tool is being moved from a local Python server to a service worker, so it
+> runs from any static host with nothing to install: the pages are unchanged, and `app/server/` (its README says
+> how) answers what `app/backend/` did, over files kept in the browser. Try it at
+> <https://benjaminsundvall-bots.github.io/slidekit-serverless/>. Not there yet in the browser: version history and
+> syncing, slide pictures, the HTML and PDF export, the chat. PowerPoint and Beamer conversion stays a command-line
+> tool (`app/convert/`, with the Python in `app/backend/`). The first prototype is in `prototype/`.
+
+
 A slide tool where you make each slide once and every presentation that needs it points to it.
 
 **▶ [Try the pitch](https://ailab-tools.gitlab-pages.liu.se/slide-tool/)** in your browser, with nothing to install. It was made with this tool.

@@ -76,11 +76,11 @@
       if (!(await fs.isdir(folder))) continue;
       for (const name of await fs.listdir(folder)) {
         if (!name.endsWith(".json")) continue;
-        let data;
-        try { data = py.json_loads(await fs.read_text(py.path.join(folder, name))); }
-        catch (e) { if (!S.is_error(e, [S.OSError, S.ValueError])) throw e; continue; }
-        if (!py.is_dict(data)) continue;  // (Python failed here on a file that holds no object; it is left out)
-        found[truthy(data.name) ? data.name : name.slice(0, -5)] = await S.deck.areas_numbered(data);
+        // (read by looks.js, which remembers where the file says a number as a float: 64.0 is 64 here, and Python
+        // wrote "64.0" into a slide's box and into the hash of the layout's version)
+        const data = await S.looks._read_json(py.path.join(folder, name));
+        if (data === null) continue;  // (not there, not JSON; Python failed on a file that holds no object, here it is left out)
+        found[truthy(data.name) ? data.name : name.slice(0, -5)] = await S.looks._numbered(data);
       }
     }
     return found;
@@ -88,9 +88,16 @@
 
   /** The first four hex digits of a hash of a layout's areas (their boxes, order and links). */
   areas.version = async (data) => {
-    const none = (v) => v === undefined ? null : v;
-    const slots = slots_of(data).filter(py.is_dict).map((s) => ({ x: none(s.x), y: none(s.y), w: none(s.w), h: none(s.h), ...(truthy(s.continues) ? { continues: String(s.continues) } : {}) }));
-    const said = py.json_dumps({ slots, positioned: truthy(data.positioned) }, { sort_keys: true });
+    // json.dumps({"slots": …, "positioned": …}, sort_keys=True), written out: a number the layout's file says as a
+    // float ("x": 64.0) is hashed as Python wrote it, "64.0".
+    const value = (s, i, k) => typeof s[k] === "number" ? S.looks.num[S.looks._is_float(data, "slots", i, k) ? "repr" : "str"](s[k]) : py.json_dumps(s[k] === undefined ? null : s[k]);
+    const slots = [];
+    slots_of(data).forEach((s, i) => {
+      if (!py.is_dict(s)) return;
+      slots.push("{" + [...(truthy(s.continues) ? [`"continues": ${py.json_dumps(typeof s.continues === "string" ? s.continues : S.looks.num.str(s.continues))}`] : []),
+        ...["h", "w", "x", "y"].map((k) => `"${k}": ${value(s, i, k)}`)].join(", ") + "}");
+    });
+    const said = `{"positioned": ${truthy(data.positioned) ? "true" : "false"}, "slots": [${slots.join(", ")}]}`;
     return (await py.sha1(said)).slice(0, 4);
   };
 
@@ -218,13 +225,14 @@
         if (gap.trim()) between.push(gap.endsWith("\n") ? gap : gap + "\n");
       }
     }
-    const num = S.looks.num;
+    // (a number the layout's file says as a float, "x": 64.0, is written as Python's str() had it)
+    const px = (slot, k) => typeof slot[k] === "number" && S.looks._is_float(data, "slots", slots_of(data).indexOf(slot), k) ? S.looks.num.repr(slot[k]) : S.looks.num.str(slot[k]);
     const block = [];
     for (const a of order) {
       const slot = slots.find((s) => s.name === a) || {};
       // A proportional box (the layout editor's) fits every theme; a positioned layout's px box is its own.
       let box = Array.isArray(slot.box) && slot.box.length === 4 ? ` data-box="${slot.box.map(areas._frac).join(" ")}"`
-        : positioned && has(slot, "x") ? ` style="left:${num.str(slot.x)}px; top:${num.str(slot.y)}px; width:${num.str(slot.w)}px; height:${num.str(slot.h)}px"` : "";
+        : positioned && has(slot, "x") ? ` style="left:${px(slot, "x")}px; top:${px(slot, "y")}px; width:${px(slot, "w")}px; height:${px(slot, "h")}px"` : "";
       // An area may continue in another (linked areas), with a box of its own or without (theme/flow.js flow()).
       if (truthy(slot.continues)) box += ` data-continues="${slot.continues}"`;
       const mine = turn.filter((j) => placed[j] === a).map((j) => items[j]);

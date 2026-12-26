@@ -11,6 +11,7 @@ here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 os.environ["SLIDE_DECK_HOME"] = lib
 os.environ.setdefault("SLIDE_DECK_CONFIG_DIR", os.path.join(os.path.dirname(lib), "ref-config"))
 os.environ.setdefault("SLIDE_DECK_DATA_DIR", os.path.join(os.path.dirname(lib), "ref-data"))
+os.environ["PATH"] = "/nonexistent"  # no git, no fc-list: as in the browser
 sys.dont_write_bytecode = True
 sys.path[:0] = [os.path.join(here, "app", "backend"), os.path.join(here, "format")]
 rest = [a for i, a in enumerate(args) if a != "--lib" and args[i - 1] != "--lib"]

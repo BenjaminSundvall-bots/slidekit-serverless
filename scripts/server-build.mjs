@@ -25,7 +25,11 @@ const scripts = serverFiles();
 for (const s of scripts) hash.update(s).update(fs.readFileSync(path.join(REPO, "app", "server", s)));
 hash.update(fs.readFileSync(path.join(REPO, "sw.js")));
 const id = hash.digest("hex").slice(0, 12);
-const text = `// Made by scripts/server-build.mjs: do not edit. The tool's own files, for sw.js and app/server/fs.js.\nself.SLIDE_BUILD = ${JSON.stringify({ id, scripts, files })};\n`;
+// `stamp`: when this build was made (seconds), the date the tool's own files are given; kept while the id stands.
+const target0 = path.join(REPO, "app", "server", "build.js");
+const before = fs.existsSync(target0) ? /"id":"([0-9a-f]+)","stamp":(\d+)/.exec(fs.readFileSync(target0, "utf8")) : null;
+const stamp = before && before[1] === id ? Number(before[2]) : Math.floor(Date.now() / 1000);
+const text = `// Made by scripts/server-build.mjs: do not edit. The tool's own files, for sw.js and app/server/fs.js.\nself.SLIDE_BUILD = ${JSON.stringify({ id, stamp, scripts, files })};\n`;
 const target = path.join(REPO, "app", "server", "build.js");
 if (process.argv.includes("--check")) { const same = fs.existsSync(target) && fs.readFileSync(target, "utf8") === text; console.log(same ? "build.js is current" : "build.js is out of date: run node scripts/server-build.mjs"); process.exit(same ? 0 : 1); }
 fs.writeFileSync(target, text);

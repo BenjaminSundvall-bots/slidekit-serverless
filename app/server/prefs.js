@@ -88,10 +88,13 @@
     const text = fixed(x, 5 - exp);
     return text.includes(".") ? text.replace(/\.?0+$/, "") : text;
   };
+  // (Python's \d and int() take any script's digits, "٣" as 3; a run of ten of them is 0 to 9 in order.)
+  const digit = (c) => { let code = c.codePointAt(0), n = 0; while (/^\p{Nd}$/u.test(String.fromCodePoint(code - 1))) { code -= 1; n += 1; } return n % 10; };
+  const ascii_digits = (text) => text.replace(/\p{Nd}/gu, (c) => String(digit(c)));
   /** float(text): ValueError when it is not a number as Python writes one. */
   const NUMBER = new RegExp(`^[${WS}]*([+-]?)(?:(inf|infinity|nan)|((?:\\d+(?:_\\d+)*)?(?:\\.(?:\\d+(?:_\\d+)*)?)?(?:[eE][+-]?\\d+(?:_\\d+)*)?))[${WS}]*$`, "i");
   const to_float = (text) => {
-    const m = NUMBER.exec(text);
+    const m = NUMBER.exec(ascii_digits(text));
     if (!m || (!m[2] && !/^\.?\d/.test(m[3]))) throw new S.ValueError(`could not convert string to float: ${repr(text)}`);
     if (m[2]) return /^nan$/i.test(m[2]) ? NaN : m[1] === "-" ? -Infinity : Infinity;
     return Number(m[1] + m[3].replace(/_/g, ""));
@@ -137,7 +140,8 @@
     catch (e) { throw new S.UnicodeError("the file is not UTF-8 text"); }
   };
 
-  // json.loads, as Python's decoder reads (json/decoder.py, json/scanner.py): the same values, and for a text that
+  // json.loads, as Python's decoder reads (json/decoder.py, json/scanner.py and the C reader of strings, whose words
+  // for a string that is wrong are the ones Python says): the same values, and for a text that
   // is not JSON a ValueError in Python's words ("Expecting ',' delimiter: line 3 column 5 (char 41)"), which the
   // Preferences popup shows the person. (py.json_loads says it in the browser's words, which differ by browser.)
   class Stop { constructor(at) { this.at = at; } }
@@ -165,11 +169,11 @@
       const terminator = s[i];
       end = i + 1;
       if (terminator === '"') break;
-      if (terminator !== "\\") throw json_error(`Invalid control character ${repr(terminator)} at`, s, end - 1);
+      if (terminator !== "\\") throw json_error("Invalid control character at", s, end - 1);
       if (end >= s.length) throw json_error("Unterminated string starting at", s, begin);
       const esc = String.fromCodePoint(s.codePointAt(end));
       if (esc !== "u") {
-        if (!has(BACKSLASH, esc)) throw json_error(`Invalid \\escape: ${repr(esc)}`, s, end);
+        if (!has(BACKSLASH, esc)) throw json_error("Invalid \\escape", s, end - 1);
         out += BACKSLASH[esc];
         end += 1;
       } else {
@@ -713,9 +717,6 @@
   };
 
   // ---------------------------------------------------------------- colour and contrast
-  // (Python's \d and int() take any script's digits, "٣" as 3; a run of ten of them is 0 to 9 in order.)
-  const digit = (c) => { let code = c.codePointAt(0), n = 0; while (/^\p{Nd}$/u.test(String.fromCodePoint(code - 1))) { code -= 1; n += 1; } return n % 10; };
-  const ascii_digits = (text) => text.replace(/\p{Nd}/gu, (c) => String(digit(c)));
   const RGB = new RegExp(`^rgba?\\([${WS}]*(\\p{Nd}+)[${WS}]*,[${WS}]*(\\p{Nd}+)[${WS}]*,[${WS}]*(\\p{Nd}+)[${WS}]*(?:,[${WS}]*([\\p{Nd}.]+)[${WS}]*)?\\)$`, "u");
 
   /** [r, g, b, a] of a #rgb, #rrggbb, #rrggbbaa or rgb()/rgba() colour, else null. */
@@ -730,7 +731,7 @@
     m = RGB.exec(t);
     if (m) {
       const parts = [1, 2, 3].map((k) => Number(ascii_digits(m[k])));
-      if (parts.every((n) => n <= 255)) return [...parts, m[4] ? to_float(ascii_digits(m[4])) : 1.0];
+      if (parts.every((n) => n <= 255)) return [...parts, m[4] ? to_float(m[4]) : 1.0];
     }
     return null;
   };
