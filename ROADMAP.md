@@ -506,10 +506,21 @@ know. **Only here**: the features unique to this tool (a slide in several presen
 Slide notes and Read, the Code panel, the chat, live slide links, the insert popup, plain files
 in git) highlighted so they can be found among the rest, each with one line on what it is for.
 
-The first minutes belong here too (Benjamin, 2026-12-26): the welcome's "Start with the tutorial" is
-stamped Soon until then. It should be fun and exciting, a first presentation one plays with straight
-in the editor, not a list of steps to tick off (a four-step tour was proposed and turned down as
-forced and boring).
+The first minutes belong here too (Benjamin, 2026-12-26). The welcome's "Start with the tutorial" is
+stamped Soon until then, and an empty library offers New presentation only. A four-step tour was
+proposed and turned down as forced and boring: the first experience should be fun and exciting. Most
+newcomers know PowerPoint, Google Slides or Keynote, so the plan teaches nothing up front:
+
+1. **A real presentation, not a lesson.** New presentation lands on a title slide ready to type in,
+   and what is familiar (click to edit, a new slide, Present) works as expected, unexplained.
+2. **Only what is new, when it is useful.** Reusing a slide, version history, layout areas, code in a
+   slide and syncing each get one quiet hint the first time they matter (at the second presentation:
+   slides can be reused instead of copied). Shown once, dismissed for good.
+3. **A showpiece, not a tutorial.** One short, good-looking presentation that is the demonstration: a
+   live chart, code that runs, a reused slide. It is presented first; whoever wonders how a slide does
+   that opens it in the editor. This is what "Start with the tutorial" becomes.
+4. **Coming from PowerPoint? on demand.** One page: where things are, what has another name, and the
+   choice of PowerPoint's or Slides' keys (Preferences → Keys already has both), offered once.
 
 ## To decide before 1.0: the backend's language
 
