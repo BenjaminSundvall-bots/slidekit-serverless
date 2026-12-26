@@ -1009,82 +1009,83 @@
   // start is still to come (ROADMAP: The Journey), so it is shown stamped Soon.
   function firstRunBrowser(where) {
     const fail = (error) => toast(["That did not work: " + error.message], true);
-    const tutorial = h("button", { type: "button", className: "button first-run-soon", disabled: true, title: "Still to come: a first presentation to play with, straight in the editor" },
-      "Start with the tutorial", h("span", { className: "soon-tag" }, "Soon"));
-    // New library: a second step in the card, its name and, if wanted, the GitHub repository that keeps a copy.
-    const fresh = h("div", { className: "first-run-new", hidden: true });
-    const empty = button("New library", "A library of your own, kept in this browser", async () => {
-      if (!fresh.hidden) { fresh.hidden = true; return; }
-      form.hidden = true;
-      const state = await get("/api/github/token").catch(() => ({ saved: false }));
-      await core.load("/core/history.js").catch(() => null);
-      const name = h("input", { type: "text", value: "slides", spellcheck: false, ariaLabel: "The library's name" });
-      const repo = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, ariaLabel: "A GitHub repository that keeps a copy" });
-      const token = h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
-      const tokenRow = h("div", { className: "first-run-row", hidden: true }, h("label", {}, "Token ", token));
-      const tokenHint = h("p", { className: "hint", hidden: true }, "GitHub lets this page reach the repository with a token. ",
-        window.SlideHistory ? h("a", { href: window.SlideHistory.tokenUrl, target: "_blank", rel: "noopener noreferrer" }, "Create one on GitHub") : "", ".");
-      repo.addEventListener("input", () => { tokenRow.hidden = tokenHint.hidden = state.saved || !repo.value.trim(); });
-      const create = button("Create the library", "", async () => {
-        if (!name.value.trim() || (repo.value.trim() && !state.saved && !token.value.trim())) return;
-        create.disabled = true;
+    const tokenHint = (state) => h("p", { className: "hint" }, "GitHub lets this page reach the repository with a token. ",
+      window.SlideHistory ? h("a", { href: window.SlideHistory.tokenUrl, target: "_blank", rel: "noopener noreferrer" }, "Create one on GitHub") : "",
+      state.other ? ", or on a device that has one: History, Use on another device, and scan its code here." : ".");
+    const tokenField = () => h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
+    const hubState = async () => { await core.load("/core/history.js").catch(() => null); return get("/api/github/token").catch(() => ({ saved: false })); };
+
+    // The new library, ready to create: its name, and (asked for) the GitHub repository that keeps a copy.
+    const name = h("input", { type: "text", value: "slides", spellcheck: false, ariaLabel: "The library's name" });
+    const backup = h("div", { className: "first-run-backup", hidden: true });
+    let repo = null, token = null, state = { saved: false };
+    const create = button("Create library", "A library of your own, kept in this browser", async () => {
+      const wants = repo && repo.value.trim();
+      if (!name.value.trim() || (wants && !state.saved && !token.value.trim())) return (wants ? token : name).focus();
+      create.disabled = true;
+      try {
+        await post("/api/library/init", { path: name.value.trim(), examples: false });
+        local.set("library:made", true);
+      } catch (error) { create.disabled = false; return fail(error); }
+      if (wants) {
         try {
-          await post("/api/library/init", { path: name.value.trim(), examples: false });
-          local.set("library:made", true);
-        } catch (error) { create.disabled = false; return fail(error); }
-        if (repo.value.trim()) {
-          try {
-            if (token.value.trim()) await post("/api/github/token", { token: token.value.trim() });
-            toast(["Connecting the library to GitHub…"]);
-            await post("/api/sync/upstream", { url: repo.value.trim() });
-          } catch (error) {  // (the library is made; the repository is tried again from History)
-            await ask({ title: "The library is made, but it is not connected to GitHub.", text: error.message + " Try again from History (the clock, top right).", notice: true, action: "OK" });
-          }
+          if (token.value.trim()) await post("/api/github/token", { token: token.value.trim() });
+          toast(["Connecting the library to GitHub…"]);
+          await post("/api/sync/upstream", { url: wants });
+        } catch (error) {  // (the library is made; the repository is tried again from History)
+          await ask({ title: "The library is made, but it is not connected to GitHub.", text: error.message + " Try again from History (the clock, top right).", notice: true, action: "OK" });
         }
-        location.href = location.pathname;
-      }, "button primary");
-      fresh.replaceChildren(
-        h("div", { className: "first-run-row" }, h("label", {}, "Name ", name)),
-        h("div", { className: "first-run-row" }, h("label", { title: "Every change is then also kept in this repository, and other devices can get the library from it. It can be added later, from History." }, "GitHub repository (optional) ", repo)),
-        tokenHint, tokenRow,
-        h("div", { className: "first-run-row" }, create));
-      fresh.hidden = false;
-      name.focus(); name.select();
+      }
+      location.href = location.pathname;
     }, "button primary");
+    name.addEventListener("keydown", (event) => { if (event.key === "Enter") create.click(); });
+    const backupLink = button("Back it up to a GitHub repository…", "Every change is then also kept in the repository, and other devices can get the library from it. It can be added later, from History.", async () => {
+      if (!backup.hidden) { backup.hidden = true; repo.value = ""; return; }
+      state = await hubState();
+      repo = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, ariaLabel: "A GitHub repository that keeps a copy" });
+      token = tokenField();
+      backup.replaceChildren(h("div", { className: "first-run-row" }, h("label", {}, "Repository ", repo)),
+        ...(state.saved ? [] : [tokenHint({}), h("div", { className: "first-run-row" }, h("label", {}, "Token ", token))]));
+      backup.hidden = false;
+      repo.focus();
+    }, "link-button first-run-quiet");
+
+    // Below the line: a library that is already on GitHub, and the tutorial still to come (ROADMAP: The Journey).
     const form = h("div", { className: "first-run-hub", hidden: true });
     const hub = button("I already have a library on GitHub", "Get your library from its GitHub repository", async () => {
       if (!form.hidden) { form.hidden = true; return; }
-      fresh.hidden = true;
       try {
-        const state = await get("/api/github/token");
-        await core.load("/core/history.js");
-        const token = h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
+        const saved = await hubState();
+        const theirs = tokenField();
         const address = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, ariaLabel: "The library's repository on GitHub" });
         const fetchIt = button("Get my library", "", async () => {
-          if (!address.value.trim() || (!state.saved && !token.value.trim())) return;
+          if (!address.value.trim() || (!saved.saved && !theirs.value.trim())) return;
           fetchIt.disabled = true;
           try {
-            if (token.value.trim()) await post("/api/github/token", { token: token.value.trim() });
+            if (theirs.value.trim()) await post("/api/github/token", { token: theirs.value.trim() });
             toast(["Getting the library from GitHub…"]);
             const answer = await post("/api/libraries/add", { path: address.value.trim() });
             await post("/api/libraries/open", { path: answer.path });
+            local.set("library:made", true);
             location.href = location.pathname;
           } catch (error) { fetchIt.disabled = false; fail(error); }
         }, "button primary");
         form.replaceChildren(
-          state.saved ? h("p", { className: "hint" }, `A token ending in …${state.ending} is saved on this device.`)
-            : h("p", { className: "hint" }, "GitHub lets this page reach your repository with a token. ",
-              h("a", { href: window.SlideHistory.tokenUrl, target: "_blank", rel: "noopener noreferrer" }, "Create one on GitHub"),
-              ", or on a device that has one: History, Use on another device, and scan its code here."),
-          h("div", { className: "first-run-row" }, ...(state.saved ? [] : [h("label", {}, "Token ", token)]), h("label", {}, "Repository ", address), fetchIt));
+          saved.saved ? h("p", { className: "hint" }, `A token ending in …${saved.ending} is saved on this device.`) : tokenHint({ other: true }),
+          h("div", { className: "first-run-row" }, ...(saved.saved ? [] : [h("label", {}, "Token ", theirs)]), h("label", {}, "Repository ", address), fetchIt));
         form.hidden = false;
-        (state.saved ? address : token).focus();
+        (saved.saved ? address : theirs).focus();
       } catch (error) { fail(error); }
     }, "link-button");
+    const tutorial = h("button", { type: "button", className: "link-button first-run-soon", disabled: true, title: "Still to come: a first presentation to play with, straight in the editor" },
+      "Start with the tutorial", h("span", { className: "soon-tag" }, "Soon"));
     talksEl.before(h("section", { className: "first-run", ariaLabel: "Start" },
       startMark(), h("h2", {}, "Make slides in your browser"),
-      h("p", {}, "Your slides stay on this device until you choose to back them up. Below are two example presentations to look at."),
-      h("div", { className: "first-run-row first-run-start" }, tutorial, empty, hub), fresh, form));
+      h("p", {}, "Your slides are kept in a library on this device. Give it a name and begin."),
+      h("div", { className: "first-run-row" }, h("label", {}, "Name ", name), create),
+      backupLink, backup,
+      h("div", { className: "first-run-more" }, hub, tutorial), form));
+    if (matchMedia("(pointer: fine)").matches) { name.focus(); name.select(); }  // (not on a phone: its keyboard would cover the card)
   }
 
   // The demo's way to a library of one's own (newcomer audit item 20): the welcome's form, brought
