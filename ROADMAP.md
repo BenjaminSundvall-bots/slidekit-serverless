@@ -158,6 +158,52 @@ the full version. Confirmed so far (2026-12-01): gitlab.liu.se's API answers web
 (Access-Control-Allow-Origin: *), and Anthropic's API allows direct calls from a browser. Signing in
 with OAuth from Pages is still untested.
 
+## Shared Libraries *(planned, an update of its own; its place in the order is not decided)*
+
+From Benjamin, 2026-12-26. A person has one library of their own and mostly uses that; other libraries are
+added by their GitHub address, to look in, borrow from, or work in together. Built first, in the browser
+version (2026-12-26): the library switcher and adding a library by its address (read-only where GitHub says
+so, and trusted or not, asked once), copying a slide or a presentation from another library into one's own
+with a note of where it came from and at which version, and "the original has changed" on such a copy, with
+a comparison and an update. The rest, *ask Benjamin before implementing*:
+
+- **A team slide bank.** A group keeps one shared library of its standard slides (the introduction, the
+  method figure, the acknowledgements); everyone's presentations borrow from it, so one correction reaches
+  every talk that took the slide.
+- **A slide used without copying it.** A presentation points at a slide that lives in another library and
+  shows its changes as they come. A snapshot is kept in one's own library with the version it was taken
+  at, so presenting always works; when the original is deleted or out of reach the slide only stops updating.
+- **Send a fix back.** A change made to a borrowed slide is offered to the library it came from (a pull
+  request on GitHub), from a Suggest this change button.
+- **Course hand-over.** A course's library is shared; the next teacher adds it, takes what they want and
+  improves it, with the history saying who changed what.
+- **Theme and layout libraries.** A library holding only themes, layouts and fonts: add it and one's
+  presentations get the house style, kept up to date in one place.
+- **One search over every library added.**
+- **Public template galleries.** A public read-only library is a gallery: anyone adds it and copies from it.
+- **Separate libraries of one's own** (work and private, one per client), each with its own repository.
+- **Trust per library.** A library from someone else does not run its slides' code until it is trusted;
+  built with the first part, to be extended to who may change what.
+- **Who changed this.** The name in the history comes from the GitHub account (see Sign In).
+
+Live editing by several people at once is 0.17 Together, not this.
+
+## Sign In *(planned, an update of its own; its place in the order is not decided)*
+
+From Benjamin, 2026-12-26. Today the browser version reaches GitHub with a token the person makes by hand
+and pastes in (and carries to another device as a code to scan). This update replaces that:
+
+- **Sign in with GitHub.** A button; GitHub asks which repositories the tool may use; each device gets its
+  own access, renewed by itself, with nothing to copy. It is a GitHub App, and it needs one small hosted
+  piece (a Cloudflare Worker, free) because GitHub's sign-in cannot be finished from a web page. The Worker
+  only completes the sign-in: no slides pass through it.
+- **Repositories from the tool.** Make a new private repository for a library, list the ones the tool may
+  use and add one as a library with a click, see who a library is shared with and invite someone.
+- **Identity.** The name and picture in the history, on comments and on "who changed this" come from the
+  GitHub account.
+- **GitLab** (gitlab.com and a university's own) the same way, as a second kind of account.
+- The token stays as the way without the Worker (someone hosting the tool themselves).
+
 ## 0.5 — Building Blocks *(released 2026-12-23 as 0.5.0)*
 
 The ground under everything later (Benjamin, 2026-12-09 to 2026-12-11; the plan is `docs/PLAN-0.5.md`):
