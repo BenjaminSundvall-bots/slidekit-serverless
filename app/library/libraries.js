@@ -7,6 +7,7 @@
   // (app/backend/libraries.py): fresh ids where they would clash, one commit in each library changed.
   const { get, post, h, button, local } = window.SlideCore;
   const page = window.SlideLibraryPage;
+  const HOSTED = typeof window.SLIDE_BASE === "string";  // the browser version (sw.js)
   const panel = document.getElementById("other");
   let chosen = local.get("library:other", "builtin");
   let known = [];
@@ -31,9 +32,11 @@
     const others = known.filter((l) => !l.open);
     if (!others.some((l) => l.path === chosen)) chosen = (others[0] || {}).path || "builtin";
     const select = h("select", { ariaLabel: "The library beside this one", title: "The library shown beside the open one" },
-      ...others.map((l) => h("option", { value: l.path, selected: l.path === chosen }, l.builtin ? l.name + (l.readonly ? " · read only" : " · the tool's own") : `${l.name} (${l.path})`)));
+      ...others.map((l) => h("option", { value: l.path, selected: l.path === chosen }, l.builtin ? l.name + (l.readonly ? " · read only" : " · the tool's own") : HOSTED ? l.name + (l.tag ? ` · ${l.tag}` : "") : `${l.name} (${l.path})`)));
     select.addEventListener("change", () => { chosen = select.value; local.set("library:other", chosen); draw(); });
     const add = button("Add a library…", "Name a folder that is a library (it has slides/ and presentations/), to show it here", async () => {
+      // (The browser version: the one way to add a library, a new one here or one from GitHub: library/shared.js.)
+      if (HOSTED) return window.SlideShared.add();
       // (The browser version also takes a library from GitHub: it is the one that answers /api/github/token.)
       const hub = await fetch("/api/github/token", { cache: "no-store" }).then((r) => r.json()).then((a) => (typeof a.saved === "boolean" ? a : null), () => null);
       const said = await page.ask({ title: "Add a library", text: "A folder that holds a library: its slides and presentations folders are inside it."
@@ -78,7 +81,7 @@
     const here = known.find((l) => l.open);
     const into = here ? (here.builtin ? "the tool's own examples" : here.name) : "this library";
     const row = (kind, name, title, extra) => {
-      const copy = button(seen.builtin && !(here && here.builtin) ? "Copy to my library" : "Copy here", `Copy into ${into}: a ${kind} of its own there, with a fresh id where one would clash`, () => transfer(kind, name, false), "other-act");
+      const copy = button(seen.builtin && !(here && here.builtin) ? (HOSTED && here ? `Copy to ${here.name}` : "Copy to my library") : "Copy here", `Copy into ${into}: a ${kind} of its own there, with a fresh id where one would clash`, () => transfer(kind, name, false), "other-act");
       const move = seen.readonly ? null : button("Move here", `Move into ${into}: taken out of the library beside${kind === "presentation" ? " with the slides no other presentation there shows" : ""}, one commit in each`, () => transfer(kind, name, true), "other-act");
       // (Flat actions shown on hover or focus, always by touch: cohesion audit 21; they were framed buttons down every row.)
       return h("li", {}, h("span", { className: "other-title", title: name }, title), extra ? h("span", { className: "other-extra" }, extra) : null, h("span", { className: "other-acts" }, copy, move));
@@ -106,7 +109,22 @@
         { key: "replace", label: "Replace the existing one", safe: true, tip: "Write over what is here, in place (its folders and names kept); slides the replaced presentation no longer shows, that nothing else here shows, go" }] });
   }
 
+  // The browser version: a slide or a presentation copied from another library of one's own or an added one comes
+  // with a note of where it came from (Shared Libraries, app/server/borrow.js): always a copy of its own, nothing replaced.
+  async function borrow(kind, name) {
+    try {
+      const look = await post("/api/libraries/borrow", { kind, name, from: chosen, look: true });
+      const here = known.find((l) => l.open);
+      if (look.code.length && !(await page.ask({ title: `Copy it to ${here.name}?`, action: "Copy it",
+        text: kind === "slide" ? `This slide contains code; it will run in ${here.name}.` : `${look.code.length} of its slides contain${look.code.length === 1 ? "s" : ""} code; it will run in ${here.name}.` }))) return;
+      const answer = await post("/api/libraries/borrow", { kind, name, from: chosen });
+      page.toast([answer.said]);
+      await page.reload();
+    } catch (error) { page.toast(["Could not copy it: " + error.message], true); }
+  }
+
   async function transfer(kind, name, move) {
+    if (HOSTED && !move && (kind === "slide" || kind === "presentation") && chosen !== "builtin" && !(known.find((l) => l.path === chosen) || {}).builtin) return borrow(kind, name);
     let replace = false;
     try {
       const met = await post("/api/libraries/clashes", { kind, name, from: chosen });

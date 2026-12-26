@@ -222,7 +222,7 @@ if (process.argv[2] === "--device") {
     a = await B.get(`/api/borrowed/compare?slide=${pic}`);
     ok("the comparison: mine unchanged, the original's version now", a.state === "update" && a.changed === false && a.version.tree === git(A.lib, "rev-parse", "HEAD:slides/course/amber-finch").trim() && a.version.commit === git(A.lib, "rev-parse", "HEAD").trim()
       && a.origin.tree !== a.version.tree && a.theirs.title === "How a gripper holds an egg, gently" && a.title === "How a gripper holds an egg" && a.theme === "house", J(a));
-    a = await B.get(`/api/deck/_slide?slide=${pic}&original=1&theme=house`);
+    a = await B.get(`/api/deck/_slide?slide=original:${pic}&theme=house`);
     ok("the original now can be shown in the copy's place, its files from its library", a.slides[0].text.includes("gently") && a.slides[0].text.includes(`id="${pic}"`) && a.slides[0].assets === "~/talks/course/amber-finch" && a.scripts === undefined, J(a.slides[0]).slice(0, 300));
     r = await B.raw("GET", "/slides/~/talks/course/amber-finch/editor.webp");
     ok("and its picture is served from there", r.status === 200 && r.headers["Content-Type"] === "image/webp" && r.headers["Content-Security-Policy"] === "sandbox", J(r.headers));

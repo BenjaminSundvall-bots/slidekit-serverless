@@ -1,0 +1,18 @@
+/* borrowed.css: a borrowed slide beside its original (core/borrowed.js). Roles only (docs/DESIGN-LANGUAGE.md). */
+.core-ask.borrowed-ask { width: min(920px, calc(100vw - 2 * var(--ui-space-4))); max-width: none; box-sizing: border-box; }
+.borrowed-state { color: var(--ui-text); }
+.borrowed-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-4); margin: var(--ui-space-3) 0; }
+.borrowed-side { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--ui-space-1); }
+.borrowed-side figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); font-size: var(--ui-size-label); }
+.borrowed-side figcaption span { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.borrowed-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-sunken); pointer-events: none; box-sizing: border-box; }
+.borrowed-none { display: grid; place-items: center; color: var(--ui-muted); font-size: var(--ui-size-label); }
+.borrowed-ask .other-ask-buttons { justify-content: flex-end; }
+.borrowed-ask .other-ask-buttons > .button:first-child { margin-right: auto; }
+/* A phone: one above the other, the buttons each on a line of their own. */
+@media (max-width: 640px) {
+  .borrowed-sides { grid-template-columns: 1fr; gap: var(--ui-space-3); }
+  .borrowed-ask .other-ask-buttons { flex-direction: column-reverse; align-items: stretch; }
+  .borrowed-ask .other-ask-buttons > .button:first-child { margin-right: 0; }
+}
+.core-ask.borrowed-ask { max-height: calc(100dvh - 2 * var(--ui-space-4)); overflow-y: auto; }

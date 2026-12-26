@@ -189,6 +189,8 @@
     // slides.scripts) the code runs where the slide is shown, never here: the page is the file being edited, and what a
     // script drew or changed would be in the way; the script stays in the file as written.
     if (section.deckCode && ui.toast && show.said !== file()) { show.said = file(); toast("This slide runs code when it is presented or read. It does not run here, where the slide is edited; the Code view shows it."); }
+    // (The browser version: a slide copied from another library whose original has changed says so once: core/borrowed.js.)
+    if (typeof window.SLIDE_BASE === "string" && ui.toast && file()) { const slide = file(); window.SlideCore.load("/core/borrowed.js").then(() => window.SlideBorrowed.notice(slide, { toast, done: () => location.reload() }), () => {}); }
     if (section.deckRemoved && ui.toast && show.said !== file()) { show.said = file(); toast("This slide holds a script, which slide-deck does not run. The Code view shows it; delete it there to drop it from the file.", true); }
     load(text);
     rising.clear();

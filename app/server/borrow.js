@@ -255,6 +255,21 @@
       said: `Copied ${kind === "slide" ? "the slide" : "the presentation"} “${title}”` + (state.brought.length ? `, with ${state.brought.join(", ")}` : "") + "." };
   };
 
+  /** What a copy would bring, before it is made: {slides: how many, code: the titles of those that hold code}. */
+  borrow.look = async (kind, name, src) => {
+    const [src_root] = await S.libraries.root_of(src);
+    const slides = await S.libraries.slides_of(src_root);
+    let keys = [];
+    if (kind === "slide") keys = slides.has(name) ? [name] : [];
+    else {
+      const talk = (await S.libraries.presentations_of(src_root)).get(name);
+      keys = talk ? [...new Set(S.libraries.walk(talk.data.outline).map((i) => S.libraries._resolve(slides, i.slide)).filter(Boolean))] : [];
+    }
+    const code = [];
+    for (const key of keys) if (borrow.holds_code(await S.libraries._read(py.path.join(src_root, "slides", key)))) code.push(slides.get(key).title);
+    return { slides: keys.length, code };
+  };
+
   /** One version in that library of exactly these paths. "" when done (or the library keeps no history), else why not. */
   borrow.commit = async (top, paths, message) => {
     if (!S.git || !(await S.git.repo(top))) return "";
@@ -325,7 +340,7 @@
     const theme = await S.deck.thumbnail_theme(key, null).catch(() => "");
     return { ...rest, theirs, theme: theme || "" };
   };
-  /** The deck answer (routes/slides.js, /api/deck/_slide?original=1) that shows a borrowed slide's original as it is
+  /** The deck answer (routes/slides.js, /api/deck/_slide?slide=original:<slide>) that shows a borrowed slide's original as it is
    *  now, in the copy's place: the copy's own answer with the original's text, its files read from its library
    *  (serve.js: /slides/~/<library>/…). Never with the slide's code. */
   borrow.original = async (data, slide) => {
@@ -418,8 +433,7 @@
   borrow.refresh_all = async () => {
     const out = [];
     for (const known of await S.libraries.known()) {
-      if (known.builtin || !known.there || known.open || known.own && !Object.keys(await S.libraries.info(known.path)).length) continue;
-      if (!Object.keys(await S.libraries.info(known.path)).length) continue;
+      if (known.builtin || !known.there || known.open || !Object.keys(await S.libraries.info(known.path)).length) continue;
       let done;
       try { done = await borrow.refresh(known.path); } catch (e) { done = { ok: false, error: String(e && e.message || e) }; }
       out.push({ path: known.path, ...done });

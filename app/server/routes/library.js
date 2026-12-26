@@ -243,6 +243,8 @@
       if (path === "/api/libraries/borrow") {
         // (here) A slide or a presentation copied from one library into another with a note of where it came from
         // (app/server/borrow.js). {kind, name, from, to}: `to` names the library it goes to (the open one when not said).
+        // ({"look": true}: nothing is copied; the answer says how many slides it would bring and which hold code.)
+        if (request.look === true) return h.send_json(await S.borrow.look(text("kind"), text("name"), text("from") || deck.HOME));
         try { return h.send_json(await S.borrow.take(text("kind"), text("name"), text("from") || deck.HOME, text("to") || deck.HOME)); }
         catch (e) { if (!(e instanceof S.borrow.Refused)) throw e; throw new libraries.Refused(e.message); }
       }

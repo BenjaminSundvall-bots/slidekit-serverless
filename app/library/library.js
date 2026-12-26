@@ -635,6 +635,7 @@
       "-",
       { label: "Duplicate with the same slides", hint: "A new presentation that shows the same slide files: a change shows in both", run: () => duplicate(talk, true) },
       { label: "Duplicate with copies of the slides", hint: "A new presentation with slides of its own", run: () => duplicate(talk, false) },
+      ...(HOSTED ? window.SlideShared.copyEntry("presentation", talk.name, talk.title) : []),
       { label: talk.archived ? "Unarchive" : "Archive", hint: talk.archived ? "Put it back in the list" : "Move it to Archived, at the bottom of the list; its slides stay searchable", run: () => archive([talk], !talk.archived) },
       { label: "Delete…", hint: "Delete it, and choose which of its slides go too; Archive is offered there as well", run: () => deleteTalks([talk]) },
     ];
@@ -651,6 +652,7 @@
           h("a", { className: "card-title", href: url, title: talk.title }, talk.title),
           h("div", { className: "card-meta", title: whenHint(talk) }, `${talk.slides} slide${talk.slides === 1 ? "" : "s"}`, when(talk) ? ` · ${when(talk)}` : "",
             talk.archived ? h("span", { className: "mark" }, "archived") : null),
+          HOSTED ? window.SlideShared.talkBadge(talk.name) : null,
           latestExport(talk), talk.error ? h("div", { className: "error" }, talk.error) : null),
         more));
     card.dataset.name = talk.name;
@@ -747,7 +749,7 @@
       // A click anywhere on the row opens the presentation (library audit item 2), as in PowerPoint and Google Slides; its slides are in ⋯.
       const row = h("tr", { className: "talk" + (talk.name === open ? " open" : "") + (talk.archived ? " archived" : "") },
         h("td", {}, h("div", { className: "talk-main" }, h("a", { className: "row-pic", href: url, tabIndex: -1 }, cover(talk)),
-          h("span", { className: "title" }, h("a", { href: url }, talk.title)), latestExport(talk),
+          h("span", { className: "title" }, h("a", { href: url }, talk.title)), HOSTED ? window.SlideShared.talkBadge(talk.name) : null, latestExport(talk),
           talk.archived ? h("span", { className: "mark" }, "archived") : null, talk.error ? h("div", { className: "error" }, talk.error) : null)),
         h("td", {}, String(talk.slides)),
         h("td", {}, h("div", { className: "chapters", title: talk.chapters.join(" · ") }, talk.chapters.length ? `${talk.chapters.length}: ${talk.chapters.join(" · ")}` : "")),
@@ -827,7 +829,9 @@
   function renderSlides() {
     if (!library) { slidesEl.replaceChildren(h("p", { className: "empty" }, "Reading the library…")); return; }
     const words = searchEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const shown = library.filter((s) => words.every((w) => [s.slide, s.id || "", s.title, ...s.uses.map((u) => u.title)].join(" ").toLowerCase().includes(w)));
+    // (The browser version: only the slides copied from another library, when its "Borrowed slides" is on: library/shared.js.)
+    const shared = HOSTED ? window.SlideShared : null;
+    const shown = (shared ? shared.listed(library) : library).filter((s) => words.every((w) => [s.slide, s.id || "", s.title, ...s.uses.map((u) => u.title)].join(" ").toLowerCase().includes(w)));
     const unused = library.filter((s) => !s.uses.length).length;
     document.getElementById("count").textContent = `${library.length} slide${library.length === 1 ? "" : "s"} in ${new Set(library.map((s) => s.topic)).size} topics` + (unused ? ` · ${unused} in no presentation` : "");
     const topicsShown = [...new Set(shown.map((s) => s.topic))].sort();
@@ -843,7 +847,7 @@
     // off, its title and where it is used (no live frame: a slide no presentation shows has no talk to draw it in).
     const card = (slide, alone, more) => {
       const where = slide.uses.length ? "In " + slide.uses.map((u) => `${u.title} (${u.n})`).join(", ") : "In no presentation";
-      const label = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title));
+      const label = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title), shared ? shared.badge(slide.slide) : null);
       if (!drawn()) {
         return h("div", { className: "slide" }, h("div", { className: "frame" },
           h("a", { className: "words", href: alone, title: "Open this slide by itself in the editor" }, label, h("span", { className: "text" }, where)), more));
@@ -852,7 +856,7 @@
         slidePicture(urls.slideThumb(slide.slide, slide.pic), 480, 270, (image) => image.replaceWith(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title)))));
       return h("div", { className: "slide" + (slide.uses.length ? "" : " unused") }, h("div", { className: "frame" }, thumb, more), label, h("div", { className: "where", title: where }, where));
     };
-    slidesEl.replaceChildren(h("div", { className: "list-head" }, h("span"), h("span", { className: "list-tools" }, tabs.switcher("slides"))), ...topics.flatMap((topic) => {
+    slidesEl.replaceChildren(h("div", { className: "list-head" }, (shared && shared.filter(render)) || h("span"), h("span", { className: "list-tools" }, tabs.switcher("slides"))), ...topics.flatMap((topic) => {
       const rows = shown.filter((s) => s.topic === topic).map((slide) => {
         // One ⋯ (shown on hover, always by touch) and the same menu on a right-click (library audit item 7).
         const alone = urls.editor("", slide.slide);
@@ -860,6 +864,7 @@
         const more = tabs.more({ className: grid ? "card-more" : "row-more", title: "More: open, rename, delete", label: `More for ${slide.title}`, entries: () => [
           { label: "Open", hint: "This slide by itself in the editor: there you also copy it, move it or add it to a presentation", run: () => { location.href = alone; } },
           { label: "Rename…", hint: "Give it a name of its own, or go back to showing its heading", run: () => slideAction("rename", slide) },
+          ...(shared ? [...shared.compareEntry(slide.slide), ...shared.copyEntry("slide", slide.slide, slide.title)] : []),
           "-",
           { label: "Delete…", hint: "Take it out of the library", run: () => slideAction("delete", [slide]) },
         ] });
@@ -876,7 +881,7 @@
           h("td", { className: "lib-pic" }, picture),
           // (Its folder and id only in the tooltip: library audit, small fix on jargon.)
           h("td", {}, h("a", { className: "title", href: alone, title: `Open this slide by itself in the editor\nIts folder: slides/${folderOf(slide)}/` + (slide.id ? `\nIts id: ${slide.id}` : "") }, slide.title),
-            slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null),
+            slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null, shared ? shared.badge(slide.slide) : null),
           h("td", { className: "lib-uses" }, ...(slide.uses.length
             ? slide.uses.flatMap((u, k) => [k ? ", " : "", h("a", { href: urls.editor(u.talk, slide.slide), title: `Open ${u.title} at this slide` }, `${u.title} (${u.n})`)])
             : ["in no presentation"])),
@@ -1017,63 +1022,10 @@
     talksEl.before(h("section", { className: "first-run", ariaLabel: "Make your library" }, ...parts));
   }
 
-  // The browser version's welcome: one choice, no folder to name (the library is kept in the browser). The tutorial
-  // start is still to come (ROADMAP: The Journey), so it is shown stamped Soon.
-  function firstRunBrowser(where) {
-    const fail = (error) => toast(["That did not work: " + error.message], true);
-    const tokenHint = (state) => h("p", { className: "hint" }, "GitHub lets this page reach the repository with a token. ",
-      window.SlideHistory ? h("a", { href: window.SlideHistory.tokenUrl, target: "_blank", rel: "noopener noreferrer" }, "Create one on GitHub") : "",
-      state.other ? ", or on a device that has one: History, Use on another device, and scan its code here." : ".");
-    const tokenField = () => h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
-    const hubState = async () => { await core.load("/core/history.js").catch(() => null); return get("/api/github/token").catch(() => ({ saved: false })); };
-
-    // The new library, ready to create: its name. (A copy on GitHub is offered once it is made: backUp below.)
-    const name = h("input", { type: "text", value: "slides", spellcheck: false, ariaLabel: "The library's name" });
-    const create = button("Create library", "A library of your own, kept in this browser", async () => {
-      if (!name.value.trim()) return name.focus();
-      create.disabled = true;
-      try {
-        await post("/api/library/init", { path: name.value.trim(), examples: false });
-        local.set("library:made", true);
-        location.href = location.pathname;
-      } catch (error) { create.disabled = false; fail(error); }
-    }, "button primary");
-    name.addEventListener("keydown", (event) => { if (event.key === "Enter") create.click(); });
-
-    // Below the line: a library that is already on GitHub.
-    const form = h("div", { className: "first-run-hub", hidden: true });
-    const hub = button("I already have a library on GitHub", "Get your library from its GitHub repository", async () => {
-      if (!form.hidden) { form.hidden = true; return; }
-      try {
-        const saved = await hubState();
-        const theirs = tokenField();
-        const address = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, ariaLabel: "The library's repository on GitHub" });
-        const fetchIt = button("Get my library", "", async () => {
-          if (!address.value.trim() || (!saved.saved && !theirs.value.trim())) return;
-          fetchIt.disabled = true;
-          try {
-            if (theirs.value.trim()) await post("/api/github/token", { token: theirs.value.trim() });
-            toast(["Getting the library from GitHub…"]);
-            const answer = await post("/api/libraries/add", { path: address.value.trim() });
-            await post("/api/libraries/open", { path: answer.path });
-            local.set("library:made", true);
-            location.href = location.pathname;
-          } catch (error) { fetchIt.disabled = false; fail(error); }
-        }, "button primary");
-        form.replaceChildren(
-          saved.saved ? h("p", { className: "hint" }, `A token ending in …${saved.ending} is saved on this device.`) : tokenHint({ other: true }),
-          h("div", { className: "first-run-row" }, ...(saved.saved ? [] : [h("label", {}, "Token ", theirs)]), h("label", {}, "Repository ", address), fetchIt));
-        form.hidden = false;
-        (saved.saved ? address : theirs).focus();
-      } catch (error) { fail(error); }
-    }, "link-button");
-    document.body.classList.add("first-visit");  // (the tool's examples are not listed behind the welcome: library.css)
-    talksEl.before(h("section", { className: "first-run", ariaLabel: "Start" },
-      startMark(), h("h2", {}, "Make slides in your browser"),
-      h("p", {}, "Your slides are kept in a library on this device. Give it a name and begin."),
-      h("div", { className: "first-run-row" }, h("label", {}, "Name ", name), create),
-      h("div", { className: "first-run-more" }, hub), form));
-    if (matchMedia("(pointer: fine)").matches) { name.focus(); name.select(); }  // (not on a phone: its keyboard would cover the card)
+  // The browser version's welcome: one choice, no folder to name (the library is kept in the browser). It is the
+  // component that adds a library (library/shared.js, adder), which the library's name opens in a dialog later.
+  function firstRunBrowser() {
+    window.SlideShared.welcome(startMark(), talksEl);
   }
 
   // The demo's way to a library of one's own (newcomer audit item 20): the welcome's form, brought
@@ -1115,7 +1067,7 @@
   });
   // View → Send feedback… (core/feedback.js): a new issue on the tool's GitLab, its template and the version, browser and page filled in.
   document.getElementById("feedback").addEventListener("click", () => { viewOpen(false); if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); });
-  window.SlideLibraryPage = { toast, ask, reload: () => load(), button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
+  window.SlideLibraryPage = { toast, ask, reload: () => load(), redraw: () => render(), button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
 
   async function load() {
     try {
@@ -1135,6 +1087,9 @@
         : where.readonly ? ["Library: ", h("span", { className: "badge", title: "The examples that come with the installed tool: to read, present and export, never changed. Make a library of your own to change them (the welcome above)" }, "the tool's examples, read only")]
         : where.examples ? ["Library: ", h("span", { className: "badge", title: "The examples that come with the tool, in its own folder: what you change here changes the tool's repository" }, "tool's own examples")]
           : ["Demo library ", makeOwn(where)]));
+      // The browser version: the library's name is the switcher (library/shared.js), with what is known of an added one.
+      if (HOSTED && where.own && where.name && !where.format) window.SlideShared.switcher(whereEl, where);
+      document.body.classList.toggle("library-readonly", !!(HOSTED && where.shared && where.shared.readonly));
       if (where.format) toast([where.format.charAt(0).toUpperCase() + where.format.slice(1) + "."]);
       firstRun(where);
     } catch (error) {
@@ -1151,6 +1106,7 @@
     render();
     if (open) await readOpen();
     if (searchEl.value.trim()) find();
+    if (HOSTED && !document.body.classList.contains("first-visit")) window.SlideShared.load();  // (the libraries, the borrowed slides: drawn again when they are known)
   }
 
   // Preferences (core.js: the cog), in the bar's right corner: colours, fonts, size, keys.

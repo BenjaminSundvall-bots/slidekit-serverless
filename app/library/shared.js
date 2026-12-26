@@ -1,0 +1,260 @@
+(() => {
+  // shared.js: several libraries on the library page of the browser version (Shared Libraries, ROADMAP; Benjamin,
+  // 2026-12-26). The library's name in the status line is the switcher: the libraries on this device, the open one
+  // ticked, an added one with a quiet tag (read only, shared, not trusted), and Add a library…. One component adds a
+  // library (adder): a new one kept on this device, by its name, or one that is on GitHub, by its address. A first
+  // visit shows it as the welcome (welcome), the switcher shows the same in a dialog (add). A library that was not
+  // made on this device is asked about once (Trust this library?). "Copy to…" copies a slide or a presentation into
+  // another library by name, with a note of where it came from; a slide with such a note says so on the Slides tab,
+  // with "Update available" when its original has changed (the comparison is core/borrowed.js, the editor's too).
+  // The server's part: app/server/libraries.js, borrow.js. The Python server answers none of this: every entry
+  // here is reached only where window.SLIDE_BASE says the page is the browser version.
+  const core = window.SlideCore, { get, post, h, button, local } = core;
+  const page = () => window.SlideLibraryPage;
+  const say = (parts, bad, ms) => page().toast([].concat(parts), bad, ms);
+  const again = () => location.reload();
+  let known = [];        // what /api/libraries said last
+  let borrowed = null;   // what /api/borrowed said last: {slides, presentations, origins}
+  let only = false;      // the Slides tab lists the borrowed slides only
+
+  const libraries = async () => { known = (await get("/api/libraries")).libraries.filter((l) => !l.builtin && l.there); return known; };
+
+  // ---------------------------------------------------------------- one component to add a library
+  // Its two halves: a new library kept on this device (a name), and one that is on GitHub (its address, a token when
+  // none is saved). `first`: a first visit, where the library from GitHub is one's own (it is trusted and never
+  // asked about). `done()`: the library is there and open. → {el, focus}
+  function adder({ first = false, done, names = [], close = null }) {
+    const fail = (error) => say("That did not work: " + error.message, true);
+    const name = h("input", { type: "text", value: first ? "slides" : core.freeName("slides", names), spellcheck: false, autocomplete: "off", ariaLabel: "The library's name" });
+    const create = button("Create library", "A library of your own, kept in this browser", async () => {
+      if (!name.value.trim()) return name.focus();
+      create.disabled = true;
+      try {
+        if (first) await post("/api/library/init", { path: name.value.trim(), examples: false });
+        else await post("/api/libraries/new", { name: name.value.trim() });
+        done();
+      } catch (error) { create.disabled = false; fail(error); }
+    }, "button primary");
+    name.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); create.click(); } });
+
+    // Below the line: a library that is on GitHub.
+    const form = h("div", { className: "first-run-hub", hidden: true });
+    const hub = button(first ? "I already have a library on GitHub" : "Add a library from GitHub", first ? "Get your library from its GitHub repository" : "A library that is on GitHub, yours or someone else's: by its address", async () => {
+      if (!form.hidden) { form.hidden = true; return; }
+      try {
+        await core.load("/core/history.js").catch(() => null);
+        const saved = await get("/api/github/token").catch(() => ({ saved: false }));
+        const token = h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
+        const address = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, autocomplete: "off", ariaLabel: "The library's repository on GitHub" });
+        const fetchIt = button(first ? "Get my library" : "Add library", "", async () => {
+          if (!address.value.trim()) return address.focus();
+          if (!saved.saved && !token.value.trim()) return token.focus();
+          fetchIt.disabled = true;
+          try {
+            if (token.value.trim()) await post("/api/github/token", { token: token.value.trim() });
+            say("Getting the library from GitHub…");
+            const answer = await post("/api/libraries/add", { path: address.value.trim(), ...(first ? { mine: true } : {}) });
+            if (close) close();
+            if (!(await trustAsked(answer.path, answer.shared, address.value.trim()))) return;
+            await post("/api/libraries/open", { path: answer.path });
+            done();
+          } catch (error) { fetchIt.disabled = false; fail(error); }
+        }, "button primary");
+        address.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); fetchIt.click(); } });
+        form.replaceChildren(
+          saved.saved ? h("p", { className: "hint" }, `A token ending in …${saved.ending} is saved on this device.`)
+            : h("p", { className: "hint" }, "GitHub lets this page reach the repository with a token. ",
+              window.SlideHistory ? h("a", { href: window.SlideHistory.tokenUrl, target: "_blank", rel: "noopener noreferrer" }, "Create one on GitHub") : "",
+              ", or on a device that has one: History, Use on another device, and scan its code here."),
+          h("div", { className: "first-run-row" }, ...(saved.saved ? [] : [h("label", {}, "Token ", token)]), h("label", {}, "Repository ", address), fetchIt));
+        form.hidden = false;
+        (saved.saved ? address : token).focus();
+      } catch (error) { fail(error); }
+    }, "link-button");
+    const el = h("div", { className: "add-library" },
+      h("h3", { className: "add-library-part" }, "New library"),
+      h("div", { className: "first-run-row" }, h("label", {}, "Name ", name), create),
+      h("div", { className: "first-run-more" }, hub), form);
+    return { el, focus: () => { name.focus(); name.select(); } };
+  }
+
+  // A first visit: the component alone on the page, under the mark and one line of welcome.
+  function welcome(mark, before) {
+    const made = adder({ first: true, done: () => { local.set("library:made", true); location.href = location.pathname; } });
+    document.body.classList.add("first-visit");  // (nothing else of the page shows behind the welcome: library.css)
+    before.before(h("section", { className: "first-run", ariaLabel: "Start" }, mark, h("h2", {}, "Make slides in your browser"),
+      h("p", {}, "Your slides are kept in a library on this device. Give it a name and begin."), made.el));
+    if (matchMedia("(pointer: fine)").matches) made.focus();  // (not on a phone: its keyboard would cover the card)
+  }
+
+  // From the switcher: the same component in a dialog.
+  async function add() {
+    const names = (await libraries().catch(() => [])).map((l) => l.name);
+    const dialog = h("dialog", { className: "other-ask library-ask add-library-ask" });
+    const close = () => { if (dialog.open) dialog.close(); dialog.remove(); };
+    const made = adder({ names, close, done: () => { close(); again(); } });
+    dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+    dialog.append(h("h2", {}, "Add a library"), made.el, h("div", { className: "other-ask-buttons" }, button("Cancel", "", close, "button")));
+    document.body.append(dialog);
+    dialog.showModal();
+    made.focus();
+  }
+
+  // ---------------------------------------------------------------- trust, asked once
+  // A library that was not made on this device: whether its slides' code may run. → false when the person cancelled
+  // (the library is then taken off the device again).
+  async function trustAsked(path, shared, named) {
+    if (!shared || shared.own || shared.asked) return true;
+    const answer = await trustQuestion(named || shared.from || path);
+    if (!answer) { await post("/api/libraries/remove", { path, force: true }).catch(() => null); return false; }
+    await post("/api/libraries/trust", { path, trusted: answer === "trust" });
+    return true;
+  }
+  const trustQuestion = (named) => core.ask({ title: "Trust this library?", className: "trust-ask",
+    text: `Slides can run code. ${named} was not made on this device, and code from a library you do not trust could read your other libraries and your GitHub token. Trust it only if you know who writes its slides. You can change this later from the library's name.`,
+    choices: [{ key: "trust", label: "Trust it", tip: "Its slides' code runs where they are shown, as your own slides' code does" },
+      { key: "no", label: "Add it without running its code", safe: true, tip: "Its slides are shown without their code; everything else works" }] });
+
+  // ---------------------------------------------------------------- the switcher
+  async function open(library) {
+    try {
+      if (!(await trustAsked(library.path, library, library.from))) return again();
+      await post("/api/libraries/open", { path: library.path });
+      again();
+    } catch (error) { say("Could not open it: " + error.message, true); }
+  }
+  async function menu(anchor, where) {
+    let list;
+    try { list = await libraries(); } catch (error) { return say(error.message, true); }
+    const here = list.find((l) => l.open), s = (where && where.shared) || {};
+    const removable = list.filter((l) => !l.open && !l.own);
+    window.SlideMenu.open(anchor, [
+      { heading: "Libraries on this device" },
+      ...list.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : ""), note: l.from ? `github.com/${l.from}` : "on this device only", radio: true, on: l.open, run: () => { if (!l.open) open(l); } })),
+      "-",
+      { label: "Add a library…", tip: "A new library on this device, or one that is on GitHub", run: add },
+      ...(here && !s.own ? [{ label: s.trusted ? "Stop running this library's code" : "Trust this library…", tip: s.trusted ? "Its slides are shown without their code from now on" : "Let its slides' code run where they are shown",
+        run: async () => {
+          const answer = s.trusted ? "no" : await trustQuestion(s.from || here.name);
+          if (!answer) return;
+          try { await post("/api/libraries/trust", { path: here.path, trusted: answer === "trust" }); again(); } catch (error) { say(error.message, true); }
+        } }] : []),
+      ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library that was added from GitHub off this device; its repository on GitHub is not touched",
+        sub: removable.map((l) => ({ label: l.name, aside: l.tag, run: () => remove(l) })) }] : []),
+      "-",
+      { label: "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
+    ], { gap: 4, label: "Libraries", focus: true });
+  }
+  async function remove(library, force = false) {
+    if (!force && !(await core.ask({ title: `Remove ${library.name} from this device?`, action: "Remove it", danger: true,
+      text: `The copy of ${library.from || library.name} on this device goes. Its repository on GitHub is not touched, and it can be added again. Slides you copied from it stay in your libraries.` }))) return;
+    try { await post("/api/libraries/remove", { path: library.path, force }); say(`${library.name} is no longer on this device.`); load(); }
+    catch (error) {
+      if (error.unsent && await core.ask({ title: "It has versions that are not on GitHub", text: error.message + " Remove it all the same?", action: "Remove it and lose them", danger: true })) return remove(library, true);
+      say("Could not remove it: " + error.message, true);
+    }
+  }
+  // The status line's "Library: <name>" as the switcher's button, with its tag.
+  function switcher(el, where) {
+    const s = where.shared || {};
+    const name = h("button", { type: "button", className: "library-switch", ariaHaspopup: "menu", title: "Your libraries: open another one, or add one" },
+      h("span", { className: "library-name" }, where.name || "Library"), h("span", { className: "library-caret", ariaHidden: "true" }, "▾"));
+    name.addEventListener("click", () => menu(name, where));
+    const tip = s.readonly ? "You can read, present and copy from this library, not change it: GitHub does not let your token write to its repository"
+      : !s.trusted ? "Its slides are shown without their code. The library's name has Trust this library…" : "A library you added from GitHub and may change";
+    el.removeAttribute("title");
+    el.replaceChildren("Library: ", name, s.tag ? h("span", { className: "mark library-tag", title: tip }, s.tag) : "");
+  }
+
+  // ---------------------------------------------------------------- Copy to…
+  const targets = () => known.filter((l) => !l.open && !l.readonly);
+  // The words of the menu entry: the library by name where there is one to copy to, never "my library".
+  const copyLabel = () => (targets().length === 1 ? `Copy to ${targets()[0].name}` : "Copy to…");
+  // A ⋯ menu's entry for a slide (its key) or a presentation (its name), or nothing where there is no other library to copy to.
+  function copyEntry(kind, name, title) {
+    if (!targets().length) return [];
+    return [{ label: copyLabel(), hint: `A copy in another of your libraries, which remembers where it came from${kind === "presentation" ? ": the presentation with its slides" : ""}`, run: () => copyTo(kind, name, title) }];
+  }
+  async function copyTo(kind, name, title) {
+    try {
+      const all = await libraries(), here = all.find((l) => l.open), list = targets();
+      if (!list.length) return say("There is no other library of yours to copy to. Add one from the library's name.");
+      const look = await post("/api/libraries/borrow", { kind, name, from: here.path, look: true });
+      const first = list.find((l) => l.previous) || list[0];
+      // A slide that holds code runs it in the library it goes to: said in one line, before it is copied.
+      const warning = look.code.length ? (kind === "slide" ? "This slide contains code; it will run in the library you copy it to." : `${look.code.length} of its slides contain${look.code.length === 1 ? "s" : ""} code; it will run in the library you copy them to.`) : "";
+      let to = first;
+      if (list.length > 1) {
+        const key = await core.ask({ title: `Copy “${title}” to…`, text: (kind === "presentation" ? `The presentation and its ${look.slides} slide${look.slides === 1 ? "" : "s"} are copied. ` : "") + "The copy remembers where it came from. " + warning,
+          choices: [...list.filter((l) => l !== first), first].map((l) => ({ key: l.path, label: l.name, safe: l === first, tip: l.from ? `github.com/${l.from}` : "On this device only" })) });
+        if (!key) return;
+        to = list.find((l) => l.path === key);
+      } else if (warning && !(await core.ask({ title: `Copy “${title}” to ${to.name}?`, text: warning.replace("the library you copy it to", to.name).replace("the library you copy them to", to.name), action: "Copy it" }))) return;
+      const answer = await post("/api/libraries/borrow", { kind, name, from: here.path, to: to.path });
+      say([`Copied to ${to.name}` + (answer.brought.length ? `, with ${answer.brought.join(", ")}` : "") + ". ",
+        button(`Open ${to.name}`, "", () => open(to), "button small")], false, 20000);
+    } catch (error) { say("Could not copy it: " + error.message, true); }
+  }
+
+  // ---------------------------------------------------------------- borrowed slides on the Slides tab
+  const stateOf = (slide) => borrowed && borrowed.slides.find((s) => s.slide === slide);
+  const WORDS = { same: "up to date", update: "update available", gone: "original gone", away: "" };
+  const words = (s) => [s.state === "update" ? "" : WORDS[s.state], s.changed ? "changed here" : ""].filter(Boolean).join(", ");
+  const compare = async (slide) => {
+    await core.load("/core/borrowed.js");
+    window.SlideBorrowed.compare(slide, { toast: (text, bad) => say(text, bad), done: () => page().reload() });
+  };
+  // Beside a slide's title: where it came from, how it stands, and "Update available" (a button to the comparison).
+  function badge(slide) {
+    const s = stateOf(slide);
+    if (!s) return null;
+    const from = h("button", { type: "button", className: "borrowed-from", title: `Copied from ${s.origin.library}` + (s.origin.at ? ` on ${new Date(s.origin.at).toLocaleDateString()}` : "") + ". Click to compare it with the original, update it or stop following it" },
+      `from ${s.origin.library}` + (words(s) ? ` · ${words(s)}` : ""));
+    const update = s.state === "update" ? h("button", { type: "button", className: "badge borrowed-update", title: "The original has changed since you copied it: compare the two, then update or keep yours" }, "Update available") : null;
+    for (const b of [from, update]) if (b) b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); compare(slide); });
+    return h("span", { className: "borrowed" }, from, update);
+  }
+  // A ⋯ menu's entry for a borrowed slide.
+  const compareEntry = (slide) => (stateOf(slide) ? [{ label: "Compare with the original…", hint: "This slide was copied from another library: see both, update it or stop following", run: () => compare(slide) }] : []);
+  // On a presentation's card: how many of its slides have an update, and where it came from.
+  function talkBadge(name) {
+    if (!borrowed) return null;
+    const n = borrowed.presentations[name], origin = borrowed.origins[name];
+    if (!n && !origin) return null;
+    const b = n ? h("button", { type: "button", className: "badge borrowed-update", title: `${n} of its slides ${n === 1 ? "has" : "have"} changed where ${n === 1 ? "it was" : "they were"} copied from: see them on the Slides tab` }, "Update available") : null;
+    if (b) b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); only = true; window.SlideTab.show("slides"); });
+    return h("span", { className: "borrowed" }, origin ? h("span", { className: "borrowed-from", title: `Copied from ${origin.library}` }, `from ${origin.library}`) : null, b);
+  }
+  // The Slides tab's head: "Borrowed slides (n)", which lists only those, and Check now.
+  function filter(redraw) {
+    if (!borrowed || !borrowed.slides.length) { only = false; return null; }
+    const updates = borrowed.slides.filter((s) => s.state === "update").length;
+    const toggle = h("button", { type: "button", className: "borrowed-filter" + (only ? " on" : ""), ariaPressed: String(only),
+      title: "List only the slides that were copied from another library, with how each stands against its original" },
+      `Borrowed slides (${borrowed.slides.length})` + (updates ? ` · ${updates} with an update` : ""));
+    toggle.addEventListener("click", () => { only = !only; redraw(); });
+    const check = only && known.some((l) => !l.own) ? button("Check now", "Fetch the libraries you added from GitHub and look for changed originals", async () => {
+      check.disabled = true;
+      try { const done = await post("/api/libraries/fetch", {}); const bad = done.fetched.find((f) => !f.ok); if (bad) say("Could not fetch: " + bad.error, true); await load(); } catch (error) { say(error.message, true); }
+    }, "link-button") : null;
+    return h("span", { className: "borrowed-tools" }, toggle, check);
+  }
+  const listed = (slides) => (only && borrowed ? slides.filter((s) => stateOf(s.slide)) : slides);
+
+  // What the page needs from the server, read with its lists (library.js, load): the libraries, the borrowed slides.
+  // The added libraries are fetched quietly while the page is open (the server throttles it): asked again when done.
+  let timer = 0;
+  async function load() {
+    try {
+      await libraries();
+      const answer = await get("/api/borrowed");
+      const was = JSON.stringify(borrowed);
+      borrowed = answer;
+      if (JSON.stringify(borrowed) !== was) page().redraw();
+      clearTimeout(timer);
+      if (answer.busy) timer = setTimeout(load, 4000);
+    } catch (error) { borrowed = borrowed || null; }
+  }
+
+  window.SlideShared = { welcome, add, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find((l) => l.open) || {}).readonly };
+})();

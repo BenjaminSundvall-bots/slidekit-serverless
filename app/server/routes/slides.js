@@ -211,9 +211,11 @@
     const thumb = /(?:^|&)thumb=([0-9]+)/.exec(query);
     if (name === "_slide") {
       // One slide alone, in the theme asked for: what a slide's own picture is drawn from.
-      const data = await S.deck.lone(asked.slide || "");
-      // (here: ?original=1: a borrowed slide's original as it is now, in the copy's place: borrow.js's comparison.)
-      if (asked.original === "1") await S.borrow.original(data, asked.slide || "");
+      // (here: ?slide=original:<slide>: a borrowed slide's original as it is now, in the copy's place: borrow.js's
+      // comparison. Said in the slide's name, which is what the viewer's ?thumb page passes on.)
+      const original = (asked.slide || "").startsWith("original:"), which = original ? asked.slide.slice("original:".length) : asked.slide || "";
+      const data = await S.deck.lone(which);
+      if (original) await S.borrow.original(data, which);
       if (/^[a-z0-9-]+$/.test(asked.theme || "")) data.theme = { name: asked.theme };
       // Nothing of any talk on it: no number, date or title in the footer (the theme's logo stays).
       data.footer = { center: "", right: "" };
