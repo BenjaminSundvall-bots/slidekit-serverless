@@ -19,7 +19,8 @@ function tokenRow(onChange) {
     h('div', { class: 'row' }, input,
       h('button', { onclick: () => { GH.setToken(input.value); toast('Token saved on this device'); onChange && onChange(); } }, 'Save')),
     h('p', { class: 'hint' }, 'Create a fine-grained token: under "Repository access" pick the repositories you want. The "Contents: Read and write" permission is filled in for you. ',
-      h('a', { href: TOKEN_URL, target: '_blank', rel: 'noopener' }, 'Create one on GitHub')));
+      h('a', { href: TOKEN_URL, target: '_blank', rel: 'noopener' }, 'Create one on GitHub'),
+      ' · ', h('a', { href: 'https://github.com/settings/personal-access-tokens', target: '_blank', rel: 'noopener' }, 'Change which repositories it covers')));
 }
 
 async function busy(button, fn) {
