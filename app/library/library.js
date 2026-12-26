@@ -669,13 +669,14 @@
           toast(["Could not add the examples: " + error.message], true);
         }
       }, "button primary start");
-      const fresh = button("New presentation", "A new presentation with a title slide, opened in the editor", newTalk, "button start");
+      const fresh = button("New presentation", "A new presentation with a title slide, opened in the editor", newTalk, HOSTED ? "button primary start" : "button start");
       tabs.listed("talks", []);
       tabs.paint();
       talksEl.replaceChildren(h("div", { className: "empty welcome" }, startMark(),
         h("h2", {}, "This library has no presentations yet"),
-        h("p", {}, "Start with the examples, a short presentation on why to use this tool and a tutorial, both made with it, or begin a presentation of your own."),
-        h("div", { className: "starts" }, tutorial, fresh),
+        // (The browser version offers only the new presentation; an example to learn from is the roadmap's Journey.)
+        h("p", {}, HOSTED ? "Begin with a presentation of your own." : "Start with the examples, a short presentation on why to use this tool and a tutorial, both made with it, or begin a presentation of your own."),
+        h("div", { className: "starts" }, ...(HOSTED ? [fresh] : [tutorial, fresh])),
         HOSTED ? "" : h("p", { className: "hint" }, "In a terminal: ", h("code", {}, "./slide new <name>"), ".")));
       return;
     }
