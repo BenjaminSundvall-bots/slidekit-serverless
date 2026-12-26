@@ -82,6 +82,7 @@ dialog header { display: flex; justify-content: space-between; align-items: cent
 dialog h2 { margin: 0; font-size: 16px; }
 .dlg-body { padding: 14px; overflow-y: auto; max-height: calc(90vh - 50px); }
 .block { margin-bottom: 14px; }
+.token-line { margin: 0 0 4px; }
 .block > label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
 .block > label.check { color: var(--fg); font-size: 13px; }
 .list { display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; color: var(--muted); }

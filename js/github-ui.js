@@ -12,15 +12,47 @@ const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?' + ne
 
 export const autoBackupOn = () => store.get('auto-backup') !== 'off';
 
+const TOKEN_SETTINGS = 'https://github.com/settings/personal-access-tokens';
+const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+
+// One token serves the whole app on this device. Without one, offer to create it; with
+// one, offer to edit it on GitHub (for example to change its repositories) or swap it.
 function tokenRow(onChange) {
-  const input = h('input', { type: 'password', placeholder: 'github_pat_…', value: GH.getToken(), autocomplete: 'off' });
-  return h('div', { class: 'block' },
-    h('label', null, 'GitHub token'),
-    h('div', { class: 'row' }, input,
-      h('button', { onclick: () => { GH.setToken(input.value); toast('Token saved on this device'); onChange && onChange(); } }, 'Save')),
-    h('p', { class: 'hint' }, 'Create a fine-grained token: under "Repository access" pick the repositories you want. The "Contents: Read and write" permission is filled in for you. ',
-      h('a', { href: TOKEN_URL, target: '_blank', rel: 'noopener' }, 'Create one on GitHub'),
-      ' · ', h('a', { href: 'https://github.com/settings/personal-access-tokens', target: '_blank', rel: 'noopener' }, 'Change which repositories it covers')));
+  const box = h('div', { class: 'block' });
+  const entry = (swapping) => {
+    const input = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' });
+    const save = () => {
+      if (!input.value.trim()) { toast('Paste a token first', 'error'); return; }
+      GH.setToken(input.value);
+      toast('Token saved on this device');
+      onChange ? onChange() : show();
+    };
+    box.replaceChildren(...[
+      h('label', null, swapping ? 'New GitHub token' : 'GitHub token'),
+      h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: save }, 'Save'),
+        swapping ? h('button', { onclick: show }, 'Cancel') : null),
+      h('p', { class: 'hint' },
+        swapping ? 'Paste the replacement token. ' : 'No token is saved on this device yet. ',
+        link(TOKEN_URL, swapping ? 'Create a new token on GitHub' : 'Create a token on GitHub'),
+        '. Under "Repository access" choose "Only select repositories" and pick your libraries; the permission is filled in for you.'),
+      swapping ? h('p', { class: 'hint' }, h('button', {
+        class: 'ghost small danger',
+        onclick: () => { GH.setToken(''); toast('Token removed from this device'); onChange ? onChange() : show(); },
+      }, 'Remove the token from this device')) : null].filter(Boolean));
+    input.focus();
+  };
+  const show = () => {
+    const token = GH.getToken();
+    if (!token) { entry(false); return; }
+    box.replaceChildren(
+      h('label', null, 'GitHub token'),
+      h('p', { class: 'token-line' }, `A token ending in …${token.slice(-4)} is saved on this device.`),
+      h('p', { class: 'hint' },
+        link(TOKEN_SETTINGS, 'Edit the token on GitHub'), ' to add or remove repositories or renew it · ',
+        h('a', { href: '#', onclick: (e) => { e.preventDefault(); entry(true); } }, 'Swap it for another token')));
+  };
+  show();
+  return box;
 }
 
 async function busy(button, fn) {
