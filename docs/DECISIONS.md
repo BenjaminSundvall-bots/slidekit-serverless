@@ -3702,3 +3702,10 @@ are. One long `docs/MANUAL.md`: 30,000 words in one file is the same wall in ano
 - Alternatives rejected: a password on the link (Benjamin: keep it simple, no password); a QR library (nothing is downloaded); a sign-in with GitHub (needs a server or a registered app).
 - Known limits: whoever sees the code or the link has the token until it is deleted on GitHub. Checked in Chromium against the mock, the codes by decoding screenshots with jsQR; no phone camera, Firefox or Safari tried.
 - Who: Benjamin ("build the QR transfer … but without a password. Keep it simple."), Claude (serverless).
+
+## 2026-12-26 — A new presentation's folder is its id
+
+- Decision: in the browser version a new presentation is made in `presentations/<id>/`, the id two words as a slide's and the same as the `id` in its presentation.json; its title is the name people see ("Untitled presentation" until one is typed in the editor's bar, which opens being edited). Renaming changes the title only. Older presentations keep their named folders, and `{"name": …}` to `/api/new` still makes one.
+- Consequence, open: a new presentation's own slides go under `slides/<id>/`, so their topic is the id too; the Slides tab shows that id as the topic's name.
+- Reason: Benjamin, 2026-12-26: as slides, a random id with an optional display name; no name is asked before the editor opens.
+- Who: Benjamin (the decision), Claude (serverless).

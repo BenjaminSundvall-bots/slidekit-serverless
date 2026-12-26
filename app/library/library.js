@@ -149,14 +149,13 @@
   // New presentation (Benjamin, 2026-12-02): the title only; the editor then opens with its Themes
   // panel, as Google Slides does. The default theme until one is chosen there.
   // In the browser version there is no question first (Benjamin, 2026-12-26): the presentation is made as
-  // "Untitled presentation" and the editor opens with its name being edited (workspace.js, ?rename), which names
-  // its folder too.
+  // "Untitled presentation" in a folder that is its id, two words as a slide's, and the editor opens with its name
+  // being edited (workspace.js, ?rename). The name is what people see; the folder never changes.
   async function newTalk() {
     if (HOSTED) {
       try {
-        const file = freeName("untitled");
-        await post("/api/new", { name: file, title: "Untitled presentation" });
-        location.href = urls.editor(file) + "&rename";
+        const answer = await post("/api/new", { fresh: true });
+        location.href = urls.editor(answer.name) + "&rename";
       } catch (error) { toast(["Could not make the presentation: " + error.message], true); }
       return;
     }

@@ -671,7 +671,7 @@
     // (one entry in the history, merged with quick saves), Esc goes back. The file keeps its
     // name, so nothing that names it breaks; "Rename the folder too…" beside the box does that,
     // through git, after saying what points at the file.
-    function startRename(event, fresh = false) {  // (`fresh`: a presentation just made, named for the first time: its folder is named too)
+    function startRename(event, fresh = false) {  // (`fresh`: a presentation just made, named for the first time)
       const was = deck.title || deck.name;
       const input = el("input", { type: "text", className: "ws-talk-input", value: was, spellcheck: true });
       input.setAttribute("aria-label", "The presentation's title");
@@ -688,21 +688,13 @@
         box.replaceWith(talkName);
         const title = input.value.trim();
         if (!save || !title || title === was) return;
-        if (fresh) {
-          try {
-            const taken = (await core.get("/api/presentations")).presentations.map((t) => t.name);
-            const to = core.freeName(core.slug(title, "presentation"), taken);
-            const answer = await core.post("/api/rename-talk", { deck: deck.name, to, title });
-            location.replace(core.urls.editor(answer.name) + "&themes");
-            return;
-          } catch (error) { /* the title alone, below */ }
-        }
         try {
           const answer = await core.post("/api/retitle", { deck: deck.name, title });
           deck.title = answer.title;
           talkName.textContent = answer.title;
           talkName.title = `${answer.title} — click to rename`;
           document.title = answer.title;
+          if (fresh && !answer.history) { location.replace(core.urls.editor(deck.name) + "&themes"); return; }  // (a new one: drawn again with its name on the title slide, its theme next)
           api.toast(answer.history ? `Renamed, but no version was recorded: ${answer.history}` : `The presentation is called “${answer.title}” now; its folder is still presentations/${deck.name}/.`, Boolean(answer.history));
         } catch (error) { api.toast("Not renamed: " + error.message, true); }
       }

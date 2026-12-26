@@ -287,8 +287,18 @@
 
   // --- presentations: each change writes presentations/<name>.json and is one commit.
   routes.post_new = async (h, { request, text }) => {
-    const written = await S.deck.new(text("name"), text("from") || null, text("title") || null, request.copy === true, text("theme") || null);
-    return h.send_json({ name: text("name"), history: await versions.commit_now(written, [await versions.pres_item(text("name"))], "new") });
+    // (Not Python's: {"fresh": true} without a name makes the presentation's folder its id, two words as a slide's,
+    // and its title, "Untitled presentation" until one is typed, is the name people see.)
+    const keys = (table) => Object.keys(table || {});
+    const fresh = request.fresh === true && !text("name");
+    const name = fresh ? S.ids.fresh([...keys((await S.deck.presentation_index()).ids), ...keys((await S.deck.index(false)).ids), ...await S.deck.names()]) : text("name");
+    const written = await S.deck.new(name, text("from") || null, text("title") || (fresh ? "Untitled presentation" : null), request.copy === true, text("theme") || null);
+    if (fresh) {
+      const manifest = await S.deck.load(name);
+      manifest.id = name;
+      await S.deck.save(name, manifest);
+    }
+    return h.send_json({ name, history: await versions.commit_now(written, [await versions.pres_item(name)], "new") });
   };
 
   routes.post_retitle = async (h, { text, name }) => {
