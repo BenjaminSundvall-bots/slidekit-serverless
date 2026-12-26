@@ -153,10 +153,20 @@
   // being edited (workspace.js, ?rename). The name is what people see; the folder never changes.
   async function newTalk() {
     if (HOSTED) {
+      // The press shows at once: the editor's first opening in a browser can take a moment.
+      const pressed = [...document.querySelectorAll("button.start, #new")];
+      if (pressed.some((b) => b.disabled)) return;
+      const starts = pressed.filter((b) => b.classList.contains("start")), said = starts.map((b) => b.textContent);
+      pressed.forEach((b) => { b.disabled = true; });
+      starts.forEach((b) => { b.textContent = "Opening…"; });
       try {
         const answer = await post("/api/new", { fresh: true });
         location.href = urls.editor(answer.name) + "&rename";
-      } catch (error) { toast(["Could not make the presentation: " + error.message], true); }
+      } catch (error) {
+        pressed.forEach((b) => { b.disabled = false; });
+        starts.forEach((b, i) => { b.textContent = said[i]; });
+        toast(["Could not make the presentation: " + error.message], true);
+      }
       return;
     }
     return newTalkAsked();
@@ -1198,6 +1208,8 @@
   document.addEventListener("keydown", (event) => {
     if (core.keys.is(event, "library.help") && !/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) && !event.target.isContentEditable && !event.target.closest(".prefs-pop")) { event.preventDefault(); core.coach.toggle("library"); }
   });
+  // The editor's files are fetched while the library page is looked at, so its first opening does not wait for them.
+  if (HOSTED && navigator.serviceWorker) setTimeout(() => navigator.serviceWorker.controller?.postMessage("slide-deck:warm"), 1500);
   early();
   load();
 })();

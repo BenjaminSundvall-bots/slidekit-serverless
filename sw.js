@@ -119,6 +119,19 @@ self.addEventListener("message", (event) => {
     if (port) port.postMessage({ api: S.github.api() });
   }));
 });
+// A page says it has time: the files the editor and the viewer open with are fetched and kept, a few at a time,
+// so the first presentation opens without waiting for each of them.
+const WARM = /^(app\/(editor|core|theme|viewer)\/|templates\/|format\/rules\/|vendor\/reveal\.js\/dist\/(reset\.css|reveal\.css|reveal\.js)$)/;
+let warmed = null;
+self.addEventListener("message", (event) => {
+  if (event.data !== "slide-deck:warm") return;
+  warmed = warmed || (async () => {
+    const cache = await caches.open(CACHE), todo = Object.keys(BUILD.files).filter((file) => WARM.test(file) && BUILD.files[file] < 2 * 1024 * 1024);
+    const one = async () => { for (let file; (file = todo.pop());) { const url = new URL(file.split("/").map(encodeURIComponent).join("/"), SCOPE).href; try { if (!(await cache.match(url))) await toolFile(url); } catch (e) { return; } } };
+    await Promise.all([one(), one(), one(), one()]);
+  })();
+  event.waitUntil(warmed);
+});
 // A page asks what the worker is (the first page shows it; checks use it).
 self.addEventListener("message", (event) => {
   if (event.data === "slide-deck:about" && event.ports[0]) start().then(() => event.ports[0].postMessage({ build: BUILD.id, base: BASE, storage: S.storage }), (e) => event.ports[0].postMessage({ error: String(e && e.message || e) }));
