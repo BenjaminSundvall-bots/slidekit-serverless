@@ -11,7 +11,7 @@ highlighter when there is code, KaTeX when there is maths, `references.js` when 
 | `markbar.js` | `SlideMarkBar` | the Pen's bar of buttons and its popups, the same in the presenter view and in a presentation only shown |
 | `annotate.js` | `SlideMarks` | the Pen: laser, pen, arrows, boxes, eraser, undo |
 | `references.js`, `.css` | `SlideReferences` | citations, footnotes, picture credits, the References slide |
-| `comment-marks.js` | `SlideCommentMarks` | the marks drawn with comments, as one svg in slide coordinates: the editor's Comments panel and `./slide shot --comments` (?thumb with comments=1); never when presenting or exported |
+| `comment-marks.js` | `SlideCommentMarks` | the marks drawn with comments, as one svg in slide coordinates: the editor's Comments panel and `python3 -B app/cli/main.py slide shot --comments` (?thumb with comments=1); never when presenting or exported |
 | `flow.js` | `SlideFlow` | linked areas: what runs past an area's bottom goes on in the next one, and the stack of things in each; loaded by deck.js only when a slide has them (always in the editor), inside an exported file that needs it |
 | `events.js` | `SlideEvents` | a slide's events list (format/SPEC.md, Events) read, written and played on top of reveal.js's steps, each step undone exactly going back; a time on the slide, the pointer over a thing, countdowns, texts and counters, going to a slide, `if presenter` and `if audience`; its last state in Read and print; loaded only for a talk with a list (and by the editor's Events panel, for its preview) |
 | `embed.js` | `SlideEmbed` | a live slide link (`data-embed="live"`): a window onto the slide or presentation as it is now, in a served page only; the picture elsewhere |

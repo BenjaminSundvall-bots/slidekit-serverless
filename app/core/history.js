@@ -189,6 +189,9 @@ window.SlideHistory = (() => {
   }
 
   // ---------------------------------------------------------------- the versions
+  // Who made a version, quietly after its time: the commit's own author, which the server says only for a library
+  // synced with a repository (a library on this device alone has one person: nothing is said).
+  const by = (version, lead = " · ") => (version.author ? h("span", { className: "hp-by", title: version.author }, lead + version.author) : null);
   function versionRow(c, ctx) {
     const items = c.items.slice(0, 4).map((item) => {
       const href = item.kind === "slide" && item.path ? core.urls.editor(ctx.presentation || "", item.path) : item.kind === "presentation" ? core.urls.editor(item.path) : "";
@@ -197,7 +200,7 @@ window.SlideHistory = (() => {
     });
     const restorable = c.items.filter((item) => (item.kind === "slide" && item.path) || item.kind === "presentation");
     const row = h("div", { className: "hp-commit" + (c.auto ? " auto" : " mine") },
-      h("span", { className: "hp-when", title: new Date(c.time * 1000).toLocaleString() }, when(c.time)),
+      h("span", { className: "hp-when", title: new Date(c.time * 1000).toLocaleString() + (c.author ? ` · ${c.author}` : "") }, when(c.time), by(c, "")), // (the name under the time: the column is narrow)
       h("span", { className: "hp-dot" + (c.pushed ? " pushed" : ""), title: c.pushed ? "Synced" : "Not sent yet" }),
       h("span", { className: "hp-subject", title: `${c.short} ${c.subject}` }, c.auto ? h("i", { className: "hp-badge" }, "auto") : h("i", { className: "hp-badge mine" }, "yours"), " ",
         // The tool's: the body's first line (the title), then what it did; one's own: one's subject.
@@ -299,6 +302,7 @@ window.SlideHistory = (() => {
   const slideWords = (subject) => subject.replace(/^slide: .*?\.(?:html|link) /, "").replace(/^auto [^:]*: /, "") || "a change";
   function menuRow(main, small, run, extra) {
     const b = h("button", { type: "button", className: "hm-pick" }, h("b", {}, main), small ? h("small", {}, small) : null);
+    if (extra && extra.by) { b.firstChild.append(extra.by); extra = extra.extra; } // ({ by, extra }: who made it, after the time)
     if (run) b.addEventListener("click", run); else b.disabled = true;
     return h("div", { className: "hm-row" }, b, extra || null);
   }
@@ -336,7 +340,7 @@ window.SlideHistory = (() => {
           const row = menuRow(day(Date.parse(version.date) / 1000), slideWords(version.subject), async () => {
             if (v.shown() === version.id) { v.back(); markMenu(); return; }
             if (await v.preview(version)) markMenu();
-          }, restore);
+          }, { by: by(version), extra: restore });
           row.dataset.id = version.id;
           row.title = "Show this version in the slide's place (nothing changes until Restore)";
           parts.push(row);
@@ -359,7 +363,7 @@ window.SlideHistory = (() => {
           menuSaid = answer && !answer.error && answer.ok !== false ? { text: `${what[0].toUpperCase() + what.slice(1)} is back as it was. Reload to see it.`, bad: false } : { text: (answer && answer.error) || "That did not work.", bad: true };
           drawMenu();
         }, "hm-restore") : null;
-        parts.push(menuRow(day(c.time), (c.auto ? "" : "Yours: ") + plain(c), null, restore));
+        parts.push(menuRow(day(c.time), (c.auto ? "" : "Yours: ") + plain(c), null, { by: by(c), extra: restore }));
       }
       if (!list.length) parts.push(h("p", { className: "hm-note" }, "No versions yet."));
     }

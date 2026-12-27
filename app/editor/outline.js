@@ -1066,22 +1066,33 @@
   // ← → step through the results). Keys: arrows move, Enter inserts linked, Shift+Enter or C a
   // copy, Space previews; Ctrl+click or Shift+click choose several, inserted in the order chosen.
   let reuseIndex = null;
+  // One slide as the search reads it. `names`: core.js topicNames, so that a topic that is a presentation's own folder
+  // (its random id) is shown, searched and narrowed to by that presentation's title (`label`).
+  const reuseEntry = (s, names) => ({ ...s, folder: s.folder || s.slide, id: s.id || "", label: names.label(s.topic), lt: s.title.toLowerCase(), lp: (s.folder || s.slide).toLowerCase(), li: (s.id || "").toLowerCase(),
+    lo: names.label(s.topic).toLowerCase(), lx: (s.text || "").toLowerCase(), ln: (s.notes || "").toLowerCase() });
   async function reuseLoad() {
     if (reuseIndex) return reuseIndex;
     const got = await window.SlideCore.get("/api/library?index=1");
-    reuseIndex = got.slides.map((s) => ({ ...s, folder: s.folder || s.slide, id: s.id || "", lt: s.title.toLowerCase(), lp: (s.folder || s.slide).toLowerCase(), li: (s.id || "").toLowerCase(),
-      lo: s.topic.toLowerCase(), lx: (s.text || "").toLowerCase(), ln: (s.notes || "").toLowerCase() }));
+    const names = await window.SlideCore.topics([...new Set(got.slides.map((s) => s.topic))]);
+    reuseIndex = got.slides.map((s) => reuseEntry(s, names));
     return reuseIndex;
+  }
+  // The slides of another library on this device (Benjamin, 2026-12-27: borrowing from the editor), as the same
+  // index: their titles and topics (libraries.summary reads no words or notes), no picture, in no presentation here.
+  async function reuseOther(library) {
+    const got = await window.SlideCore.get("/api/libraries/view?path=" + encodeURIComponent(library.path));
+    const names = window.SlideCore.topicNames(got.presentations, [...new Set(got.slides.map((s) => s.topic))]);
+    return got.slides.map((s) => reuseEntry({ slide: s.key, folder: s.key.replace(/\/[^/]*$/, ""), id: s.id, topic: s.topic, title: s.title || s.id || s.key, text: "", notes: "", uses: [], changed: "", pic: null }, names));
   }
   // The scorer is the tool's one (core/fuzzy.js): title, then id, path and topic, then words, then notes.
   const REUSE_FIELDS = [["lt", 10, true], ["li", 6, true], ["lp", 5, true], ["lo", 5, false], ["lx", 2, false], ["ln", 1, false]];
-  function reuseSearch(query, topic) {
+  function reuseSearch(query, topic, index = reuseIndex) {
     const words = [], topics = [];
     for (const w of window.SlideFuzzy.words(query)) { if (w.startsWith("topic:")) { if (w.length > 6) topics.push(w.slice(6)); } else words.push(w); }
     const out = [];
-    for (const s of reuseIndex) {
+    for (const s of index) {
       if (topic && s.topic !== topic) continue;
-      if (topics.length && !topics.some((t) => s.lo.startsWith(t))) continue;
+      if (topics.length && !topics.some((t) => s.lo.startsWith(t) || s.topic.toLowerCase().startsWith(t))) continue;
       const got = window.SlideFuzzy.score(s, words, REUSE_FIELDS, ["lt", "lp", "li"]);
       if (got) out.push({ s, score: got.score, marks: got.marks });
     }
@@ -1092,13 +1103,20 @@
   function reuseGroups(found) {
     const recent = [...found].filter((r) => r.s.changed).sort((a, b) => b.s.changed.localeCompare(a.s.changed)).slice(0, 8);
     const used = [...found].filter((r) => r.s.uses.length > 1 && !recent.includes(r)).sort((a, b) => b.s.uses.length - a.s.uses.length).slice(0, 8);
-    const rest = [...found].sort((a, b) => a.s.topic.localeCompare(b.s.topic) || a.s.title.localeCompare(b.s.title));
+    const rest = [...found].sort((a, b) => a.s.label.localeCompare(b.s.label) || a.s.title.localeCompare(b.s.title));
     return [["Recently changed", recent], ["Used most", used], ["By topic", rest]].filter(([, list]) => list.length);
   }
   // The text with the matched letters marked (core/fuzzy.js).
   const marked = (text, places) => window.SlideFuzzy.marked(text, places);
   function library() {
     let found = [], shown = [], active = -1, chosen = [], topic = "", previewAt = -1;
+    // Another library on this device, when its slides are the ones listed ({ path, name, index }); null: this library.
+    // A slide picked there is copied into this library with a note of where it came from (the library page's
+    // "Copy to…": POST /api/libraries/borrow), and that copy is what goes into the presentation.
+    let from = null;
+    const index = () => (from ? from.index : reuseIndex);
+    const pickLibrary = el("select", { className: "reuse-library", title: "This library's slides, or those of another library on this device: one picked there is copied into this library" });
+    const libraryRow = el("label", { className: "reuse-library-row", hidden: true }, "Library: ", pickLibrary);
     const input = el("input", { type: "search", placeholder: "Search titles, words and notes; topic:name narrows", className: "ws-search reuse-search" });
     input.setAttribute("aria-label", "Search the library");
     const chips = el("div", { className: "reuse-chips" });
@@ -1108,8 +1126,9 @@
     const status = el("span", { className: "reuse-status" });
     const insertLinked = button("Insert linked", "The selected slides' own files, after this slide: an edit shows wherever they are used (Enter)", () => insert(false), "edit-done");
     const insertCopy = button("Insert copy", "Copies of the selected slides, files of this presentation's own (Shift+Enter or C)", () => insert(true));
+    const aboutHow = el("small", {}, "linked (the same file, as Google's linked slides) or as a copy");
     const box = el("div", { className: "edit-sheet reuse-sheet" },
-      el("div", { className: "reuse-head" }, el("h2", {}, "Slides from the library"), el("small", {}, "linked (the same file, as Google's linked slides) or as a copy")),
+      el("div", { className: "reuse-head" }, el("h2", {}, "Slides from the library"), aboutHow, el("span", { className: "edit-gap" }), libraryRow),
       input, chips, grid,
       el("div", { className: "edit-choices" }, status, el("span", { className: "edit-gap" }), insertLinked, insertCopy, button("Close", "Esc", () => close())));
     const dialog = el("div", { className: "edit-ui ws-ui edit-dialog ws-reuse" }, box);
@@ -1137,21 +1156,22 @@
     function card(r, i) {
       const s = r.s, use = s.uses.find((u) => u.shown);
       const pic = el("div", { className: "reuse-pic" }, el("span", { className: "reuse-pic-text" }, el("b", {}, s.title), (s.text || "").slice(0, 110)));
-      pic.dataset.src = window.SlideCore.urls.slideThumb(s.slide, s.pic); // its own picture, also for a slide no talk shows
+      if (!from) pic.dataset.src = window.SlideCore.urls.slideThumb(s.slide, s.pic); // its own picture, also for a slide no talk shows (another library's: its title stands for it)
       const users = [...new Set(s.uses.map((u) => u.title))];
       const count = el("span", { className: "reuse-used" + (users.length ? "" : " none"), title: users.length ? "Used in " + users.join(", ") : "Not used in any presentation" });
       count.innerHTML = CHAIN;
       count.append(String(users.length));
-      const card = el("div", { className: "reuse-card" + (here.has(s.slide) ? " here" : ""), tabIndex: -1 },
+      const card = el("div", { className: "reuse-card" + (!from && here.has(s.slide) ? " here" : ""), tabIndex: -1 },
         pic,
         el("div", { className: "reuse-name", title: s.title }, marked(s.title, r.marks.lt)),
         // Titles first (cohesion audit 8): the id and the folder only on hover, or when the search found them there.
         r.marks.li && r.marks.li.size ? el("div", { className: "reuse-id", title: "The slide's id: presentations name it by this, wherever its folder is" }, marked(s.id, r.marks.li)) : null,
         el("div", { className: "reuse-meta" }, el("span", { className: "reuse-path", title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` },
-          r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.folder.split("/")[0]), count),
+          r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.label), from ? null : count),
         el("div", { className: "reuse-actions" },
-          button("Insert linked", "This slide's own file, after this slide (Enter)", () => insert(false, [s]), "edit-done"),
-          button("Insert copy", "A copy of it, this presentation's own (Shift+Enter or C)", () => insert(true, [s])),
+          ...(from ? [button("Copy here", `A copy of it in this library, which remembers that it came from ${from.name}, after this slide (Enter)`, () => insert(true, [s]), "edit-done")]
+            : [button("Insert linked", "This slide's own file, after this slide (Enter)", () => insert(false, [s]), "edit-done"),
+              button("Insert copy", "A copy of it, this presentation's own (Shift+Enter or C)", () => insert(true, [s]))]),
           button("Preview", "The slide large, with its notes (Space)", () => preview(i))));
       card.setAttribute("role", "option");
       card.dataset.i = i;
@@ -1183,7 +1203,7 @@
     function draw() {
       const t0 = performance.now();
       const query = input.value.trim();
-      found = reuseSearch(query, topic);
+      found = reuseSearch(query, topic, index());
       observer.disconnect();
       grid.replaceChildren();
       grid.scrollTop = 0;
@@ -1202,11 +1222,11 @@
       status.title = `Searched and drawn in ${ms.toFixed(1)} ms`;
     }
     function drawChips() {
-      const counts = new Map();
-      reuseIndex.forEach((s) => counts.set(s.topic, (counts.get(s.topic) || 0) + 1));
-      const all = [["", "All", reuseIndex.length], ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, t, n])];
+      const counts = new Map(), labels = new Map();
+      index().forEach((s) => { counts.set(s.topic, (counts.get(s.topic) || 0) + 1); labels.set(s.topic, s.label); });
+      const all = [["", "All", index().length], ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, labels.get(t), n])];
       chips.replaceChildren(...all.map(([t, label, n]) => {
-        const chip = button(`${label} ${n}`, t ? `Only the topic ${t}` : "Every topic", () => { topic = t; drawChips(); draw(); input.focus(); }, "reuse-chip" + (t === topic ? " on" : ""));
+        const chip = button(`${label} ${n}`, t ? `Only the topic ${label}` : "Every topic", () => { topic = t; drawChips(); draw(); input.focus(); }, "reuse-chip" + (t === topic ? " on" : ""));
         return chip;
       }));
     }
@@ -1238,11 +1258,29 @@
       const n = chosen.length || (active >= 0 ? 1 : 0);
       insertLinked.disabled = insertCopy.disabled = !n;
       insertLinked.textContent = n > 1 ? `Insert ${n} linked` : "Insert linked";
-      insertCopy.textContent = n > 1 ? `Insert ${n} copies` : "Insert copy";
+      insertCopy.textContent = from ? (n > 1 ? `Copy ${n} here` : "Copy here") : n > 1 ? `Insert ${n} copies` : "Insert copy";
+    }
+    // From another library: each slide copied into this one (with the library page's one line when a slide holds
+    // code), then the copies shown after this slide, and a passing "Copied from <library>".
+    async function borrow(slides) {
+      const lib = from, borrowing = (s, more) => api.post("/api/libraries/borrow", { kind: "slide", name: s.slide, from: lib.path, ...more });
+      try {
+        let code = 0;
+        for (const s of slides) code += (await borrowing(s, { look: true })).code.length;
+        if (code && !(await window.SlideCore.ask({ title: slides.length > 1 ? `Copy ${slides.length} slides from ${lib.name}?` : `Copy “${slides[0].title}” from ${lib.name}?`, action: slides.length > 1 ? "Copy them" : "Copy it",
+          text: slides.length > 1 ? `${code} of them contain${code === 1 ? "s" : ""} code; it will run in this library.` : "This slide contains code; it will run in this library." }))) return;
+        close();
+        const items = [];
+        for (const s of slides) items.push({ slide: `${s.topic}/${(await borrowing(s, {})).name}/slide.html` }); // (borrow.js take_slide: the same topic, a new id)
+        reuseIndex = null;
+        await placeAt(items, slides.length > 1 ? `shows ${slides.length} slides copied from ${lib.name}` : `shows ${slides[0].title}, copied from ${lib.name}`);
+        api.toast(`Copied from ${lib.name}`);
+      } catch (error) { api.toast("Not copied: " + error.message, true); }
     }
     function insert(copy, list) {
       const slides = list || (chosen.length ? chosen : active >= 0 ? [shown[active].s] : []);
       if (!slides.length) return;
+      if (from) { borrow(slides); return; }
       close();
       const items = slides.map((s) => (copy ? { copy: s.slide } : { slide: s.slide }));
       const what = slides.length > 1 ? `${slides.length} slides` : slides[0].slide;
@@ -1263,8 +1301,12 @@
         picture = el("iframe", { className: "reuse-preview-frame", src: `/presentations/${encodeURIComponent(use.talk)}/?receiver#/${use.shown - 1}`, title: s.title });
         picture.setAttribute("tabindex", "-1");
       } else try {
-        const lone = await window.SlideCore.get("/api/slide?slide=" + encodeURIComponent(s.slide));
+        // (Another library's: its file as that library has it, serve.js /slides/~/<library>/…, never with its code.)
+        const other = from && `~/${from.path.split("/").pop()}/`;
+        const lone = other ? { slides: [{ text: await (await fetch("/slides/" + other + s.slide.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" })).text(), assets: other + s.folder }] }
+          : await window.SlideCore.get("/api/slide?slide=" + encodeURIComponent(s.slide));
         const one = lone.slides && lone.slides[0];
+        if (other && one && !s.notes) s.notes = ((new DOMParser().parseFromString(one.text, "text/html").querySelector("aside.notes") || {}).textContent || "").trim();
         if (one && previewAt === i) {
           const at = view.here(), slide = deck.slides[at], was = slide.assets;
           slide.assets = one.assets; // its pictures from its own folder
@@ -1279,8 +1321,8 @@
       } catch (error) { /* the title stands for it */ }
       if (previewAt !== i) return;
       stage.replaceChildren(
-        el("div", { className: "reuse-preview-head" }, el("b", {}, s.title), el("small", { title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` }, `${s.folder.split("/")[0]} · ${i + 1} of ${shown.length}`), el("span", { className: "edit-gap" }),
-          button("Insert linked", "Enter", () => insert(false, [s]), "edit-done"), button("Insert copy", "Shift+Enter or C", () => insert(true, [s])),
+        el("div", { className: "reuse-preview-head" }, el("b", {}, s.title), el("small", { title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` }, `${s.label} · ${i + 1} of ${shown.length}`), el("span", { className: "edit-gap" }),
+          ...(from ? [button("Copy here", "Enter", () => insert(true, [s]), "edit-done")] : [button("Insert linked", "Enter", () => insert(false, [s]), "edit-done"), button("Insert copy", "Shift+Enter or C", () => insert(true, [s]))]),
           button("←", "The one before (←)", () => preview(i - 1)), button("→", "The next one (→)", () => preview(i + 1)), button("✕", "Back to the grid (Esc)", () => endPreview())),
         picture,
         el("div", { className: "reuse-preview-notes" }, el("h4", {}, "Speaker notes"), s.notes ? el("p", {}, s.notes) : el("p", { className: "reuse-none" }, "None")));
@@ -1330,10 +1372,31 @@
     // marked, which the empty search's drawing never does (Firefox's first keystrokes took 15-28 ms without it, 7-11 with).
     const warm = () => { try { reuseSearch("e", "").slice(0, 40).forEach((r) => marked(r.s.title, r.marks.lt)); } catch { /* only a warm-up */ } };
     reuseLoad().then(() => { drawChips(); draw(); (window.requestIdleCallback || setTimeout)(warm); }, (error) => { status.textContent = "The library could not be read: " + error.message; });
+    // The other libraries on this device, offered where there are any and this one can be written to (the browser
+    // version: the Python server has one library). Choosing one lists its slides in the same grid.
+    window.SlideCore.get("/api/libraries").then((got) => {
+      const all = (got.libraries || []).filter((l) => !l.builtin && l.there), mine = all.find((l) => l.open), others = all.filter((l) => !l.open);
+      if (!mine || mine.readonly || !others.length || !dialog.isConnected) return;
+      pickLibrary.replaceChildren(el("option", { value: "" }, `${mine.name} (this library)`), ...others.map((l) => el("option", { value: l.path }, l.name)));
+      libraryRow.hidden = false;
+      pickLibrary.addEventListener("change", async () => {
+        const to = others.find((l) => l.path === pickLibrary.value) || null;
+        status.textContent = to ? `Reading ${to.name}…` : "";
+        try { from = to && { ...to, index: await reuseOther(to) }; }
+        catch (error) { from = null; pickLibrary.value = ""; api.toast(`${to.name} could not be read: ${error.message}`, true); }
+        topic = ""; chosen = []; endPreview();
+        aboutHow.textContent = from ? `a slide of ${from.name} is copied into this library, which remembers where it came from` : "linked (the same file, as Google's linked slides) or as a copy";
+        input.placeholder = from ? "Search titles; topic:name narrows" : "Search titles, words and notes; topic:name narrows";
+        insertLinked.hidden = !!from;
+        dialog.classList.toggle("reuse-other", !!from);
+        drawChips(); draw(); input.focus();
+      });
+    }, () => {});
   }
 
   // ---------------------------------------------------------------- the list
-  // A small picture of the slide at place k: a copy of it as it stands in the page.
+  // A small picture of the slide at place k: a copy of it as it stands in the page. (The phone's strip of slides draws its
+  // pictures with this too: phone.js.)
   function picture(k, width) {
     const section = view.slide(k);
     const box = el("div", { className: "reveal ws-thumb" });
@@ -1345,6 +1408,7 @@
     box.querySelectorAll(".edit-standin, .edit-slot").forEach((helper) => helper.remove()); // (the editor's helpers of a drag under way)
     box.querySelectorAll(".edit-cell-on").forEach((cell) => cell.classList.remove("edit-cell-on", "edit-cell-from", "edit-cell-top", "edit-cell-right", "edit-cell-bottom", "edit-cell-left")); // (a table's cells lit as selected: editor/tables.js)
     box.querySelectorAll("section").forEach((copy) => copy.classList.remove("present")); // nor for the slide on show
+    box.querySelectorAll("[contenteditable]").forEach((one) => one.removeAttribute("contenteditable")); // nor typed in (a text being edited when it was copied)
     return box;
   }
   function thumb(row) {
@@ -1740,7 +1804,7 @@
     else if (what === "up" || what === "down") act("step", p[0], p, what === "up" ? -1 : 1);
   }
   const lastChange = () => { const stack = stored(undoKey(), []); return stack.length ? stack[stack.length - 1].at || 1 : 0; };
-  window.SlideOutline = { start, draw, act, apply, refresh, sync, newSlide, missing, run, lastChange, remember,reuse: { open: library, load: reuseLoad, search: (q, topic) => reuseSearch(q, topic).map((r) => r.s.slide) }, drawn: () => redrawn, changes, undo, clone, slides: () => slidesOf(deck.outline),
+  window.SlideOutline = { start, draw, act, apply, refresh, sync, newSlide, picture, missing, run, lastChange, remember,reuse: { open: library, load: reuseLoad, search: (q, topic) => reuseSearch(q, topic).map((r) => r.s.slide) }, drawn: () => redrawn, changes, undo, clone, slides: () => slidesOf(deck.outline),
     // The slides chosen: their paths, and their places in the talk.
     chosen: () => [...chosen].sort((a, b) => a - b).map(pathOf), chosenAt: () => [...chosen].sort((a, b) => a - b), outline: () => bare(deck.outline),
     // A new slide drawn before the server wrote it, until the server has (its saves wait for it: quickNew).

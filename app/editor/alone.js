@@ -64,11 +64,14 @@
   }
   const topicNow = () => folder().split("/")[0];
   // The Topic field (a topic is a folder: its name checked), and for a copy its Name, empty: its heading stands for it.
+  // A topic that is a presentation's own folder (its random id) is offered and shown by the presentation's title
+  // (core.js topicNames); what is sent is the folder (the answer's `topic`), also for a new topic's typed name.
   async function placeAsk(title, action, text, withName) {
-    const list = await topics();
-    const fields = [{ name: "topic", label: "Topic", value: topicNow(), list }];
+    const list = await topics(), names = await core.topics(list);
+    const fields = [{ name: "topic", label: "Topic", value: names.label(topicNow()), list: list.map(names.label).sort((a, b) => a.localeCompare(b)) }];
     if (withName) fields.push({ name: "name", label: "Name", value: "", placeholder: core.slideTitle(slide().text || "") || "", hint: "The copy's name; empty: its heading stands for it" });
-    return core.ask({ title, action, text, fields, check: (v) => named(v.topic) });
+    const got = await core.ask({ title, action, text, fields, check: (v) => named(names.folder(v.topic)) });
+    return got && { ...got, topic: names.folder(got.topic) };
   }
   async function copyNow() {
     if (!(await api.settle())) return;

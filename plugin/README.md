@@ -17,8 +17,8 @@ claude plugin install slide-deck@slide-tool
 or for one session only: `claude --plugin-dir ~/ailab-tools/slide-tool/plugin`.
 
 How it talks to the others: it holds no code. It tells Claude how to work with the files of
-`format/` and the tool's command at its root (`./slide`: `./slide new`, `./slide shot` and the rest); the editor's
-Chat panel (`app/editor/chat.js`, `app/backend/chat.py`) runs Claude Code in the library, where the skill
-applies when it is installed. `.claude-plugin/marketplace.json` at the root makes it installable.
+`format/` and the tool's command line (`./slide …` in its text is `python3 -B app/cli/main.py slide …` since 2026-12-26:
+`slide new`, `slide shot` and the rest), on a library that is a folder on the computer. The tool in the browser has no
+Chat panel yet. `.claude-plugin/marketplace.json` at the root makes it installable.
 `references/` holds `commands.md`, `features.md`, `file-model.md`, `writing-slides.md` and
 `presenting.md` (how to make a talk engaging, kept current from real talks).

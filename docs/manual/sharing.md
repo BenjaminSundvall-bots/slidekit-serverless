@@ -2,6 +2,10 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
+*The page in the browser makes the HTML file and downloads it. It makes no PDF yet, and no PDF backup: print the exported file from the browser instead.*
+
 ```
 ./slide export robots-2027                  presentations/robots-2027/exports/robots-2027.html: one file, opens by double-click,
                                             and robots-2027.pdf beside it, the slides only: a backup to present from
@@ -59,7 +63,7 @@ library page shows it beside the presentation, a click opens it. After an export
 **Open**, **Show in folder** and **Copy path**. From the command line: `./slide export <name>
 [--with-notes] [--pdf] [--shrink [PX]] [--out FILE [--no-copy]]`.
 
-`./run` needs no internet either. The exception is YouTube: a player needs the internet, and
+The tool itself needs no internet either, once the page has been opened. The exception is YouTube: a player needs the internet, and
 YouTube refuses to play inside a file opened from disk. In an exported file and in a PDF a
 YouTube slide is therefore the video's poster picture with a link that opens the video at the
 right time; the posters are fetched once, when exporting (`--no-posters` stays offline), unless the

@@ -45,8 +45,8 @@
   const scale = () => Number(core.pref("ui.scale", 1)) || 1;
   // The room decides the arrangement, not the device (5c): below 1000 px (at ui.scale 1) the list of
   // slides is a drawer over the page, opened from the bar; below 600 px wide, or under 520 px high,
-  // the editor is in its reduced phone mode (ws-phone): browse, reorder, type, notes, layouts,
-  // pictures, Present and Study; dragging on the slide and the code pane wait for a larger screen.
+  // the editor is in its phone layout (ws-phone, phone.css): the same parts, placed for a small screen; the Code
+  // view and the side panels are sheets under the slide or in the column beside it.
   const drawer = () => innerWidth < 1000 * scale();
   const phone = () => innerWidth < 600 || innerHeight < 520;
   const LIST = () => (drawer() ? 0 : 200 * scale());
@@ -55,10 +55,16 @@
   // (A phone held upright, under 600 px wide: its row of tools is under the bar, 48 px, and nothing but the strip of slides
   // is at the bottom. On its side the row stays at the bottom.)
   const upright = () => innerWidth < 600;
+  // A phone's sizes, px, in one place: fit() reckons with them and says them to phone.css (--ph-bar, --ph-tools), which
+  // names no number of its own for them. bar: the bar's one row; tools: the row of tools where it stands under the bar
+  // (upright, and in the column beside the slide); strip: the strip of slides; column: the least room beside a slide of
+  // the screen's whole height for the bar, the tools and the notes to stand there (ph-beside); sheet: the least height
+  // under the slide for the notes or a panel (ph-stacked).
+  const PHONE = { bar: 52, tools: 48, strip: 72, column: 230, sheet: 110 };
   // (A phone on its side, where the slide at the screen's whole height leaves 230 px beside it: the bar, the row of
   // tools and the speaker notes are all in that column, and the slide has every pixel of the height: html.ph-beside.)
-  const beside = () => { try { return phone() && !upright() && innerWidth - (Math.ceil((innerHeight - 8) * view.config.width / view.config.height) + 8) >= 230; } catch (e) { return false; } };
-  const TOP = () => (phone() ? (upright() ? 100 : beside() ? 0 : 52) : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
+  const beside = () => { try { return phone() && !upright() && innerWidth - (Math.ceil((innerHeight - 8) * view.config.width / view.config.height) + 8) >= PHONE.column; } catch (e) { return false; } };
+  const TOP = () => (phone() ? (upright() ? PHONE.bar + PHONE.tools : beside() ? 0 : PHONE.bar) : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
   // The side panel's rail at the right and the status bar at the bottom; neither on a phone.
   const RAIL = () => (phone() ? 0 : 68 * scale()); // (the rail's width: layout.css .sp-rail, workspace.css --ws-rail)
   // (On a phone the foot is the row of tools, 52 px and what the screen's own edge takes: measured, as phone.css draws it.)
@@ -72,14 +78,6 @@
     if (root.classList.contains("ws-drawer") !== drawer()) { root.classList.toggle("ws-drawer", drawer()); if (!drawer()) root.classList.remove("ws-list-open"); }
     if (root.classList.contains("ws-phone") !== phone()) {
       root.classList.toggle("ws-phone", phone());
-      // (Said once the page is up: fit() also runs while it is being built.)
-      if (phone()) setTimeout(() => {
-        try {
-          if (root.classList.contains("coding")) api.toggleCode();
-          // (Said once in this browser, not at every opening: a phone is where the page is opened most often.)
-          if (!fit.told && !panel.phoneTold) { fit.told = panel.phoneTold = true; keep(); api.toast("A small screen: the code view is on a larger screen."); }
-        } catch (error) { /* not ready yet: said next time */ }
-      }, 1500);
     }
     const tab = tabNow(), room = innerWidth - LIST() - RAIL();
     // The Code view and the chat are apart (Benjamin, 2026-12-02): the code under the slide (the
@@ -93,12 +91,12 @@
     // A phone (phone.css): the slide at the top, as wide as the screen, and what is left under it for the speaker notes,
     // the strip of slides and a side panel, which opens there as a sheet with the slide still in view (`stacked`); on its
     // side, the slide at the left as tall as the room and the notes or a panel in the column beside it.
-    const small = phone(), strip = small && !lone ? Math.round(72 * scale()) : 0;
+    const small = phone(), strip = small && !lone ? Math.round(PHONE.strip * scale()) : 0;
     const wideK = (innerWidth - 8) / view.config.width, roomTall = innerHeight - TOP() - FOOT() - 8;
-    const stacked = small && roomTall - view.config.height * wideK >= 110 + strip;
+    const stacked = small && roomTall - view.config.height * wideK >= PHONE.sheet + strip;
     const side = stacked || beside() ? 0 : paneled ? (room < 700 && !small ? room : Math.min(room, 300 * scale()))
       : chatting && !(coding && !below) ? (room < 700 ? room : 300 * scale())
-      : coding && !below ? (room < 760 ? room : Math.round(Math.max(280, Math.min(room - 240, room * (panel.share || core.pref("editor.split.beside", 0.36)))))) : 0;
+      : coding && !below ? (small ? Math.min(room, 300 * scale()) : room < 760 ? room : Math.round(Math.max(280, Math.min(room - 240, room * (panel.share || core.pref("editor.split.beside", 0.36)))))) : 0;
     // (On a short screen, a phone on its side, the notes take at most a quarter of the height: the slide comes first.)
     const under = small ? 0 : root.classList.contains("noting") ? Math.min(window.SlideManuscript.notesHeight(), innerHeight < 520 ? Math.round(innerHeight * 0.25) : Infinity)
       : root.classList.contains("notes-folded") ? 30 : 0;
@@ -131,7 +129,9 @@
       root.style.setProperty("--ph-rest", rest + "px");
       root.style.setProperty("--ph-strip", (stacked ? strip : 0) + "px");
       root.style.setProperty("--ws-top", TOP() + "px");
-    } else if (root.style.getPropertyValue("--ph-rest")) for (const name of ["--ph-rest", "--ph-strip", "--ws-top"]) root.style.removeProperty(name);
+      root.style.setProperty("--ph-bar", PHONE.bar + "px");
+      root.style.setProperty("--ph-tools", PHONE.tools + "px");
+    } else if (root.style.getPropertyValue("--ph-rest")) for (const name of ["--ph-rest", "--ph-strip", "--ws-top", "--ph-bar", "--ph-tools"]) root.style.removeProperty(name);
     if (root.classList.contains("ph-beside") !== (small && !stacked && beside())) root.classList.toggle("ph-beside", small && !stacked && beside());
     if (root.classList.contains("ph-top") !== (small && upright())) root.classList.toggle("ph-top", small && upright());
     if (root.classList.contains("ph-stacked") !== stacked) root.classList.toggle("ph-stacked", stacked);
@@ -795,7 +795,7 @@
       const slide = deck.slides[view.here()];
       const layoutName = window.SlideEditor.host.layoutNow ? window.SlideEditor.host.layoutNow() : "";
       where.textContent = (lone ? "" : `Slide ${view.here() + 1} of ${deck.slides.length}`) + (layoutName ? `${lone ? "" : " · "}Layout: ${window.SlideEditor.host.layoutLabel(layoutName)}` : "");
-      if (!slide || lone) { info.replaceChildren(); return; }
+      if (!slide || lone) { info.replaceChildren(); if (usedNow) usedNow.remove(); usedNow = null; return; }
       const users = (slide.shared && slide.shared.users) || [];
       const talks = new Set(users.map((u) => u.talk)).size + 1;
       const others = [...new Set(users.map((u) => u.title))];
@@ -813,10 +813,22 @@
         } });
       }, "ws-slide-used" + (talks > 1 ? " shared" : ""));
       used.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="4.5" width="8" height="6" rx="1"/><path d="M5 2.5h8a1 1 0 0 1 1 1v5.5"/></svg>';
-      used.append(String(talks));
+      used.append(el("span", { className: "ws-used-words" }, "Used in "), String(talks));
       used.setAttribute("aria-label", used.title);
       info.replaceChildren(path, used);
+      placeUsed(used);
     }
+    // The same button on a phone, which has no status bar: first in the row of tools (shown there only while the slide
+    // is in other presentations too, phone.css), so that a slide is never changed with no sign that it is shared.
+    let usedNow = null;
+    function placeUsed(made) {
+      if (made && made.isConnected !== undefined && made.nodeType === 1) { if (usedNow && usedNow !== made) usedNow.remove(); usedNow = made; }
+      const row = document.querySelector(".edit-context");
+      if (!usedNow || !row) return;
+      const there = document.documentElement.classList.contains("ws-phone") ? row : info;
+      if (usedNow.parentNode !== there && (there === row || info.firstChild)) there.append(usedNow);
+    }
+    new MutationObserver(() => placeUsed()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     Reveal.on("slidechanged", () => setTimeout(slideInfo, 0));
     if (window.SlideEditor.internal.onRefresh) window.SlideEditor.internal.onRefresh(slideInfo);
     setTimeout(slideInfo, 0);

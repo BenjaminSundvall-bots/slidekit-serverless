@@ -13,17 +13,30 @@
     return { ...(await S.history.state(asked.entry)), waiting: left.map((p) => py.path.relpath(p, S.deck.HOME)) };
   };
 
+  /** (here only; Benjamin, 2026-12-27) Who made each version: the commit's own author, as git has it, and nothing
+   *  kept beside it. Said only for a library that syncs with a repository: one kept on this device alone has one
+   *  person, and its versions say no name. Python's answers have no "author"; a page shows it where it is there. */
+  const authored = async (list) => {
+    const [remote] = await S.sync.upstream(), top = remote && list.length ? await S.sync.top() : null;
+    if (!top) return list;
+    for (const one of list) {  // (each id is one git log just gave: the commit is there)
+      const name = (await S.git.read_commit(top, one.id)).author.name;
+      if (name) one.author = name;
+    }
+    return list;
+  };
+
   /** The History panel's commit list: all, manual only, one slide's, one presentation's. */
   routes.sync_log = async (asked) => {
     const n = /^[0-9]+$/.test(asked.n || "") ? parseInt(asked.n, 10) : 200;  // (the clock's dropdown asks for a few)
-    return { commits: await S.sync.log("what" in asked ? asked.what : "all", asked.value || "", Math.max(1, Math.min(n, 500))) };
+    return { commits: await authored(await S.sync.log("what" in asked ? asked.what : "all", asked.value || "", Math.max(1, Math.min(n, 500)))) };
   };
 
   /** The editor's History panel: a slide file's versions from git. */
   routes.slide_history = async (asked) => {
     const history = await S.deck.slide_history(asked.file || "");
     return { git: history.git, reason: "reason" in history ? history.reason : "", uncommitted: "uncommitted" in history ? history.uncommitted : false,
-      versions: history.versions.map((v) => ({ id: v.id, date: v.date, subject: v.subject })) };
+      versions: await authored(history.versions.map((v) => ({ id: v.id, date: v.date, subject: v.subject }))) };
   };
 
   // The History panel: branch, upstream, ahead/behind, last fetch, uncommitted, a merge in progress, syncing.

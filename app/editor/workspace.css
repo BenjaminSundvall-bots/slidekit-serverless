@@ -94,6 +94,7 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .edit-ui .ws-slide-path:hover { color: var(--ui-text-soft); }
 .edit-ui .ws-slide-used { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 0 3px; font-size: var(--ui-size-caption); color: var(--ui-muted); background: transparent; border: 0; white-space: nowrap; }
 .edit-ui .ws-slide-used.shared { color: var(--ui-warn); }
+.ws-used-words { display: none; } /* ("Used in", said where the number stands alone: a phone's row of tools, phone.css) */
 .edit-ui .ws-slide-used:hover { text-decoration: underline; }
 .edit-ui .ws-present { margin-left: 8px; padding: 6px 14px; white-space: nowrap; }
 
@@ -252,6 +253,12 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .ws-reuse .edit-sheet.reuse-sheet { position: relative; width: min(1180px, 94vw); height: min(820px, 88vh); max-height: none; display: flex; flex-direction: column; gap: var(--ui-space-2); }
 .reuse-head { display: flex; align-items: baseline; gap: 10px; }
 .reuse-head h2 { margin: 0; }
+.reuse-head { flex-wrap: wrap; }
+.reuse-head .edit-gap { flex: 1 1 auto; }
+/* Library: this one, or another on this device (outline.js: a slide picked there is copied into this library). */
+.reuse-library-row { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+.reuse-library-row[hidden] { display: none; }
+.edit-ui select.reuse-library { max-width: 220px; font-size: var(--ui-size-label); }
 .reuse-head small { color: var(--ui-muted); font-size: var(--ui-size-label); }
 .edit-ui input.reuse-search { width: 100%; font-size: var(--ui-size-body); padding: var(--ui-space-2) 10px; }
 .reuse-chips { display: flex; gap: 5px; overflow-x: auto; flex: none; padding-bottom: 2px; scrollbar-width: thin; }
@@ -307,6 +314,8 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .reuse-actions { position: absolute; left: 6px; right: 6px; top: 6px; aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
   border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-bg) 72%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .reuse-card:hover .reuse-actions, .reuse-card.active:focus .reuse-actions, .reuse-card:focus-within .reuse-actions { opacity: 1; pointer-events: auto; }
+/* By touch nothing hovers: a first tap chooses the card (and must not press a button it could not see); its actions are there once it is chosen. */
+@media (hover: none) { .reuse-card:hover:not(:focus):not(:focus-within) .reuse-actions { opacity: 0; pointer-events: none; } }
 .edit-ui .reuse-actions button { min-width: 116px; padding: var(--ui-space-1) 10px; font-size: var(--ui-size-caption); }
 .reuse-status { color: var(--ui-muted); font-size: var(--ui-size-label); }
 /* Preview: the slide large, with its notes, over the grid. */
@@ -494,8 +503,8 @@ html.ws-drawer .edit-context { justify-content: flex-start; }
 html.ws-drawer .ws-slide-info { display: none; }
 html.ws-drawer .ws-talk { max-width: 30vw; }
 @media (prefers-reduced-motion: reduce) { html.ws-drawer .ws-list { transition: none; } }
-/* The reduced phone mode: no handles to drag, no code pane (its button says why). */
-html.ws-phone [data-tool="code-view"], html.ws-phone .ws-back { display: none; }
+/* A phone (phone.css): the mark alone goes back to the library. */
+html.ws-phone .ws-back { display: none; }
 html.ws-phone .ws-present { margin-left: 4px; padding: 6px 10px; }
 /* A finger on the slide does not scroll or zoom the page: it chooses, types and (on a tablet) drags. */
 html.workspace body > .reveal { touch-action: none; }

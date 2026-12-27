@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 A slide can carry its **slide notes**: what you say on it, written out for someone who reads
 the presentation afterwards. They are an `<aside class="lecture-notes">` in the slide's own file, before
 the speaker notes, written by hand or in the editor's Slide notes focus:

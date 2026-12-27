@@ -2,9 +2,11 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 "Open" on a presentation's line in the library, a click on one of its slides there, "New presentation…" (a title in your own words
 and a theme chosen from cards; the file name is made from the title, under "File name") and
-`./run <presentation>` all open the presentation's editor, `/editor/?talk=<presentation>`. The presentation's outline is at the left, the
+a link to it all open the presentation's editor, `/editor/?talk=<presentation>`. The presentation's outline is at the left, the
 slide you are working on in the middle, always editable (see [Editing a slide](editing-a-slide.md)), and
 across the top a bar with the way back to the presentations, the presentation's title, the editing
 tools and **Present** (see "Presenting from the editor"). `/presentations/<presentation>/` only shows

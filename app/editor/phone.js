@@ -2,7 +2,7 @@
 // idle on a wider window: everything here is shown by phone.css only.
 //   the strip of slides: a row of small pictures over the row of tools, the slide on show marked, a tap goes to one,
 //     "+" at its end makes a new slide after the one on show; the drawer (☰) stays for reordering and chapters. A
-//     picture is the slide's own copy (SlideDeck.copyOf, as the list's), made when it comes into view.
+//     picture is the list's own (SlideOutline.picture), made when it comes into view.
 //   the on-screen keyboard: what it covers is said to phone.css (--ph-keys, html.ph-keys), which lifts the rows of
 //     tools, the notes' and a sheet's foot over it.
 //   html.ph-float while the tools of what is selected are shown (toolbar.js's floating toolbar, docked by phone.css).
@@ -15,20 +15,14 @@ window.SlidePhone = (() => {
 
   // ---------------------------------------------------------------- the strip of slides
   const hiddenAt = (i) => { const row = document.querySelector(`.ws-list .ws-row[data-i="${i}"]`); return !!row && row.classList.contains("hidden"); };
+  // A picture is the list's own (outline.js picture: the slide's copy, never taken for the slide), at the strip's width;
+  // nothing in it is read out or pressed.
   function picture(item) {
-    const section = view.slide(item.i), box = item.el.firstChild;
-    if (!section) return;
-    const copy = h("div", { className: "reveal ws-thumb" });
-    copy.style.width = PIC + "px";
-    copy.append(view.copyOf(section, PIC));
-    // (As the list's pictures, outline.js: a copy is not the slide of that file, nor the slide on show, and holds no editor's helper.)
-    copy.querySelectorAll("[data-file]").forEach((one) => one.removeAttribute("data-file"));
-    copy.querySelectorAll(".edit-standin, .edit-slot, .edit-box").forEach((helper) => helper.remove());
-    copy.querySelectorAll("[contenteditable]").forEach((one) => one.removeAttribute("contenteditable"));
-    copy.querySelectorAll("section").forEach((one) => one.classList.remove("present"));
+    if (!view.slide(item.i)) return;
+    const copy = window.SlideOutline.picture(item.i, PIC);
     copy.setAttribute("aria-hidden", "true");
     copy.inert = true;
-    box.replaceChildren(copy);
+    item.el.firstChild.replaceChildren(copy);
     item.drawn = true;
   }
   function mark() {

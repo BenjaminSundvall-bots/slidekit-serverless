@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 | Key | What it does |
 | --- | --- |
 | → ↓ Space Enter Page Down | next step or slide, straight through the sections (as in PowerPoint, Google Slides and Keynote) |

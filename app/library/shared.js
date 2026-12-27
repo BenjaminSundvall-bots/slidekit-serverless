@@ -13,11 +13,22 @@
   const page = () => window.SlideLibraryPage;
   const say = (parts, bad, ms) => page().toast([].concat(parts), bad, ms);
   const again = () => location.reload();
-  let known = [];        // what /api/libraries said last
+  // What /api/libraries said last, kept in this browser too ("library:known"), so that the page knows its other
+  // libraries from its first paint and "Copy to…" is in a ⋯ menu before the answer of this visit is in. Which one is
+  // open is what the page itself was told (at(), from /api/presentations): the kept list may be from before a switch.
+  let known = (() => { const kept = local.get("library:known", []); return Array.isArray(kept) ? kept.filter((l) => l && typeof l.path === "string") : []; })();
+  let here = "";         // the open library's folder, once the page knows it
   let borrowed = null;   // what /api/borrowed said last: {slides, presentations, origins}
   let only = false;      // the Slides tab lists the borrowed slides only
 
-  const libraries = async () => { known = (await get("/api/libraries")).libraries.filter((l) => !l.builtin && l.there); return known; };
+  const libraries = async () => {
+    known = (await get("/api/libraries")).libraries.filter((l) => !l.builtin && l.there);
+    here = (known.find((l) => l.open) || { path: here }).path;
+    local.set("library:known", known.map((l) => ({ path: l.path, name: l.name, open: l.open, own: l.own, previous: l.previous, from: l.from, readonly: l.readonly, tag: l.tag })));
+    return known;
+  };
+  const isOpen = (l) => (here ? l.path === here : !!l.open);
+  const at = (where) => { if (where && where.path) here = where.path; };
 
   // ---------------------------------------------------------------- one component to add a library
   // Its two halves: a new library kept on this device (a name), and one that is on GitHub (its address, a token when
@@ -167,7 +178,7 @@
   }
 
   // ---------------------------------------------------------------- Copy to…
-  const targets = () => known.filter((l) => !l.open && !l.readonly);
+  const targets = () => known.filter((l) => !isOpen(l) && !l.readonly);
   // The words of the menu entry: the library by name where there is one to copy to, never "my library".
   const copyLabel = () => (targets().length === 1 ? `Copy to ${targets()[0].name}` : "Copy to…");
   // A ⋯ menu's entry for a slide (its key) or a presentation (its name), or nothing where there is no other library to copy to.
@@ -256,5 +267,5 @@
     } catch (error) { borrowed = borrowed || null; }
   }
 
-  window.SlideShared = { welcome, add, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find((l) => l.open) || {}).readonly };
+  window.SlideShared = { welcome, add, at, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
 })();

@@ -3,6 +3,12 @@
 **This is the old README's text as of 0.5, kept but not maintained page by page.** Where it and the generated
 [Quick reference](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/keys.html) disagree, the Quick reference wins.
 
+**Since 2026-12-26 the tool is a page:** <https://benjaminsundvall-bots.github.io/slidekit-serverless/>, with nothing to install. Your libraries are kept in the
+browser and sync with GitHub (History → Sync address). These pages were written for the installed tool, so three things
+to know while reading them: a `./slide …` command is the command line of a clone of the tool (`python3 -B app/cli/main.py slide …`);
+`./run`, `./install` and `./uninstall` are gone; and the page in the browser does not yet make a PDF (print the exported file),
+has no Chat panel, and does not import PowerPoint or Beamer files (`./convert DIR import|export` does, on a library folder).
+
 Everything the tool does, in long form. The [README](../../README.md) is the short version, and
 three pages on the [docs site](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/) are made
 from the code at every change, so they are never behind it:
@@ -13,7 +19,7 @@ Where a page here and one of those disagree about a key or a tool's name, the ge
 
 ## Getting going
 
-- [Installing](installing.md): the ways to install and start it, and what each needs.
+- [Installing](installing.md): there is nothing to install; where the tool is, and where your library is kept.
 - [The examples](examples.md): the pitch and the tutorial that come with the tool.
 - [How it is built](how-it-is-built.md): slides, presentations, and the three pages.
 

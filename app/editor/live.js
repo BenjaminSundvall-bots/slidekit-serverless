@@ -50,7 +50,8 @@ window.SlideLive = (() => {
     const here = window.SLIDE_HOST && window.SLIDE_HOST.talk;
     const talks = (pres.presentations || []).filter((p) => p.id && !p.archived && !p.error && p.name !== here && p.slides > 0)
       .map((p) => ({ kind: "presentation", id: p.id, title: p.title || p.name, rest: `${p.slides} slide${p.slides === 1 ? "" : "s"}` }));
-    const slides = (lib.slides || []).filter((s) => s.id).map((s) => ({ kind: "slide", id: s.id, title: s.title || s.id, rest: s.topic || "" }));
+    const names = core().topicNames(pres.presentations, [...new Set((lib.slides || []).map((s) => s.topic))]); // (a presentation's own topic by its title)
+    const slides = (lib.slides || []).filter((s) => s.id).map((s) => ({ kind: "slide", id: s.id, title: s.title || s.id, rest: names.label(s.topic || "") }));
     return [...talks, ...slides];
   }
 

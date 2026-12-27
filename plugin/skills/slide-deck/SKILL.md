@@ -6,7 +6,7 @@ description: Make, change and check presentations in a slide-deck library (plain
 # slide-deck
 
 slide-deck is a slide tool whose presentations are plain files the user owns. You change those files
-directly; the tool (its editor at `./run`) shows every change. Everything works by hand
+directly; the tool (a page in the browser, https://benjaminsundvall-bots.github.io/slidekit-serverless/) shows every change once the library has synced. Everything works by hand
 too, so what you write must stay readable and editable by a person.
 
 ## Where things are
@@ -14,10 +14,13 @@ too, so what you write must stay readable and editable by a person.
 - **The tool**: three folders up from this skill's base directory (`…/slide-tool/plugin/skills/slide-deck`
   → `…/slide-tool`). Its commands: `<tool>/slide` (`new`, `export` and the rest), `<tool>/run`.
 - **The library** (the user's slides and presentations): a folder with `slides/` and `presentations/`,
-  usually `~/slide-deck`. `<tool>/slide library` prints which one is open. Work there, never
+  usually `~/slide-deck`. `python3 -B <tool>/app/cli/main.py slide library` prints which one is open. Work there, never
   in the tool's folder.
+- `./slide X` in this skill is written `python3 -B <tool>/app/cli/main.py slide X` since 2026-12-26 (the `./slide` file was
+  removed; the commands are the same), on a library that is a folder on this computer, usually a clone of the
+  repository the user's browser syncs with. `<tool>/convert DIR import|export` converts PowerPoint and Beamer.
 - Run the tool's commands by their full path, one command per call, from wherever you are:
-  `/home/me/ailab-tools/slide-tool/slide library`, never `cd <tool> && ./slide …`. They find the
+  `python3 -B /home/me/ailab-tools/slide-tool/app/cli/main.py slide library`, never `cd <tool> && …`. They find the
   library themselves (SLIDE_DECK_HOME, else the user's settings), and a permission list can name them.
 
 ## The file model, in short (the format: `<tool>/format/SPEC.md`; validate with `<tool>/slide validate`)

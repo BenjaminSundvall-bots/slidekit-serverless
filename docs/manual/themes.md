@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 New presentations get *Generic light*, a look without a brand: `"theme": {"name": "generic"}` in the presentation file (a presentation that names no theme gets it too, and `"accent": "#ff7a59"` changes its colour).
 The Linköping University look is `"theme": {"name": "liu", "colour": "blue"}` (colour: `blue`, `turquoise` or `green`): the `title` and `section` layouts, and a `statement` on the accent colour, are coloured slides, and every other slide is white with the rule and the logo at the bottom.
 The generic theme comes in two: `"theme": {"name": "generic-dark"}` is *Generic dark*. Light and dark are two themes, each with its own name, not two modes of one. Its text is in Inter, which comes with the tool (`app/theme/fonts/`), so a slide in it looks the same on every computer and in every export; the computer's own interface font (system-ui) is the fallback. The logo and frame come from the theme, never from the slide files. The editor's Theme button (in the bar) picks one: each theme is a small swatch card in its own colours and fonts (its background, a title in its heading colour and font, a line of body text, its accent), with its name, whether it is built-in, the library's or customised, and the presentation's own ringed. ↑ and ↓ move through them and Enter picks one.
@@ -13,7 +15,7 @@ The generic theme comes in two: `"theme": {"name": "generic-dark"}` is *Generic 
 ## Code on a slide
 
 A code block is `<pre><code>…</code></pre>`, highlighted by reveal.js's own highlight plugin
-(highlight.js, which `./install` puts in `vendor/`; nothing is fetched while a presentation runs, and an
+(highlight.js, which comes with the tool; nothing is fetched while a presentation runs, and an
 exported file holds it). As everywhere in the tool, what happens by itself is a sane default
 and anything can be set by hand, which then wins, is shown as set by hand, and can be taken back:
 

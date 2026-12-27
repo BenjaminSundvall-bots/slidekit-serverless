@@ -793,7 +793,24 @@
     return ownSize(own) ? own : null;
   };
 
-  window.SlideCore = { get, post, urls, channel, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  // A topic's name as people read it. A new presentation's own slides are in a topic whose folder is the presentation's
+  // random id ("minty-broth"): such a topic is shown by the presentation's title wherever a topic is shown or chosen
+  // (the library page's Slides tab, the editor's Reuse dialog, Make a copy…, Move to topic…, the live-slide finder).
+  // `presentations`: as /api/presentations lists them; `folders`: the topics there are, when known. Two that would
+  // read the same, or a title that is another topic's folder, say their folder too. → { label(topic), folder(words):
+  // the folder a label stands for (what is sent; other words are a folder's name already), titled(topic) }.
+  function topicNames(presentations, folders = []) {
+    const titled = new Map((presentations || []).filter((t) => t.id && t.id === t.name).map((t) => [t.name, t.title || t.name]));
+    const seen = new Map();
+    for (const title of [...titled.values(), ...folders.filter((f) => !titled.has(f))]) seen.set(title, (seen.get(title) || 0) + 1);
+    for (const [folder, title] of titled) if (seen.get(title) > 1) titled.set(folder, `${title} (${folder})`);
+    const back = new Map([...titled].map(([folder, label]) => [label, folder]));
+    return { label: (topic) => titled.get(topic) || topic, folder: (words) => back.get(words) || words, titled: (topic) => titled.has(topic) };
+  }
+  // The same for a page that has not read the presentations (the editor): asked when a topic is about to be shown.
+  const topics = async (folders) => topicNames(await get("/api/presentations").then((a) => a.presentations, () => []), folders);
+
+  window.SlideCore = { get, post, urls, channel, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,

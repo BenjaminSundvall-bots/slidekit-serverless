@@ -2255,7 +2255,24 @@ window.SlideConvert = (() => {
     return ownSize(own) ? own : null;
   };
 
-  window.SlideCore = { get, post, urls, channel, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  // A topic's name as people read it. A new presentation's own slides are in a topic whose folder is the presentation's
+  // random id ("minty-broth"): such a topic is shown by the presentation's title wherever a topic is shown or chosen
+  // (the library page's Slides tab, the editor's Reuse dialog, Make a copyâ€¦, Move to topicâ€¦, the live-slide finder).
+  // `presentations`: as /api/presentations lists them; `folders`: the topics there are, when known. Two that would
+  // read the same, or a title that is another topic's folder, say their folder too. â†’ { label(topic), folder(words):
+  // the folder a label stands for (what is sent; other words are a folder's name already), titled(topic) }.
+  function topicNames(presentations, folders = []) {
+    const titled = new Map((presentations || []).filter((t) => t.id && t.id === t.name).map((t) => [t.name, t.title || t.name]));
+    const seen = new Map();
+    for (const title of [...titled.values(), ...folders.filter((f) => !titled.has(f))]) seen.set(title, (seen.get(title) || 0) + 1);
+    for (const [folder, title] of titled) if (seen.get(title) > 1) titled.set(folder, `${title} (${folder})`);
+    const back = new Map([...titled].map(([folder, label]) => [label, folder]));
+    return { label: (topic) => titled.get(topic) || topic, folder: (words) => back.get(words) || words, titled: (topic) => titled.has(topic) };
+  }
+  // The same for a page that has not read the presentations (the editor): asked when a topic is about to be shown.
+  const topics = async (folders) => topicNames(await get("/api/presentations").then((a) => a.presentations, () => []), folders);
+
+  window.SlideCore = { get, post, urls, channel, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
@@ -3661,6 +3678,8 @@ window.SlideFonts = (() => {
 .hp-commit.mine .hp-subject { font-weight: 700; color: var(--ui-text); }
 .hp-commit.auto .hp-subject { color: var(--ui-text-soft); }
 .hp-when { color: var(--ui-muted); font-size: var(--ui-size-caption); white-space: nowrap; }
+.hp-by { color: var(--ui-muted); font-weight: 400; } /* (who made the version: a synced library only, history.js) */
+.hp-when .hp-by { display: block; overflow: hidden; text-overflow: ellipsis; }
 .hp-dot { width: 8px; height: 8px; border-radius: var(--ui-round); border: 1.5px solid var(--ui-warn); box-sizing: border-box; }
 .hp-dot.pushed { background: var(--ui-ok); border-color: var(--ui-ok); }
 .hp-subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); }
@@ -3907,6 +3926,9 @@ window.SlideHistory = (() => {
   }
 
   // ---------------------------------------------------------------- the versions
+  // Who made a version, quietly after its time: the commit's own author, which the server says only for a library
+  // synced with a repository (a library on this device alone has one person: nothing is said).
+  const by = (version, lead = " Â· ") => (version.author ? h("span", { className: "hp-by", title: version.author }, lead + version.author) : null);
   function versionRow(c, ctx) {
     const items = c.items.slice(0, 4).map((item) => {
       const href = item.kind === "slide" && item.path ? core.urls.editor(ctx.presentation || "", item.path) : item.kind === "presentation" ? core.urls.editor(item.path) : "";
@@ -3915,7 +3937,7 @@ window.SlideHistory = (() => {
     });
     const restorable = c.items.filter((item) => (item.kind === "slide" && item.path) || item.kind === "presentation");
     const row = h("div", { className: "hp-commit" + (c.auto ? " auto" : " mine") },
-      h("span", { className: "hp-when", title: new Date(c.time * 1000).toLocaleString() }, when(c.time)),
+      h("span", { className: "hp-when", title: new Date(c.time * 1000).toLocaleString() + (c.author ? ` Â· ${c.author}` : "") }, when(c.time), by(c, "")), // (the name under the time: the column is narrow)
       h("span", { className: "hp-dot" + (c.pushed ? " pushed" : ""), title: c.pushed ? "Synced" : "Not sent yet" }),
       h("span", { className: "hp-subject", title: `${c.short} ${c.subject}` }, c.auto ? h("i", { className: "hp-badge" }, "auto") : h("i", { className: "hp-badge mine" }, "yours"), " ",
         // The tool's: the body's first line (the title), then what it did; one's own: one's subject.
@@ -4017,6 +4039,7 @@ window.SlideHistory = (() => {
   const slideWords = (subject) => subject.replace(/^slide: .*?\.(?:html|link) /, "").replace(/^auto [^:]*: /, "") || "a change";
   function menuRow(main, small, run, extra) {
     const b = h("button", { type: "button", className: "hm-pick" }, h("b", {}, main), small ? h("small", {}, small) : null);
+    if (extra && extra.by) { b.firstChild.append(extra.by); extra = extra.extra; } // ({ by, extra }: who made it, after the time)
     if (run) b.addEventListener("click", run); else b.disabled = true;
     return h("div", { className: "hm-row" }, b, extra || null);
   }
@@ -4054,7 +4077,7 @@ window.SlideHistory = (() => {
           const row = menuRow(day(Date.parse(version.date) / 1000), slideWords(version.subject), async () => {
             if (v.shown() === version.id) { v.back(); markMenu(); return; }
             if (await v.preview(version)) markMenu();
-          }, restore);
+          }, { by: by(version), extra: restore });
           row.dataset.id = version.id;
           row.title = "Show this version in the slide's place (nothing changes until Restore)";
           parts.push(row);
@@ -4077,7 +4100,7 @@ window.SlideHistory = (() => {
           menuSaid = answer && !answer.error && answer.ok !== false ? { text: `${what[0].toUpperCase() + what.slice(1)} is back as it was. Reload to see it.`, bad: false } : { text: (answer && answer.error) || "That did not work.", bad: true };
           drawMenu();
         }, "hm-restore") : null;
-        parts.push(menuRow(day(c.time), (c.auto ? "" : "Yours: ") + plain(c), null, restore));
+        parts.push(menuRow(day(c.time), (c.auto ? "" : "Yours: ") + plain(c), null, { by: by(c), extra: restore }));
       }
       if (!list.length) parts.push(h("p", { className: "hm-note" }, "No versions yet."));
     }
@@ -4726,6 +4749,9 @@ GM»ûm çÆúå×sàéûñ„áÜ™©3ó¸:ž„›ŠW"?/`É™öSfÀé\ÑPy:ÏX
     .sd-empty { margin: 6px 8px; font-size: var(--menu-note-size, 12px); color: var(--menu-note, #9aa0a6); }
     .sd-foot { margin: 4px 0 0; padding: 5px 10px 3px; border-top: var(--menu-sep, 1px solid rgba(232, 234, 237, 0.16)); font-size: var(--ui-size-caption, 12px); color: var(--menu-note, #9aa0a6); }
     @media (any-pointer: coarse) { :is(.sd-menu, .sd-rows) button.sd-row { min-height: 44px; } }
+    /* A phone or a tablet in the hand (the finger is the pointer and nothing hovers): there are no keys to press, so a
+       row names none; a submenu keeps its mark. */
+    @media (hover: none) and (pointer: coarse) { .sd-keys:not(.sd-sub) { display: none; } }
     @media print { .sd-menu { display: none; } }`;
   document.head.append(style);
 
@@ -4738,7 +4764,7 @@ GM»ûm çÆúå×sàéûñ„áÜ™©3ó¸:ž„›ŠW"?/`É™öSfÀé\ÑPy:ÏX
 
   let now = null; // { anchor, options, stack: [panels, the menu first], outside, typed }
 
-  // A row: [tick] [icon] [sample] [card] words [SOON] [aside] [keys or â–¸]. `ctx`: { names, tick, icon, choose, unpreview }.
+  // A row: [tick] [icon] [sample] [card] words [SOON] [aside] [keys or â–¸ (.sd-sub)]. `ctx`: { names, tick, icon, choose, unpreview }.
   function row(entry, ctx) {
     const names = ctx.names || {}, on = value(entry.on), sub = entry.sub !== undefined;
     const enabled = !entry.soon && value(entry.enabled) !== false;
@@ -4775,7 +4801,7 @@ GM»ûm çÆúå×sàéûñ„áÜ™©3ó¸:ž„›ŠW"?/`É™öSfÀé\ÑPy:ÏX
     if (entry.soon) b.append(make("span", "soon-tag", "Soon"));
     if (entry.aside) b.append(make("small", "sd-aside", entry.aside, names.aside));
     const keys = sub ? "â–¸" : entry.keys || "";
-    if (keys || names.keys) b.append(make("small", "sd-keys", keys, names.keys));
+    if (keys || names.keys) b.append(make("small", "sd-keys" + (sub ? " sd-sub" : ""), keys, names.keys));
     if (sub) b.setAttribute("aria-haspopup", "menu");
     b.addEventListener("mousedown", (event) => event.preventDefault()); // (the text cursor stays where it was)
     b.addEventListener("click", (event) => { event.stopPropagation(); ctx.choose(entry, b, event); });
@@ -8100,11 +8126,14 @@ window.SlidePictures = (function () {
   }
   const topicNow = () => folder().split("/")[0];
   // The Topic field (a topic is a folder: its name checked), and for a copy its Name, empty: its heading stands for it.
+  // A topic that is a presentation's own folder (its random id) is offered and shown by the presentation's title
+  // (core.js topicNames); what is sent is the folder (the answer's `topic`), also for a new topic's typed name.
   async function placeAsk(title, action, text, withName) {
-    const list = await topics();
-    const fields = [{ name: "topic", label: "Topic", value: topicNow(), list }];
+    const list = await topics(), names = await core.topics(list);
+    const fields = [{ name: "topic", label: "Topic", value: names.label(topicNow()), list: list.map(names.label).sort((a, b) => a.localeCompare(b)) }];
     if (withName) fields.push({ name: "name", label: "Name", value: "", placeholder: core.slideTitle(slide().text || "") || "", hint: "The copy's name; empty: its heading stands for it" });
-    return core.ask({ title, action, text, fields, check: (v) => named(v.topic) });
+    const got = await core.ask({ title, action, text, fields, check: (v) => named(names.folder(v.topic)) });
+    return got && { ...got, topic: names.folder(got.topic) };
   }
   async function copyNow() {
     if (!(await api.settle())) return;
@@ -14419,7 +14448,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
         el("small", {}, answer.uncommitted ? "changed by hand since the last version" : "as last saved"));
       current.addEventListener("click", backToCurrent);
       const rows = answer.versions.map((version) => {
-        const row = el("button", { type: "button", title: version.id.slice(0, 10) }, el("b", {}, when(version.date)), el("span", {}, ago(version.date)),
+        const row = el("button", { type: "button", title: version.id.slice(0, 10) }, el("b", {}, when(version.date)), el("span", {}, ago(version.date) + (version.author ? ` Â· ${version.author}` : "")), // (the author: a synced library only, routes/history.js)
           el("small", { title: version.subject }, version.subject.replace(/^slide: .*\.(?:html|link) /, "")));
         row.dataset.id = version.id;
         row.addEventListener("click", () => viewVersion(version));
@@ -17575,8 +17604,10 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
         try {
           if (!localStorage.getItem("slide-deck-hint-drag-4")) {
             localStorage.setItem("slide-deck-hint-drag-4", "1");
-            toast(drag.base ? `It moves within the layout. Tab while dragging (or Manual under it, ${placementKey()}) places it by hand.`
-              : "Placed by hand. Shift: only across or down; Ctrl: no snapping; Tab: into the layout (Auto).");
+            // (By touch there are no keys to name: the buttons under the thing are the way.)
+            const keys = event.pointerType !== "touch";
+            toast(drag.base ? "It moves within the layout. " + (keys ? `Tab while dragging (or Manual under it, ${placementKey()}) places it by hand.` : "Tap Manual under it to place it by hand.")
+              : "Placed by hand. " + (keys ? "Shift: only across or down; Ctrl: no snapping; Tab: into the layout (Auto)." : "Tap Auto under it to put it back in the layout."));
           }
         } catch (error) { /* said again next time, then */ }
       }
@@ -18494,7 +18525,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
     // "Savingâ€¦", "Saved": quiet, in the bar (saving by itself).
     ui.status = el("span", { className: "edit-status" });
     ui.status.setAttribute("role", "status");
-    ui.status.addEventListener("click", () => { if (ui.status.classList.contains("ask")) save(); else if (!ui.status.classList.contains("bad") && ui.status.textContent) savePop(); });
+    ui.status.addEventListener("click", () => { if (ui.status.classList.contains("ask")) save(); else if (!ui.status.classList.contains("bad")) savePop(); }); // (also before anything was changed: the popup has Version history and, when synced, Sync now)
     zones.right.append(ui.status, ui.file, ui.shared, ui.has, ui.save);
     // (The familiar layout: the bar holds the title and the menus, workspace.js
     // puts them in; zones.left, Lecture notes, Code and this slide's versions, goes on the side panel's rail.)
@@ -21515,7 +21546,9 @@ html.ws-phone.ws-drawer .edit-bar .ws-mark { display: inline-flex; order: -2; pa
 html.ws-phone .edit-bar .ws-mark :is(img, svg) { width: 36px; height: 36px; }
 html.ws-phone .edit-bar .ws-title-row { order: 0; flex: 1 1 auto; min-width: 0; }
 html.ws-phone.ws-drawer .edit-bar .ws-talk { flex: 1 1 auto; max-width: none; min-width: 0; margin: 0; font-size: var(--ui-size-body); }
-html.ws-phone .edit-bar .ws-title-row .tb-right, html.ws-phone .edit-bar :is([data-tool="share"], [data-tool="feedback"]), html.ws-phone .edit-bar .ui-cog { display: none; }
+html.ws-phone .edit-bar :is([data-tool="share"], [data-tool="feedback"]), html.ws-phone .edit-bar .ui-cog { display: none; }
+/* (Of the bar's right zone a phone keeps the save status, the disk and the cloud: savestatus.js; placed by phone.css.) */
+html.ws-phone .edit-bar .ws-title-row .tb-right > :not(.edit-status) { display: none; }
 html.ws-phone.ws-drawer .edit-bar .ws-present { order: 1; margin-left: 0; }
 html.ws-phone.ws-drawer .edit-bar .ws-present-more { order: 2; margin-right: 0; }
 html.ws-phone .edit-bar .mb-bar { order: 3; height: auto; margin: 0; }
@@ -21608,7 +21641,8 @@ window.SlideLive = (() => {
     const here = window.SLIDE_HOST && window.SLIDE_HOST.talk;
     const talks = (pres.presentations || []).filter((p) => p.id && !p.archived && !p.error && p.name !== here && p.slides > 0)
       .map((p) => ({ kind: "presentation", id: p.id, title: p.title || p.name, rest: `${p.slides} slide${p.slides === 1 ? "" : "s"}` }));
-    const slides = (lib.slides || []).filter((s) => s.id).map((s) => ({ kind: "slide", id: s.id, title: s.title || s.id, rest: s.topic || "" }));
+    const names = core().topicNames(pres.presentations, [...new Set((lib.slides || []).map((s) => s.topic))]); // (a presentation's own topic by its title)
+    const slides = (lib.slides || []).filter((s) => s.id).map((s) => ({ kind: "slide", id: s.id, title: s.title || s.id, rest: names.label(s.topic || "") }));
     return [...talks, ...slides];
   }
 
@@ -25894,22 +25928,33 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
   // â† â†’ step through the results). Keys: arrows move, Enter inserts linked, Shift+Enter or C a
   // copy, Space previews; Ctrl+click or Shift+click choose several, inserted in the order chosen.
   let reuseIndex = null;
+  // One slide as the search reads it. `names`: core.js topicNames, so that a topic that is a presentation's own folder
+  // (its random id) is shown, searched and narrowed to by that presentation's title (`label`).
+  const reuseEntry = (s, names) => ({ ...s, folder: s.folder || s.slide, id: s.id || "", label: names.label(s.topic), lt: s.title.toLowerCase(), lp: (s.folder || s.slide).toLowerCase(), li: (s.id || "").toLowerCase(),
+    lo: names.label(s.topic).toLowerCase(), lx: (s.text || "").toLowerCase(), ln: (s.notes || "").toLowerCase() });
   async function reuseLoad() {
     if (reuseIndex) return reuseIndex;
     const got = await window.SlideCore.get("/api/library?index=1");
-    reuseIndex = got.slides.map((s) => ({ ...s, folder: s.folder || s.slide, id: s.id || "", lt: s.title.toLowerCase(), lp: (s.folder || s.slide).toLowerCase(), li: (s.id || "").toLowerCase(),
-      lo: s.topic.toLowerCase(), lx: (s.text || "").toLowerCase(), ln: (s.notes || "").toLowerCase() }));
+    const names = await window.SlideCore.topics([...new Set(got.slides.map((s) => s.topic))]);
+    reuseIndex = got.slides.map((s) => reuseEntry(s, names));
     return reuseIndex;
+  }
+  // The slides of another library on this device (Benjamin, 2026-12-27: borrowing from the editor), as the same
+  // index: their titles and topics (libraries.summary reads no words or notes), no picture, in no presentation here.
+  async function reuseOther(library) {
+    const got = await window.SlideCore.get("/api/libraries/view?path=" + encodeURIComponent(library.path));
+    const names = window.SlideCore.topicNames(got.presentations, [...new Set(got.slides.map((s) => s.topic))]);
+    return got.slides.map((s) => reuseEntry({ slide: s.key, folder: s.key.replace(/\/[^/]*$/, ""), id: s.id, topic: s.topic, title: s.title || s.id || s.key, text: "", notes: "", uses: [], changed: "", pic: null }, names));
   }
   // The scorer is the tool's one (core/fuzzy.js): title, then id, path and topic, then words, then notes.
   const REUSE_FIELDS = [["lt", 10, true], ["li", 6, true], ["lp", 5, true], ["lo", 5, false], ["lx", 2, false], ["ln", 1, false]];
-  function reuseSearch(query, topic) {
+  function reuseSearch(query, topic, index = reuseIndex) {
     const words = [], topics = [];
     for (const w of window.SlideFuzzy.words(query)) { if (w.startsWith("topic:")) { if (w.length > 6) topics.push(w.slice(6)); } else words.push(w); }
     const out = [];
-    for (const s of reuseIndex) {
+    for (const s of index) {
       if (topic && s.topic !== topic) continue;
-      if (topics.length && !topics.some((t) => s.lo.startsWith(t))) continue;
+      if (topics.length && !topics.some((t) => s.lo.startsWith(t) || s.topic.toLowerCase().startsWith(t))) continue;
       const got = window.SlideFuzzy.score(s, words, REUSE_FIELDS, ["lt", "lp", "li"]);
       if (got) out.push({ s, score: got.score, marks: got.marks });
     }
@@ -25920,13 +25965,20 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
   function reuseGroups(found) {
     const recent = [...found].filter((r) => r.s.changed).sort((a, b) => b.s.changed.localeCompare(a.s.changed)).slice(0, 8);
     const used = [...found].filter((r) => r.s.uses.length > 1 && !recent.includes(r)).sort((a, b) => b.s.uses.length - a.s.uses.length).slice(0, 8);
-    const rest = [...found].sort((a, b) => a.s.topic.localeCompare(b.s.topic) || a.s.title.localeCompare(b.s.title));
+    const rest = [...found].sort((a, b) => a.s.label.localeCompare(b.s.label) || a.s.title.localeCompare(b.s.title));
     return [["Recently changed", recent], ["Used most", used], ["By topic", rest]].filter(([, list]) => list.length);
   }
   // The text with the matched letters marked (core/fuzzy.js).
   const marked = (text, places) => window.SlideFuzzy.marked(text, places);
   function library() {
     let found = [], shown = [], active = -1, chosen = [], topic = "", previewAt = -1;
+    // Another library on this device, when its slides are the ones listed ({ path, name, index }); null: this library.
+    // A slide picked there is copied into this library with a note of where it came from (the library page's
+    // "Copy toâ€¦": POST /api/libraries/borrow), and that copy is what goes into the presentation.
+    let from = null;
+    const index = () => (from ? from.index : reuseIndex);
+    const pickLibrary = el("select", { className: "reuse-library", title: "This library's slides, or those of another library on this device: one picked there is copied into this library" });
+    const libraryRow = el("label", { className: "reuse-library-row", hidden: true }, "Library: ", pickLibrary);
     const input = el("input", { type: "search", placeholder: "Search titles, words and notes; topic:name narrows", className: "ws-search reuse-search" });
     input.setAttribute("aria-label", "Search the library");
     const chips = el("div", { className: "reuse-chips" });
@@ -25936,8 +25988,9 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     const status = el("span", { className: "reuse-status" });
     const insertLinked = button("Insert linked", "The selected slides' own files, after this slide: an edit shows wherever they are used (Enter)", () => insert(false), "edit-done");
     const insertCopy = button("Insert copy", "Copies of the selected slides, files of this presentation's own (Shift+Enter or C)", () => insert(true));
+    const aboutHow = el("small", {}, "linked (the same file, as Google's linked slides) or as a copy");
     const box = el("div", { className: "edit-sheet reuse-sheet" },
-      el("div", { className: "reuse-head" }, el("h2", {}, "Slides from the library"), el("small", {}, "linked (the same file, as Google's linked slides) or as a copy")),
+      el("div", { className: "reuse-head" }, el("h2", {}, "Slides from the library"), aboutHow, el("span", { className: "edit-gap" }), libraryRow),
       input, chips, grid,
       el("div", { className: "edit-choices" }, status, el("span", { className: "edit-gap" }), insertLinked, insertCopy, button("Close", "Esc", () => close())));
     const dialog = el("div", { className: "edit-ui ws-ui edit-dialog ws-reuse" }, box);
@@ -25965,21 +26018,22 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     function card(r, i) {
       const s = r.s, use = s.uses.find((u) => u.shown);
       const pic = el("div", { className: "reuse-pic" }, el("span", { className: "reuse-pic-text" }, el("b", {}, s.title), (s.text || "").slice(0, 110)));
-      pic.dataset.src = window.SlideCore.urls.slideThumb(s.slide, s.pic); // its own picture, also for a slide no talk shows
+      if (!from) pic.dataset.src = window.SlideCore.urls.slideThumb(s.slide, s.pic); // its own picture, also for a slide no talk shows (another library's: its title stands for it)
       const users = [...new Set(s.uses.map((u) => u.title))];
       const count = el("span", { className: "reuse-used" + (users.length ? "" : " none"), title: users.length ? "Used in " + users.join(", ") : "Not used in any presentation" });
       count.innerHTML = CHAIN;
       count.append(String(users.length));
-      const card = el("div", { className: "reuse-card" + (here.has(s.slide) ? " here" : ""), tabIndex: -1 },
+      const card = el("div", { className: "reuse-card" + (!from && here.has(s.slide) ? " here" : ""), tabIndex: -1 },
         pic,
         el("div", { className: "reuse-name", title: s.title }, marked(s.title, r.marks.lt)),
         // Titles first (cohesion audit 8): the id and the folder only on hover, or when the search found them there.
         r.marks.li && r.marks.li.size ? el("div", { className: "reuse-id", title: "The slide's id: presentations name it by this, wherever its folder is" }, marked(s.id, r.marks.li)) : null,
         el("div", { className: "reuse-meta" }, el("span", { className: "reuse-path", title: `${s.id ? s.id + " Â· " : ""}slides/${s.folder}` },
-          r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.folder.split("/")[0]), count),
+          r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.label), from ? null : count),
         el("div", { className: "reuse-actions" },
-          button("Insert linked", "This slide's own file, after this slide (Enter)", () => insert(false, [s]), "edit-done"),
-          button("Insert copy", "A copy of it, this presentation's own (Shift+Enter or C)", () => insert(true, [s])),
+          ...(from ? [button("Copy here", `A copy of it in this library, which remembers that it came from ${from.name}, after this slide (Enter)`, () => insert(true, [s]), "edit-done")]
+            : [button("Insert linked", "This slide's own file, after this slide (Enter)", () => insert(false, [s]), "edit-done"),
+              button("Insert copy", "A copy of it, this presentation's own (Shift+Enter or C)", () => insert(true, [s]))]),
           button("Preview", "The slide large, with its notes (Space)", () => preview(i))));
       card.setAttribute("role", "option");
       card.dataset.i = i;
@@ -26011,7 +26065,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     function draw() {
       const t0 = performance.now();
       const query = input.value.trim();
-      found = reuseSearch(query, topic);
+      found = reuseSearch(query, topic, index());
       observer.disconnect();
       grid.replaceChildren();
       grid.scrollTop = 0;
@@ -26030,11 +26084,11 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       status.title = `Searched and drawn in ${ms.toFixed(1)} ms`;
     }
     function drawChips() {
-      const counts = new Map();
-      reuseIndex.forEach((s) => counts.set(s.topic, (counts.get(s.topic) || 0) + 1));
-      const all = [["", "All", reuseIndex.length], ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, t, n])];
+      const counts = new Map(), labels = new Map();
+      index().forEach((s) => { counts.set(s.topic, (counts.get(s.topic) || 0) + 1); labels.set(s.topic, s.label); });
+      const all = [["", "All", index().length], ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, labels.get(t), n])];
       chips.replaceChildren(...all.map(([t, label, n]) => {
-        const chip = button(`${label} ${n}`, t ? `Only the topic ${t}` : "Every topic", () => { topic = t; drawChips(); draw(); input.focus(); }, "reuse-chip" + (t === topic ? " on" : ""));
+        const chip = button(`${label} ${n}`, t ? `Only the topic ${label}` : "Every topic", () => { topic = t; drawChips(); draw(); input.focus(); }, "reuse-chip" + (t === topic ? " on" : ""));
         return chip;
       }));
     }
@@ -26066,11 +26120,29 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       const n = chosen.length || (active >= 0 ? 1 : 0);
       insertLinked.disabled = insertCopy.disabled = !n;
       insertLinked.textContent = n > 1 ? `Insert ${n} linked` : "Insert linked";
-      insertCopy.textContent = n > 1 ? `Insert ${n} copies` : "Insert copy";
+      insertCopy.textContent = from ? (n > 1 ? `Copy ${n} here` : "Copy here") : n > 1 ? `Insert ${n} copies` : "Insert copy";
+    }
+    // From another library: each slide copied into this one (with the library page's one line when a slide holds
+    // code), then the copies shown after this slide, and a passing "Copied from <library>".
+    async function borrow(slides) {
+      const lib = from, borrowing = (s, more) => api.post("/api/libraries/borrow", { kind: "slide", name: s.slide, from: lib.path, ...more });
+      try {
+        let code = 0;
+        for (const s of slides) code += (await borrowing(s, { look: true })).code.length;
+        if (code && !(await window.SlideCore.ask({ title: slides.length > 1 ? `Copy ${slides.length} slides from ${lib.name}?` : `Copy â€œ${slides[0].title}â€ from ${lib.name}?`, action: slides.length > 1 ? "Copy them" : "Copy it",
+          text: slides.length > 1 ? `${code} of them contain${code === 1 ? "s" : ""} code; it will run in this library.` : "This slide contains code; it will run in this library." }))) return;
+        close();
+        const items = [];
+        for (const s of slides) items.push({ slide: `${s.topic}/${(await borrowing(s, {})).name}/slide.html` }); // (borrow.js take_slide: the same topic, a new id)
+        reuseIndex = null;
+        await placeAt(items, slides.length > 1 ? `shows ${slides.length} slides copied from ${lib.name}` : `shows ${slides[0].title}, copied from ${lib.name}`);
+        api.toast(`Copied from ${lib.name}`);
+      } catch (error) { api.toast("Not copied: " + error.message, true); }
     }
     function insert(copy, list) {
       const slides = list || (chosen.length ? chosen : active >= 0 ? [shown[active].s] : []);
       if (!slides.length) return;
+      if (from) { borrow(slides); return; }
       close();
       const items = slides.map((s) => (copy ? { copy: s.slide } : { slide: s.slide }));
       const what = slides.length > 1 ? `${slides.length} slides` : slides[0].slide;
@@ -26091,8 +26163,12 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         picture = el("iframe", { className: "reuse-preview-frame", src: `/presentations/${encodeURIComponent(use.talk)}/?receiver#/${use.shown - 1}`, title: s.title });
         picture.setAttribute("tabindex", "-1");
       } else try {
-        const lone = await window.SlideCore.get("/api/slide?slide=" + encodeURIComponent(s.slide));
+        // (Another library's: its file as that library has it, serve.js /slides/~/<library>/â€¦, never with its code.)
+        const other = from && `~/${from.path.split("/").pop()}/`;
+        const lone = other ? { slides: [{ text: await (await fetch("/slides/" + other + s.slide.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" })).text(), assets: other + s.folder }] }
+          : await window.SlideCore.get("/api/slide?slide=" + encodeURIComponent(s.slide));
         const one = lone.slides && lone.slides[0];
+        if (other && one && !s.notes) s.notes = ((new DOMParser().parseFromString(one.text, "text/html").querySelector("aside.notes") || {}).textContent || "").trim();
         if (one && previewAt === i) {
           const at = view.here(), slide = deck.slides[at], was = slide.assets;
           slide.assets = one.assets; // its pictures from its own folder
@@ -26107,8 +26183,8 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       } catch (error) { /* the title stands for it */ }
       if (previewAt !== i) return;
       stage.replaceChildren(
-        el("div", { className: "reuse-preview-head" }, el("b", {}, s.title), el("small", { title: `${s.id ? s.id + " Â· " : ""}slides/${s.folder}` }, `${s.folder.split("/")[0]} Â· ${i + 1} of ${shown.length}`), el("span", { className: "edit-gap" }),
-          button("Insert linked", "Enter", () => insert(false, [s]), "edit-done"), button("Insert copy", "Shift+Enter or C", () => insert(true, [s])),
+        el("div", { className: "reuse-preview-head" }, el("b", {}, s.title), el("small", { title: `${s.id ? s.id + " Â· " : ""}slides/${s.folder}` }, `${s.label} Â· ${i + 1} of ${shown.length}`), el("span", { className: "edit-gap" }),
+          ...(from ? [button("Copy here", "Enter", () => insert(true, [s]), "edit-done")] : [button("Insert linked", "Enter", () => insert(false, [s]), "edit-done"), button("Insert copy", "Shift+Enter or C", () => insert(true, [s]))]),
           button("â†", "The one before (â†)", () => preview(i - 1)), button("â†’", "The next one (â†’)", () => preview(i + 1)), button("âœ•", "Back to the grid (Esc)", () => endPreview())),
         picture,
         el("div", { className: "reuse-preview-notes" }, el("h4", {}, "Speaker notes"), s.notes ? el("p", {}, s.notes) : el("p", { className: "reuse-none" }, "None")));
@@ -26158,10 +26234,31 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     // marked, which the empty search's drawing never does (Firefox's first keystrokes took 15-28 ms without it, 7-11 with).
     const warm = () => { try { reuseSearch("e", "").slice(0, 40).forEach((r) => marked(r.s.title, r.marks.lt)); } catch { /* only a warm-up */ } };
     reuseLoad().then(() => { drawChips(); draw(); (window.requestIdleCallback || setTimeout)(warm); }, (error) => { status.textContent = "The library could not be read: " + error.message; });
+    // The other libraries on this device, offered where there are any and this one can be written to (the browser
+    // version: the Python server has one library). Choosing one lists its slides in the same grid.
+    window.SlideCore.get("/api/libraries").then((got) => {
+      const all = (got.libraries || []).filter((l) => !l.builtin && l.there), mine = all.find((l) => l.open), others = all.filter((l) => !l.open);
+      if (!mine || mine.readonly || !others.length || !dialog.isConnected) return;
+      pickLibrary.replaceChildren(el("option", { value: "" }, `${mine.name} (this library)`), ...others.map((l) => el("option", { value: l.path }, l.name)));
+      libraryRow.hidden = false;
+      pickLibrary.addEventListener("change", async () => {
+        const to = others.find((l) => l.path === pickLibrary.value) || null;
+        status.textContent = to ? `Reading ${to.name}â€¦` : "";
+        try { from = to && { ...to, index: await reuseOther(to) }; }
+        catch (error) { from = null; pickLibrary.value = ""; api.toast(`${to.name} could not be read: ${error.message}`, true); }
+        topic = ""; chosen = []; endPreview();
+        aboutHow.textContent = from ? `a slide of ${from.name} is copied into this library, which remembers where it came from` : "linked (the same file, as Google's linked slides) or as a copy";
+        input.placeholder = from ? "Search titles; topic:name narrows" : "Search titles, words and notes; topic:name narrows";
+        insertLinked.hidden = !!from;
+        dialog.classList.toggle("reuse-other", !!from);
+        drawChips(); draw(); input.focus();
+      });
+    }, () => {});
   }
 
   // ---------------------------------------------------------------- the list
-  // A small picture of the slide at place k: a copy of it as it stands in the page.
+  // A small picture of the slide at place k: a copy of it as it stands in the page. (The phone's strip of slides draws its
+  // pictures with this too: phone.js.)
   function picture(k, width) {
     const section = view.slide(k);
     const box = el("div", { className: "reveal ws-thumb" });
@@ -26173,6 +26270,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     box.querySelectorAll(".edit-standin, .edit-slot").forEach((helper) => helper.remove()); // (the editor's helpers of a drag under way)
     box.querySelectorAll(".edit-cell-on").forEach((cell) => cell.classList.remove("edit-cell-on", "edit-cell-from", "edit-cell-top", "edit-cell-right", "edit-cell-bottom", "edit-cell-left")); // (a table's cells lit as selected: editor/tables.js)
     box.querySelectorAll("section").forEach((copy) => copy.classList.remove("present")); // nor for the slide on show
+    box.querySelectorAll("[contenteditable]").forEach((one) => one.removeAttribute("contenteditable")); // nor typed in (a text being edited when it was copied)
     return box;
   }
   function thumb(row) {
@@ -26568,7 +26666,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     else if (what === "up" || what === "down") act("step", p[0], p, what === "up" ? -1 : 1);
   }
   const lastChange = () => { const stack = stored(undoKey(), []); return stack.length ? stack[stack.length - 1].at || 1 : 0; };
-  window.SlideOutline = { start, draw, act, apply, refresh, sync, newSlide, missing, run, lastChange, remember,reuse: { open: library, load: reuseLoad, search: (q, topic) => reuseSearch(q, topic).map((r) => r.s.slide) }, drawn: () => redrawn, changes, undo, clone, slides: () => slidesOf(deck.outline),
+  window.SlideOutline = { start, draw, act, apply, refresh, sync, newSlide, picture, missing, run, lastChange, remember,reuse: { open: library, load: reuseLoad, search: (q, topic) => reuseSearch(q, topic).map((r) => r.s.slide) }, drawn: () => redrawn, changes, undo, clone, slides: () => slidesOf(deck.outline),
     // The slides chosen: their paths, and their places in the talk.
     chosen: () => [...chosen].sort((a, b) => a - b).map(pathOf), chosenAt: () => [...chosen].sort((a, b) => a - b), outline: () => bare(deck.outline),
     // A new slide drawn before the server wrote it, until the server has (its saves wait for it: quickNew).
@@ -27571,7 +27669,8 @@ window.SlidePainter = (() => {
    reaches a wider window. The slide is the work and stands at the top, as wide as the screen; what the screen has left
    is the speaker notes; at the bottom, under the thumb, are the strip of slides (phone.js) and, on its side, the row of tools
    (toolbar.js's own row, moved there). workspace.js's fit() says where things go:
-     --ws-top   the bar's height (one row of 52 px)        --ws-foot  the row of tools at the bottom
+     --ws-top   the bar's height                           --ws-foot  the row of tools at the bottom
+     --ph-bar   the bar's one row, --ph-tools the row of tools under it: workspace.js's PHONE, the one place their sizes are
      --ph-rest  where the room beside the slide begins: under it (html.ph-stacked, a phone upright) or at its right
                 (html.ph-side, a phone on its side)        --ph-strip the strip of slides' height (upright only)
    and phone.js: --ph-keys, what the on-screen keyboard covers; html.ph-keys while it is up; html.ph-float while the
@@ -27583,7 +27682,7 @@ html.ws-phone body { overflow: hidden; overscroll-behavior: none; }
 html.ws-phone .edit-ui :is(button, a, input, select, [role="button"]) { touch-action: manipulation; }
 
 /* ---------------------------------------------------------------- the bar: the mark (back to the library), the name, Present, â‹® */
-html.ws-phone.workspace .edit-bar { height: 52px; padding: 0 var(--ui-space-1); gap: var(--ui-space-1); z-index: 62; }
+html.ws-phone.workspace .edit-bar { height: var(--ph-bar); padding: 0 var(--ui-space-1); gap: var(--ui-space-1); z-index: 62; }
 html.ws-phone.ws-drawer .edit-bar .ws-mark { order: -2; padding: var(--ui-space-1); min-width: 44px; min-height: 44px; box-sizing: border-box; justify-content: center; }
 html.ws-phone .edit-bar .ws-mark :is(img, svg) { width: 32px; height: 32px; }
 /* The name has the room: two lines before it is cut, and the whole of it is the place to tap to rename. */
@@ -27594,6 +27693,9 @@ html.ws-phone.ws-drawer .edit-bar .ws-talk {
 }
 html.ws-phone .edit-bar .ws-talk-edit { flex: 1 1 auto; min-width: 0; margin: 0; }
 html.ws-phone .edit-ui input.ws-talk-input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: var(--ui-size-heading); /* (16 px: under 16 px a phone's browser zooms the page to the box) */ }
+/* The save status (the disk and the cloud, savestatus.js): after the name; a tap opens its popup under it. */
+html.ws-phone .edit-bar .ws-title-row .tb-right { flex: none; }
+html.ws-phone .edit-bar .edit-status[data-save] { box-sizing: border-box; min-width: 48px; min-height: 44px; justify-content: center; gap: 2px; padding: 0; }
 html.ws-phone .edit-bar .ws-rename-file { display: none; } /* (the folder's name: Renameâ€¦ in the File menu) */
 html.ws-phone.ws-drawer .edit-bar .ws-present { padding: 0 var(--ui-space-3); height: 44px; }
 html.ws-phone.ws-drawer .edit-bar .ws-present-more { height: 44px; }
@@ -27620,6 +27722,12 @@ html.ws-phone.workspace .edit-context .tb-context { order: 5; flex: none; max-wi
 html.ws-phone .edit-context .tb-start > [data-tool="menu-search"] { order: 6; }
 html.ws-phone .edit-context .tb-start > [data-tool="painter"] { order: 7; }
 html.ws-phone .edit-context .tb-start > .tb-sep ~ .tb-sep { display: none; }
+/* "Used in 2" (workspace.js, the status bar's own button): first in the row while the slide is shown in other
+   presentations too; a tap lists the places (uses.js). */
+html.ws-phone .edit-context > .ws-slide-used { order: 0; flex: none; min-height: 36px; padding: 0 var(--ui-space-2); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-warn) 50%, transparent); border-radius: var(--ui-round); font-size: var(--ui-size-label); }
+html.ws-phone .edit-context > .ws-slide-used:not(.shared) { display: none; }
+html.ws-phone .edit-context > .ws-slide-used:hover { text-decoration: none; }
+html.ws-phone .ws-used-words { display: inline; }
 /* More to the right: the row's end fades (phone.js marks a row that scrolls further). */
 html.ws-phone .edit-context.ph-more, html.ws-phone .edit-float.ph-more, html.ws-phone .ph-strip.ph-more {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
@@ -27633,7 +27741,7 @@ html.ws-phone .ws-list-button {
 }
 html.ph-side .ws-list-button { bottom: 0; height: var(--ws-foot, 52px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 html.ph-side.workspace .edit-context { left: 52px; }
-html.ph-stacked:not(.ph-top):is(.ph-float, .ph-keys, .paneling, .slide-versions, .commenting, .chatting, .handout-focus) .ws-list-button, html.ph-top:is(.ph-keys, .handout-focus) .ws-list-button { display: none; }
+html.ph-stacked:not(.ph-top):is(.ph-float, .ph-keys, .paneling, .slide-versions, .commenting, .chatting, .coding, .handout-focus) .ws-list-button, html.ph-top:is(.ph-keys, .handout-focus) .ws-list-button { display: none; }
 html.ph-side.ph-keys .ws-list-button { display: none; }
 
 /* ---------------------------------------------------------------- the strip of slides (phone.js) */
@@ -27671,7 +27779,7 @@ html.ws-phone .edit-ui.edit-notes .notes-cue { grid-area: 1 / 2; position: stati
 html.ws-phone.workspace .edit-notes .notes-area { grid-area: 2 / 1 / 3 / 3; padding: 0 var(--ui-space-4) var(--ui-space-3); font-size: var(--ui-size-heading); line-height: 1.45; }
 /* Folded: its head alone, over the strip; the slide's desk shows between. */
 html.ph-stacked.notes-folded.workspace .edit-notes { top: auto; }
-html.ph-stacked:is(.paneling, .slide-versions, .commenting, .chatting) .edit-notes { visibility: hidden; }
+html.ph-stacked:is(.paneling, .slide-versions, .commenting, .chatting, .coding) .edit-notes { visibility: hidden; }
 
 /* ---------------------------------------------------------------- what is selected: its tools docked over the row, never on the slide */
 html.ws-phone .edit-float {
@@ -27695,6 +27803,16 @@ html.ph-stacked :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-stac
 }
 html.ph-side :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-side.workspace aside.hp { bottom: calc((var(--ws-foot) + var(--ph-docked) + var(--ph-keys)) / var(--menu-zoom, 1)); }
 html.ws-phone .sp-panel .sp-close { min-width: 44px; min-height: 44px; font-size: var(--ui-size-title); }
+/* The Code view (View â†’ Code): the same pane as on a wide screen, as a sheet where the panels are, its head (the
+   file's name, Ã—) over it; nothing to drag. On its side without a column, it is beside the slide as the panels are. */
+html.ws-phone .ws-divider { display: none; }
+html.ws-phone.workspace .ws-tabs { height: 44px; z-index: 60; }
+html.ws-phone.workspace .edit-code { z-index: 60; top: calc(var(--ws-top) + 44px); bottom: calc(var(--ws-foot) + var(--ph-docked) + var(--ph-keys)); }
+html.ph-stacked.workspace .ws-tabs { left: 0; right: 0; width: auto; top: var(--ph-rest); border-left: 0; border-top: var(--ui-line-width) solid var(--ui-line); }
+html.ph-stacked.workspace .edit-code { left: 0; right: 0; width: auto; top: calc(var(--ph-rest) + 44px); border-width: 0; }
+html.ph-top.workspace .edit-code { bottom: calc(var(--ph-low) + var(--ph-keys)); }
+html.ph-beside.workspace .ws-tabs { left: var(--ph-rest); right: 0; width: auto; top: calc(var(--ph-bar) + var(--ph-tools)); }
+html.ph-beside.workspace .edit-code { left: var(--ph-rest); right: 0; width: auto; top: calc(var(--ph-bar) + var(--ph-tools) + 44px); }
 
 /* ---------------------------------------------------------------- the list of slides: a drawer the screen's whole height */
 html.ws-phone .ws-list { top: 0; bottom: 0; width: min(300px, 86vw); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -27721,29 +27839,37 @@ html.ph-top.ph-float { --ph-low: calc(var(--ph-strip, 0px) + var(--ph-dock)); }
 html.ph-top.ph-keys { --ph-low: 0px; }
 html.ph-top.ph-keys.ph-float { --ph-low: var(--ph-dock); }
 html.ph-top.workspace .edit-context {
-  top: 52px; bottom: auto; height: 48px; padding: 0 var(--ui-space-2); transform: none;
+  top: var(--ph-bar); bottom: auto; height: var(--ph-tools); padding: 0 var(--ui-space-2); transform: none;
   border-top: 0; border-bottom: var(--ui-line-width) solid var(--ui-line);
 }
 html.ph-top .edit-float { bottom: calc(var(--ph-low) - var(--ph-dock) + var(--ph-keys)); }
 html.ph-top .ph-strip, html.ph-top .ws-list-button { padding-bottom: env(safe-area-inset-bottom, 0px); }
 html.ph-top :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-top.workspace aside.hp { bottom: calc((var(--ph-low) + var(--ph-keys)) / var(--menu-zoom, 1)); }
-html.ph-top .edit-gallery { top: 100px !important; bottom: auto; max-height: calc(100% - 100px - var(--ph-strip, 0px)); border-radius: 0 0 var(--ui-radius-dialog) var(--ui-radius-dialog); border-width: 0 0 var(--ui-line-width); }
+html.ph-top .edit-gallery { top: calc(var(--ph-bar) + var(--ph-tools)) !important; bottom: auto; max-height: calc(100% - var(--ph-bar) - var(--ph-tools) - var(--ph-strip, 0px)); border-radius: 0 0 var(--ui-radius-dialog) var(--ui-radius-dialog); border-width: 0 0 var(--ui-line-width); }
 
 /* ---------------------------------------------------------------- on its side with room beside the slide (html.ph-beside, workspace.js)
    The slide has the screen's whole height at the left; the column at its right holds the bar, the row of tools,
    then the speaker notes or a panel, and at its foot the tools of what is selected. */
 html.ph-beside.workspace .edit-bar { left: var(--ph-rest); border-left: var(--ui-line-width) solid var(--ui-line); }
-html.ph-beside .ws-list-button { left: var(--ph-rest); top: 52px; bottom: auto; width: 52px; height: 48px; padding: 0; border-top: 0; border-left: var(--ui-line-width) solid var(--ui-line); border-bottom: var(--ui-line-width) solid var(--ui-line); }
+html.ph-beside .ws-list-button { left: var(--ph-rest); top: var(--ph-bar); bottom: auto; width: 52px; height: var(--ph-tools); padding: 0; border-top: 0; border-left: var(--ui-line-width) solid var(--ui-line); border-bottom: var(--ui-line-width) solid var(--ui-line); }
 html.ph-beside.ph-keys .ws-list-button { display: inline-flex; }
 html.ph-beside.workspace .edit-context {
-  left: calc(var(--ph-rest) + 52px); top: 52px; bottom: auto; height: 48px; padding: 0 var(--ui-space-2); transform: none;
+  left: calc(var(--ph-rest) + 52px); top: var(--ph-bar); bottom: auto; height: var(--ph-tools); padding: 0 var(--ui-space-2); transform: none;
   border-top: 0; border-bottom: var(--ui-line-width) solid var(--ui-line);
 }
-html.ph-beside.workspace .edit-notes { top: 100px; }
-html.ph-beside :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-beside.workspace aside.hp {
-  left: calc(var(--ph-rest) / var(--menu-zoom, 1)); right: 0; width: auto; top: calc(100px / var(--menu-zoom, 1)); z-index: 60;
+/* (The bar of a narrow column has no room for it: the save status stands after â˜°, before the row of tools.) */
+html.ph-beside .edit-bar .edit-status[data-save] {
+  position: fixed; left: calc(var(--ph-rest) + 52px); top: var(--ph-bar); width: 48px; height: var(--ph-tools); min-height: 0;
+  border-bottom: var(--ui-line-width) solid var(--ui-line); border-right: var(--ui-line-width) solid var(--ui-line); background: var(--ui-bar);
 }
-html.ph-beside .edit-gallery { left: var(--ph-rest) !important; top: 100px !important; bottom: 0; max-height: none; border-radius: 0; border-width: 0 0 0 var(--ui-line-width); }
+html.ph-beside .edit-bar .ws-title-row .tb-right { display: contents; }
+html.ph-beside .ws-used-words { display: none; } /* (the column is narrow: the mark and the number) */
+html.ph-beside.workspace .edit-context { left: calc(var(--ph-rest) + 100px); }
+html.ph-beside.workspace .edit-notes { top: calc(var(--ph-bar) + var(--ph-tools)); }
+html.ph-beside :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-beside.workspace aside.hp {
+  left: calc(var(--ph-rest) / var(--menu-zoom, 1)); right: 0; width: auto; top: calc((var(--ph-bar) + var(--ph-tools)) / var(--menu-zoom, 1)); z-index: 60;
+}
+html.ph-beside .edit-gallery { left: var(--ph-rest) !important; top: calc(var(--ph-bar) + var(--ph-tools)) !important; bottom: 0; max-height: none; border-radius: 0; border-width: 0 0 0 var(--ui-line-width); }
 /* (The column may be narrow: Present's â–¾ is away as it is upright, its ways to present in â‹® â†’ View.) */
 html.ph-beside .edit-bar .ws-present-more { display: none; }
 html.ph-beside .edit-ui .ws-present { border-radius: var(--ui-radius); }
@@ -27751,7 +27877,7 @@ html.ph-beside .edit-ui .ws-present { border-radius: var(--ui-radius); }
 // idle on a wider window: everything here is shown by phone.css only.
 //   the strip of slides: a row of small pictures over the row of tools, the slide on show marked, a tap goes to one,
 //     "+" at its end makes a new slide after the one on show; the drawer (â˜°) stays for reordering and chapters. A
-//     picture is the slide's own copy (SlideDeck.copyOf, as the list's), made when it comes into view.
+//     picture is the list's own (SlideOutline.picture), made when it comes into view.
 //   the on-screen keyboard: what it covers is said to phone.css (--ph-keys, html.ph-keys), which lifts the rows of
 //     tools, the notes' and a sheet's foot over it.
 //   html.ph-float while the tools of what is selected are shown (toolbar.js's floating toolbar, docked by phone.css).
@@ -27764,20 +27890,14 @@ window.SlidePhone = (() => {
 
   // ---------------------------------------------------------------- the strip of slides
   const hiddenAt = (i) => { const row = document.querySelector(`.ws-list .ws-row[data-i="${i}"]`); return !!row && row.classList.contains("hidden"); };
+  // A picture is the list's own (outline.js picture: the slide's copy, never taken for the slide), at the strip's width;
+  // nothing in it is read out or pressed.
   function picture(item) {
-    const section = view.slide(item.i), box = item.el.firstChild;
-    if (!section) return;
-    const copy = h("div", { className: "reveal ws-thumb" });
-    copy.style.width = PIC + "px";
-    copy.append(view.copyOf(section, PIC));
-    // (As the list's pictures, outline.js: a copy is not the slide of that file, nor the slide on show, and holds no editor's helper.)
-    copy.querySelectorAll("[data-file]").forEach((one) => one.removeAttribute("data-file"));
-    copy.querySelectorAll(".edit-standin, .edit-slot, .edit-box").forEach((helper) => helper.remove());
-    copy.querySelectorAll("[contenteditable]").forEach((one) => one.removeAttribute("contenteditable"));
-    copy.querySelectorAll("section").forEach((one) => one.classList.remove("present"));
+    if (!view.slide(item.i)) return;
+    const copy = window.SlideOutline.picture(item.i, PIC);
     copy.setAttribute("aria-hidden", "true");
     copy.inert = true;
-    box.replaceChildren(copy);
+    item.el.firstChild.replaceChildren(copy);
     item.drawn = true;
   }
   function mark() {
@@ -35280,6 +35400,7 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .edit-ui .ws-slide-path:hover { color: var(--ui-text-soft); }
 .edit-ui .ws-slide-used { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 0 3px; font-size: var(--ui-size-caption); color: var(--ui-muted); background: transparent; border: 0; white-space: nowrap; }
 .edit-ui .ws-slide-used.shared { color: var(--ui-warn); }
+.ws-used-words { display: none; } /* ("Used in", said where the number stands alone: a phone's row of tools, phone.css) */
 .edit-ui .ws-slide-used:hover { text-decoration: underline; }
 .edit-ui .ws-present { margin-left: 8px; padding: 6px 14px; white-space: nowrap; }
 
@@ -35438,6 +35559,12 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .ws-reuse .edit-sheet.reuse-sheet { position: relative; width: min(1180px, 94vw); height: min(820px, 88vh); max-height: none; display: flex; flex-direction: column; gap: var(--ui-space-2); }
 .reuse-head { display: flex; align-items: baseline; gap: 10px; }
 .reuse-head h2 { margin: 0; }
+.reuse-head { flex-wrap: wrap; }
+.reuse-head .edit-gap { flex: 1 1 auto; }
+/* Library: this one, or another on this device (outline.js: a slide picked there is copied into this library). */
+.reuse-library-row { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+.reuse-library-row[hidden] { display: none; }
+.edit-ui select.reuse-library { max-width: 220px; font-size: var(--ui-size-label); }
 .reuse-head small { color: var(--ui-muted); font-size: var(--ui-size-label); }
 .edit-ui input.reuse-search { width: 100%; font-size: var(--ui-size-body); padding: var(--ui-space-2) 10px; }
 .reuse-chips { display: flex; gap: 5px; overflow-x: auto; flex: none; padding-bottom: 2px; scrollbar-width: thin; }
@@ -35493,6 +35620,8 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .reuse-actions { position: absolute; left: 6px; right: 6px; top: 6px; aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
   border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-bg) 72%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .reuse-card:hover .reuse-actions, .reuse-card.active:focus .reuse-actions, .reuse-card:focus-within .reuse-actions { opacity: 1; pointer-events: auto; }
+/* By touch nothing hovers: a first tap chooses the card (and must not press a button it could not see); its actions are there once it is chosen. */
+@media (hover: none) { .reuse-card:hover:not(:focus):not(:focus-within) .reuse-actions { opacity: 0; pointer-events: none; } }
 .edit-ui .reuse-actions button { min-width: 116px; padding: var(--ui-space-1) 10px; font-size: var(--ui-size-caption); }
 .reuse-status { color: var(--ui-muted); font-size: var(--ui-size-label); }
 /* Preview: the slide large, with its notes, over the grid. */
@@ -35680,8 +35809,8 @@ html.ws-drawer .edit-context { justify-content: flex-start; }
 html.ws-drawer .ws-slide-info { display: none; }
 html.ws-drawer .ws-talk { max-width: 30vw; }
 @media (prefers-reduced-motion: reduce) { html.ws-drawer .ws-list { transition: none; } }
-/* The reduced phone mode: no handles to drag, no code pane (its button says why). */
-html.ws-phone [data-tool="code-view"], html.ws-phone .ws-back { display: none; }
+/* A phone (phone.css): the mark alone goes back to the library. */
+html.ws-phone .ws-back { display: none; }
 html.ws-phone .ws-present { margin-left: 4px; padding: 6px 10px; }
 /* A finger on the slide does not scroll or zoom the page: it chooses, types and (on a tablet) drags. */
 html.workspace body > .reveal { touch-action: none; }
@@ -35749,8 +35878,8 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
   const scale = () => Number(core.pref("ui.scale", 1)) || 1;
   // The room decides the arrangement, not the device (5c): below 1000 px (at ui.scale 1) the list of
   // slides is a drawer over the page, opened from the bar; below 600 px wide, or under 520 px high,
-  // the editor is in its reduced phone mode (ws-phone): browse, reorder, type, notes, layouts,
-  // pictures, Present and Study; dragging on the slide and the code pane wait for a larger screen.
+  // the editor is in its phone layout (ws-phone, phone.css): the same parts, placed for a small screen; the Code
+  // view and the side panels are sheets under the slide or in the column beside it.
   const drawer = () => innerWidth < 1000 * scale();
   const phone = () => innerWidth < 600 || innerHeight < 520;
   const LIST = () => (drawer() ? 0 : 200 * scale());
@@ -35759,10 +35888,16 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
   // (A phone held upright, under 600 px wide: its row of tools is under the bar, 48 px, and nothing but the strip of slides
   // is at the bottom. On its side the row stays at the bottom.)
   const upright = () => innerWidth < 600;
+  // A phone's sizes, px, in one place: fit() reckons with them and says them to phone.css (--ph-bar, --ph-tools), which
+  // names no number of its own for them. bar: the bar's one row; tools: the row of tools where it stands under the bar
+  // (upright, and in the column beside the slide); strip: the strip of slides; column: the least room beside a slide of
+  // the screen's whole height for the bar, the tools and the notes to stand there (ph-beside); sheet: the least height
+  // under the slide for the notes or a panel (ph-stacked).
+  const PHONE = { bar: 52, tools: 48, strip: 72, column: 230, sheet: 110 };
   // (A phone on its side, where the slide at the screen's whole height leaves 230 px beside it: the bar, the row of
   // tools and the speaker notes are all in that column, and the slide has every pixel of the height: html.ph-beside.)
-  const beside = () => { try { return phone() && !upright() && innerWidth - (Math.ceil((innerHeight - 8) * view.config.width / view.config.height) + 8) >= 230; } catch (e) { return false; } };
-  const TOP = () => (phone() ? (upright() ? 100 : beside() ? 0 : 52) : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
+  const beside = () => { try { return phone() && !upright() && innerWidth - (Math.ceil((innerHeight - 8) * view.config.width / view.config.height) + 8) >= PHONE.column; } catch (e) { return false; } };
+  const TOP = () => (phone() ? (upright() ? PHONE.bar + PHONE.tools : beside() ? 0 : PHONE.bar) : matchMedia("(any-pointer: coarse)").matches ? 116 : 104) * scale();
   // The side panel's rail at the right and the status bar at the bottom; neither on a phone.
   const RAIL = () => (phone() ? 0 : 68 * scale()); // (the rail's width: layout.css .sp-rail, workspace.css --ws-rail)
   // (On a phone the foot is the row of tools, 52 px and what the screen's own edge takes: measured, as phone.css draws it.)
@@ -35776,14 +35911,6 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     if (root.classList.contains("ws-drawer") !== drawer()) { root.classList.toggle("ws-drawer", drawer()); if (!drawer()) root.classList.remove("ws-list-open"); }
     if (root.classList.contains("ws-phone") !== phone()) {
       root.classList.toggle("ws-phone", phone());
-      // (Said once the page is up: fit() also runs while it is being built.)
-      if (phone()) setTimeout(() => {
-        try {
-          if (root.classList.contains("coding")) api.toggleCode();
-          // (Said once in this browser, not at every opening: a phone is where the page is opened most often.)
-          if (!fit.told && !panel.phoneTold) { fit.told = panel.phoneTold = true; keep(); api.toast("A small screen: the code view is on a larger screen."); }
-        } catch (error) { /* not ready yet: said next time */ }
-      }, 1500);
     }
     const tab = tabNow(), room = innerWidth - LIST() - RAIL();
     // The Code view and the chat are apart (Benjamin, 2026-12-02): the code under the slide (the
@@ -35797,12 +35924,12 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     // A phone (phone.css): the slide at the top, as wide as the screen, and what is left under it for the speaker notes,
     // the strip of slides and a side panel, which opens there as a sheet with the slide still in view (`stacked`); on its
     // side, the slide at the left as tall as the room and the notes or a panel in the column beside it.
-    const small = phone(), strip = small && !lone ? Math.round(72 * scale()) : 0;
+    const small = phone(), strip = small && !lone ? Math.round(PHONE.strip * scale()) : 0;
     const wideK = (innerWidth - 8) / view.config.width, roomTall = innerHeight - TOP() - FOOT() - 8;
-    const stacked = small && roomTall - view.config.height * wideK >= 110 + strip;
+    const stacked = small && roomTall - view.config.height * wideK >= PHONE.sheet + strip;
     const side = stacked || beside() ? 0 : paneled ? (room < 700 && !small ? room : Math.min(room, 300 * scale()))
       : chatting && !(coding && !below) ? (room < 700 ? room : 300 * scale())
-      : coding && !below ? (room < 760 ? room : Math.round(Math.max(280, Math.min(room - 240, room * (panel.share || core.pref("editor.split.beside", 0.36)))))) : 0;
+      : coding && !below ? (small ? Math.min(room, 300 * scale()) : room < 760 ? room : Math.round(Math.max(280, Math.min(room - 240, room * (panel.share || core.pref("editor.split.beside", 0.36)))))) : 0;
     // (On a short screen, a phone on its side, the notes take at most a quarter of the height: the slide comes first.)
     const under = small ? 0 : root.classList.contains("noting") ? Math.min(window.SlideManuscript.notesHeight(), innerHeight < 520 ? Math.round(innerHeight * 0.25) : Infinity)
       : root.classList.contains("notes-folded") ? 30 : 0;
@@ -35835,7 +35962,9 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       root.style.setProperty("--ph-rest", rest + "px");
       root.style.setProperty("--ph-strip", (stacked ? strip : 0) + "px");
       root.style.setProperty("--ws-top", TOP() + "px");
-    } else if (root.style.getPropertyValue("--ph-rest")) for (const name of ["--ph-rest", "--ph-strip", "--ws-top"]) root.style.removeProperty(name);
+      root.style.setProperty("--ph-bar", PHONE.bar + "px");
+      root.style.setProperty("--ph-tools", PHONE.tools + "px");
+    } else if (root.style.getPropertyValue("--ph-rest")) for (const name of ["--ph-rest", "--ph-strip", "--ws-top", "--ph-bar", "--ph-tools"]) root.style.removeProperty(name);
     if (root.classList.contains("ph-beside") !== (small && !stacked && beside())) root.classList.toggle("ph-beside", small && !stacked && beside());
     if (root.classList.contains("ph-top") !== (small && upright())) root.classList.toggle("ph-top", small && upright());
     if (root.classList.contains("ph-stacked") !== stacked) root.classList.toggle("ph-stacked", stacked);
@@ -36499,7 +36628,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       const slide = deck.slides[view.here()];
       const layoutName = window.SlideEditor.host.layoutNow ? window.SlideEditor.host.layoutNow() : "";
       where.textContent = (lone ? "" : `Slide ${view.here() + 1} of ${deck.slides.length}`) + (layoutName ? `${lone ? "" : " Â· "}Layout: ${window.SlideEditor.host.layoutLabel(layoutName)}` : "");
-      if (!slide || lone) { info.replaceChildren(); return; }
+      if (!slide || lone) { info.replaceChildren(); if (usedNow) usedNow.remove(); usedNow = null; return; }
       const users = (slide.shared && slide.shared.users) || [];
       const talks = new Set(users.map((u) => u.talk)).size + 1;
       const others = [...new Set(users.map((u) => u.title))];
@@ -36517,10 +36646,22 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
         } });
       }, "ws-slide-used" + (talks > 1 ? " shared" : ""));
       used.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="4.5" width="8" height="6" rx="1"/><path d="M5 2.5h8a1 1 0 0 1 1 1v5.5"/></svg>';
-      used.append(String(talks));
+      used.append(el("span", { className: "ws-used-words" }, "Used in "), String(talks));
       used.setAttribute("aria-label", used.title);
       info.replaceChildren(path, used);
+      placeUsed(used);
     }
+    // The same button on a phone, which has no status bar: first in the row of tools (shown there only while the slide
+    // is in other presentations too, phone.css), so that a slide is never changed with no sign that it is shared.
+    let usedNow = null;
+    function placeUsed(made) {
+      if (made && made.isConnected !== undefined && made.nodeType === 1) { if (usedNow && usedNow !== made) usedNow.remove(); usedNow = made; }
+      const row = document.querySelector(".edit-context");
+      if (!usedNow || !row) return;
+      const there = document.documentElement.classList.contains("ws-phone") ? row : info;
+      if (usedNow.parentNode !== there && (there === row || info.firstChild)) there.append(usedNow);
+    }
+    new MutationObserver(() => placeUsed()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     Reveal.on("slidechanged", () => setTimeout(slideInfo, 0));
     if (window.SlideEditor.internal.onRefresh) window.SlideEditor.internal.onRefresh(slideInfo);
     setTimeout(slideInfo, 0);
@@ -38504,8 +38645,7 @@ button.borrowed-update:hover { background: var(--panel); }
     tabs.paint();
     if (!shown.length) { slidesEl.replaceChildren(h("p", { className: "empty" }, library.length ? "No slide's title, path or presentations match." : "The library is empty. ", library.length ? "" : h("code", {}, "./slide new <topic>/<name>"))); return; }
     // A topic that is a presentation's own folder of slides, named by its id, is shown by the presentation's title.
-    const titled = new Map((talks || []).filter((t) => t.id && t.id === t.name).map((t) => [t.name, t.title || t.name]));
-    const topicLabel = (topic) => titled.get(topic) || topic;
+    const titled = core.topicNames(talks, [...new Set(library.map((s) => s.topic))]), topicLabel = titled.label;  // (core.js: the editor's too)
     const topics = [...new Set(shown.map((s) => s.topic))].sort((a, b) => topicLabel(a).localeCompare(topicLabel(b)));
     const grid = tabs.as("slides") === "grid";
     // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
@@ -38555,7 +38695,7 @@ button.borrowed-update:hover { background: var(--panel); }
         // A click on the row selects the slide, a second click opens it by itself (selection, above).
         return tabs.item(row, "slides", slide.slide, () => { location.href = alone; }, more);
       });
-      const rename = titled.has(topic) ? "" : button("Renameâ€¦", `Rename the topic ${topic} with all its slides; presentations keep showing them`, () => slideAction("topic", topic), "topic-rename");
+      const rename = titled.titled(topic) ? "" : button("Renameâ€¦", `Rename the topic ${topic} with all its slides; presentations keep showing them`, () => slideAction("topic", topic), "topic-rename");
       const add = button("+ Slide", `A new slide in ${topicLabel(topic)}, on its own: it opens in the editor`, () => newSlide(topic), "topic-rename");
       // (The topic in plain type, without the folder's slash: library audit, small fix on jargon.)
       return [h("h2", { className: "part topic" }, h("span", { className: "topic-name", title: `The folder slides/${topic}/` }, topicLabel(topic)), h("small", {}, ` ${rows.length} slide${rows.length === 1 ? "" : "s"} `), rename, " ", add),
@@ -38753,6 +38893,7 @@ button.borrowed-update:hover { background: var(--panel); }
         : where.examples ? ["Library: ", h("span", { className: "badge", title: "The examples that come with the tool, in its own folder: what you change here changes the tool's repository" }, "tool's own examples")]
           : ["Demo library ", makeOwn(where)]));
       // The browser version: the library's name is the switcher (library/shared.js), with what is known of an added one.
+      if (HOSTED) window.SlideShared.at(where); // (which library this is, for "Copy toâ€¦": known before the list of libraries is asked for)
       if (HOSTED && where.own && where.name && !where.format) window.SlideShared.switcher(whereEl, where);
       document.body.classList.toggle("library-readonly", !!(HOSTED && where.shared && where.shared.readonly));
       if (where.format) toast([where.format.charAt(0).toUpperCase() + where.format.slice(1) + "."]);
@@ -38997,11 +39138,22 @@ button.borrowed-update:hover { background: var(--panel); }
   const page = () => window.SlideLibraryPage;
   const say = (parts, bad, ms) => page().toast([].concat(parts), bad, ms);
   const again = () => location.reload();
-  let known = [];        // what /api/libraries said last
+  // What /api/libraries said last, kept in this browser too ("library:known"), so that the page knows its other
+  // libraries from its first paint and "Copy toâ€¦" is in a â‹¯ menu before the answer of this visit is in. Which one is
+  // open is what the page itself was told (at(), from /api/presentations): the kept list may be from before a switch.
+  let known = (() => { const kept = local.get("library:known", []); return Array.isArray(kept) ? kept.filter((l) => l && typeof l.path === "string") : []; })();
+  let here = "";         // the open library's folder, once the page knows it
   let borrowed = null;   // what /api/borrowed said last: {slides, presentations, origins}
   let only = false;      // the Slides tab lists the borrowed slides only
 
-  const libraries = async () => { known = (await get("/api/libraries")).libraries.filter((l) => !l.builtin && l.there); return known; };
+  const libraries = async () => {
+    known = (await get("/api/libraries")).libraries.filter((l) => !l.builtin && l.there);
+    here = (known.find((l) => l.open) || { path: here }).path;
+    local.set("library:known", known.map((l) => ({ path: l.path, name: l.name, open: l.open, own: l.own, previous: l.previous, from: l.from, readonly: l.readonly, tag: l.tag })));
+    return known;
+  };
+  const isOpen = (l) => (here ? l.path === here : !!l.open);
+  const at = (where) => { if (where && where.path) here = where.path; };
 
   // ---------------------------------------------------------------- one component to add a library
   // Its two halves: a new library kept on this device (a name), and one that is on GitHub (its address, a token when
@@ -39151,7 +39303,7 @@ button.borrowed-update:hover { background: var(--panel); }
   }
 
   // ---------------------------------------------------------------- Copy toâ€¦
-  const targets = () => known.filter((l) => !l.open && !l.readonly);
+  const targets = () => known.filter((l) => !isOpen(l) && !l.readonly);
   // The words of the menu entry: the library by name where there is one to copy to, never "my library".
   const copyLabel = () => (targets().length === 1 ? `Copy to ${targets()[0].name}` : "Copy toâ€¦");
   // A â‹¯ menu's entry for a slide (its key) or a presentation (its name), or nothing where there is no other library to copy to.
@@ -39240,7 +39392,7 @@ button.borrowed-update:hover { background: var(--panel); }
     } catch (error) { borrowed = borrowed || null; }
   }
 
-  window.SlideShared = { welcome, add, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find((l) => l.open) || {}).readonly };
+  window.SlideShared = { welcome, add, at, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
 })();
 // tab.js: the library page's one tab component (ROADMAP 0.3.8, Benjamin 2026-12-04). Presentations, Slides,
 // Layouts and Themes are each one spec given to define(); this file owns what they share:

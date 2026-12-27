@@ -1,7 +1,10 @@
 # Writing slides, by hand or with Claude
 
 Everything here works by hand: `./slide new`, edit files in `slides/` and the presentation's
-`presentations/<name>/presentation.json` in any editor, `./run`. Claude is an add-on for drafting, never a
+`presentations/<name>/presentation.json` in any editor, and look in the tool (<https://benjaminsundvall-bots.github.io/slidekit-serverless/>, which shows
+the library once it has synced). `./slide …` here is the command line of a clone of the tool, written since 2026-12-26
+as `python3 -B app/cli/main.py slide …`, on a library that is a folder on the computer; `./convert DIR import|export` is
+the PowerPoint and Beamer converter. Claude is an add-on for drafting, never a
 requirement, and every file it writes is an ordinary slide file that can be changed by hand
 afterwards.
 

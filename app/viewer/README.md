@@ -1,7 +1,7 @@
 # viewer/
 
 The one viewer: every `/presentations/<name>/` the server answers is `index.html` here, and
-`./slide export` writes the same page, with every script and style inside, into one HTML file. So a
+`python3 -B app/cli/main.py slide export` writes the same page, with every script and style inside, into one HTML file. So a
 presentation looks and behaves alike in the tool and in a file opened from disk, a phone included.
 
 The mode is in the address: `?present` the Presenter view (the cockpit), `?read` Read (Study mode,
@@ -20,7 +20,7 @@ in Read instead). The pages themselves use `?thumb=N`, `?receiver`, `?page` and 
 How it talks to the others: the slides themselves are drawn by `theme/deck.js`, which calls the
 host's `start(view)` when it is done; the viewer knows nothing of the editor or the library page
 but their addresses. In the tool the talk comes from `GET /api/deck/<name>`; in an exported file
-from `window.SLIDE_DECK`, written in by `app/convert/html_out.py` (`./slide export`). Whatever has to differ between the two
+from `window.SLIDE_DECK`, written in by `app/convert/html_out.py` (`python3 -B app/cli/main.py slide export`). Whatever has to differ between the two
 (where the talk comes from, the filmstrip's pictures, where a preference goes, the links back to
 the editor) goes through the adapter in `viewer.js` and nowhere else. The cockpit and the audience's
 window speak over `SlideCore.channel`.

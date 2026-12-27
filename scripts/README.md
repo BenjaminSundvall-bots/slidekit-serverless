@@ -4,16 +4,14 @@ The developer's helpers: run by hand from a checkout of the tool, at a release o
 itself, and not in the installed package. The tool's own Python is in `app/backend/` (its README), the checks
 in `tests/` (its README).
 
-- `bench.py`, `bench_data.py`, `bench_report.py`: the benchmark (`./slide bench`, `docs/BENCH.md`): speed, memory
-  and size on generated data. From a checkout only: an installed package's `./slide bench` says so in one line.
-  `--compare` an older tag measures that version's tree too (its Python in `scripts/` before the folder split of
+- `bench.py`, `bench_data.py`, `bench_report.py`: the benchmark (`python3 -B app/cli/main.py slide bench`, `docs/BENCH.md`): speed, memory
+  and size on generated data. `--compare` an older tag measures that version's tree too (its Python in `scripts/` before the folder split of
   2026-12-09, `app/backend/` since).
-- `migrate.py`: `./slide migrate`, format 1 to 2.0: every thing in its wrapper, a library's own CSS rewritten where
+- `migrate.py`: `python3 -B app/cli/main.py slide migrate`, format 1 to 2.0: every thing in its wrapper, a library's own CSS rewritten where
   mechanical; the one reader of the old form, its pure `migrate.slide(text)` for any slide HTML; kept through 0.5,
   removed after it; its check `migrate`. From a checkout only: an installed package cannot migrate.
-- `package.py deb | arch`: the Linux desktop packages into `out/packages/`: a .deb written here byte by byte (no dpkg
-  needed) and an Arch package by makepkg, the same files in both: the tool with `vendor/` under `/usr/share/slide-deck`,
-  the command, and a menu entry that starts the launcher (`app/cli/launcher.py`); its check `package`.
+- `server-build.mjs`: after a change to any tool file: the file list the service worker serves, the browser backend as
+  one file and the pages' files as two packs (`app/server/build.js`, `bundle.js`, `pack-*`).
 - `release-notes.py`: a release's notes from CHANGELOG.md, with the bench's short table (CI's release job).
 - `find-break.py GOOD CHECK`: the commit that broke a check, by git bisect in a throw-away clone (`tests/README.md`).
 - `docs-dump.py`, `docs-site.py`: the docs site, made from the running tool (CI, `docs-check`).
@@ -26,7 +24,7 @@ slide in a presentation of its own making (`parity-every-slide`, every slide sho
 (`thumb`), the presenting page (`present`), Read (`read`) and the one-file export opened from disk (`export`),
 pictures named `<talk>-<n>-<way>.png`, and compares two folders of them pixel by pixel (`--tolerance N`, 0 by
 default: exact). `twins A B FOLDER` draws two libraries of the same slides with this tool and compares them
-(`./slide migrate --dry-run --pictures`: a library and its migrated copy). This tool draws format 2.0 only since
+(`python3 -B app/cli/main.py slide migrate --dry-run --pictures`: a library and its migrated copy). This tool draws format 2.0 only since
 0.5's step 6, so a format 1 library is not drawn as 0.4 drew it: for a faithful "before", `shoot` it with
 `--tool` set to a 0.4 tool and `compare` the two folders; `before REF FOLDER [LIBRARY…]` draws
 each library with the tool at a git ref (extracted with `git archive`, never a checkout; its pictures kept for the

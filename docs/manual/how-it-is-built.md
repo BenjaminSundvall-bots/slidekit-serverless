@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 HTML presentations on reveal.js, built so that a new presentation is put together quickly from old
 ones. There are two kinds of thing, and they are kept apart:
 

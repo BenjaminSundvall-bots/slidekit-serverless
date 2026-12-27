@@ -48,6 +48,8 @@
 .hp-commit.mine .hp-subject { font-weight: 700; color: var(--ui-text); }
 .hp-commit.auto .hp-subject { color: var(--ui-text-soft); }
 .hp-when { color: var(--ui-muted); font-size: var(--ui-size-caption); white-space: nowrap; }
+.hp-by { color: var(--ui-muted); font-weight: 400; } /* (who made the version: a synced library only, history.js) */
+.hp-when .hp-by { display: block; overflow: hidden; text-overflow: ellipsis; }
 .hp-dot { width: 8px; height: 8px; border-radius: var(--ui-round); border: 1.5px solid var(--ui-warn); box-sizing: border-box; }
 .hp-dot.pushed { background: var(--ui-ok); border-color: var(--ui-ok); }
 .hp-subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); }

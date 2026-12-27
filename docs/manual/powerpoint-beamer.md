@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*The page in the browser does not convert yet: there is no Import presentation… for these files and no PowerPoint or Beamer in its Export. The commands below work on a library that is a folder on a computer (a clone of the library's repository), written since 2026-12-26 as `./convert DIR import FILE` and `./convert DIR export NAME --pptx | --beamer`.*
+
 ```
 ./slide export robots-2027 --pptx      presentations/robots-2027/exports/robots-2027.pptx, and robots-2027.pptx.txt beside it
 ./slide export robots-2027 --beamer    robots-2027.tex there, its pictures in robots-2027-files/, and robots-2027.tex.txt

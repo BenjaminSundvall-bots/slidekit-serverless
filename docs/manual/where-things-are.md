@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 ```
 slides/<topic>/<id>/slide.html     one slide, with <section id="<id>">; the topic is a folder you choose, and may have folders in it
 slides/<topic>/<id>/…              everything else the slide uses: pictures, videos, data, code, sources
@@ -11,7 +13,9 @@ presentations/<name>/brief.md     optional notes about the presentation; delete 
 presentations/<name>/exports/     its exported copy (not in git)
 ```
 
-These live in the **library**: a folder that holds `slides/` and `presentations/`. The tool's
+These live in the **library**: a folder that holds `slides/` and `presentations/`. In the browser a library is kept
+by the browser itself, on the device, and in a GitHub repository when it syncs (History → Sync address); a clone of that
+repository is the same folder on a disk. The commands below are for such a folder. The tool's
 own folder has a small demo library, the pitch and the tutorial (see [The examples](examples.md)), so everything works out of the box.
 Your own slides belong in a library of their own, outside the tool's folder, so that deleting
 the tool never deletes them:
@@ -21,10 +25,9 @@ the tool never deletes them:
 ./slide library                  which library is open, and how it is kept
 ./slide library adopt [--dry-run]   move the talks that are not the demo out of the tool's folder into it, with history
 ./slide library use PATH         open another library that exists
-./run --library PATH             open one library for this run only
 ```
 
-`./install` offers to make the library when none is set. The setting is one line in
+In a clone the setting is one line in
 `~/.config/slide-deck/config.json`; `SLIDE_DECK_HOME` overrides it. The library page shows
 which library is open.
 
@@ -123,6 +126,4 @@ the library yourself; the editor works beside that:
   when you press Push.
 
 The library page's pictures of slides are kept in the library's `.cache/` and its exports in
-its `exports/`, both git-ignored there. `./uninstall` lists a library at `~/slides` or `~/slide-deck`, and your preferences in
-`~/.config/slide-deck`, as irreplaceable data: it asks for the project's name to be typed before
-it would remove one, and a library in another place is never touched.
+its `exports/`, both git-ignored there. In the browser both are drawn and kept by the page; clearing the site's data removes a library that does not sync.

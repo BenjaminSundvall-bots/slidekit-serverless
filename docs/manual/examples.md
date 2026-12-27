@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 The tool comes with two presentations, both made with it. The first is **Make each slide once**
 (`presentations/pitch/`, slides in `slides/pitch/`, its theme `pitch`): why one would use slide-deck
 rather than PowerPoint or Google Slides, in five parts (the problem, superpowers, feature parity, how it works, get
@@ -19,7 +21,7 @@ slides in seven sections (Getting started, Building a presentation, Slides, Scri
 Sharing, History and safety), ten minutes to click through. Every slide uses what it
 describes: each layout explains when to pick it, one section holds a section of its own, one
 slide is hidden and one is shown twice. Every slide has slide notes that explain it in
-full, so the tutorial in Read and its PDF (`./slide export tutorial --pdf`) are the manual.
+full, so the tutorial in Read is the manual (and its PDF, from a clone: `./slide export tutorial --pdf`).
 
 A library of your own starts empty; its library page then offers "Start with the examples",
 which copies both into it as presentations you can change and take slides from (one commit, and

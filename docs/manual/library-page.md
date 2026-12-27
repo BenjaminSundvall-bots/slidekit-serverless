@@ -2,7 +2,9 @@
 
 Part of [the manual](README.md).
 
-The library page (the page `./run` opens) has four tabs. **Presentations** is a list of the presentations, one line each: title,
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
+The library page (the page the tool opens on) has four tabs. **Presentations** is a list of the presentations, one line each: title,
 date, number of slides, sections, and when its slides last changed. A click on a column's
 heading sorts by it. One presentation is open at a time and shows its slides as small pictures under
 their sections' titles; View ▾ → "Pictures of slides" swaps the pictures for the slides' words. A

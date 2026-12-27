@@ -201,7 +201,9 @@ html.ws-phone.ws-drawer .edit-bar .ws-mark { display: inline-flex; order: -2; pa
 html.ws-phone .edit-bar .ws-mark :is(img, svg) { width: 36px; height: 36px; }
 html.ws-phone .edit-bar .ws-title-row { order: 0; flex: 1 1 auto; min-width: 0; }
 html.ws-phone.ws-drawer .edit-bar .ws-talk { flex: 1 1 auto; max-width: none; min-width: 0; margin: 0; font-size: var(--ui-size-body); }
-html.ws-phone .edit-bar .ws-title-row .tb-right, html.ws-phone .edit-bar :is([data-tool="share"], [data-tool="feedback"]), html.ws-phone .edit-bar .ui-cog { display: none; }
+html.ws-phone .edit-bar :is([data-tool="share"], [data-tool="feedback"]), html.ws-phone .edit-bar .ui-cog { display: none; }
+/* (Of the bar's right zone a phone keeps the save status, the disk and the cloud: savestatus.js; placed by phone.css.) */
+html.ws-phone .edit-bar .ws-title-row .tb-right > :not(.edit-status) { display: none; }
 html.ws-phone.ws-drawer .edit-bar .ws-present { order: 1; margin-left: 0; }
 html.ws-phone.ws-drawer .edit-bar .ws-present-more { order: 2; margin-right: 0; }
 html.ws-phone .edit-bar .mb-bar { order: 3; height: auto; margin: 0; }

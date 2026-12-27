@@ -2,6 +2,10 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
+*The tool in the browser has no Chat panel yet: what this page says about the chat and about Claude's suggestions in the editor describes the installed tool that was removed. The skill works as before, on a library that is a folder on a computer.*
+
 1. `./slide new <name>`, then fill in `presentations/<name>/brief.md`.
 2. Ask Claude for an outline; it proposes one, a line per slide, naming library slides that fit.
 3. Change the outline until it is the presentation you want, then say so.
@@ -108,5 +112,4 @@ repository; it needs a library of your own (`./slide library init`). `tests/chat
 tries all of this offline with `tests/fake-claude`, a stand-in that answers as `claude -p`
 does.
 
-`./uninstall` shows everything `./install` and the tool made (the list is `.project.toml`) and
-asks before it removes any of it. `docs/DECISIONS.md` says why things are the way they are.
+`docs/DECISIONS.md` says why things are the way they are.

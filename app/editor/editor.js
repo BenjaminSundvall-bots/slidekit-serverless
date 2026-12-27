@@ -795,7 +795,7 @@
         el("small", {}, answer.uncommitted ? "changed by hand since the last version" : "as last saved"));
       current.addEventListener("click", backToCurrent);
       const rows = answer.versions.map((version) => {
-        const row = el("button", { type: "button", title: version.id.slice(0, 10) }, el("b", {}, when(version.date)), el("span", {}, ago(version.date)),
+        const row = el("button", { type: "button", title: version.id.slice(0, 10) }, el("b", {}, when(version.date)), el("span", {}, ago(version.date) + (version.author ? ` · ${version.author}` : "")), // (the author: a synced library only, routes/history.js)
           el("small", { title: version.subject }, version.subject.replace(/^slide: .*\.(?:html|link) /, "")));
         row.dataset.id = version.id;
         row.addEventListener("click", () => viewVersion(version));
@@ -3951,8 +3951,10 @@
         try {
           if (!localStorage.getItem("slide-deck-hint-drag-4")) {
             localStorage.setItem("slide-deck-hint-drag-4", "1");
-            toast(drag.base ? `It moves within the layout. Tab while dragging (or Manual under it, ${placementKey()}) places it by hand.`
-              : "Placed by hand. Shift: only across or down; Ctrl: no snapping; Tab: into the layout (Auto).");
+            // (By touch there are no keys to name: the buttons under the thing are the way.)
+            const keys = event.pointerType !== "touch";
+            toast(drag.base ? "It moves within the layout. " + (keys ? `Tab while dragging (or Manual under it, ${placementKey()}) places it by hand.` : "Tap Manual under it to place it by hand.")
+              : "Placed by hand. " + (keys ? "Shift: only across or down; Ctrl: no snapping; Tab: into the layout (Auto)." : "Tap Auto under it to put it back in the layout."));
           }
         } catch (error) { /* said again next time, then */ }
       }
@@ -4870,7 +4872,7 @@
     // "Saving…", "Saved": quiet, in the bar (saving by itself).
     ui.status = el("span", { className: "edit-status" });
     ui.status.setAttribute("role", "status");
-    ui.status.addEventListener("click", () => { if (ui.status.classList.contains("ask")) save(); else if (!ui.status.classList.contains("bad") && ui.status.textContent) savePop(); });
+    ui.status.addEventListener("click", () => { if (ui.status.classList.contains("ask")) save(); else if (!ui.status.classList.contains("bad")) savePop(); }); // (also before anything was changed: the popup has Version history and, when synced, Sync now)
     zones.right.append(ui.status, ui.file, ui.shared, ui.has, ui.save);
     // (The familiar layout: the bar holds the title and the menus, workspace.js
     // puts them in; zones.left, Lecture notes, Code and this slide's versions, goes on the side panel's rail.)

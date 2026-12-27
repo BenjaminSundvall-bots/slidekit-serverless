@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 There is no build step, no node, no framework besides reveal.js, and no font or script from
 the internet (a font is fetched only when you ask for one by name). A presentation loads reveal.js
 and only the plugins its slides use: one without code or maths loads neither the highlighter nor

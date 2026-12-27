@@ -849,8 +849,7 @@
     tabs.paint();
     if (!shown.length) { slidesEl.replaceChildren(h("p", { className: "empty" }, library.length ? "No slide's title, path or presentations match." : "The library is empty. ", library.length ? "" : h("code", {}, "./slide new <topic>/<name>"))); return; }
     // A topic that is a presentation's own folder of slides, named by its id, is shown by the presentation's title.
-    const titled = new Map((talks || []).filter((t) => t.id && t.id === t.name).map((t) => [t.name, t.title || t.name]));
-    const topicLabel = (topic) => titled.get(topic) || topic;
+    const titled = core.topicNames(talks, [...new Set(library.map((s) => s.topic))]), topicLabel = titled.label;  // (core.js: the editor's too)
     const topics = [...new Set(shown.map((s) => s.topic))].sort((a, b) => topicLabel(a).localeCompare(topicLabel(b)));
     const grid = tabs.as("slides") === "grid";
     // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
@@ -900,7 +899,7 @@
         // A click on the row selects the slide, a second click opens it by itself (selection, above).
         return tabs.item(row, "slides", slide.slide, () => { location.href = alone; }, more);
       });
-      const rename = titled.has(topic) ? "" : button("Rename…", `Rename the topic ${topic} with all its slides; presentations keep showing them`, () => slideAction("topic", topic), "topic-rename");
+      const rename = titled.titled(topic) ? "" : button("Rename…", `Rename the topic ${topic} with all its slides; presentations keep showing them`, () => slideAction("topic", topic), "topic-rename");
       const add = button("+ Slide", `A new slide in ${topicLabel(topic)}, on its own: it opens in the editor`, () => newSlide(topic), "topic-rename");
       // (The topic in plain type, without the folder's slash: library audit, small fix on jargon.)
       return [h("h2", { className: "part topic" }, h("span", { className: "topic-name", title: `The folder slides/${topic}/` }, topicLabel(topic)), h("small", {}, ` ${rows.length} slide${rows.length === 1 ? "" : "s"} `), rename, " ", add),
@@ -1098,6 +1097,7 @@
         : where.examples ? ["Library: ", h("span", { className: "badge", title: "The examples that come with the tool, in its own folder: what you change here changes the tool's repository" }, "tool's own examples")]
           : ["Demo library ", makeOwn(where)]));
       // The browser version: the library's name is the switcher (library/shared.js), with what is known of an added one.
+      if (HOSTED) window.SlideShared.at(where); // (which library this is, for "Copy to…": known before the list of libraries is asked for)
       if (HOSTED && where.own && where.name && !where.format) window.SlideShared.switcher(whereEl, where);
       document.body.classList.toggle("library-readonly", !!(HOSTED && where.shared && where.shared.readonly));
       if (where.format) toast([where.format.charAt(0).toUpperCase() + where.format.slice(1) + "."]);

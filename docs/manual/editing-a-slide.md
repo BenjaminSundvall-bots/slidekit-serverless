@@ -2,6 +2,8 @@
 
 Part of [the manual](README.md).
 
+*`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
+
 On the editor page the slide in the middle can be changed with the mouse and the keyboard,
 and every change is saved by itself into that slide's own file, as in PowerPoint and Google
 Slides: about a second after the last change, and always when you go to another slide, switch

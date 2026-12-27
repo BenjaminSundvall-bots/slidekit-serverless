@@ -4,8 +4,8 @@
 > runs from any static host with nothing to install: the pages are unchanged, and `app/server/` (its README says
 > how) answers what `app/backend/` did, over files kept in the browser. Try it at
 > <https://benjaminsundvall-bots.github.io/slidekit-serverless/>. Syncing with GitHub (History → sync, with a token) is new and has not
-> yet been tried against GitHub itself. Not there yet in the browser: slide pictures, PDF export (print the exported file), the chat. PowerPoint and Beamer conversion stays a command-line
-> tool (`app/convert/`, with the Python in `app/backend/`).
+> yet been tried against GitHub itself. Not there yet in the browser: PDF export (print the exported file), the chat. PowerPoint and Beamer conversion stays a command-line
+> tool (`./convert DIR import|export`, on a library that is a folder on your computer).
 
 
 A slide tool where you make each slide once and every presentation that needs it points to it.
@@ -26,13 +26,13 @@ and a copy is there for when one talk needs its own version.
 - **Find any old slide by typing.** The search reads the words, the notes and the names of every
   slide you have ever made, whether a presentation shows it or not.
 - **Every old version is kept.** Each edit is a version you can look at, compare and bring back.
-  The store is git, on your own disk.
+  The store is git, kept with the library in your browser, and in your own GitHub repository if you sync.
 - **Readers follow along on a phone.** Read shows a presentation one slide at a time with your
   slide notes under it, and readers can keep notes of their own.
 - **Sharing is one file.** An export is a single HTML file that opens with a double-click on any
-  computer, with a PDF beside it.
+  computer; for paper, print it from the browser.
 - **Plain files you own.** Slides are short HTML and a presentation is JSON, readable without the
-  tool. It works with no internet and no account.
+  tool. It works with no internet and no account once the page has been opened.
 
 ![Read: a slide with its slide notes, as readers get it](docs/screenshots/study.png)
 
@@ -57,7 +57,9 @@ The library page offers to make your library, kept in the browser, with the pitc
 it. Open the tutorial and change things. History → Sync keeps a library in a GitHub repository.
 
 The local install (the Python server, the launcher window, the .deb and Arch packages) was removed on
-2026-12-26; the Python that is left is the converter (`./convert` for PowerPoint and Beamer) and the reference the browser backend is checked against.
+2026-12-26; the Python that is left is the converter (`./convert DIR import|export` for PowerPoint and Beamer) and the reference the browser backend is checked against.
+
+Developers run the same pages from a clone with `node tests/server/static.mjs 8790 /tool/` and open <http://127.0.0.1:8790/tool/>.
 
 ## Where to read more
 

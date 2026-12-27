@@ -69,6 +69,9 @@
     .sd-empty { margin: 6px 8px; font-size: var(--menu-note-size, 12px); color: var(--menu-note, #9aa0a6); }
     .sd-foot { margin: 4px 0 0; padding: 5px 10px 3px; border-top: var(--menu-sep, 1px solid rgba(232, 234, 237, 0.16)); font-size: var(--ui-size-caption, 12px); color: var(--menu-note, #9aa0a6); }
     @media (any-pointer: coarse) { :is(.sd-menu, .sd-rows) button.sd-row { min-height: 44px; } }
+    /* A phone or a tablet in the hand (the finger is the pointer and nothing hovers): there are no keys to press, so a
+       row names none; a submenu keeps its mark. */
+    @media (hover: none) and (pointer: coarse) { .sd-keys:not(.sd-sub) { display: none; } }
     @media print { .sd-menu { display: none; } }`;
   document.head.append(style);
 
@@ -81,7 +84,7 @@
 
   let now = null; // { anchor, options, stack: [panels, the menu first], outside, typed }
 
-  // A row: [tick] [icon] [sample] [card] words [SOON] [aside] [keys or ▸]. `ctx`: { names, tick, icon, choose, unpreview }.
+  // A row: [tick] [icon] [sample] [card] words [SOON] [aside] [keys or ▸ (.sd-sub)]. `ctx`: { names, tick, icon, choose, unpreview }.
   function row(entry, ctx) {
     const names = ctx.names || {}, on = value(entry.on), sub = entry.sub !== undefined;
     const enabled = !entry.soon && value(entry.enabled) !== false;
@@ -118,7 +121,7 @@
     if (entry.soon) b.append(make("span", "soon-tag", "Soon"));
     if (entry.aside) b.append(make("small", "sd-aside", entry.aside, names.aside));
     const keys = sub ? "▸" : entry.keys || "";
-    if (keys || names.keys) b.append(make("small", "sd-keys", keys, names.keys));
+    if (keys || names.keys) b.append(make("small", "sd-keys" + (sub ? " sd-sub" : ""), keys, names.keys));
     if (sub) b.setAttribute("aria-haspopup", "menu");
     b.addEventListener("mousedown", (event) => event.preventDefault()); // (the text cursor stays where it was)
     b.addEventListener("click", (event) => { event.stopPropagation(); ctx.choose(entry, b, event); });
