@@ -11,7 +11,9 @@
   try {
     await navigator.serviceWorker.register(base + "sw.js", { scope: base });
     await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) await new Promise((done) => navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }));
+    // (The worker takes this page over; where a browser does not say so, the page is opened again after a moment
+    // all the same: a worker that is active answers a page opened anew.)
+    if (!navigator.serviceWorker.controller) await new Promise((done) => { navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }); setTimeout(done, 2500); });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     // (What follows # is kept: a link from another device carries its token there, app/core/other-device.js. An
     // address with a # put in its own place would not be loaded again, so the page is reloaded.)

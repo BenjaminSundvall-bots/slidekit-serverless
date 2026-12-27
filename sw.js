@@ -116,7 +116,9 @@ async function answer(request, address) {
   return new Response([204, 304].includes(made.status) || request.method === "HEAD" ? null : body, { status: made.status, headers: made.headers });
 }
 
-self.addEventListener("install", (event) => { event.waitUntil(self.skipWaiting()); });
+// (On a host the pages' files are asked for at once, while the worker is still taking its place: the first page
+// then has them sooner. Not waited for: a worker without them is as good.)
+self.addEventListener("install", (event) => { if (!DEV && BUILD.packs && BUILD.packs.length) unpack(0); event.waitUntil(self.skipWaiting()); });
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) if (name.startsWith("slide-deck-tool-") && name !== CACHE) await caches.delete(name);
