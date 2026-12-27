@@ -35,6 +35,7 @@
     ["GET", "json", "/api/sync/brief", "history.get_sync_brief", [], null],
     ["GET", "json", "/api/sync/log", "history.sync_log", [S.DeckError], 400],
     ["GET", "json", "/api/github/token", "history.get_github_token", [], null],  // (not Python's: the browser's sync is GitHub's web API)
+    ["GET", "json", "/api/github/repos", "history.get_github_repos", [], null],  // (not Python's: the repositories the saved key may write to; Back up to GitHub)
     ["GET", "json", "/api/undo", "slides.get_undo", [], null],
     ["GET", "json", "/api/talk-pointers", "slides.get_talk_pointers", [S.DeckError], 400],
     ["GET", "json", "/api/looks", "looks.looks_listing", [S.DeckError], 404],
@@ -64,6 +65,7 @@
     ["POST", "raw", "/api/beat", "history.post_beat", [], null],
     ["POST", "raw", "/api/close-entry", "history.post_beat", [], null],
     ["POST", "raw", "/api/github/token", "history.post_github_token", [], null],  // (not Python's)
+    ["POST", "raw", "/api/github/signin", "history.post_github_signin", [], null],  // (not Python's: Sign in with GitHub came back with a code)
     ["POST", "raw", "/api/github/token/reveal", "history.post_github_token_reveal", [], null],  // (not Python's: the token itself, for "Use on another device")
     ["POST", "raw", "/api/live", "live.post_live", [], null],
     ["POST", "raw", "/api/pictures/draw", "pictures.post_draw", [], null],  // (not Python's: the picture a page drew, a PNG)

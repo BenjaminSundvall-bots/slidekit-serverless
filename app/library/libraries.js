@@ -40,7 +40,7 @@
       // (The browser version also takes a library from GitHub: it is the one that answers /api/github/token.)
       const hub = await fetch("/api/github/token", { cache: "no-store" }).then((r) => r.json()).then((a) => (typeof a.saved === "boolean" ? a : null), () => null);
       const said = await page.ask({ title: "Add a library", text: "A folder that holds a library: its slides and presentations folders are inside it."
-        + (hub ? " Or the address of a library's repository on GitHub, to get a copy that stays in step with it" + (hub.saved ? "." : " (save a GitHub token first: Version history, GitHub token).") : ""),
+        + (hub ? " Or the address of a library's repository on GitHub, to get a copy that stays in step with it" + (hub.saved ? "." : " (save a GitHub key first: the library's name, Add a library…).") : ""),
         fields: [{ name: "path", label: hub ? "Folder or GitHub address" : "Folder", value: "", hint: hub ? "For example slides, or https://github.com/owner/repository" : "For example ~/slides" }], action: "Add it", check: (v) => (v.path ? "" : "Type the folder's place.") });
       const path = said && said.path;
       if (!path) return;

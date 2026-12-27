@@ -91,7 +91,8 @@ by the language (a missing key, `int("x")`), JavaScript gives `undefined` or `Na
 (`.git`: loose objects, refs, a version 2 index; packs are read). Carry the code that calls git over as it is. An
 invocation `git.js` does not know answers `[false, "git: '…' is not supported in the browser"]`: add the invocation to
 `git.js`, checked against real git, rather than work around it. A remote is a repository on GitHub, reached through
-its web API (`github.js`: `fetch`, `push`, `ls-remote` in `git.js` call it; a token kept in `/config/github.json`);
+its web API (`github.js`: `fetch`, `push`, `ls-remote` in `git.js` call it; the access kept in `/config/github.json`: a pasted key, or a sign-in through the GitHub App of
+`app/core/github-app.json`, renewed by `github.js` through `worker/slidekit-login.js`; `node tests/server/backup-check.mjs`);
 `node tests/server/sync-check.mjs` tries it end to end against `tests/server/github-mock.mjs` and real git. Any other program (`fc-list`, a file
 dialog, a browser) is not there: take the path Python took when it was missing, and say so in a comment. Locks go
 away. A background loop (`history.start`, `pictures`, `sync.start`) is not started: keep the function that does one

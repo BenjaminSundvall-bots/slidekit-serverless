@@ -1,0 +1,55 @@
+/* backup.css: "Back up to GitHub" (core/backup.js): the dialog's three steps, and the list of repositories a key
+   reaches (also in the library page's "from GitHub" half). Roles only (docs/DESIGN-LANGUAGE.md). */
+.core-ask.bk-ask { width: min(520px, calc(100vw - 2 * var(--ui-space-4))); max-width: none; max-height: calc(100dvh - 2 * var(--ui-space-4)); overflow-y: auto; box-sizing: border-box; }
+.bk-lead { color: var(--ui-text-soft); }
+.bk-steps { list-style: none; margin: var(--ui-space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--ui-space-3); }
+.bk-step { display: flex; gap: var(--ui-space-2); align-items: flex-start; }
+.bk-step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--ui-space-1); }
+.bk-step h3 { margin: 0; font-size: var(--ui-size-body); line-height: 1.6; }
+.bk-step.done h3 { color: var(--ui-text-soft); }
+.bk .hint { margin: 0; color: var(--ui-muted); font-size: var(--ui-size-label); }
+.bk-mark { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); font-weight: 700; font-size: var(--ui-size-label); color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
+.bk-mark.done { border-color: var(--ui-ok); color: var(--ui-ok); }
+.bk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bk a.button { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
+.bk-link { color: var(--ui-accent-text); }
+.bk .link-button { padding: 0; border: 0; background: none; color: var(--ui-accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
+.bk-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin: var(--ui-space-2) 0; }
+.bk-key, .bk-typed input, .bk-filter { box-sizing: border-box; width: 100%; min-width: 0; padding: 7px var(--ui-space-2); font: inherit; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.bk-field, .bk-typed { display: flex; flex-direction: column; gap: var(--ui-space-1); margin: var(--ui-space-2) 0; font-size: var(--ui-size-label); font-weight: 700; }
+.bk-typed[hidden], .bk-repo[hidden] { display: none; }
+.bk-busy, .bk-bad, .bk-done, .bk-signed { margin: var(--ui-space-3) 0 var(--ui-space-2); }
+.bk-busy { color: var(--ui-text-soft); }
+.bk-bad { padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius); background: color-mix(in srgb, var(--ui-danger) 14%, transparent); }
+.bk-done { font-weight: 700; }
+.bk-done .bk-mark { margin-right: var(--ui-space-1); }
+.bk-signed { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-text-soft); }
+.bk-step .bk-signed { margin: 0; }
+/* The repositories: one row each, the chosen one tinted (a large selected thing: a tint, not a fill). */
+.bk-repos { margin: var(--ui-space-2) 0; }
+.bk-repo-list { display: flex; flex-direction: column; max-height: 264px; overflow-y: auto; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.bk-filter { margin-bottom: var(--ui-space-1); }
+.bk-repo { display: flex; align-items: center; gap: var(--ui-space-2); padding: 6px var(--ui-space-2); cursor: pointer; }
+.bk-repo + .bk-repo { border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-repo:hover { background: var(--ui-hover); }
+.bk-repo:has(input:checked) { background: var(--ui-picked); }
+.bk-repo input { flex: none; margin: 0; accent-color: var(--ui-accent-text); }
+.bk-repo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.bk-repo-owner { font-weight: 400; color: var(--ui-muted); }
+.bk-tag { flex: none; padding: 0 6px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); color: var(--ui-muted); font-size: var(--ui-size-caption); line-height: 1.6; }
+.bk-other { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-size-label); }
+.bk :is(a, button, input):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (any-pointer: coarse) {
+  .bk a.button, .bk .button, .bk-key, .bk-typed input, .bk-filter { min-height: var(--ui-control-touch); }
+  .bk-repo { min-height: var(--ui-control-touch); }
+  .bk .link-button { min-height: var(--ui-control-touch); }
+  .bk-repo input { width: 22px; height: 22px; }
+}
+@media (max-width: 640px) {
+  .core-ask.bk-ask { padding: var(--ui-space-4); }
+}
+/* Sign in with GitHub: the one button, and the key as the other way under a quiet line. */
+.bk-signin .button { padding: var(--ui-space-2) var(--ui-space-4); }
+.bk-or { margin: var(--ui-space-4) 0 var(--ui-space-2); border: 0; border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-where { margin: var(--ui-space-3) 0 0; font-size: var(--ui-size-body); }
+.bk-ways { margin-top: var(--ui-space-3); font-size: var(--ui-size-label); }

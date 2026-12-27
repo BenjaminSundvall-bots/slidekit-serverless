@@ -624,7 +624,7 @@
     }
     ui.savePop = el("div", { className: "edit-ui edit-save-pop" }, ...lines.map(([line, more]) => el("p", more ? { title: more } : {}, line)),
       button("Version history", "This slide's earlier versions, to look at, compare or restore", () => { closeSavePop(); toggleHistory(); }),
-      ...(window.SlideSaveStatus ? window.SlideSaveStatus.inPop(saveHow()) : [])); // (with an upstream: what waits to be sent, and Sync now)
+      ...(window.SlideSaveStatus ? window.SlideSaveStatus.inPop(saveHow(), null, closeSavePop) : [])); // (with an upstream: what waits to be sent, and Sync now)
     document.body.append(ui.savePop);
     const box = ui.status.getBoundingClientRect();
     window.SlideCore.put(ui.savePop, Math.max(8, Math.min(box.left, innerWidth - window.SlideCore.sizeOf(ui.savePop).w - 8)), box.bottom + 8);

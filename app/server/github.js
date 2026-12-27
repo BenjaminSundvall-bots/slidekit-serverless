@@ -36,7 +36,8 @@
 
   github.api = () => String((S.env || {}).GITHUB_API || "https://api.github.com").replace(/\/+$/, "");
   github.NOT_GITHUB = "Only GitHub repositories can be synced for now: give an address like https://github.com/owner/repository.";
-  github.NO_TOKEN = "No GitHub token is saved on this device yet: paste one under Sync address (History).";
+  // (2026-12-27: the token is called a key in everything a person reads; "Back up to GitHub" is core/backup.js.)
+  github.NO_TOKEN = "This device has no access to GitHub yet: Back up to GitHub… sets it up.";
   // The file an empty repository is started with (GitHub's git addresses of the API refuse an empty repository).
   github.SEED = ".slide-deck-first-sync";
 
@@ -60,25 +61,112 @@
   const named = (at) => `${at.owner}/${at.repo}`;
 
   // ---------------------------------------------------------------- the token
+  // /config/github.json holds one of two kinds of access (2026-12-27):
+  //   a key      {token, user}: a fine-grained personal access token the person pasted ("key" in every word shown);
+  //   a sign-in  {kind: "app", token, expires, refresh, refresh_expires, user}: "Sign in with GitHub" through the
+  //              GitHub App of app/core/github-app.json. Its access token lasts some hours and is renewed here with
+  //              the refresh token (signin_app below), which is used once and replaced each time.
+  // {signed_out: true, user} is left when a sign-in could not be renewed: the device says so until someone signs in.
   github.token_file = () => py.path.join(S.places.config_dir(), "github.json");
-  /** The token, or "". (For this file only: no route answers with it.) */
+  const kept = async () => S.places.read_json(github.token_file(), {}, true);
+  const keep = async (what) => fs.write(github.token_file(), py.json_dumps(what, { indent: 2 }) + "\n");
+  let kind_now = "";  // ("app" | "key" | "": what the last read found; for the words of a refusal)
+  const SIGNED_OUT = github.SIGNED_OUT = "Signed out of GitHub: sign in again.";
+  /** The token, or "". (For this file only: no route answers with it.) A sign-in's token that ends within five
+   *  minutes is renewed first. */
   github.token = async () => {
-    const found = await S.places.read_json(github.token_file(), {}, true);
+    let found = await kept();
+    if (found.kind === "app" && typeof found.token === "string" && found.token && typeof found.expires === "number" && found.expires - py.time() < 300) {
+      // (It ended: "" from now on, and the caller says so. No network: the old one is tried, and that says offline.)
+      try { await renew(found.token); } catch (e) { if (!(e instanceof Refused)) throw e; }
+      found = await kept();
+    }
+    kind_now = typeof found.token === "string" && found.token ? (found.kind === "app" ? "app" : "key") : found.signed_out ? "app" : "";
     return typeof found.token === "string" ? found.token : "";
   };
-  /** What a page may know of the token: whether one is saved and its last four characters; and what is being done. */
+  /** What a page may know of the access: whether there is one, its kind ("key" with the key's last four characters,
+   *  "app" with none), whose it is (login, name) once GitHub said, `signed_out` when a sign-in ended and nothing
+   *  took its place, and what is being done. Never a token. */
   github.describe = async () => {
-    const token = await github.token();
-    return { saved: !!token, ending: token ? token.slice(-4) : "", busy: github.progress.text };
+    const found = await kept(), token = typeof found.token === "string" ? found.token : "", app = found.kind === "app";
+    const user = py.is_dict(found.user) ? found.user : {};
+    return { saved: !!token, ending: token && !app ? token.slice(-4) : "", kind: token ? (app ? "app" : "key") : "", login: token || found.signed_out ? String(user.login || "") : "",
+      name: token || found.signed_out ? String(user.name || "") : "", signed_out: !token && found.signed_out === true, busy: github.progress.text };
   };
-  /** Saves the token on this device ("" removes it). → describe() */
+  /** Saves a key on this device ("" removes whatever access there is). → describe() */
   github.set_token = async (text) => {
     const token = String(text || "").trim();
     if (!token) return github.remove_token();
-    if (!/^[\x21-\x7e]{20,400}$/.test(token)) throw new Refused("That does not look like a GitHub token (one begins with github_pat_ and has no spaces).");
-    await fs.write(github.token_file(), py.json_dumps({ token }, { indent: 2 }) + "\n");
+    if (!/^[\x21-\x7e]{20,400}$/.test(token)) throw new Refused("That does not look like a GitHub key (one begins with github_pat_ and has no spaces).");
+    await keep({ token });
     return github.describe();
   };
+
+  // ---------------------------------------------------------------- Sign in with GitHub (a GitHub App)
+  /** The sign-in this tool may offer, or null: app/core/github-app.json ({app, client_id, exchange, callback}) names
+   *  a GitHub App and the address that finishes its sign-in (worker/slidekit-login.js: a page cannot, GitHub wants
+   *  the app's secret there), and the tool is served at the app's callback address (S.env.TOOL_ADDRESS, from sw.js):
+   *  anywhere else GitHub would refuse to come back, so nothing is offered and the key is the way. For the checks,
+   *  on this computer only (S.env.GITHUB_SIGNIN with GITHUB_API): GitHub's pages and the exchange are the stand-in's. */
+  github.app = async () => {
+    const env = S.env || {};
+    let conf = null;
+    try { conf = py.json_loads(await fs.read_text(py.path.join(S.deck.ROOT, "app", "core", "github-app.json"))); } catch (e) { if (!S.is_error(e, [S.OSError, S.ValueError])) throw e; }
+    if (!py.is_dict(conf) || !conf.app || !conf.client_id || !conf.exchange) return null;
+    const app = String(conf.app), client_id = String(conf.client_id);
+    if (env.GITHUB_API && env.GITHUB_SIGNIN) {
+      const at = github.api();
+      return { app, client_id, authorize: at + "/login/oauth/authorize", exchange: at + "/login/exchange", install: `${at}/apps/${app}/installations/new`, manage: "https://github.com/settings/installations" };
+    }
+    if (!conf.callback || String(env.TOOL_ADDRESS || "") !== String(conf.callback)) return null;
+    return { app, client_id, authorize: "https://github.com/login/oauth/authorize", exchange: String(conf.exchange), install: `https://github.com/apps/${app}/installations/new`, manage: "https://github.com/settings/installations" };
+  };
+  /** One question to the exchange: {code} or {refresh_token} → GitHub's answer ({access_token, expires_in,
+   *  refresh_token, refresh_token_expires_in} or {error, error_description}; GitHub says an error with status 200,
+   *  so the answer is judged by what it holds). Only Content-Type is sent with it. No network: a Refused, status 0. */
+  const exchange = async (body) => {
+    const app = await github.app();
+    if (!app) throw new Refused("Signing in with GitHub is not set up for this copy of the tool.", 0);
+    let answer;
+    try { answer = await fetch(app.exchange, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+    catch (e) { throw new Refused("The sign-in could not be finished: this device seems to be offline (or something blocks the sign-in service).", 0); }
+    let told = null;
+    try { told = await answer.json(); } catch (e) { /* no JSON came */ }
+    if (!py.is_dict(told)) throw new Refused("The sign-in service gave no answer that can be read: try again in a moment.", answer.status >= 500 ? answer.status : 502);
+    return told;
+  };
+  const pair = (told, user) => ({ kind: "app", token: String(told.access_token), expires: py.time() + (Number(told.expires_in) || 28800),
+    refresh: typeof told.refresh_token === "string" ? told.refresh_token : "", refresh_expires: told.refresh_token_expires_in ? py.time() + Number(told.refresh_token_expires_in) : 0, ...(user ? { user } : {}) });
+  /** GitHub came back with a code: it is exchanged for the access and kept. → describe(); a code GitHub does not
+   *  take (used, too old) is a Refused. */
+  github.signin_app = async (code) => {
+    const told = await exchange({ code: String(code || "") });
+    if (typeof told.access_token !== "string" || !told.access_token) throw new Refused("GitHub did not finish the sign-in (the answer was used already, or it took too long): sign in again.", 401);
+    await keep(pair(told));
+    kind_now = "app";
+    return github.describe();
+  };
+  /** The sign-in's access token renewed with its refresh token. One at a time, whoever asks (a refresh token works
+   *  once: two questions with the same one would end the sign-in). `stale`: the token the caller found too old or
+   *  refused; when another is kept by now, that one is the answer and nothing is asked. A refresh GitHub does not
+   *  take ends the sign-in on this device: said, never tried again by itself. */
+  let renewing = null;
+  const renew = (stale) => {
+    if (!renewing) renewing = (async () => {
+      try {
+        const found = await kept();
+        if (found.kind !== "app" || !found.token) return;
+        if (stale && found.token !== stale) return;  // (renewed meanwhile)
+        const out = async () => { await keep({ signed_out: true, ...(py.is_dict(found.user) ? { user: found.user } : {}) }); kind_now = "app"; throw new Refused(SIGNED_OUT, 401); };
+        if (!found.refresh) return out();
+        const told = await exchange({ refresh_token: found.refresh });
+        if (typeof told.access_token !== "string" || !told.access_token) return out();
+        await keep(pair(told, py.is_dict(found.user) ? found.user : null));
+      } finally { renewing = null; }
+    })();
+    return renewing;
+  };
+  github.renew = renew;
   /** Whose token it is, as GitHub says (GET /user): {login, id, name}, kept beside the token and asked once per token;
    *  null without a token, or when GitHub does not tell (offline, a token that may not ask). For the name in the
    *  libraries' histories (identify below): Shared Libraries, 2026-12-26. */
@@ -90,8 +178,8 @@
     try { told = await call(null, "GET", "/user"); } catch (e) { if (!(e instanceof Refused)) throw e; return null; }
     if (!py.is_dict(told) || typeof told.login !== "string" || !told.login) return null;
     const user = { login: told.login, id: told.id, name: typeof told.name === "string" && told.name.trim() ? told.name.trim() : told.login };
-    const now = await S.places.read_json(github.token_file(), {}, true);
-    if (now.token === found.token) await fs.write(github.token_file(), py.json_dumps({ ...now, user }, { indent: 2 }) + "\n");
+    const now = await kept();
+    if (now.token === found.token || (now.kind === "app" && found.kind === "app" && now.token)) await keep({ ...now, user });  // (a sign-in renewed meanwhile is the same account)
     return user;
   };
   /** A library's history is written in the account's name: user.name its name (or login) and user.email its
@@ -115,8 +203,43 @@
     const info = await call(need(url), "GET", "");
     return !!(py.is_dict(info.permissions) && info.permissions.push === true);
   };
+  /** (Back up to GitHub, 2026-12-27) The repositories this device's key reaches, as GitHub lists them for it
+   *  (GET /user/repos: for a fine-grained key, the ones it was given), newest first: {repos: [{name: "owner/name",
+   *  short, private, empty, push, created}], more}. `push`: the key may write to it (GitHub's permissions.push; one
+   *  that does not say counts as yes: the first sync asks). `empty` is a hint only (GitHub's "size" of 0). When GitHub refuses the list (a key that may
+   *  not ask): {repos: null, refused: status}, for the page to ask for an address instead. A wrong key, no
+   *  network and a rate limit are a Refused, as everywhere. */
+  github.repos = async () => {
+    await github.token();
+    let told;
+    if (kind_now === "app") {
+      // (A sign-in: the repositories the person let the app use, installation by installation.)
+      const places = await call(null, "GET", "/user/installations?per_page=100", { allow: [403, 404] });
+      told = places.refused ? places : [];
+      for (const one of (py.is_dict(places) && Array.isArray(places.installations) ? places.installations : [])) {
+        const got = await call(null, "GET", `/user/installations/${encodeURIComponent(one.id)}/repositories?per_page=100`, { allow: [403, 404] });
+        if (py.is_dict(got) && Array.isArray(got.repositories)) told.push(...got.repositories);
+      }
+      if (Array.isArray(told)) told.sort((a, b) => (String(b.created_at || "") < String(a.created_at || "") ? -1 : 1));
+    } else told = await call(null, "GET", "/user/repos?per_page=100&sort=created&direction=desc", { allow: [403, 404] });
+    if (!Array.isArray(told)) return { repos: null, refused: (told && told.refused) || 0 };  // (no "error": a page takes that for a failed request)
+    const repos = told.filter((r) => py.is_dict(r) && typeof r.full_name === "string" && github.parse(r.full_name))
+      .map((r) => ({ name: r.full_name, short: String(r.name || r.full_name.split("/")[1]), private: r.private === true, empty: r.size === 0,
+        push: !py.is_dict(r.permissions) || r.permissions.push === true, created: typeof r.created_at === "string" ? r.created_at : "" }));
+    return { repos, more: told.length >= 100 };
+  };
+  /** One repository, before a library is first sent to it: {name, private, push (the key may write to it), empty
+   *  (it has no commit at all: GitHub answers 409 for its commits)}. */
+  github.look = async (url) => {
+    const at = need(url), info = await call(at, "GET", "");
+    const first = await call(at, "GET", "/commits?per_page=1", { allow: [409] });
+    return { name: typeof info.full_name === "string" && github.parse(info.full_name) ? info.full_name : named(at), private: info.private === true,
+      push: !!(py.is_dict(info.permissions) && info.permissions.push === true), empty: !Array.isArray(first) || !first.length };
+  };
+  /** The key removed, or the sign-in ended, on this device (nothing changes on GitHub). */
   github.remove_token = async () => {
     if (await fs.isfile(github.token_file())) await fs.remove(github.token_file());
+    kind_now = "";
     return github.describe();
   };
 
@@ -125,11 +248,12 @@
   /** A status GitHub answered, as a sentence a person can act on. */
   const words = (at, method, status, said) => {
     const name = at ? named(at) : "that";
-    if (status === 401) return "GitHub did not accept the token: it is wrong, or it has expired. Make a new one and swap it in (History, GitHub token).";
+    const app = kind_now === "app", it = app ? "the tool" : "this key", It = app ? "The tool" : "The key";
+    if (status === 401) return app ? SIGNED_OUT : "GitHub did not accept the key: it is wrong, or it has expired. Make a new one on GitHub and paste it in its place.";
     if (status === 403 || status === 404) {
       return method === "GET"
-        ? `GitHub shows this token no repository ${name}: the address is wrong, or the token does not cover it. The token needs access to ${name} with Contents: Read and write.`
-        : `GitHub did not let this token write to ${name}: the token needs access to that repository with Contents: Read and write (Edit the token on GitHub).`;
+        ? `GitHub shows ${it} no repository ${name}: the address is wrong, or ${app ? "you have not let the tool use it" : "the key does not cover it"}. ${It} needs access to ${name}${app ? " (History, More, Choose repositories on GitHub)" : " with Contents: Read and write"}.`
+        : `GitHub did not let ${it} write to ${name}: ${app ? "you may read that repository and not change it, or the tool may not use it (History, More, Choose repositories on GitHub)" : "the key needs access to that repository with Contents: Read and write (edit the key on GitHub, or make another)"}.`;
     }
     if (status === 409) return `GitHub could not do that in ${name} just now (${said || "the repository is busy or empty"}).`;
     if (status === 422) return `GitHub refused what was sent to ${name} (${said || "it did not fit"}).`;
@@ -141,8 +265,8 @@
    *  {refused: status, message} instead of thrown). A rate limit of a few seconds is waited out; a longer one, a
    *  refusal and no network are a Refused in plain words. */
   const call = async (at, method, path, options = {}) => {
-    const token = await github.token();
-    if (!token) throw new Refused(github.NO_TOKEN, 401);
+    let token = await github.token(), renewed = false;
+    if (!token) throw new Refused(kind_now === "app" ? SIGNED_OUT : github.NO_TOKEN, 401);
     const url = github.api() + (at ? `/repos/${encodeURIComponent(at.owner)}/${encodeURIComponent(at.repo)}` : "") + path;
     for (let attempt = 0; ; attempt++) {
       let answer;
@@ -165,8 +289,10 @@
       if (status === 429 || (status === 403 && (wait > 0 || left === "0" || /rate limit|abuse/i.test(said)))) {
         const seconds = wait || (left === "0" && reset ? Math.max(1, Math.ceil(reset - py.time())) : 60);
         if (seconds <= 30 && attempt < 3) { tell(`GitHub asks to wait ${seconds} s…`); await py.sleep(seconds); continue; }
-        throw new Refused(`GitHub asks to wait: too many requests were made with this token. Try again ${seconds <= 90 ? "in a minute" : "after " + clock(py.time() + seconds)}; what was done so far is kept.`, status);
+        throw new Refused(`GitHub asks to wait: too many requests were made from this device. Try again ${seconds <= 90 ? "in a minute" : "after " + clock(py.time() + seconds)}; what was done so far is kept.`, status);
       }
+      // (A sign-in's token GitHub no longer takes: renewed once, and the request made once more.)
+      if (status === 401 && kind_now === "app" && !renewed) { renewed = true; await renew(token); token = await github.token(); if (!token) throw new Refused(SIGNED_OUT, 401); continue; }
       if ((options.allow || []).includes(status)) return { refused: status, message: said };
       if (status >= 500 && attempt < 2) { await py.sleep(1 + attempt); continue; }
       throw new Refused(words(at, method, status, said), status);
@@ -446,7 +572,7 @@
     const made = await call(at, "PUT", `/contents/${github.SEED}`, { allow: [403, 404, 409, 422],
       body: { message: "Start the repository for slide-deck\n\nThis commit is replaced by the library's own history at once.", content: btoa("slide-deck: the first sync is under way.\n"), branch } });
     if (made.refused || !made.commit || !made.commit.sha) {
-      throw new Refused(`The repository ${named(at)} on GitHub is empty, and it could not be started from here${made.refused === 403 || made.refused === 404 ? " (the token may not write to it: it needs Contents: Read and write)" : ""}. `
+      throw new Refused(`The repository ${named(at)} on GitHub is empty, and it could not be started from here${made.refused === 403 || made.refused === 404 ? (kind_now === "app" ? " (GitHub does not let the tool write to it)" : " (the key may not write to it: it needs Contents: Read and write)") : ""}. `
         + "On GitHub, open the repository, choose “creating a new file” (or “Add a README”) and commit it. Then press Start syncing again: this library's history is joined with it.", made.refused || 0);
     }
     return made.commit.sha;

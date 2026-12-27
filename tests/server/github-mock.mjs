@@ -25,9 +25,47 @@ const HEX = /^[0-9a-f]{40}$/;
 // `users`: more tokens, each an account of its own: {"<token>": {login, id, name, push}}; `push: false` is an
 // account that may read the repositories and not write to them (GET /repos/o/r says permissions.push false, a write
 // is 403). GET /user says whose token it is (the first token's account is "mock-user", id 1, which may push).
-export async function start({ port = 0, root, token = "mock-token-0000", users = {} } = {}) {
+// `repos: ["owner/name", …]`: the only repositories that token reaches, as a fine-grained token given "Only select
+// repositories" (any other is 404 to it; without `repos`, every repository under <folder>). `list: false`: GET
+// /user/repos is refused (403) for that token. GET /user/repos lists what the token reaches, newest first, in
+// GitHub's shape (full_name, name, owner.login, private, size: 0 for an empty one, permissions, created_at).
+// UNVERIFIED against the real API: that a fine-grained token limited to selected repositories is listed exactly
+// those, and that each entry carries "permissions" for such a token.
+//
+// "Sign in with GitHub" (a GitHub App's user tokens), stood in for too. `people: {ada: {login, id, name, installs:
+// [{id, repos: ["owner/name", …]}]}}` are the accounts that can sign in; mock.set({person: "ada"}) says who sits at
+// the browser. The stand-ins:
+//   GET  /login/oauth/authorize?client_id&state&redirect_uri   GitHub's page: answers 302 back to redirect_uri with
+//        ?code=<made up, used once>&state=<as given>
+//   GET  /apps/<slug>/installations/new   GitHub's page where a person chooses repositories: applies
+//        mock.set({grant: ["owner/name"]}) to the person's first installation (made when there is none) and
+//        answers 302 to mock.set({callback}) with ?code=…&installation_id=…&setup_action=install (no state)
+//   POST /login/exchange   the sign-in Worker (worker/slidekit-login.js): {"code"} → {access_token, expires_in,
+//        refresh_token, refresh_token_expires_in, token_type}; {"refresh_token"} → a NEW pair, the old refresh token
+//        and the old access token dead. A code or refresh token that is unknown or used: status 200 with
+//        {"error": "bad_verification_code" | "bad_refresh_token", "error_description"} (seen on the real exchange).
+//        `expires_in` is mock.set({expires_in: seconds}) (default 28800).
+//   GET  /user/installations, /user/installations/<id>/repositories   what the person let the app use
+// mock.expire() makes every access token handed out so far dead at once (GitHub then answers 401, as for an expired
+// one); mock.forget() makes every refresh token dead. mock.exchanges() counts the questions to the exchange.
+// UNVERIFIED against the real GitHub: the shapes of the two installation listings for a user token (taken from the
+// documentation), the parameters GitHub adds when it comes back from the installation page, and that an access
+// token is dead the moment its pair is renewed.
+export async function start({ port = 0, root, token = "mock-token-0000", users = {}, people = {} } = {}) {
   const accounts = { [token]: { login: "mock-user", id: 1, name: "Mock User", push: true }, ...users };
-  const state = { fail: "", truncate: 0, wait: 2, stats: {}, limited: 0 };
+  const state = { fail: "", truncate: 0, wait: 2, stats: {}, limited: 0, person: Object.keys(people)[0] || "", expires_in: 28800, callback: "", grant: [] };
+  // The sign-in: codes handed out and not used yet, refresh tokens that still work, how often the exchange was asked.
+  const codes = new Map(), refreshes = new Map();
+  let made = 0, exchanged = 0;
+  const word = (prefix) => `${prefix}_mock${String(++made).padStart(4, "0")}${Math.random().toString(36).slice(2, 12)}${"0".repeat(20)}`.slice(0, 40);
+  const code_for = (who) => { const code = word("code"); codes.set(code, who); return code; };
+  /** A new pair for a person: the access token is an account like a pasted one, reaching what its installations hold. */
+  const pair_for = (who) => {
+    const person = people[who], access = word("ghu"), refresh = word("ghr");
+    accounts[access] = { login: person.login, id: person.id, name: person.name, app: who, get repos() { return (person.installs || []).flatMap((i) => i.repos); } };
+    refreshes.set(refresh, { who, access });
+    return { access_token: access, expires_in: state.expires_in, refresh_token: refresh, refresh_token_expires_in: 15897600, token_type: "bearer", scope: "" };
+  };
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "github-mock-"));
   let serial = 0;
 
@@ -160,11 +198,47 @@ export async function start({ port = 0, root, token = "mock-token-0000", users =
     // ---- the mock's own addresses
     if (url.pathname === "/_mock/set" && request.method === "POST") {
       if (body.reset) state.stats = {};
-      for (const key of ["fail", "truncate", "wait"]) if (key in body) state[key] = body[key];
+      for (const key of ["fail", "truncate", "wait", "person", "expires_in", "callback", "grant"]) if (key in body) state[key] = body[key];
       state.limited = 0;
       return send(200, { fail: state.fail, truncate: state.truncate });
     }
     if (url.pathname === "/_mock/stats") return send(200, state.stats);
+    // ---- Sign in with GitHub: GitHub's pages and the Worker
+    if (url.pathname === "/login/oauth/authorize" && request.method === "GET") {
+      const back = new URL(url.searchParams.get("redirect_uri") || "http://127.0.0.1/");
+      if (!people[state.person] || !url.searchParams.get("client_id")) return fail(404, "Not Found");
+      back.searchParams.set("code", code_for(state.person));
+      if (url.searchParams.get("state")) back.searchParams.set("state", url.searchParams.get("state"));
+      return send(302, null, { Location: back.href });
+    }
+    if (/^\/apps\/[\w.-]+\/installations\/new$/.test(url.pathname) && request.method === "GET") {
+      const person = people[state.person];
+      if (!person || !state.callback) return fail(404, "Not Found");
+      person.installs = person.installs || [];
+      if (!person.installs.length) person.installs.push({ id: 9000 + Object.keys(people).indexOf(state.person), repos: [] });
+      for (const one of state.grant || []) if (!person.installs[0].repos.includes(one)) person.installs[0].repos.push(one);
+      const back = new URL(state.callback);
+      back.searchParams.set("code", code_for(state.person));
+      back.searchParams.set("installation_id", String(person.installs[0].id));
+      back.searchParams.set("setup_action", "install");
+      return send(302, null, { Location: back.href });
+    }
+    if (url.pathname === "/login/exchange" && request.method === "POST") {
+      exchanged++;
+      if (body.code) {
+        const who = codes.get(String(body.code));
+        codes.delete(String(body.code));
+        return who ? send(200, pair_for(who)) : send(200, { error: "bad_verification_code", error_description: "The code passed is incorrect or expired.", error_uri: "https://docs.github.com/" });
+      }
+      if (body.refresh_token) {
+        const was = refreshes.get(String(body.refresh_token));
+        refreshes.delete(String(body.refresh_token));
+        if (!was) return send(200, { error: "bad_refresh_token", error_description: "The refresh token passed is incorrect or expired.", error_uri: "https://docs.github.com/" });
+        delete accounts[was.access];
+        return send(200, pair_for(was.who));
+      }
+      return send(400, { error: "a code or a refresh_token is needed" });
+    }
     // ---- who asks
     const m = /^\/repos\/([^/]+)\/([^/]+)(\/.*)?$/.exec(decodeURIComponent(url.pathname));
     const rest = m ? m[3] || "" : "", write = request.method !== "GET";
@@ -178,11 +252,45 @@ export async function start({ port = 0, root, token = "mock-token-0000", users =
     if (state.fail === "403") return fail(403, "Resource not accessible by personal access token");
     if ((state.fail === "readonly" || account.push === false) && write) return fail(403, "Resource not accessible by personal access token");
     if (url.pathname === "/user" && !write) return send(200, { login: account.login, id: account.id, name: account.name === undefined ? null : account.name, type: "User" });
+    let p;
+    const reaches = (o, n) => !account.repos || account.repos.some((r) => r.toLowerCase() === `${o}/${n}`.toLowerCase());
+    if (url.pathname === "/user/repos" && !write) {
+      if (account.list === false) return fail(403, "Resource not accessible by personal access token");
+      const all = [];
+      for (const o of fs.readdirSync(root)) {
+        if (!fs.statSync(path.join(root, o)).isDirectory()) continue;
+        for (const d of fs.readdirSync(path.join(root, o))) {
+          const n = d.replace(/\.git$/, ""), dir = repo_of(o, n);
+          if (!dir || !d.endsWith(".git") || !reaches(o, n)) continue;
+          const made = fs.statSync(path.join(dir, "HEAD"));
+          all.push({ id: all.length + 1, name: n, full_name: `${o}/${n}`, owner: { login: o, id: 1, type: "User" }, private: !/public/.test(n), size: empty(dir) ? 0 : 1,
+            default_branch: default_branch(dir), created_at: new Date(made.birthtimeMs || made.mtimeMs).toISOString().replace(/\.\d+Z$/, "Z"), made: made.birthtimeMs || made.mtimeMs,
+            permissions: { admin: false, maintain: false, push: state.fail !== "readonly" && account.push !== false, triage: false, pull: true } });
+        }
+      }
+      all.sort((a, b) => b.made - a.made || (a.full_name < b.full_name ? -1 : 1));
+      const per = Math.max(1, Math.min(100, Number(url.searchParams.get("per_page") || 30)));
+      return send(200, all.slice(0, per).map(({ made, ...rest }) => rest));
+    }
+    // ---- what a signed-in person let the app use
+    const listing = (o, n) => { const dir = repo_of(o, n), born = fs.statSync(path.join(dir, "HEAD")); return { id: 1, name: n, full_name: `${o}/${n}`, owner: { login: o, id: 1, type: "User" }, private: !/public/.test(n), size: empty(dir) ? 0 : 1,
+      default_branch: default_branch(dir), created_at: new Date(born.birthtimeMs || born.mtimeMs).toISOString(), permissions: { admin: false, maintain: false, push: account.push !== false, triage: false, pull: true } }; };
+    if (url.pathname === "/user/installations" && !write) {
+      if (!account.app) return fail(403, "You must authenticate with an access token authorized to a GitHub App in order to list installations");
+      const installs = people[account.app].installs || [];
+      return send(200, { total_count: installs.length, installations: installs.map((i) => ({ id: i.id, account: { login: account.login, id: account.id }, repository_selection: "selected", app_slug: "mock-app" })) });
+    }
+    if ((p = /^\/user\/installations\/(\d+)\/repositories$/.exec(url.pathname)) && !write) {
+      const install = account.app && (people[account.app].installs || []).find((i) => String(i.id) === p[1]);
+      if (!install) return fail(404, "Not Found");
+      const there = install.repos.filter((r) => repo_of(...r.split("/")));
+      return send(200, { total_count: there.length, repository_selection: "selected", repositories: there.map((r) => listing(...r.split("/"))) });
+    }
     if (!m) return fail(404, "Not Found");
+    if (!reaches(m[1], m[2])) return fail(404, "Not Found");
     const [, owner, name] = m, dir = repo_of(owner, name), base = api(`http://${request.headers.host}`, owner, name);
     if (!dir) return fail(404, "Not Found");
     const EMPTY = "Git Repository is empty.";
-    let p;
     // ---- the repository
     if (rest === "" && !write) return send(200, { id: 1, name, full_name: `${owner}/${name}`, private: true, default_branch: default_branch(dir), permissions: { admin: false, push: state.fail !== "readonly" && account.push !== false, pull: true } });
     // ---- refs
@@ -275,7 +383,9 @@ export async function start({ port = 0, root, token = "mock-token-0000", users =
     return fail(404, "Not Found");
   });
   await new Promise((done) => server.listen(port, "127.0.0.1", done));
-  return { server, port: server.address().port, url: `http://127.0.0.1:${server.address().port}`, token, stats: () => state.stats,
+  return { server, port: server.address().port, url: `http://127.0.0.1:${server.address().port}`, token, stats: () => state.stats, people,
+    code: (who) => code_for(who || state.person), exchanges: () => exchanged,
+    expire: () => { for (const [t, a] of Object.entries(accounts)) if (a.app) delete accounts[t]; }, forget: () => refreshes.clear(),
     set: (changes) => { if (changes.reset) state.stats = {}; Object.assign(state, changes); delete state.reset; state.limited = 0; },
     close: () => new Promise((done) => { fs.rmSync(scratch, { recursive: true, force: true }); server.close(done); server.closeAllConnections && server.closeAllConnections(); }) };
 }

@@ -982,20 +982,42 @@
   // first visit waits for the examples to be fetched: nothing here says a library was made on this device yet.
   const HOSTED = typeof window.SLIDE_BASE === "string";
   const early = () => { if (HOSTED && !local.get("library:made", false) && !document.querySelector(".first-run")) firstRunBrowser({ offer: "/lib/slides" }); };
-  // A library kept on this device only says so beside its name, with the way to a copy on GitHub (History's Sync).
-  async function backUp() {
-    document.querySelector(".backup-offer")?.remove();
+  // Beside the library's name, where its other copy is (GET /api/sync/brief, asked again every minute while the page
+  // shows): one kept on this device only says so, with the way to a copy on GitHub (core/backup.js's dialog); one
+  // that has a copy says where and since when, or what went wrong with a way to try again.
+  let backUpTimer = 0, backUpWhere = null;
+  async function backUp(where = backUpWhere) {
+    backUpWhere = where;
     const brief = await get("/api/sync/brief").catch(() => null);
-    if (!brief || brief.upstream) return;
-    document.getElementById("status").append(h("span", { className: "backup-offer" }, "On this device only · ",
-      button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it", () => core.openHistory(), "link-button")));
+    document.querySelector(".backup-offer")?.remove();
+    if (!brief) return;
+    const line = h("span", { className: "backup-offer" });
+    const retry = (words, tip) => button(words, tip, async () => { line.textContent = "Trying again…"; await post("/api/sync/now", {}).catch(() => null); backUp(); }, "link-button");
+    const repo = brief.repo ? h("a", { href: "https://github.com/" + brief.repo, target: "_blank", rel: "noopener noreferrer", title: "Open it on GitHub" }, brief.repo) : "GitHub";
+    if (!brief.upstream) {
+      line.append("On this device only · ", button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it",
+        () => core.backUp({ name: where && where.name, path: where && where.path, done: () => backUp() }), "link-button"));
+    } else if (brief.signed_out) {
+      line.append("Signed out of GitHub · ", button("Sign in again", "Syncing waits until you do; your library is safe on this device",
+        () => core.backupModule().then((kit) => kit.signInNow({ then: "sync" })).then((went) => { if (!went) core.openHistory(); }), "link-button"));
+    } else if (brief.paused) {
+      line.append("Backup paused: the copy on GitHub changed the same lines · ", button("Choose which to keep", "Version history lists the files, with keep mine or take theirs for each", () => core.openHistory(), "link-button"));
+    } else if (brief.problem) {
+      line.append("Backup failed: " + brief.problem.replace(/\.$/, "") + " · ", retry("Try again", "Bring in what GitHub has, then send what it lacks"));
+    } else {
+      line.append("Backed up to ", repo, brief.ahead ? ` · ${brief.ahead} version${brief.ahead === 1 ? "" : "s"} not sent yet · ` : ` · ${core.ago(brief.synced)}`,
+        brief.ahead ? retry("Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after the last change)" : "")) : "");
+    }
+    document.getElementById("status").append(line);
+    clearInterval(backUpTimer);
+    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) backUp(); }, 60000);
   }
   function firstRun(where) {
     if (HOSTED) local.set("library:made", !where.first);
     if (where.first && where.browser && document.querySelector(".first-run")) return;  // (drawn early: left as it is, with what is typed in it)
     document.querySelector(".first-run")?.remove();
     document.body.classList.toggle("first-visit", !!(where.first && where.browser));
-    if (HOSTED && where.own) backUp();
+    if (HOSTED && where.own) backUp(where);
     if (!where.first || (where.demo && remembered("first-run-later", false))) return;
     if (where.browser) return firstRunBrowser(where);
     const path = h("input", { type: "text", value: where.offer, spellcheck: false, ariaLabel: "Folder for your library",
@@ -1168,4 +1190,15 @@
   if (HOSTED && navigator.serviceWorker) navigator.serviceWorker.controller?.postMessage("slide-deck:warm");
   early();
   load();
+  // GitHub came back from "Sign in with GitHub" (?code=…): the sign-in is finished (core/backup.js, returned) and what
+  // was begun goes on: the backup dialog, the library to add, or the sync that waited for it.
+  // (`said`: the address's query as the page opened with it; showing a tab has written the address anew by now.)
+  if (HOSTED && said.get("code")) {
+    core.backupModule().then((kit) => kit.returned((text, bad) => toast([text], bad), said)).then((follow) => {
+      if (!follow) return null;
+      if (follow.then === "backup") return core.backUp({ done: () => backUp() });
+      if (follow.then === "add") return window.SlideShared.fromGitHub();
+      return post("/api/sync/now", {}).catch(() => null).then(() => backUp());
+    }).catch((error) => toast(["Signing in did not work: " + error.message], true));
+  }
 })();

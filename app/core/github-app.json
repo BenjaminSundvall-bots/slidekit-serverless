@@ -1,0 +1,6 @@
+{
+  "app": "slidekit-serverless",
+  "client_id": "Iv23libsH496ggKpmhHL",
+  "exchange": "https://slidekit-login.benjaminsundvallbots.workers.dev",
+  "callback": "https://benjaminsundvall-bots.github.io/slidekit-serverless/"
+}

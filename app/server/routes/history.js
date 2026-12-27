@@ -51,7 +51,10 @@
   // With ?repo=owner/repository (a link from another device, core/other-device.js): also `library`, the folder of the
   // library known here that syncs with that repository, or "".
   routes.get_github_token = async (asked) => {
-    const said = await S.github.describe(), want = asked && asked.repo ? S.github.address(asked.repo) : null;
+    // (`signin`: where "Sign in with GitHub" goes, when this copy of the tool may offer it: github.app.)
+    const app = await S.github.app();
+    const said = { ...(await S.github.describe()), ...(app ? { signin: { app: app.app, client_id: app.client_id, authorize: app.authorize, install: app.install, manage: app.manage } } : {}) };
+    const want = asked && asked.repo ? S.github.address(asked.repo) : null;
     if (!want) return said;
     let library = "";
     for (const known of await S.libraries.known()) {
@@ -62,6 +65,25 @@
     return { ...said, library };
   };
 
+  // (here only; Back up to GitHub, 2026-12-27) What the saved key reaches: whose it is and the repositories it may
+  // write to (github.repos), for the page to offer by name. {saved: false} without a key; {error, refused} when
+  // GitHub says no (401: a wrong key) or cannot be reached (0); {repos: null, refused, error} when only the list is
+  // refused. With ?repo=owner/repository: that one repository instead ({repo: {name, private, push, empty}}).
+  // Never an answer of 400 or more: each of these is something the page says in words.
+  routes.get_github_repos = async (asked) => {
+    const said = await S.github.describe(), who = { saved: true, ending: said.ending, kind: said.kind };
+    if (!said.saved) return { saved: false, repos: null, signed_out: said.signed_out };
+    try {
+      if (asked && asked.repo) return { ...who, repo: await S.github.look(asked.repo) };
+      const listed = await S.github.repos(), user = await S.github.whoami().catch(() => null);
+      return { ...who, user: user ? user.name : "", login: user ? user.login : "", ...listed };
+    } catch (e) {
+      if (!(e instanceof S.github.Refused)) throw e;
+      // (a sign-in that ended while this was asked: said as signed out, which is what the device now is)
+      return { ...who, repos: null, problem: e.message, refused: e.status || 0, fatal: true, signed_out: (await S.github.describe()).signed_out };
+    }
+  };
+
   routes.post_github_token_reveal = async (h, _c) => {
     // The token itself ({"reveal": true} → {"token": "…"}), for "Use on another device" (core/other-device.js) to
     // show as a code, a link and text: the one answer that holds it, only to a request that asks in these words,
@@ -69,8 +91,9 @@
     let told = null;
     try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
     if (!py.is_dict(told) || told.reveal !== true) return h.send_json({ error: "bad request" }, 400);
+    if ((await S.github.describe()).kind === "app") return h.send_json({ error: "A sign-in cannot be taken to another device: sign in with GitHub there." }, 404);
     const token = await S.github.token();
-    return token ? h.send_json({ token }) : h.send_json({ error: "No GitHub token is saved on this device." }, 404);
+    return token ? h.send_json({ token }) : h.send_json({ error: "No GitHub key is saved on this device." }, 404);
   };
 
   routes.post_github_token = async (h, _c) => {
@@ -86,10 +109,21 @@
     }
     // ({"keep": true}: a token that differs from the one saved is not put in its place; the answer then says
     // "other": true, for the page to ask first. A link from another device, core/other-device.js.)
-    const now = told.keep === true ? await S.github.token() : "";
+    const now_saved = await S.github.token(), before = await S.places.read_json(S.github.token_file(), {}, true);
+    const now = told.keep === true ? now_saved : "";
     if (now && told.token.trim() && now !== told.token.trim()) return h.send_json({ ...(await S.github.describe()), other: true });
     try {
       const said = await S.github.set_token(told.token);
+      // ({"check": true}, Back up to GitHub: GitHub is asked at once whether it takes the key. One it does not accept
+      // (401) is not kept: the key that was saved before stays, and the answer says so in words.)
+      if (told.check === true && said.saved) {
+        try { await S.github.call(null, "GET", "/user"); }
+        catch (e) {
+          if (!(e instanceof S.github.Refused)) throw e;
+          if (e.status === 401) { if (before.token || before.signed_out) await S.fs.write(S.github.token_file(), py.json_dumps(before, { indent: 2 }) + "\n"); else await S.github.remove_token(); }
+          if (e.status === 401 || e.status === 0) return h.send_json({ ...(await S.github.describe()), saved: false, problem: e.message, refused: e.status });
+        }
+      }
       // (Whose token it is, asked of GitHub once: the libraries' histories are written in that name from now on,
       // unless one names someone already: github.identify.)
       if (said.saved) {
@@ -99,6 +133,24 @@
       return h.send_json({ ...said, ...(now ? { same: true } : {}) });
     }
     catch (e) { if (!(e instanceof S.github.Refused)) throw e; return h.send_json({ error: e.message }, 400); }
+  };
+
+  // (here only; Sign in with GitHub, 2026-12-27) GitHub came back to the page with a code ({"code": "…"}): the
+  // backend exchanges it (github.signin_app), keeps the access on this device and asks whose it is. The answer is
+  // describe() and `user`; a code GitHub does not take, or no network: {problem, refused}, never 400 or more, never a token.
+  routes.post_github_signin = async (h, _c) => {
+    let told = null;
+    try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
+    if (!py.is_dict(told) || typeof told.code !== "string" || !told.code) return h.send_json({ error: "bad request" }, 400);
+    try {
+      const said = await S.github.signin_app(told.code), user = await S.github.whoami().catch(() => null);
+      if (user) { said.user = user.name; said.login = user.login; said.name = user.name; for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false); }
+      S.sync.STATE.error = "";
+      return h.send_json(said);
+    } catch (e) {
+      if (!(e instanceof S.github.Refused)) throw e;
+      return h.send_json({ ...(await S.github.describe()), problem: e.message, refused: e.status || 0 });
+    }
   };
 
   routes.get_version = async (a) => ({ text: await S.deck.slide_version(a.file || "", a.id || "") });
@@ -154,4 +206,4 @@
     h.send_json(await S.history.save_version(text("text")));
 })(typeof self !== "undefined" ? self : globalThis);
 // Not carried over: nothing. (post_beat also does one round of history.sweep(), which Python's thread did, and it,
-// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, post_github_token, post_github_token_reveal.)
+// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, get_github_repos, post_github_token, post_github_token_reveal, post_github_signin.)

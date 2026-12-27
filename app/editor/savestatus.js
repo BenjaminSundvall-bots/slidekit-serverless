@@ -51,7 +51,7 @@ window.SlideSaveStatus = (() => {
   let brief = null, asked = 0, key = "", turn = 0, last = null; // last: { s, how } of the latest dress(), drawn again when the server answers
   const clock = (date) => date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const versions = (n) => `${n} version${n === 1 ? "" : "s"}`;
-  const waits = () => !!brief && brief.upstream && (brief.ahead > 0 || !!brief.problem || brief.paused);
+  const waits = () => !!brief && brief.upstream && (brief.ahead > 0 || !!brief.problem || brief.paused || brief.signed_out);
   async function ask() {
     asked = Date.now();
     const mine = turn += 1;
@@ -66,6 +66,7 @@ window.SlideSaveStatus = (() => {
   // What is said about sending, for the hover line and the popup: "" without an upstream.
   function sending(how) {
     if (!brief || !brief.upstream) return "";
+    if (brief.signed_out) return "signed out of GitHub: sign in again from the library page (your work is saved here)";
     if (brief.paused) return "syncing is paused: the other copy changed the same lines (History says which)";
     if (brief.problem) return "not synced: " + brief.problem;
     if (brief.ahead > 0) return versions(brief.ahead) + " to send" + (brief.auto ? "" : " (syncing by itself is off)");
@@ -85,7 +86,7 @@ window.SlideSaveStatus = (() => {
     const rest = state === "calm" || !state;
     const now = `${state}|${!!how.open}|${how.version ? how.version.getTime() : 0}|${!!how.manual}`;
     if (!again && (now !== key || Date.now() - asked > 300000)) { key = now; if (rest) ask(); }
-    const up = !!brief && brief.upstream, trouble = up && (brief.paused || !!brief.problem);
+    const up = !!brief && brief.upstream, trouble = up && (brief.paused || !!brief.problem || !!brief.signed_out);
     const disk = state === "busy" ? "dot" : state === "bad" || state === "ask" ? "bad" : "check";
     const cloud = !up ? "" : trouble ? "bad" : rest && !brief.ahead && !how.open && !how.manual ? "check" : "dot";
     s.dataset.save = disk === "dot" ? "saving" : disk === "bad" ? "unsaved" : cloud === "bad" ? "trouble" : cloud === "check" ? "synced" : "saved";
@@ -95,7 +96,20 @@ window.SlideSaveStatus = (() => {
     s.title = (how.saved ? "Saved " + clock(how.saved) : "Saved") + (sent ? " · " + sent : how.manual ? " · not a version yet (Save version makes one)" : how.version ? " · version " + clock(how.version) : "");
   }
   // For the popup: one line about sending and the Sync now button ([] without an upstream). `done`: after a sync.
-  function inPop(how, done) {
+  // (The browser version, a library kept on this device only: one line saying so and "Back up to GitHub…", the
+  // library page's own dialog, core/backup.js; `shut` closes the popup first.)
+  function inPop(how, done, shut) {
+    if (brief && !brief.upstream && typeof window.SLIDE_BASE === "string") {
+      const line = document.createElement("p"), button = document.createElement("button");
+      line.className = "ss-line";
+      line.textContent = "On this device only.";
+      button.type = "button";
+      button.className = "ss-now";
+      button.textContent = "Back up to GitHub…";
+      button.title = "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it";
+      button.addEventListener("click", () => { if (shut) shut(); window.SlideCore.backUp({ done: () => ask() }); });
+      return [line, button];
+    }
     if (!brief || !brief.upstream) return [];
     const line = document.createElement("p"), button = document.createElement("button");
     line.className = "ss-line";

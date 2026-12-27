@@ -188,10 +188,17 @@ a comparison and an update. The rest, *ask Benjamin before implementing*:
 
 Live editing by several people at once is 0.17 Together, not this.
 
-## Sign In *(planned, an update of its own; its place in the order is not decided)*
+## Sign In *(partly built 2026-12-27; the rest an update of its own, its place in the order not decided)*
 
-From Benjamin, 2026-12-26. Today the browser version reaches GitHub with a token the person makes by hand
-and pastes in (and carries to another device as a code to scan). This update replaces that:
+From Benjamin, 2026-12-26. The browser version reached GitHub only with a token the person made by hand
+and pasted in (and carried to another device as a code to scan). This update replaces that.
+
+Built (2026-12-27; `app/core/backup.js`, `app/server/github.js`, `worker/`; tried against a stand-in only,
+not yet against GitHub itself): Sign in with GitHub in "Back up to GitHub…" and in "I already have a library on
+GitHub", access renewed by itself, Sign out; the repositories the tool may use listed and chosen with a click;
+the history written in the GitHub account's name. Remaining: making a repository from the tool (today a link to
+GitHub's page, filled in), seeing who a library is shared with and inviting someone, the account's picture,
+names on comments, GitLab.
 
 - **Sign in with GitHub.** A button; GitHub asks which repositories the tool may use; each device gets its
   own access, renewed by itself, with nothing to copy. It is a GitHub App, and it needs one small hosted

@@ -111,7 +111,7 @@ if (process.argv[2] === "--device") {
 
     // ---- words for what goes wrong, before anything is set
     let a = await A.post("/api/sync/test", { url: URL });
-    ok("no token: said in words", a.ok === false && /No GitHub token/.test(a.error), JSON.stringify(a));
+    ok("no key: said in words", a.ok === false && /no access to GitHub yet/.test(a.error), JSON.stringify(a));
     a = await A.post("/api/github/token", { token: "github_pat_mock_0000000000000000WXYZ" });
     ok("the token is saved and only its end is told", a.saved === true && a.ending === "WXYZ" && !JSON.stringify(a).includes("github_pat"), JSON.stringify(a));
     ok("the token is in /config, not in the library", fs.existsSync(path.join(A.dir, "config", "github.json")) && !fs.existsSync(path.join(A.lib, "github.json")));

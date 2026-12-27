@@ -14,7 +14,7 @@ presentations/<name>/exports/     its exported copy (not in git)
 ```
 
 These live in the **library**: a folder that holds `slides/` and `presentations/`. In the browser a library is kept
-by the browser itself, on the device, and in a GitHub repository when it syncs (History → Sync address); a clone of that
+by the browser itself, on the device, and in a GitHub repository when it is backed up (Back up to GitHub… on the library page; History → More holds the address); a clone of that
 repository is the same folder on a disk. The commands below are for such a folder. The tool's
 own folder has a small demo library, the pitch and the tutorial (see [The examples](examples.md)), so everything works out of the box.
 Your own slides belong in a library of their own, outside the tool's folder, so that deleting

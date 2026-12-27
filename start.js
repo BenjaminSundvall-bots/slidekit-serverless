@@ -17,6 +17,7 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     // (What follows # is kept: a link from another device carries its token there, app/core/other-device.js. An
     // address with a # put in its own place would not be loaded again, so the page is reloaded.)
-    if (location.pathname.endsWith("/index.html")) location.replace(base + location.hash); else location.reload();
+    // (What follows ? is kept too: GitHub comes back from a sign-in with ?code=…&state=…, app/core/backup.js.)
+    if (location.pathname.endsWith("/index.html")) location.replace(base + location.search + location.hash); else location.reload();
   } catch (e) { say("The tool could not start: " + (e && e.message || e)); }
 })();

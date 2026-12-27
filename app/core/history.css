@@ -25,6 +25,11 @@
 .hp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
 .hp-url { flex: 1 1 220px; min-width: 0; padding: 5px var(--ui-space-2); font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 .hp-token a { color: var(--ui-accent-text); }
+/* (the browser version) The one line about the library's other copy, and what More holds (history.js hubLine, morePart). */
+.hp-backup { margin: var(--ui-space-1) 0 var(--ui-space-2); }
+.hp-grow { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.hp button.hp-more { background: transparent; border-color: transparent; color: var(--ui-text-soft); }
+.hp-more-body { margin: 0 0 var(--ui-space-3); padding: 0 var(--ui-space-3) var(--ui-space-3); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 /* "Use on another device" (core/other-device.js): the code dark on light in every scheme (od-swap where the text is the lighter). */
 .od-code { width: 260px; max-width: 100%; margin: var(--ui-space-3) auto; color: var(--ui-text); background-color: var(--ui-bar); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; }
 .od-code.od-swap { color: var(--ui-bar); background-color: var(--ui-text); }

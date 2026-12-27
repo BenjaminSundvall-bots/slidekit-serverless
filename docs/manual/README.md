@@ -4,7 +4,7 @@
 [Quick reference](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/keys.html) disagree, the Quick reference wins.
 
 **Since 2026-12-26 the tool is a page:** <https://benjaminsundvall-bots.github.io/slidekit-serverless/>, with nothing to install. Your libraries are kept in the
-browser and sync with GitHub (History → Sync address). These pages were written for the installed tool, so three things
+browser and are backed up to GitHub (Back up to GitHub… on the library page). These pages were written for the installed tool, so three things
 to know while reading them: a `./slide …` command is the command line of a clone of the tool (`python3 -B app/cli/main.py slide …`);
 `./run`, `./install` and `./uninstall` are gone; and the page in the browser does not yet make a PDF (print the exported file),
 has no Chat panel, and does not import PowerPoint or Beamer files (`./convert DIR import|export` does, on a library folder).

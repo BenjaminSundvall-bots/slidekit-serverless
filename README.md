@@ -3,7 +3,7 @@
 > **Serverless rewrite in progress.** The tool is being moved from a local Python server to a service worker, so it
 > runs from any static host with nothing to install: the pages are unchanged, and `app/server/` (its README says
 > how) answers what `app/backend/` did, over files kept in the browser. Try it at
-> <https://benjaminsundvall-bots.github.io/slidekit-serverless/>. Syncing with GitHub (History → sync, with a token) is new and has not
+> <https://benjaminsundvall-bots.github.io/slidekit-serverless/>. Backing a library up to GitHub (Back up to GitHub…: Sign in with GitHub, or a key) is new and has not
 > yet been tried against GitHub itself. Not there yet in the browser: PDF export (print the exported file), the chat. PowerPoint and Beamer conversion stays a command-line
 > tool (`./convert DIR import|export`, on a library that is a folder on your computer).
 
@@ -54,7 +54,7 @@ planned commands stamped SOON.
 
 Open <https://benjaminsundvall-bots.github.io/slidekit-serverless/> in a browser: nothing to install.
 The library page offers to make your library, kept in the browser, with the pitch and the tutorial in
-it. Open the tutorial and change things. History → Sync keeps a library in a GitHub repository.
+it. Open the tutorial and change things. Back up to GitHub… keeps a library in a GitHub repository of your own.
 
 The local install (the Python server, the launcher window, the .deb and Arch packages) was removed on
 2026-12-26; the Python that is left is the converter (`./convert DIR import|export` for PowerPoint and Beamer) and the reference the browser backend is checked against.

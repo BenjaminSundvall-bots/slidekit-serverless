@@ -1,3 +1,420 @@
+/* backup.css: "Back up to GitHub" (core/backup.js): the dialog's three steps, and the list of repositories a key
+   reaches (also in the library page's "from GitHub" half). Roles only (docs/DESIGN-LANGUAGE.md). */
+.core-ask.bk-ask { width: min(520px, calc(100vw - 2 * var(--ui-space-4))); max-width: none; max-height: calc(100dvh - 2 * var(--ui-space-4)); overflow-y: auto; box-sizing: border-box; }
+.bk-lead { color: var(--ui-text-soft); }
+.bk-steps { list-style: none; margin: var(--ui-space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--ui-space-3); }
+.bk-step { display: flex; gap: var(--ui-space-2); align-items: flex-start; }
+.bk-step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--ui-space-1); }
+.bk-step h3 { margin: 0; font-size: var(--ui-size-body); line-height: 1.6; }
+.bk-step.done h3 { color: var(--ui-text-soft); }
+.bk .hint { margin: 0; color: var(--ui-muted); font-size: var(--ui-size-label); }
+.bk-mark { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); font-weight: 700; font-size: var(--ui-size-label); color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
+.bk-mark.done { border-color: var(--ui-ok); color: var(--ui-ok); }
+.bk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bk a.button { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
+.bk-link { color: var(--ui-accent-text); }
+.bk .link-button { padding: 0; border: 0; background: none; color: var(--ui-accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
+.bk-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin: var(--ui-space-2) 0; }
+.bk-key, .bk-typed input, .bk-filter { box-sizing: border-box; width: 100%; min-width: 0; padding: 7px var(--ui-space-2); font: inherit; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.bk-field, .bk-typed { display: flex; flex-direction: column; gap: var(--ui-space-1); margin: var(--ui-space-2) 0; font-size: var(--ui-size-label); font-weight: 700; }
+.bk-typed[hidden], .bk-repo[hidden] { display: none; }
+.bk-busy, .bk-bad, .bk-done, .bk-signed { margin: var(--ui-space-3) 0 var(--ui-space-2); }
+.bk-busy { color: var(--ui-text-soft); }
+.bk-bad { padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius); background: color-mix(in srgb, var(--ui-danger) 14%, transparent); }
+.bk-done { font-weight: 700; }
+.bk-done .bk-mark { margin-right: var(--ui-space-1); }
+.bk-signed { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-text-soft); }
+.bk-step .bk-signed { margin: 0; }
+/* The repositories: one row each, the chosen one tinted (a large selected thing: a tint, not a fill). */
+.bk-repos { margin: var(--ui-space-2) 0; }
+.bk-repo-list { display: flex; flex-direction: column; max-height: 264px; overflow-y: auto; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.bk-filter { margin-bottom: var(--ui-space-1); }
+.bk-repo { display: flex; align-items: center; gap: var(--ui-space-2); padding: 6px var(--ui-space-2); cursor: pointer; }
+.bk-repo + .bk-repo { border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-repo:hover { background: var(--ui-hover); }
+.bk-repo:has(input:checked) { background: var(--ui-picked); }
+.bk-repo input { flex: none; margin: 0; accent-color: var(--ui-accent-text); }
+.bk-repo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.bk-repo-owner { font-weight: 400; color: var(--ui-muted); }
+.bk-tag { flex: none; padding: 0 6px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); color: var(--ui-muted); font-size: var(--ui-size-caption); line-height: 1.6; }
+.bk-other { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-size-label); }
+.bk :is(a, button, input):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (any-pointer: coarse) {
+  .bk a.button, .bk .button, .bk-key, .bk-typed input, .bk-filter { min-height: var(--ui-control-touch); }
+  .bk-repo { min-height: var(--ui-control-touch); }
+  .bk .link-button { min-height: var(--ui-control-touch); }
+  .bk-repo input { width: 22px; height: 22px; }
+}
+@media (max-width: 640px) {
+  .core-ask.bk-ask { padding: var(--ui-space-4); }
+}
+/* Sign in with GitHub: the one button, and the key as the other way under a quiet line. */
+.bk-signin .button { padding: var(--ui-space-2) var(--ui-space-4); }
+.bk-or { margin: var(--ui-space-4) 0 var(--ui-space-2); border: 0; border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-where { margin: var(--ui-space-3) 0 0; font-size: var(--ui-size-body); }
+.bk-ways { margin-top: var(--ui-space-3); font-size: var(--ui-size-label); }
+// backup.js: "Back up to GitHub" (window.SlideBackup; the browser version; Benjamin, 2026-12-27). A library kept on
+// this device only gets a copy in a repository on GitHub in three steps in which nothing is typed and one thing is
+// pasted: 1 make a place for it (GitHub's new-repository page, filled in), 2 make a key (GitHub's page for a
+// fine-grained token, filled in), 3 paste the key. The rest is done here: the key is saved on this device, GitHub
+// says whose it is and which repositories it may write to, the repository is chosen (by itself when there is one),
+// and the library is sent (the server's first sync, POST /api/sync/upstream). Opened from the library page's status
+// line, the editor's save status and the History panel (core.backUp()); the question is SlideCore.ask's dialog.
+// Two pieces are used elsewhere too: chooser() (the repositories a key reaches, by name, with the typed address as
+// the way out) and keyField() (a field that takes a pasted key without a Save button): library/shared.js's "from
+// GitHub" half. Words: the token is "the key" in everything a person reads; "(GitHub calls it a token)" once.
+//
+// Sign in with GitHub (Benjamin, 2026-12-27): where the tool may offer it (GET /api/github/token says `signin`:
+// app/core/github-app.json names a GitHub App and the tool is served at the app's callback), the dialog's first
+// screen is one button, with "Use a key instead" under it. signIn() notes what to do afterwards in this browser and
+// goes to GitHub; GitHub comes back to the library page with ?code=…&state=…, where returned() checks the state,
+// has the backend finish the sign-in (POST /api/github/signin; no token ever reaches a page) and says what was to
+// follow. Signed in with nothing chosen yet, the step is "Choose where to keep it": make a repository, then let
+// the app use it on GitHub's own page (choose()), which comes back the same way.
+window.SlideBackup = (() => {
+  const core = window.SlideCore, { h, button, get, post, local } = core;
+  const link = (text, href, className, tip) => h("a", { href, target: "_blank", rel: "noopener noreferrer", className: className || "", ...(tip ? { title: tip } : {}) }, text);
+
+  // ---------------------------------------------------------------- GitHub's pages, filled in
+  // (Both sets of parameters are GitHub's own, documented: "Creating a new repository from a URL query" and
+  // "Pre-filling fine-grained personal access token details using URL parameters".)
+  /** A library's name as a repository's: letters, digits, dots, dashes and underscores. */
+  const repoName = (library) => String(library || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "").slice(0, 100) || "slides";
+  const placeUrl = (library) => "https://github.com/new?" + new URLSearchParams({ name: repoName(library), visibility: "private", description: "My slides (slide-deck library)" });
+  /** GitHub's page for a new key: its name, what to do there, 90 days, Contents: Read and write. `repo`: the repository's name, when known. */
+  const keyUrl = (repo) => "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
+    name: ("slide-deck" + (repo ? " " + repo : "")).slice(0, 40),
+    description: `For slide-deck. 1) Under "Repository access" choose "Only select repositories" and pick ${repo || "your slide library"}. 2) Leave "Contents" on "Read and write". 3) Press "Generate token", copy it and paste it into slide-deck.`,
+    expires_in: "90", contents: "write" });
+  const KEYS_URL = "https://github.com/settings/personal-access-tokens";
+  const repoUrl = (name) => "https://github.com/" + name;
+
+  // ---------------------------------------------------------------- Sign in with GitHub
+  const SIGNIN = "github:signin", CHOOSE = "github:choose", FRESH = 15 * 60 * 1000;
+  const home = () => location.origin + (window.SLIDE_BASE || "/");  // (the library page: the address GitHub comes back to)
+  /** To GitHub's sign-in page. `signin`: what GET /api/github/token said; `then`: what follows when GitHub comes
+   *  back ({then: "backup" | "add" | "sync"}), kept in this browser with a word of our own that GitHub hands back. */
+  function signIn(signin, then) {
+    const state = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    local.set(SIGNIN, { state, then: then || {}, at: Date.now() });
+    location.assign(signin.authorize + "?" + new URLSearchParams({ client_id: signin.client_id, state, redirect_uri: home() }));
+  }
+  /** To GitHub's page where a person says which repositories the app may use; it comes back as a sign-in does. */
+  function choose(signin, then) {
+    local.set(CHOOSE, { then: then || {}, at: Date.now() });
+    location.assign(signin.install);
+  }
+  /** signIn() for a caller that has not asked what the tool may offer. → false when there is no sign-in here. */
+  async function signInNow(then) {
+    const hub = await get("/api/github/token").catch(() => null);
+    if (!hub || !hub.signin) return false;
+    signIn(hub.signin, then);
+    return true;
+  }
+  /** The library page opened with ?code=… : GitHub came back. The address forgets it at once. It is taken only when
+   *  it answers a sign-in begun in this browser within the last quarter of an hour (the state is ours), or when
+   *  GitHub's repository page was opened from here (it comes back without a state); a code with a state that is
+   *  not ours is refused in words, any other is ignored. `say(text, bad)`: the page's passing message; `q`: the
+   *  query the page opened with, when the page has rewritten its address since.
+   *  → what was to follow ({then, …}), or null. */
+  async function returned(say, q = new URLSearchParams(location.search)) {
+    const code = q.get("code"), state = q.get("state") || "";
+    if (!code) return null;
+    if (/[?&]code=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
+    const fresh = (kept) => (kept && typeof kept === "object" && typeof kept.at === "number" && Date.now() - kept.at < FRESH ? kept : null);
+    const begun = fresh(local.get(SIGNIN, null)), sent = fresh(local.get(CHOOSE, null));
+    const mine = state && begun && begun.state === state ? begun : q.get("installation_id") && sent ? sent : null;
+    if (!mine) { if (state) say("That sign-in did not start here: try again.", true); return null; }
+    local.drop(SIGNIN); local.drop(CHOOSE);
+    say("Signing in to GitHub…");
+    const said = await post("/api/github/signin", { code }).catch((error) => ({ problem: error.message }));
+    if (said.problem) { say("Signing in did not work: " + said.problem, true); return null; }
+    say(`Signed in to GitHub as ${said.user || said.login || "you"}.`);
+    return mine.then || {};
+  }
+
+  // ---------------------------------------------------------------- a field that takes a pasted key
+  const KEY = /^[\x21-\x7e]{20,400}$/;  // (what app/server/github.js takes for one)
+  /** A field for the key. `take(key)` is called when one is pasted (or dropped, or filled in at once) and on Enter:
+   *  there is no Save button. `input.forget()` empties it. */
+  function keyField(take) {
+    const input = h("input", { type: "password", className: "bk-key", placeholder: "Paste the key here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub key" });
+    let was = 0;
+    const go = () => { const key = input.value.trim(); if (key) take(key); else input.focus(); };
+    input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); go(); } });
+    input.addEventListener("input", (event) => {
+      const key = input.value.trim(), all = KEY.test(key) && (key.length - was >= 20 || /^insertFrom(Paste|Drop)$/.test(event.inputType || ""));  // (a whole key at once: pasted, never typed)
+      was = key.length;
+      if (all) go();
+    });
+    input.forget = () => { input.value = ""; was = 0; };  // (emptied by the page: the next key is a whole one again)
+    return input;
+  }
+
+  // ---------------------------------------------------------------- the repositories a key reaches, by name
+  let serial = 0;
+  /** `repos`: what GET /api/github/repos listed ([{name, short, private, empty}], newest first), or null when GitHub
+   *  refused the list (or [] when it reaches none): then one address field. `prefer`: a name that goes first (the library's); `want`: "empty"
+   *  (to send a library to: an empty one before the others) or "full" (to get a library from). The first is chosen
+   *  already. Over eight, a small filter. "Not in the list?" opens the address field (`typed: false`: no such way
+   *  out, a sign-in reaches only what is listed); `other`: {label, tip, run}, one more quiet way out under the list
+   *  ("Not listed? Choose repositories on GitHub"). `enter()`: Enter was pressed.
+   *  → {el, value(): "owner/name" or what was typed, focus()} */
+  function chooser({ repos, more = false, prefer = "", want = "empty", enter, typed: mayType = true, other = null }) {
+    const typed = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, autocomplete: "off", ariaLabel: "The repository's address on GitHub" });
+    const typedRow = h("label", { className: "bk-typed" }, "Repository ", typed);
+    const el = h("div", { className: "bk-repos" });
+    el.addEventListener("keydown", (event) => { if (event.key === "Enter" && event.target.localName === "input") { event.preventDefault(); if (enter && event.target.type !== "search") enter(); } });
+    if (!repos || !repos.length) {
+      el.append(typedRow);
+      return { el, value: () => typed.value.trim(), focus: () => typed.focus() };
+    }
+    const rank = (r) => (prefer && r.short.toLowerCase() === prefer.toLowerCase() ? 0 : (want === "empty") === !!r.empty ? 1 : 2);
+    const sorted = repos.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+    const group = "bk-repo-" + (serial += 1);
+    let chosen = sorted[0].name;
+    const rows = sorted.map((r) => {
+      const radio = h("input", { type: "radio", name: group, value: r.name, checked: r.name === chosen });
+      radio.addEventListener("change", () => { chosen = r.name; typedRow.hidden = true; typed.value = ""; });
+      const cut = r.name.lastIndexOf("/");
+      return h("label", { className: "bk-repo", title: r.empty ? "Nothing is in it yet" : "" }, radio,
+        h("span", { className: "bk-repo-name" }, h("span", { className: "bk-repo-owner" }, r.name.slice(0, cut + 1)), r.name.slice(cut + 1)),
+        r.empty ? h("span", { className: "bk-tag" }, "empty") : null, r.push === false ? h("span", { className: "bk-tag" }, "read only") : null, h("span", { className: "bk-tag" }, r.private ? "private" : "public"));
+    });
+    const list = h("div", { className: "bk-repo-list", role: "radiogroup", ariaLabel: "Repositories on GitHub" }, ...rows);
+    if (sorted.length > 8) {
+      const filter = h("input", { type: "search", className: "bk-filter", placeholder: "Filter", spellcheck: false, autocomplete: "off", ariaLabel: "Filter the repositories" });
+      filter.addEventListener("input", () => { const q = filter.value.trim().toLowerCase(); rows.forEach((row, i) => { row.hidden = !!q && !sorted[i].name.toLowerCase().includes(q); }); });
+      el.append(filter);
+    }
+    typedRow.hidden = true;
+    el.append(...[list, mayType ? button("Not in the list? Type its address", more ? "GitHub listed the newest hundred" : "", () => { typedRow.hidden = false; typed.focus(); }, "link-button bk-other") : null,
+      other ? button(other.label, other.tip || "", other.run, "link-button bk-other") : null, typedRow].filter(Boolean));
+    return { el, value: () => (!typedRow.hidden && typed.value.trim()) || chosen, focus: () => { const on = rows.find((row) => row.firstChild.checked); if (on) on.firstChild.focus(); } };
+  }
+
+  // ---------------------------------------------------------------- the dialog
+  // What GitHub said no to, in words with what to do. `r`: an answer holding `problem` and `refused` (the status).
+  const NONE = "This key cannot write to any repository. On GitHub, make the key again with Only select repositories → your repository and Contents: Read and write.";
+  const OFFLINE = "GitHub could not be reached: this device seems to be offline. Nothing was changed; try again when it is connected.";
+
+  /** The dialog. `name`, `path`: the open library's (asked of the server without them). `done(backed)`: it closed. */
+  async function open({ name = "", path = "", done = null } = {}) {
+    core.load("/core/backup.css");
+    if (document.querySelector("dialog.bk-ask")) return;
+    if (!path) {
+      try { const here = (await get("/api/libraries")).libraries.find((l) => l.open); if (here) { name = here.name; path = here.path; } } catch (error) { /* (asked again by nothing: the words then say "your library") */ }
+    }
+    const hub = await get("/api/github/token").catch(() => ({ saved: false, ending: "" }));
+    const signin = hub.signin || null, app = signin ? signin.app : "the tool";
+    const called = name || "your library", repo = repoName(name);
+    // Where the person is, kept in this browser per library: steps 1 and 2 are links to GitHub, and the dialog is
+    // opened again after coming back from there.
+    const slot = "backup:" + (path || "library");
+    const kept = () => { const k = local.get(slot, {}); return k && typeof k === "object" ? k : {}; };
+    const keep = (changes) => local.set(slot, { ...kept(), ...changes });
+    // stage: start (sign in, or a key instead) | have (a key is saved: use it?) | paste | checking | listing | none |
+    //        where (signed in, nothing chosen yet) | choose | confirm | sending | done | failed
+    // `app`: the access is a sign-in (then no key is asked for); `steps`: the three steps of the key way are shown.
+    const byApp = hub.saved && hub.kind === "app", haveKey = hub.saved && !byApp;
+    const s = { stage: byApp ? "listing" : haveKey && !kept().fresh ? "have" : signin && !haveKey && !kept().usekey ? "start" : "paste", app: byApp, signed: byApp ? hub.name || hub.login : "", ending: hub.ending,
+      said: hub.signed_out && signin ? "Signed out of GitHub: sign in again." : "", bad: false, list: null, more: false, picked: "", pick: null, progress: "", conflict: false };
+    s.steps = s.stage === "paste";
+    const follow = { then: "backup" };
+    const body = h("div", { className: "bk" });
+    const field = keyField((key) => take(key));
+    let dialog = null, close = null;
+
+    const tick = (on, n) => h("span", { className: "bk-mark" + (on ? " done" : ""), ariaHidden: "true" }, on ? "✓" : String(n));
+    const step = (n, on, title, ...inside) => h("li", { className: "bk-step" + (on ? " done" : "") }, tick(on, n),
+      h("div", { className: "bk-step-body" }, h("h3", {}, title, on ? h("span", { className: "bk-sr" }, " (done)") : null), ...inside));
+    const visit = (what) => () => setTimeout(() => { keep({ [what]: true }); draw(); if (kept().place && kept().key) field.focus(); }, 0);
+    const placeLink = (words, main) => { const a = link(words, placeUrl(name), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new repository, filled in: private, named " + repo); a.addEventListener("click", visit("place")); return a; };
+    const keyLink = (main) => { const a = link("Make a key on GitHub", keyUrl(repo), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new key, filled in"); a.addEventListener("click", visit("key")); return a; };
+    const busy = (text) => h("p", { className: "bk-busy", role: "status" }, text, s.progress ? h("span", { className: "hint" }, " " + s.progress) : null);
+    const bad = (text) => h("p", { className: "bk-bad", role: "alert" }, text);
+
+    // What stands under the steps (or in their place): the stage's own words and buttons.
+    function tail() {
+      const again = button("Try again", "", () => listed(), "button");
+      if (s.stage === "checking") return [busy("Checking the key…")];
+      if (s.stage === "listing") return [busy("Asking GitHub which repositories this key can write to…")];
+      if (s.stage === "paste") return s.said ? [s.bad ? bad(s.said) : h("p", { className: "hint" }, s.said), s.again ? h("div", { className: "bk-row" }, again) : null] : [];
+      if (s.stage === "where") {
+        const made = !!kept().place;
+        return [h("h3", { className: "bk-where" }, "Choose where to keep it"), h("ol", { className: "bk-steps" },
+          step(1, made, "Make a place for it", placeLink("Create a repository on GitHub", !made), h("p", { className: "hint" }, "Press Create repository there, then come back.")),
+          step(2, false, `Let ${app} use it`, button(`Choose it on GitHub`, "Opens GitHub's page where you say which repositories the tool may use, then comes back here", () => choose(signin, follow), "button" + (made ? " primary" : "")),
+            h("p", { className: "hint" }, "On that page choose Only select repositories and pick the one you just made. The tool reaches that repository and nothing else."))),
+          h("div", { className: "bk-row" }, button("Look again", "Ask GitHub again which repositories the tool may use", () => listed(), "link-button"))];
+      }
+      if (s.stage === "none") {
+        return [bad(NONE), h("div", { className: "bk-row" }, keyLink(true), placeLink("Create a repository first", false)),
+          h("label", { className: "bk-field" }, "Then paste the new key ", field),
+          h("div", { className: "bk-row" }, button("Look again", "If you changed the key on GitHub instead: ask again what it can write to", () => listed(), "link-button"),
+            link("Your keys on GitHub", KEYS_URL, "bk-link", "Which repositories a key covers, when it runs out"))];
+      }
+      if (s.stage === "choose") {
+        const go = () => picked(s.pick.value());
+        s.pick = chooser({ repos: s.list, more: s.more, prefer: repo, want: "empty", enter: go, typed: !(s.app && s.list),
+          other: s.app && signin ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) } : null });
+        return [h("p", {}, s.list ? `Which repository should hold ${called}?` : `GitHub does not let ${s.app ? "the tool" : "this key"} list its repositories. Type the address of the one you made (owner/repository):`),
+          s.said ? bad(s.said) : null, s.pick.el,
+          h("div", { className: "bk-row" }, button("Back up here", `Send ${called} to the chosen repository and keep the two in step`, go, "button primary"),
+            placeLink(s.list ? "Create another on GitHub" : "Create a repository on GitHub", false), s.list ? button("Look again", "Ask GitHub again: a repository made just now is in the list then", () => listed(), "link-button") : null)];
+      }
+      if (s.stage === "confirm") {
+        return [h("p", {}, h("b", {}, s.picked), " already has files. Your library will be joined with them: nothing is deleted on either side, and where both hold the same file you are asked which one to keep."),
+          h("div", { className: "bk-row" }, button("Join them", `Send ${called} to ${s.picked}, joined with what is there`, () => send(s.picked), "button primary"),
+            button("Choose another", "", () => { s.stage = "choose"; s.said = ""; draw(); }, "button"), placeLink("Create an empty one on GitHub", false))];
+      }
+      if (s.stage === "sending") return [busy("Sending your library…")];
+      if (s.stage === "done") {
+        return [h("p", { className: "bk-done", role: "status" }, h("span", { className: "bk-mark done", ariaHidden: "true" }, "✓"), " Backed up to ", link(s.picked, repoUrl(s.picked), "bk-link", "Open it on GitHub"), "."),
+          h("p", { className: "hint" }, "From now on every version is sent there by itself. On another device, open slide-deck, choose “I already have a library on GitHub” and " + (s.app ? "sign in." : "paste a key."))];
+      }
+      if (s.stage === "failed") {
+        return [bad(s.said), h("div", { className: "bk-row" },
+          s.conflict ? button("Choose in Version history", "Which copy of each file stays", () => { close(); core.openHistory(); }, "button primary") : button("Try again", "", () => send(s.picked), "button primary"),
+          button("Choose another repository", "", () => listed(), "button"))];
+      }
+      return [];
+    }
+    function draw() {
+      const k = kept(), parts = [];
+      if (s.stage === "start") {
+        parts.push(s.said ? bad(s.said) : null,
+          h("div", { className: "bk-row bk-signin" }, button("Sign in with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => signIn(signin, follow), "button primary")),
+          h("p", { className: "hint" }, "GitHub asks which repositories the tool may use. Nothing else is shared."),
+          h("hr", { className: "bk-or" }),
+          button("Use a key instead", "Without signing in: make a key on GitHub by hand and paste it here (three steps)", () => { keep({ usekey: true }); s.steps = true; s.stage = "paste"; s.said = ""; draw(); (body.querySelector(".bk-step:not(.done) a.button") || field).focus(); }, "link-button"));
+      } else if (s.stage === "have") {
+        parts.push(h("p", {}, `You already have a key on this device (ending …${s.ending}).`),
+          h("div", { className: "bk-row" }, button("Use it", `Back up ${called} with the key that is saved`, () => listed(), "button primary"),
+            button("Make another key", "A key for this library alone: the three steps", () => { keep({ fresh: true }); s.steps = true; s.stage = "paste"; draw(); field.focus(); }, "link-button")));
+      } else if (s.steps && s.stage !== "none") {
+        const signed = !!s.signed && !["paste", "checking", "none"].includes(s.stage);  // (the key is in and good: the three steps are behind)
+        const first = signed || !!k.place, second = signed || !!k.key;
+        parts.push(h("ol", { className: "bk-steps" },
+          step(1, first, "Make a place for it", ...(signed ? [] : [placeLink("Create a repository on GitHub", !first), h("p", { className: "hint" }, "Press Create repository there, then come back.")])),
+          step(2, second, "Make a key", ...(signed ? [] : [keyLink(first && !second),
+            h("p", { className: "hint" }, "On that page choose Only select repositories and pick the one you just made, press Generate token, and copy the key. The key lets this device reach that repository and nothing else (GitHub calls it a token).")])),
+          step(3, signed, "Paste the key", ...(signed ? [h("p", { className: "bk-signed" }, `Signed in as ${s.signed}`)] : [field,
+            h("p", { className: "hint" }, "It is kept on this device only, never inside the library.")]))));
+        // (ways back: the key that is saved already; signing in instead)
+        const ways = [haveKey && !signed ? button(`Use the key that is saved (ending …${hub.ending})`, "", () => { keep({ fresh: false }); s.steps = false; listed(); }, "link-button") : null,
+          signin && !signed ? button("Sign in with GitHub instead", "", () => { keep({ usekey: false }); s.steps = false; s.stage = "start"; s.said = ""; draw(); }, "link-button") : null].filter(Boolean);
+        parts.push(...tail(), ways.length ? h("div", { className: "bk-row bk-ways" }, ...ways) : null);
+      } else {
+        if (s.signed) parts.push(h("p", { className: "bk-signed" }, h("span", { className: "bk-mark done", ariaHidden: "true" }, "✓"), ` Signed in as ${s.signed}`));
+        parts.push(...tail());
+      }
+      body.replaceChildren(...parts.filter(Boolean));
+      if (dialog) {
+        const end = dialog.querySelector(".core-ask-choices > button[type=submit]");
+        if (end) { end.textContent = s.stage === "done" ? "Done" : "Close"; end.classList.toggle("primary", s.stage === "done"); }
+      }
+    }
+
+    // A problem GitHub or the network made, shown where the key is pasted. → true when there was one.
+    function problem(r) {
+      if (!r || !(r.problem || r.fatal)) return false;
+      if (s.app && signin && (r.signed_out || r.refused === 401)) {  // (the sign-in ended: the first screen again, saying so)
+        s.app = false; s.steps = false; s.signed = ""; s.stage = "start"; s.said = "Signed out of GitHub: sign in again.";
+        draw();
+        return true;
+      }
+      s.steps = true;
+      s.signed = "";
+      s.stage = "paste";
+      s.bad = true;
+      s.again = r.refused !== 401;  // (a wrong key is pasted again; anything else may be tried again as it is)
+      s.said = r.refused === 401 ? "GitHub did not accept that key: it is wrong, or it has expired. Make a new one (step 2) and paste it here." : r.refused === 0 ? OFFLINE : r.problem;
+      if (r.refused === 401) { keep({ key: false }); field.forget(); }
+      draw();
+      field.focus();
+      return true;
+    }
+    // Step 3: the key was pasted. It is saved (one GitHub does not accept is not), then the rest follows by itself.
+    async function take(key) {
+      if (s.stage === "checking" || s.stage === "listing" || s.stage === "sending") return;
+      s.stage = "checking"; s.said = ""; s.bad = false;
+      draw();
+      let saved;
+      try { saved = await post("/api/github/token", { token: key, check: true }); }
+      catch (error) { s.stage = "paste"; s.steps = true; s.said = error.message; s.bad = true; s.again = false; draw(); field.focus(); field.select(); return; }
+      if (problem(saved)) return;
+      s.app = false;
+      field.forget();
+      s.ending = saved.ending;
+      s.signed = saved.user || "";
+      keep({ place: true, key: true });
+      await listed();
+    }
+    // Which repositories the saved key may write to: none (help), one (used), several (the list), or no list (an address).
+    async function listed() {
+      s.stage = "listing"; s.said = ""; s.bad = false; s.progress = "";
+      draw();
+      const r = await get("/api/github/repos").catch((error) => ({ fatal: true, problem: error.message, refused: -1 }));
+      if (problem(r)) return;
+      s.signed = r.user || s.signed || "your GitHub account";
+      s.list = r.repos && r.repos.filter((one) => one.push !== false); s.more = !!r.more;  // (to send a library: the ones the key may write to)
+      if (s.list && !s.list.length) { s.stage = s.app ? "where" : "none"; draw(); if (!s.app) field.focus(); return; }
+      if (s.list && s.list.length === 1) return picked(s.list[0].name);
+      s.stage = "choose";
+      draw();
+      s.pick.focus();
+    }
+    // A repository is chosen: looked at first, and one that already has files is said before anything is sent.
+    async function picked(named) {
+      if (!named) return s.pick && s.pick.focus();
+      s.stage = "listing"; s.said = "";
+      draw();
+      const r = await get("/api/github/repos?repo=" + encodeURIComponent(named)).catch((error) => ({ fatal: true, problem: error.message, refused: -1 }));
+      const back = (words) => { s.stage = "choose"; s.said = words; draw(); s.pick.focus(); };
+      if (r.fatal && (r.refused === 401 || r.refused === 0)) return problem(r);
+      if (r.fatal) return back(r.problem);
+      if (!r.repo.push) return back(s.app ? `GitHub lets you read ${r.repo.name} and not change it. Choose a repository of your own.` : `This key cannot write to ${r.repo.name}. On GitHub, give the key access to that repository with Contents: Read and write, or make another key.`);
+      s.picked = r.repo.name;
+      if (!r.repo.empty) { s.stage = "confirm"; return draw(); }
+      return send(s.picked);
+    }
+    // The first sync: the repository becomes the library's other copy and everything is sent.
+    async function send(named) {
+      s.stage = "sending"; s.said = ""; s.progress = ""; s.conflict = false;
+      draw();
+      const timer = setInterval(async () => {
+        const told = await get("/api/github/token").catch(() => null);
+        if (told && s.stage === "sending" && told.busy !== s.progress) { s.progress = told.busy || ""; draw(); }
+      }, 700);
+      try {
+        await post("/api/sync/upstream", { url: named });
+        s.stage = "done";
+        local.drop(slot);
+      } catch (error) {
+        s.stage = "failed";
+        s.conflict = !!error.conflict;
+        s.said = error.conflict ? `${named} holds files that differ from the same files in your library, so nothing was joined yet. Your library is safe on this device; choose which copy of each file stays.` : error.message;
+      } finally { clearInterval(timer); }
+      draw();
+      if (dialog) dialog.querySelector(".core-ask-choices > button[type=submit]")?.focus();
+    }
+
+    if (!s.app) draw();
+    const asked = core.ask({ title: "Back up to GitHub", className: "bk-ask", notice: true, action: "Close",
+      text: [h("p", { className: "bk-lead" }, `A copy of ${called} in a private place of your own on GitHub: safe if this device is lost, and your other devices can get it.`), body] });
+    dialog = document.querySelector("dialog.bk-ask");
+    close = () => { if (dialog && dialog.open) dialog.querySelector(".core-ask-choices > button[type=submit]").click(); };
+    if (s.app) listed(); else draw();
+    if (s.stage === "have" || s.stage === "start") body.querySelector("button")?.focus();
+    else if (kept().place && kept().key) field.focus();
+    else (body.querySelector(".bk-step:not(.done) a.button") || field).focus();
+    await asked;
+    if (done) done(s.stage === "done");
+  }
+
+  return { open, chooser, keyField, keyUrl, placeUrl, repoName, keysUrl: KEYS_URL, signIn, signInNow, choose, returned };
+})();
 // bar.js: the one bar (0.6 Toolbars and Menus, docs/PLAN-TOOL-CONTAINERS.md): a row of tools in sections, drawn from the
 // tool registry (core/registry.js), with what does not fit folded behind its last button, "⋯", a menu (core/menu.js).
 // The pen's bar is on it now (theme/markbar.js); the editor's bars, the Presenter view's and Read's follow step by step.
@@ -1985,6 +2402,19 @@ window.SlideConvert = (() => {
   // The clock opens a dropdown of recent versions (as Google Slides' version history menu), with the
   // whole panel behind its Show all versions; openHistory() opens the whole panel at once (File menu).
   const historyModule = () => lazy("history", "SlideHistory");
+  // (the browser version) "Back up to GitHub" (core/backup.js, loaded on first use): the dialog that gives a library
+  // kept on this device a copy in a GitHub repository. `options`: { name, path (the open library's), done(backed) }.
+  const backupModule = () => lazy("backup", "SlideBackup");
+  const backUp = (options) => backupModule().then((m) => m.open(options));
+  // How long ago, in plain words (`seconds` since 1970): just now, 5 min ago, the time today, the day and time before.
+  const ago = (seconds) => {
+    if (!seconds) return "never";
+    const past = Date.now() / 1000 - seconds;
+    if (past < 60) return "just now";
+    if (past < 3600) return `${Math.round(past / 60)} min ago`;
+    const d = new Date(seconds * 1000), time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return past < 86400 ? time : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + time;
+  };
   const openHistory = () => historyModule().then((m) => m.open());
   const CLOCK = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 10a6.4 6.4 0 1 0 1.9-4.5"/><path d="M3.2 3.6v2.6h2.6"/><path d="M10 6.6V10l2.3 1.5"/></svg>';
   function historyButton() {
@@ -2275,7 +2705,7 @@ window.SlideConvert = (() => {
   const topics = async (folders) => topicNames(await get("/api/presentations").then((a) => a.presentations, () => []), folders);
 
   window.SlideCore = { get, post, urls, channel, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
-    pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
+    pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
     uiMode: () => document.documentElement.dataset.ui };
@@ -3630,6 +4060,12 @@ window.SlideFonts = (() => {
 
   window.SlideFuzzy = { match, score, words, marked };
 })();
+{
+  "app": "slidekit-serverless",
+  "client_id": "Iv23libsH496ggKpmhHL",
+  "exchange": "https://slidekit-login.benjaminsundvallbots.workers.dev",
+  "callback": "https://benjaminsundvall-bots.github.io/slidekit-serverless/"
+}
 /* history.css: the History panel (core/history.js), at the right of the library page and the
    editor; the whole width on a phone. In the pages' colours (--ui-*). */
 .hp {
@@ -3657,6 +4093,11 @@ window.SlideFonts = (() => {
 .hp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
 .hp-url { flex: 1 1 220px; min-width: 0; padding: 5px var(--ui-space-2); font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--ui-text); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 .hp-token a { color: var(--ui-accent-text); }
+/* (the browser version) The one line about the library's other copy, and what More holds (history.js hubLine, morePart). */
+.hp-backup { margin: var(--ui-space-1) 0 var(--ui-space-2); }
+.hp-grow { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.hp button.hp-more { background: transparent; border-color: transparent; color: var(--ui-text-soft); }
+.hp-more-body { margin: 0 0 var(--ui-space-3); padding: 0 var(--ui-space-3) var(--ui-space-3); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 /* "Use on another device" (core/other-device.js): the code dark on light in every scheme (od-swap where the text is the lighter). */
 .od-code { width: 260px; max-width: 100%; margin: var(--ui-space-3) auto; color: var(--ui-text); background-color: var(--ui-bar); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; }
 .od-code.od-swap { color: var(--ui-bar); background-color: var(--ui-text); }
@@ -3744,7 +4185,10 @@ window.SlideFonts = (() => {
 // standing out), and the settings: Automatic or Manual history, syncing by itself or by hand.
 // What it does is the server's (app/backend/sync.py, app/backend/history.py); styles in core/history.css.
 // In the browser version (app/server/) the other copy is a repository on GitHub, reached with a token kept on
-// this device: the panel knows it by GET /api/github/token answering, and then shows the token's row (tokenPart).
+// this device (in words: a key): the panel knows it by GET /api/github/token answering. It is then about history
+// (Benjamin, 2026-12-27): one line at the top says where the library's other copy is ("On this device only" with
+// Back up to GitHub…, core/backup.js's dialog; or "Backed up to owner/name · when" with Sync now), the versions come
+// right after it, and the sync address, the key's row and the settings are behind More (hubLine, morePart).
 window.SlideHistory = (() => {
   const core = window.SlideCore;
   const h = core.h;
@@ -3752,14 +4196,7 @@ window.SlideHistory = (() => {
   const context = () => (typeof window.SlideHistoryContext === "function" ? window.SlideHistoryContext() : {}) || {};
   const get = (path) => fetch(path, { cache: "no-store" }).then((r) => r.json());
   const button = core.button;
-  const when = (seconds) => {
-    if (!seconds) return "never";
-    const ago = Date.now() / 1000 - seconds;
-    if (ago < 60) return "just now";
-    if (ago < 3600) return `${Math.round(ago / 60)} min ago`;
-    const d = new Date(seconds * 1000);
-    return ago < 86400 ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  };
+  const when = core.ago;
   let said = { text: "", bad: false };
   const say = (text, bad) => { said = { text, bad: !!bad }; };
 
@@ -3810,77 +4247,130 @@ window.SlideHistory = (() => {
         s.behind ? `${s.behind} from the other copy ${s.behind === 1 ? "is" : "are"} not here yet. ` : "",
         `Last looked ${when(s.fetched)}.`));
     }
-    if (s.uncommitted.length) {
-      const n = s.uncommitted.length;
-      parts.push(h("p", { className: "hp-quiet", title: s.uncommitted.join("\n") },
-        `${n} change${n === 1 ? "" : "s"} saved but not yet a version` + (s.mode === "manual" ? " (manual history: Save version makes one)" : " (a version when the visit ends)") + "."));
-    }
+    parts.push(waitingLine(s));
     if (s.busy) parts.push(h("p", { className: "hp-warn" }, s.busy));
     return parts;
   }
+  // Changes that are saved and not a version yet, in one quiet line (null when there are none).
+  function waitingLine(s) {
+    const n = s.uncommitted.length;
+    return n ? h("p", { className: "hp-quiet", title: s.uncommitted.join("\n") },
+      `${n} change${n === 1 ? "" : "s"} saved but not yet a version` + (s.mode === "manual" ? " (manual history: Save version makes one)" : " (a version when the visit ends)") + ".") : null;
+  }
+
+  // ---------------------------------------------------------------- the browser version: one line, and More
+  let more = false;
+  const repoOf = (url) => { const at = /github\.com[/:]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/i.exec(url || ""); return at ? at[1] : ""; };
+  function hubLine(s) {
+    const opener = button(more ? "More ▾" : "More ▸", s.upstream ? "The sync address, this device's access to GitHub, automatic or manual history" : "Automatic or manual history, syncing by itself", () => { more = !more; draw(); }, "hp-more");
+    opener.setAttribute("aria-expanded", String(more));
+    const busy = s.busy ? h("p", { className: "hp-warn" }, s.busy) : null;
+    if (!s.upstream) {
+      return [h("div", { className: "hp-row hp-backup" }, h("b", { className: "hp-grow" }, "On this device only"),
+        button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it", () => core.backUp({ done: () => load() }), "hp-main"), opener), busy];
+    }
+    const repo = repoOf(s.url), hub = data.github, failed = hub.signed_out ? "" : s.sync.error;
+    // (A sign-in with GitHub that ended on this device: said in the line's place, with the way back in.)
+    // (The same when someone signed out by hand of a library that is backed up.)
+    if (hub.signed_out || (s.upstream && !hub.saved && hub.signin)) {
+      return [h("div", { className: "hp-row hp-backup" }, h("span", { className: "hp-grow" }, h("b", {}, hub.signed_out ? "Signed out of GitHub" : "Not signed in to GitHub"), h("span", { className: "hp-quiet" }, " · nothing is sent or fetched until you sign in; your library is safe on this device")),
+        hub.signin && window.SlideBackup ? button("Sign in again", "Goes to GitHub and comes back to the library page", () => window.SlideBackup.signIn(hub.signin, { then: "sync" }), "hp-main") : null, opener), busy];
+    }
+    const where = repo ? h("a", { href: "https://github.com/" + repo, target: "_blank", rel: "noopener noreferrer", title: "Open it on GitHub" }, repo) : s.url;
+    const waits = [s.ahead ? `${s.ahead} not sent yet` : "", s.behind ? `${s.behind} not here yet` : ""].filter(Boolean).join(", ");
+    return [h("div", { className: "hp-row hp-backup", title: `${s.branch} → ${s.upstream}` },
+      h("span", { className: "hp-grow hp-token" }, failed ? h("b", {}, "Backup failed: ") : h("b", {}, "Backed up to "), failed ? failed : where,
+        failed ? null : h("span", { className: "hp-quiet" }, ` · ${when(s.sync.pushed || s.fetched)}` + (waits ? ` · ${waits}` : ""))),
+      button(failed ? "Try again" : "Sync now", "Bring in what GitHub has, then send what it lacks", () => act("/api/sync/now", {}, "In step with GitHub."), failed ? "hp-main" : ""), opener), busy];
+  }
+  // Behind More: the existing controls, moved (the sync address without "Try it": Use this address tries it first).
+  function morePart(s) {
+    const hub = data.github, parts = [];
+    if (s.upstream) {
+      const input = h("input", { type: "text", className: "hp-url", placeholder: "https://github.com/owner/repository", value: s.url || "" });
+      input.setAttribute("aria-label", "Sync address");
+      input.title = "Where the other copy of this library is kept: a repository on GitHub (owner/repository is enough)";
+      parts.push(h("h4", {}, "Sync address"), h("div", { className: "hp-row" }, input,
+        button("Use this address", "Sync with this repository instead: it is tried first, and nothing changes if it does not answer", () => act("/api/sync/upstream", { url: input.value.trim() }, "Syncing: the other copy has everything."))));
+    }
+    if (s.upstream || hub.saved || hub.signed_out) parts.push(...tokenPart(hub, repoOf(s.url).split("/")[1] || ""));
+    parts.push(...settingsPart(s, true));
+    return [h("div", { className: "hp-more-body" }, ...parts.filter(Boolean))];
+  }
 
   // ---------------------------------------------------------------- the upstream
+  // (The server on a computer, any git address. The browser version draws hubLine and morePart instead: draw().)
   function upstreamPart(s) {
     if (!s.git) return [];
     // The tool's own folder (its examples) is never synced: said, with no address to give (app/backend/sync.py, own()).
     if (s.own) return [h("h4", {}, "Sync address"), h("p", { className: "hp-quiet hp-own" }, s.own)];
-    const hub = data.github; // (the browser version: a repository on GitHub, and nothing else for now)
-    const input = h("input", { type: "text", className: "hp-url", placeholder: hub ? "https://github.com/owner/repository" : "An address (https://…) or a folder", value: s.url || "" });
+    const input = h("input", { type: "text", className: "hp-url", placeholder: "An address (https://…) or a folder", value: s.url || "" });
     input.setAttribute("aria-label", "Sync address");
-    input.title = hub ? "Where another copy of this library is kept: a repository on GitHub (owner/repository is enough)"
-      : "Where another copy of this library is kept: a git address (GitHub, GitLab, a server) or a folder, as a USB stick";
+    input.title = "Where another copy of this library is kept: a git address (GitHub, GitLab, a server) or a folder, as a USB stick";
     const test = button("Try it", "Whether the address answers (it changes nothing)", () => act("/api/sync/test", { url: input.value.trim() }, "The address answers."));
     const set = button(s.upstream ? "Use this address" : "Start syncing", s.upstream ? "Sync with this address instead" : "Send this library there, then keep the two in step",
       () => act("/api/sync/upstream", { url: input.value.trim() }, "Syncing: the other copy has everything."), "hp-main");
     return [h("h4", {}, "Sync address"), h("div", { className: "hp-row" }, input, test, set),
-      s.upstream ? null : h("p", { className: "hp-quiet" }, hub
-        ? "Give the address of a repository on GitHub to keep another copy of this library in step (a new, empty, private one is best). Only GitHub repositories can be synced from a browser for now."
-        : "Give an address to keep another copy of this library in step, on another computer or a server."),
-      ...(hub ? tokenPart(hub) : [])];
+      s.upstream ? null : h("p", { className: "hp-quiet" }, "Give an address to keep another copy of this library in step, on another computer or a server.")];
   }
 
-  // ---------------------------------------------------------------- the GitHub token (browser version)
-  // GitHub's page for a new fine-grained token, filled in: the name, what it is for, 90 days, Contents: Read and write.
-  const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
-    name: "slide-deck",
-    description: 'For slide-deck. Steps: 1) Under "Repository access" choose "Only select repositories" and pick your slide libraries. 2) Leave "Contents" on "Read and write". 3) Click "Generate token", copy it and paste it into slide-deck.',
-    expires_in: "90", contents: "write" });
-  const TOKEN_SETTINGS = "https://github.com/settings/personal-access-tokens";
+  // ---------------------------------------------------------------- the GitHub key (browser version)
+  // (GitHub calls it a token; a person reads "key" everywhere. Its page on GitHub, filled in, is core/backup.js's.)
+  const KEYS = "https://github.com/settings/personal-access-tokens";
   let swapping = false;
-  function tokenPart(hub) {
+  function tokenPart(hub, repo) {
     const link = (text, href, tip) => h("a", { href, target: "_blank", rel: "noopener noreferrer", title: tip }, text);
+    const make = () => link("Make a key on GitHub", window.SlideBackup ? window.SlideBackup.keyUrl(repo) : KEYS + "/new", "Opens GitHub's page for a new key, filled in: choose your repository there, then Generate token");
     const field = () => {
-      const input = h("input", { type: "password", className: "hp-url", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false });
-      input.setAttribute("aria-label", "GitHub token");
+      const input = h("input", { type: "password", className: "hp-url", placeholder: "Paste the key here (github_pat_…)", autocomplete: "off", spellcheck: false });
+      input.setAttribute("aria-label", "GitHub key");
       const save = async () => {
-        if (!input.value.trim()) { say("Paste the token first.", true); return draw(); }
-        const answer = await act("/api/github/token", { token: input.value.trim() }, "The token is saved on this device.");
+        if (!input.value.trim()) { say("Paste the key first.", true); return draw(); }
+        const answer = await act("/api/github/token", { token: input.value.trim() }, "The key is saved on this device.");
         if (answer && answer.saved) swapping = false;
       };
       input.addEventListener("keydown", (event) => { if (event.key === "Enter") save(); });
-      return [input, button("Save token", "Keep the token on this device, for syncing with GitHub", save, "hp-main")];
+      return [input, button("Save key", "Keep the key on this device, for syncing with GitHub", save, "hp-main")];
     };
+    // Signed in with GitHub (the app of core/github-app.json): who, and Sign out. Not handed to another device: its
+    // renewal works once, so two devices sharing it would end each other's; the other device signs in.
+    if (hub.kind === "app") {
+      return [h("h4", {}, "GitHub"),
+        h("div", { className: "hp-row" }, h("span", { className: "hp-grow" }, `Signed in to GitHub as ${hub.name || hub.login || "you"}`),
+          button("Sign out", "Remove the sign-in from this device (syncing stops until you sign in again)", () => act("/api/github/token", { token: "" }, "Signed out of GitHub on this device."))),
+        h("p", { className: "hp-quiet hp-token" }, "Signing out removes the access from this device only. Which repositories the tool may use, and removing it from your account, is on GitHub: ",
+          link("manage it there", (hub.signin && hub.signin.manage) || "https://github.com/settings/installations", "GitHub → Settings → Applications"), ".")];
+    }
+    if (!hub.saved && hub.signin && window.SlideBackup) {
+      return [h("h4", {}, "GitHub"),
+        h("div", { className: "hp-row" }, h("span", { className: "hp-grow" }, hub.signed_out ? "Signed out of GitHub: sign in again." : "This device is not signed in to GitHub, so nothing is sent or fetched."),
+          button("Sign in with GitHub", "Goes to GitHub and comes back to the library page", () => window.SlideBackup.signIn(hub.signin, { then: "sync" }), "hp-main")),
+        swapping ? null : h("p", { className: "hp-quiet" }, button("Use a key instead", "Without signing in: paste a key made on GitHub by hand", () => { swapping = true; draw(); }, "hp-more")),
+        swapping ? h("p", { className: "hp-quiet hp-token" }, make(), ", copy it and paste it here.") : null,
+        swapping ? h("div", { className: "hp-row" }, ...field(), button("Cancel", "", () => { swapping = false; draw(); })) : null];
+    }
     if (!hub.saved) {
-      return [h("h4", {}, "GitHub token"),
-        h("p", { className: "hp-quiet hp-token" }, "Syncing with GitHub needs a token: a key that lets this device read and write your library's repository and nothing else. ",
-          link("Make a token on GitHub", TOKEN_URL, "Opens GitHub's page for a new token, filled in: choose your repository there, then Generate token"), ", copy it and paste it here."),
+      return [h("h4", {}, "GitHub key"),
+        h("p", { className: "hp-quiet hp-token" }, "No key is saved on this device, so nothing is sent or fetched. A key lets this device read and write your library's repository and nothing else. ",
+          make(), ", copy it and paste it here."),
         h("div", { className: "hp-row" }, ...field()),
         h("p", { className: "hp-quiet" }, "It is kept on this device only, never inside the library.")];
     }
-    return [h("h4", {}, "GitHub token"),
-      h("p", { className: "hp-quiet hp-token" }, `A token ending in …${hub.ending} is saved on this device. `,
-        link("Edit it on GitHub", TOKEN_SETTINGS, "Your tokens on GitHub: which repositories one covers, when it runs out")),
+    return [h("h4", {}, "GitHub key"),
+      h("p", { className: "hp-quiet hp-token" }, `A key ending in …${hub.ending} is saved on this device. `,
+        link("Edit it on GitHub", KEYS, "Your keys on GitHub: which repositories one covers, when it runs out")),
       h("div", { className: "hp-row" },
-        swapping ? null : button("Use on another device…", "Show this token as a code to scan and a link to copy, so another device can sync without a new token",
+        swapping ? null : button("Replace…", "Put another key in its place", () => { swapping = true; draw(); }),
+        swapping ? null : button("Use on another device…", "Show this key as a code to scan and a link to copy, so another device can sync without a new key",
           () => core.load("/core/other-device.js").then(() => window.SlideOtherDevice.share(data.status && data.status.url))),
-        swapping ? null : button("Swap…", "Put another token in its place", () => { swapping = true; draw(); }),
-        button("Remove", "Forget the token on this device (syncing stops until another is saved; the token itself stays valid on GitHub until you delete it there)",
-          () => { swapping = false; return act("/api/github/token", { token: "" }, "The token is removed from this device."); })),
-      swapping ? h("div", { className: "hp-row" }, ...field(), button("Cancel", "Keep the token that is saved", () => { swapping = false; draw(); })) : null];
+        button("Remove", "Forget the key on this device (syncing stops until another is saved; the key itself stays valid on GitHub until you delete it there)",
+          () => { swapping = false; return act("/api/github/token", { token: "" }, "The key is removed from this device."); })),
+      swapping ? h("p", { className: "hp-quiet hp-token" }, make(), ", copy it and paste it here.") : null,
+      swapping ? h("div", { className: "hp-row" }, ...field(), button("Cancel", "Keep the key that is saved", () => { swapping = false; draw(); })) : null];
   }
 
   // ---------------------------------------------------------------- settings
-  function settingsPart(s) {
+  function settingsPart(s, hubbed) {
     if (!s.git) return [];
     const mode = (value, text, tip) => {
       const input = h("input", { type: "radio", name: "hp-mode", value, checked: s.mode === value });
@@ -3900,7 +4390,7 @@ window.SlideHistory = (() => {
         button("Get changes", "Bring the other copy's new versions here", () => act("/api/sync/pull", {}, "Got the changes.")),
         button("Send changes", "Send this library's new versions to the other copy", () => act("/api/sync/push", {}, "Sent."))));
     }
-    if (s.sync.error) parts.push(h("p", { className: "hp-warn" }, s.sync.error));
+    if (s.sync.error && !hubbed) parts.push(h("p", { className: "hp-warn" }, s.sync.error));  // (the browser version says it in its one line)
     return parts;
   }
 
@@ -3956,14 +4446,14 @@ window.SlideHistory = (() => {
       }, "hp-restore") : null);
     return row;
   }
-  function versionsPart(list, ctx) {
+  function versionsPart(list, ctx, note) {
     const filters = [["all", "All"], ["manual", "Yours only"], ctx.slide ? ["slide", "This slide"] : null, ctx.presentation ? ["presentation", "This presentation"] : null].filter(Boolean);
     const bar = h("div", { className: "hp-filters", role: "group" }, ...filters.map(([value, text]) => {
       const b = button(text, "", () => { filter = value; load(); }, filter === value ? "on" : "");
       b.setAttribute("aria-pressed", String(filter === value));
       return b;
     }));
-    const out = [h("h4", {}, "Versions"), bar];
+    const out = [h("h4", {}, "Versions"), bar, note || null];
     // The tool's automatic versions in a row are one line, opened with a click; one's own always stand out.
     for (let k = 0; k < list.length;) {
       let j = k;
@@ -3991,6 +4481,7 @@ window.SlideHistory = (() => {
       const [status, log, hub] = await Promise.all([get("/api/sync/status"), get(`/api/sync/log?what=${filter}&value=${encodeURIComponent(value || "")}`),
         get("/api/github/token").catch(() => null)]); // (only the browser version answers this one)
       data = { status, commits: log.commits || [], github: hub && typeof hub.saved === "boolean" ? hub : null };
+      if (data.github) await core.backupModule().catch(() => null);  // (the key's page on GitHub, filled in: core/backup.js)
     } catch (error) {
       say("The history could not be read: " + error.message, true);
     }
@@ -4000,7 +4491,11 @@ window.SlideHistory = (() => {
     if (!panel) return;
     const s = data.status;
     const keep = panel.querySelector(".hp-body") ? panel.querySelector(".hp-body").scrollTop : 0;
-    const body = h("div", { className: "hp-body" }, ...(s ? [...statusPart(s), ...conflictPart(s), ...upstreamPart(s), ...settingsPart(s), ...versionsPart(data.commits, context())] : [h("p", {}, "Reading the history…")]));
+    // The browser version (a library of one's own with a history): the one line, More, then the versions.
+    const hubbed = !!(s && data.github && s.git && !s.own);
+    const body = h("div", { className: "hp-body" }, ...(!s ? [h("p", {}, "Reading the history…")]
+      : hubbed ? [...hubLine(s), ...conflictPart(s), ...(more ? morePart(s) : []), ...versionsPart(data.commits, context(), waitingLine(s))]
+        : [...statusPart(s), ...conflictPart(s), ...upstreamPart(s), ...settingsPart(s), ...versionsPart(data.commits, context())]).filter(Boolean));
     panel.replaceChildren(...[
       h("div", { className: "hp-head" }, h("b", {}, "Version history"), h("span", { className: "hp-gap" }),
         button("↻", "Read again", () => load(), "hp-icon"), button("✕", "Close (Esc)", close, "hp-icon")),
@@ -4210,7 +4705,7 @@ window.SlideHistory = (() => {
     panel.focus();
     document.addEventListener("keydown", keys, true);
   }
-  return { open, close, reload: load, menu: openMenu, menuOpen: () => !!menu && !inline, embed, unembed, tokenUrl: TOKEN_URL };
+  return { open, close, reload: load, menu: openMenu, menuOpen: () => !!menu && !inline, embed, unembed };
 })();
 �PNG
 
@@ -4995,8 +5490,8 @@ GM��m �����s�����ܙ�3�:����W"?/`ə�Sf��\�Py:��X
     row: (entry, names, run, cols) => row(entry, { names, ...(cols || columns([entry])), choose: (e, b, event) => run(e, b, event) }),
   };
 })();
-// other-device.js: the GitHub token of this device, taken to another one (window.SlideOtherDevice). GitHub shows
-// a token once, so a second device would need a new one; instead the first shows a link that carries it:
+// other-device.js: the GitHub key of this device (GitHub calls it a token), taken to another one
+// (window.SlideOtherDevice). GitHub shows a key once, so a second device would need a new one; instead the first shows a link that carries it:
 //   <the tool's address>#github-token=<token>&repo=<owner/repository>
 // as a code to scan (core/qr.js), as text, and the token by itself. What follows # is never sent to a web server.
 // share(): the dialog, from the History panel's token row (core/history.js; styles in core/history.css).
@@ -5015,7 +5510,7 @@ window.SlideOtherDevice = (() => {
     try {
       token = (await core.post("/api/github/token/reveal", { reveal: true })).token;
       await core.load("/core/qr.js");
-    } catch (error) { return core.ask({ title: "Use on another device", text: "The token could not be read: " + error.message, notice: true, action: "OK" }); }
+    } catch (error) { return core.ask({ title: "Use on another device", text: "The key could not be read: " + error.message, notice: true, action: "OK" }); }
     const at = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/\s]+\/[^/\s#?]+?)(?:\.git)?\/?$/i.exec(String(address || "").trim());
     const repo = at && NAMED.test(at[1]) ? at[1] : "";
     const link = location.origin + (window.SLIDE_BASE || "/") + "#github-token=" + encodeURIComponent(token) + (repo ? "&repo=" + encodeURIComponent(repo) : "");
@@ -5040,10 +5535,10 @@ window.SlideOtherDevice = (() => {
       return h("div", { className: "od-row" }, h("span", { className: "od-label" }, label), field, show, copy);
     };
     return core.ask({ title: "Use on another device", className: "od-share", notice: true, action: "Done", text: [
-      "Scan this code with the other device's camera, or open the link there. It saves this GitHub token on that device" + (repo ? ` and offers to add the library ${repo}.` : "."),
+      "Scan this code with the other device's camera, or open the link there. It saves this GitHub key on that device" + (repo ? ` and offers to add the library ${repo}.` : "."),
       code ? code.parentNode : h("p", { className: "hint" }, "The link is too long for a code: copy it instead."),
-      row("Link", link, "the link"), row("Token", token, "the token"),
-      h("p", { className: "od-warn" }, "Anyone who sees this code or link can change the repositories the token covers. If it gets out, delete the token on GitHub: that cuts off every device that uses it."),
+      row("Link", link, "the link"), row("Key", token, "the key"),
+      h("p", { className: "od-warn" }, "Anyone who sees this code or link can change the repositories the key covers. If it gets out, delete the key on GitHub: that cuts off every device that uses it."),
     ] });
   }
 
@@ -5052,12 +5547,14 @@ window.SlideOtherDevice = (() => {
     try {
       let saved = await core.post("/api/github/token", { token, keep: true });
       if (saved.other) {
-        const swap = await core.ask({ title: "Replace the GitHub token on this device?", action: "Replace it", cancel: "Keep mine",
-          text: `This device has a GitHub token already (ending in …${saved.ending}). The link from your other device holds a different one.` });
+        const swap = saved.kind === "app"
+          ? await core.ask({ title: "Use the key from your other device?", action: "Use the key", cancel: "Stay signed in", text: `This device is signed in to GitHub${saved.name ? " as " + saved.name : ""}. The link from your other device holds a key, which would take the sign-in's place here.` })
+          : await core.ask({ title: "Replace the GitHub key on this device?", action: "Replace it", cancel: "Keep mine",
+            text: `This device has a GitHub key already (ending in …${saved.ending}). The link from your other device holds a different one.` });
         if (!swap) return;
         saved = await core.post("/api/github/token", { token });
       }
-      const done = saved.same ? "This device has the GitHub token from your other device already." : "The GitHub token from your other device is saved on this device.";
+      const done = saved.same ? "This device has the GitHub key from your other device already." : "The GitHub key from your other device is saved on this device.";
       if (!repo) return say(done);
       const here = (await core.get("/api/github/token?repo=" + encodeURIComponent(repo))).library;
       if (here) return say(`${done} The library ${repo} is on this device too (${here}).`);
@@ -14280,7 +14777,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
     }
     ui.savePop = el("div", { className: "edit-ui edit-save-pop" }, ...lines.map(([line, more]) => el("p", more ? { title: more } : {}, line)),
       button("Version history", "This slide's earlier versions, to look at, compare or restore", () => { closeSavePop(); toggleHistory(); }),
-      ...(window.SlideSaveStatus ? window.SlideSaveStatus.inPop(saveHow()) : [])); // (with an upstream: what waits to be sent, and Sync now)
+      ...(window.SlideSaveStatus ? window.SlideSaveStatus.inPop(saveHow(), null, closeSavePop) : [])); // (with an upstream: what waits to be sent, and Sync now)
     document.body.append(ui.savePop);
     const box = ui.status.getBoundingClientRect();
     window.SlideCore.put(ui.savePop, Math.max(8, Math.min(box.left, innerWidth - window.SlideCore.sizeOf(ui.savePop).w - 8)), box.bottom + 8);
@@ -28725,7 +29222,7 @@ window.SlideSaveStatus = (() => {
   let brief = null, asked = 0, key = "", turn = 0, last = null; // last: { s, how } of the latest dress(), drawn again when the server answers
   const clock = (date) => date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const versions = (n) => `${n} version${n === 1 ? "" : "s"}`;
-  const waits = () => !!brief && brief.upstream && (brief.ahead > 0 || !!brief.problem || brief.paused);
+  const waits = () => !!brief && brief.upstream && (brief.ahead > 0 || !!brief.problem || brief.paused || brief.signed_out);
   async function ask() {
     asked = Date.now();
     const mine = turn += 1;
@@ -28740,6 +29237,7 @@ window.SlideSaveStatus = (() => {
   // What is said about sending, for the hover line and the popup: "" without an upstream.
   function sending(how) {
     if (!brief || !brief.upstream) return "";
+    if (brief.signed_out) return "signed out of GitHub: sign in again from the library page (your work is saved here)";
     if (brief.paused) return "syncing is paused: the other copy changed the same lines (History says which)";
     if (brief.problem) return "not synced: " + brief.problem;
     if (brief.ahead > 0) return versions(brief.ahead) + " to send" + (brief.auto ? "" : " (syncing by itself is off)");
@@ -28759,7 +29257,7 @@ window.SlideSaveStatus = (() => {
     const rest = state === "calm" || !state;
     const now = `${state}|${!!how.open}|${how.version ? how.version.getTime() : 0}|${!!how.manual}`;
     if (!again && (now !== key || Date.now() - asked > 300000)) { key = now; if (rest) ask(); }
-    const up = !!brief && brief.upstream, trouble = up && (brief.paused || !!brief.problem);
+    const up = !!brief && brief.upstream, trouble = up && (brief.paused || !!brief.problem || !!brief.signed_out);
     const disk = state === "busy" ? "dot" : state === "bad" || state === "ask" ? "bad" : "check";
     const cloud = !up ? "" : trouble ? "bad" : rest && !brief.ahead && !how.open && !how.manual ? "check" : "dot";
     s.dataset.save = disk === "dot" ? "saving" : disk === "bad" ? "unsaved" : cloud === "bad" ? "trouble" : cloud === "check" ? "synced" : "saved";
@@ -28769,7 +29267,20 @@ window.SlideSaveStatus = (() => {
     s.title = (how.saved ? "Saved " + clock(how.saved) : "Saved") + (sent ? " · " + sent : how.manual ? " · not a version yet (Save version makes one)" : how.version ? " · version " + clock(how.version) : "");
   }
   // For the popup: one line about sending and the Sync now button ([] without an upstream). `done`: after a sync.
-  function inPop(how, done) {
+  // (The browser version, a library kept on this device only: one line saying so and "Back up to GitHub…", the
+  // library page's own dialog, core/backup.js; `shut` closes the popup first.)
+  function inPop(how, done, shut) {
+    if (brief && !brief.upstream && typeof window.SLIDE_BASE === "string") {
+      const line = document.createElement("p"), button = document.createElement("button");
+      line.className = "ss-line";
+      line.textContent = "On this device only.";
+      button.type = "button";
+      button.className = "ss-now";
+      button.textContent = "Back up to GitHub…";
+      button.title = "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it";
+      button.addEventListener("click", () => { if (shut) shut(); window.SlideCore.backUp({ done: () => ask() }); });
+      return [line, button];
+    }
     if (!brief || !brief.upstream) return [];
     const line = document.createElement("p"), button = document.createElement("button");
     line.className = "ss-line";
@@ -37244,7 +37755,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       // (The browser version also takes a library from GitHub: it is the one that answers /api/github/token.)
       const hub = await fetch("/api/github/token", { cache: "no-store" }).then((r) => r.json()).then((a) => (typeof a.saved === "boolean" ? a : null), () => null);
       const said = await page.ask({ title: "Add a library", text: "A folder that holds a library: its slides and presentations folders are inside it."
-        + (hub ? " Or the address of a library's repository on GitHub, to get a copy that stays in step with it" + (hub.saved ? "." : " (save a GitHub token first: Version history, GitHub token).") : ""),
+        + (hub ? " Or the address of a library's repository on GitHub, to get a copy that stays in step with it" + (hub.saved ? "." : " (save a GitHub key first: the library's name, Add a library…).") : ""),
         fields: [{ name: "path", label: hub ? "Folder or GitHub address" : "Folder", value: "", hint: hub ? "For example slides, or https://github.com/owner/repository" : "For example ~/slides" }], action: "Add it", check: (v) => (v.path ? "" : "Type the folder's place.") });
       const path = said && said.path;
       if (!path) return;
@@ -38783,20 +39294,42 @@ button.borrowed-update:hover { background: var(--panel); }
   // first visit waits for the examples to be fetched: nothing here says a library was made on this device yet.
   const HOSTED = typeof window.SLIDE_BASE === "string";
   const early = () => { if (HOSTED && !local.get("library:made", false) && !document.querySelector(".first-run")) firstRunBrowser({ offer: "/lib/slides" }); };
-  // A library kept on this device only says so beside its name, with the way to a copy on GitHub (History's Sync).
-  async function backUp() {
-    document.querySelector(".backup-offer")?.remove();
+  // Beside the library's name, where its other copy is (GET /api/sync/brief, asked again every minute while the page
+  // shows): one kept on this device only says so, with the way to a copy on GitHub (core/backup.js's dialog); one
+  // that has a copy says where and since when, or what went wrong with a way to try again.
+  let backUpTimer = 0, backUpWhere = null;
+  async function backUp(where = backUpWhere) {
+    backUpWhere = where;
     const brief = await get("/api/sync/brief").catch(() => null);
-    if (!brief || brief.upstream) return;
-    document.getElementById("status").append(h("span", { className: "backup-offer" }, "On this device only · ",
-      button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it", () => core.openHistory(), "link-button")));
+    document.querySelector(".backup-offer")?.remove();
+    if (!brief) return;
+    const line = h("span", { className: "backup-offer" });
+    const retry = (words, tip) => button(words, tip, async () => { line.textContent = "Trying again…"; await post("/api/sync/now", {}).catch(() => null); backUp(); }, "link-button");
+    const repo = brief.repo ? h("a", { href: "https://github.com/" + brief.repo, target: "_blank", rel: "noopener noreferrer", title: "Open it on GitHub" }, brief.repo) : "GitHub";
+    if (!brief.upstream) {
+      line.append("On this device only · ", button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it",
+        () => core.backUp({ name: where && where.name, path: where && where.path, done: () => backUp() }), "link-button"));
+    } else if (brief.signed_out) {
+      line.append("Signed out of GitHub · ", button("Sign in again", "Syncing waits until you do; your library is safe on this device",
+        () => core.backupModule().then((kit) => kit.signInNow({ then: "sync" })).then((went) => { if (!went) core.openHistory(); }), "link-button"));
+    } else if (brief.paused) {
+      line.append("Backup paused: the copy on GitHub changed the same lines · ", button("Choose which to keep", "Version history lists the files, with keep mine or take theirs for each", () => core.openHistory(), "link-button"));
+    } else if (brief.problem) {
+      line.append("Backup failed: " + brief.problem.replace(/\.$/, "") + " · ", retry("Try again", "Bring in what GitHub has, then send what it lacks"));
+    } else {
+      line.append("Backed up to ", repo, brief.ahead ? ` · ${brief.ahead} version${brief.ahead === 1 ? "" : "s"} not sent yet · ` : ` · ${core.ago(brief.synced)}`,
+        brief.ahead ? retry("Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after the last change)" : "")) : "");
+    }
+    document.getElementById("status").append(line);
+    clearInterval(backUpTimer);
+    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) backUp(); }, 60000);
   }
   function firstRun(where) {
     if (HOSTED) local.set("library:made", !where.first);
     if (where.first && where.browser && document.querySelector(".first-run")) return;  // (drawn early: left as it is, with what is typed in it)
     document.querySelector(".first-run")?.remove();
     document.body.classList.toggle("first-visit", !!(where.first && where.browser));
-    if (HOSTED && where.own) backUp();
+    if (HOSTED && where.own) backUp(where);
     if (!where.first || (where.demo && remembered("first-run-later", false))) return;
     if (where.browser) return firstRunBrowser(where);
     const path = h("input", { type: "text", value: where.offer, spellcheck: false, ariaLabel: "Folder for your library",
@@ -38969,6 +39502,17 @@ button.borrowed-update:hover { background: var(--panel); }
   if (HOSTED && navigator.serviceWorker) navigator.serviceWorker.controller?.postMessage("slide-deck:warm");
   early();
   load();
+  // GitHub came back from "Sign in with GitHub" (?code=…): the sign-in is finished (core/backup.js, returned) and what
+  // was begun goes on: the backup dialog, the library to add, or the sync that waited for it.
+  // (`said`: the address's query as the page opened with it; showing a tab has written the address anew by now.)
+  if (HOSTED && said.get("code")) {
+    core.backupModule().then((kit) => kit.returned((text, bad) => toast([text], bad), said)).then((follow) => {
+      if (!follow) return null;
+      if (follow.then === "backup") return core.backUp({ done: () => backUp() });
+      if (follow.then === "add") return window.SlideShared.fromGitHub();
+      return post("/api/sync/now", {}).catch(() => null).then(() => backUp());
+    }).catch((error) => toast(["Signing in did not work: " + error.message], true));
+  }
 })();
 /* looks.css: the library page's Themes and Layouts tabs (looks.js): the editor's picker (core/picker.css), its
    tiles larger here, as many to a row as fit; the one selected ringed. Opening one goes to the editor. */
@@ -39132,7 +39676,8 @@ button.borrowed-update:hover { background: var(--panel); }
   // shared.js: several libraries on the library page of the browser version (Shared Libraries, ROADMAP; Benjamin,
   // 2026-12-26). The library's name in the status line is the switcher: the libraries on this device, the open one
   // ticked, an added one with a quiet tag (read only, shared, not trusted), and Add a library…. One component adds a
-  // library (adder): a new one kept on this device, by its name, or one that is on GitHub, by its address. A first
+  // library (adder): a new one kept on this device, by its name, or one that is on GitHub, picked by name among the
+  // repositories the pasted key reaches (core/backup.js's chooser; its address typed is the way out). A first
   // visit shows it as the welcome (welcome), the switcher shows the same in a dialog (add). A library that was not
   // made on this device is asked about once (Trust this library?). "Copy to…" copies a slide or a presentation into
   // another library by name, with a note of where it came from; a slide with such a note says so on the Slides tab,
@@ -39161,8 +39706,8 @@ button.borrowed-update:hover { background: var(--panel); }
   const at = (where) => { if (where && where.path) here = where.path; };
 
   // ---------------------------------------------------------------- one component to add a library
-  // Its two halves: a new library kept on this device (a name), and one that is on GitHub (its address, a token when
-  // none is saved). `first`: a first visit, where the library from GitHub is one's own (it is trusted and never
+  // Its two halves: a new library kept on this device (a name), and one that is on GitHub (a key pasted when none
+  // is saved, then the repository picked by name). `first`: a first visit, where the library from GitHub is one's own (it is trusted and never
   // asked about). `done()`: the library is there and open. → {el, focus}
   function adder({ first = false, done, names = [], close = null }) {
     const fail = (error) => say("That did not work: " + error.message, true);
@@ -39180,48 +39725,87 @@ button.borrowed-update:hover { background: var(--panel); }
 
     // Below the line: a library that is on GitHub.
     const form = h("div", { className: "first-run-hub", hidden: true });
-    const hub = button(first ? "I already have a library on GitHub" : "Add a library from GitHub", first ? "Get your library from its GitHub repository" : "A library that is on GitHub, yours or someone else's: by its address", async () => {
+    const hub = button(first ? "I already have a library on GitHub" : "Add a library from GitHub", first ? "Get your library from its GitHub repository" : "A library that is on GitHub, yours or someone else's", async () => {
       if (!form.hidden) { form.hidden = true; return; }
       try {
-        await core.load("/core/history.js").catch(() => null);
+        // (core/backup.js: the field that takes a pasted key and the list of repositories a key reaches, both the
+        // "Back up to GitHub" dialog's own.)
+        const kit = await core.backupModule();
         const saved = await get("/api/github/token").catch(() => ({ saved: false }));
-        const token = h("input", { type: "password", placeholder: "Paste the token here (github_pat_…)", autocomplete: "off", spellcheck: false, ariaLabel: "GitHub token" });
-        const address = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, autocomplete: "off", ariaLabel: "The library's repository on GitHub" });
+        const said = h("p", { className: "hint", role: "status" }), place = h("div", { className: "first-run-pick" });
+        let pick = null;
+        const follow = { then: "add" }, signin = saved.signin || null;
         const fetchIt = button(first ? "Get my library" : "Add library", "", async () => {
-          if (!address.value.trim()) return address.focus();
-          if (!saved.saved && !token.value.trim()) return token.focus();
+          const named = pick ? pick.value() : "";
+          if (!named) return pick ? pick.focus() : token.focus();
           fetchIt.disabled = true;
           try {
-            if (token.value.trim()) await post("/api/github/token", { token: token.value.trim() });
             say("Getting the library from GitHub…");
-            const answer = await post("/api/libraries/add", { path: address.value.trim(), ...(first ? { mine: true } : {}) });
+            const answer = await post("/api/libraries/add", { path: named, ...(first ? { mine: true } : {}) });
             if (close) close();
-            if (!(await trustAsked(answer.path, answer.shared, address.value.trim()))) return;
+            if (!(await trustAsked(answer.path, answer.shared, named))) return;
             await post("/api/libraries/open", { path: answer.path });
             done();
           } catch (error) { fetchIt.disabled = false; fail(error); }
         }, "button primary");
-        address.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); fetchIt.click(); } });
-        form.replaceChildren(
-          saved.saved ? h("p", { className: "hint" }, `A token ending in …${saved.ending} is saved on this device.`)
-            : h("p", { className: "hint" }, "GitHub lets this page reach the repository with a token. ",
-              window.SlideHistory ? h("a", { href: window.SlideHistory.tokenUrl, target: "_blank", rel: "noopener noreferrer" }, "Create one on GitHub") : "",
-              ", or on a device that has one: History, Use on another device, and scan its code here."),
-          h("div", { className: "first-run-row" }, ...(saved.saved ? [] : [h("label", {}, "Token ", token)]), h("label", {}, "Repository ", address), fetchIt));
+        // The repositories the saved key reaches, to pick by name (one: chosen already); the typed address where
+        // GitHub gives no list, and always behind "Not in the list?".
+        const list = async () => {
+          said.textContent = "Asking GitHub which repositories this key can reach…";
+          const r = await get("/api/github/repos").catch((error) => ({ fatal: true, problem: error.message }));
+          if (r.fatal && r.refused === 401) { said.textContent = "GitHub did not accept the key: it is wrong, or it has expired. Paste another."; tokenRow.hidden = false; token.focus(); return; }
+          const repos = r.fatal ? null : r.repos, app = r.kind === "app" && signin;
+          const onGitHub = app ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => kit.choose(signin, follow) } : null;
+          if (app && repos && !repos.length) {  // (signed in, and the tool may use nothing yet)
+            pick = null;
+            said.textContent = `Signed in as ${r.user}. You have not let the tool use a repository yet:`;
+            place.replaceChildren(h("div", { className: "first-run-row" }, button("Choose repositories on GitHub", onGitHub.tip, onGitHub.run, "button primary")));
+            return;
+          }
+          pick = kit.chooser({ repos, more: r.more, want: "full", enter: () => fetchIt.click(), typed: !(app && repos), other: onGitHub });
+          said.textContent = r.fatal ? r.problem + " Or type the repository's address (owner/repository):"
+            : !repos ? "GitHub does not let this key list its repositories. Type the address of the library's repository (owner/repository):"
+              : !repos.length ? "This key reaches no repository yet. Type the address of the library's repository (owner/repository), or give the key access to it on GitHub:"
+                : (r.user ? `Signed in as ${r.user}. ` : "") + (repos.length === 1 ? (app ? "The tool may use one repository:" : "This key reaches one repository:") : "Which repository is the library?");
+          place.replaceChildren(pick.el, h("div", { className: "first-run-row" }, fetchIt));
+          pick.focus();
+        };
+        const token = kit.keyField(async (key) => {
+          said.textContent = "Checking the key…";
+          try {
+            const kept = await post("/api/github/token", { token: key, check: true });
+            if (kept.problem) { said.textContent = kept.refused === 401 ? "GitHub did not accept that key: it is wrong, or it has expired." : kept.problem; token.select(); return; }
+            token.forget();
+            tokenRow.hidden = true;
+            await list();
+          } catch (error) { said.textContent = error.message; }
+        });
+        // Where the tool may offer it: Sign in with GitHub first, the key under it as the other way.
+        const tokenRow = h("div", { className: "first-run-row", hidden: saved.saved || !!signin }, h("label", {}, "Key ", token));
+        const keyHelp = h("p", { className: "hint", hidden: !!signin }, "GitHub lets this page reach the repository with a key (GitHub calls it a token). ",
+          h("a", { href: kit.keyUrl(""), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"),
+          " and paste it here, or on a device that has one: History, More, Use on another device, and scan its code here.");
+        const useKey = button("Use a key instead", "Without signing in: paste a key made on GitHub by hand", () => { useKey.hidden = true; keyHelp.hidden = false; tokenRow.hidden = false; token.focus(); }, "link-button");
+        form.replaceChildren(...(saved.saved
+          ? [saved.kind === "app" ? null : h("p", { className: "hint" }, `A GitHub key ending in …${saved.ending} is saved on this device.`)].filter(Boolean)
+          : signin ? [h("div", { className: "first-run-row" }, button("Sign in with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => kit.signIn(signin, follow), "button primary")),
+            h("p", { className: "hint" }, "GitHub asks which repositories the tool may use. Nothing else is shared. ", useKey), keyHelp]
+            : [keyHelp]), tokenRow, said, place);
         form.hidden = false;
-        (saved.saved ? address : token).focus();
+        if (saved.saved) await list(); else token.focus();
       } catch (error) { fail(error); }
     }, "link-button");
     const el = h("div", { className: "add-library" },
       h("h3", { className: "add-library-part" }, "New library"),
       h("div", { className: "first-run-row" }, h("label", {}, "Name ", name), create),
       h("div", { className: "first-run-more" }, hub), form);
-    return { el, focus: () => { name.focus(); name.select(); } };
+    return { el, focus: () => { name.focus(); name.select(); }, github: () => { if (form.hidden) hub.click(); } };
   }
 
   // A first visit: the component alone on the page, under the mark and one line of welcome.
+  let welcomed = null;  // (the welcome's own component, while it shows)
   function welcome(mark, before) {
-    const made = adder({ first: true, done: () => { local.set("library:made", true); location.href = location.pathname; } });
+    const made = welcomed = adder({ first: true, done: () => { local.set("library:made", true); location.href = location.pathname; } });
     document.body.classList.add("first-visit");  // (nothing else of the page shows behind the welcome: library.css)
     before.before(h("section", { className: "first-run", ariaLabel: "Start" }, mark, h("h2", {}, "Make slides in your browser"),
       h("p", {}, "Your slides are kept in a library on this device. Give it a name and begin."), made.el));
@@ -39239,6 +39823,12 @@ button.borrowed-update:hover { background: var(--panel); }
     document.body.append(dialog);
     dialog.showModal();
     made.focus();
+    return made;
+  }
+  // GitHub came back from a sign-in begun in the "from GitHub" half: that half again, now with the repositories.
+  async function fromGitHub() {
+    if (welcomed && document.querySelector(".first-run")) return welcomed.github();
+    (await add()).github();
   }
 
   // ---------------------------------------------------------------- trust, asked once
@@ -39252,7 +39842,7 @@ button.borrowed-update:hover { background: var(--panel); }
     return true;
   }
   const trustQuestion = (named) => core.ask({ title: "Trust this library?", className: "trust-ask",
-    text: `Slides can run code. ${named} was not made on this device, and code from a library you do not trust could read your other libraries and your GitHub token. Trust it only if you know who writes its slides. You can change this later from the library's name.`,
+    text: `Slides can run code. ${named} was not made on this device, and code from a library you do not trust could read your other libraries and your GitHub key. Trust it only if you know who writes its slides. You can change this later from the library's name.`,
     choices: [{ key: "trust", label: "Trust it", tip: "Its slides' code runs where they are shown, as your own slides' code does" },
       { key: "no", label: "Add it without running its code", safe: true, tip: "Its slides are shown without their code; everything else works" }] });
 
@@ -39301,7 +39891,7 @@ button.borrowed-update:hover { background: var(--panel); }
     const name = h("button", { type: "button", className: "library-switch", ariaHaspopup: "menu", title: "Your libraries: open another one, or add one" },
       h("span", { className: "library-name" }, where.name || "Library"), h("span", { className: "library-caret", ariaHidden: "true" }, "▾"));
     name.addEventListener("click", () => menu(name, where));
-    const tip = s.readonly ? "You can read, present and copy from this library, not change it: GitHub does not let your token write to its repository"
+    const tip = s.readonly ? "You can read, present and copy from this library, not change it: GitHub does not let your key write to its repository"
       : !s.trusted ? "Its slides are shown without their code. The library's name has Trust this library…" : "A library you added from GitHub and may change";
     el.removeAttribute("title");
     el.replaceChildren("Library: ", name, s.tag ? h("span", { className: "mark library-tag", title: tip }, s.tag) : "");
@@ -39397,7 +39987,7 @@ button.borrowed-update:hover { background: var(--panel); }
     } catch (error) { borrowed = borrowed || null; }
   }
 
-  window.SlideShared = { welcome, add, at, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
+  window.SlideShared = { welcome, add, fromGitHub, at, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
 })();
 // tab.js: the library page's one tab component (ROADMAP 0.3.8, Benjamin 2026-12-04). Presentations, Slides,
 // Layouts and Themes are each one spec given to define(); this file owns what they share:

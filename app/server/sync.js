@@ -158,8 +158,14 @@
     if (!remote) return { upstream: false };
     const [known, out] = await sync.git("rev-list", "--count", "@{u}..HEAD");
     const STATE = sync.STATE;
+    // (here: `signed_out`, a sign-in with GitHub that ended on this device; `repo`, the repository on GitHub by name (owner/name), and `synced`, when the two were last seen in
+    // step: the last push, or since this worker started without one, when GitHub was last looked at (git's own
+    // FETCH_HEAD). For the library page's "Backed up to owner/name · when" (Back up to GitHub, 2026-12-27).)
+    const got = await sync.git("remote", "get-url", remote), at = got[0] ? S.github.parse(got[1].trim()) : null;
+    const fetched = py.path.join(await sync.top(), ".git", "FETCH_HEAD");
     return { upstream: true, ahead: known && /^\d+$/.test(out.trim()) ? parseInt(out.trim(), 10) : 0, pushed: STATE.pushed,
-      problem: STATE.error, paused: STATE.paused, auto: (await sync.settings()).auto };  // (not "error": the page's get() takes that for a failed request)
+      problem: STATE.error, paused: STATE.paused, auto: (await sync.settings()).auto,
+      signed_out: (await S.github.describe()).signed_out, repo: at ? `${at.owner}/${at.repo}` : "", synced: STATE.pushed || (await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0) };  // (not "error": the page's get() takes that for a failed request)
   };
 
   /** Sync now, the save status's button: what the upstream has is brought in, then what it lacks is sent. */

@@ -68,7 +68,9 @@ function start() {
     S.env = S.env || {};
     // While developing on this computer, syncing may be pointed at a stand-in for GitHub's API that runs on this
     // computer too (tests/server/github-mock.mjs): see "slide-deck:github-api" below. Never on a hosted tool.
-    if (DEV) { try { const api = localApi(JSON.parse(new TextDecoder().decode(await S.fs.read("/config/dev.json"))).GITHUB_API); if (api) S.env.GITHUB_API = api; } catch (e) { /* none set */ } }
+    if (DEV) { try { const dev = JSON.parse(new TextDecoder().decode(await S.fs.read("/config/dev.json"))), api = localApi(dev.GITHUB_API); if (api) { S.env.GITHUB_API = api; if (dev.GITHUB_SIGNIN) S.env.GITHUB_SIGNIN = "1"; } } catch (e) { /* none set */ } }
+    // Where the tool is served: "Sign in with GitHub" is offered only at the address its GitHub App comes back to (app/server/github.js, app).
+    S.env.TOOL_ADDRESS = SCOPE.href;
     if (S.start) await S.start();
     // What the last worker left open in the version history is closed now (history.js; no thread watches here).
     if (S.history && S.history.start) await S.history.start();
@@ -142,8 +144,9 @@ self.addEventListener("message", (event) => {
   if (!DEV || !data || data.type !== "slide-deck:github-api") return;
   const api = data.api ? localApi(data.api) : null, port = event.ports[0];
   event.waitUntil(start().then(async () => {
-    if (api) { S.env.GITHUB_API = api; await S.fs.write("/config/dev.json", JSON.stringify({ GITHUB_API: api })); }
-    else { delete S.env.GITHUB_API; if (await S.fs.isfile("/config/dev.json")) await S.fs.remove("/config/dev.json"); }
+    // (`signin: true`: the stand-in also plays GitHub's sign-in pages and the exchange, so "Sign in with GitHub" is offered here.)
+    if (api) { S.env.GITHUB_API = api; if (data.signin) S.env.GITHUB_SIGNIN = "1"; else delete S.env.GITHUB_SIGNIN; await S.fs.write("/config/dev.json", JSON.stringify({ GITHUB_API: api, ...(data.signin ? { GITHUB_SIGNIN: true } : {}) })); }
+    else { delete S.env.GITHUB_API; delete S.env.GITHUB_SIGNIN; if (await S.fs.isfile("/config/dev.json")) await S.fs.remove("/config/dev.json"); }
     if (port) port.postMessage({ api: S.github.api() });
   }));
 });

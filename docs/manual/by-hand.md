@@ -367,7 +367,7 @@ This is the browser version (the tool run without `./run`), with Preferences →
 script as an error.
 
 **What to know before you leave it on.** A slide's code runs as part of the tool's page. It can do
-whatever the tool can do in this browser: read and change every library kept here, and use a GitHub
-token saved for syncing. Your own slides are yours to trust. Turn the setting off before you open a
+whatever the tool can do in this browser: read and change every library kept here, and use the access to
+GitHub saved for syncing. Your own slides are yours to trust. Turn the setting off before you open a
 library or a presentation that someone else wrote, and on again afterwards; with it off, slides are
 shown without their code, as before, and their files are not changed.

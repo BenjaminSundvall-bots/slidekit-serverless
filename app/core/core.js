@@ -523,6 +523,19 @@
   // The clock opens a dropdown of recent versions (as Google Slides' version history menu), with the
   // whole panel behind its Show all versions; openHistory() opens the whole panel at once (File menu).
   const historyModule = () => lazy("history", "SlideHistory");
+  // (the browser version) "Back up to GitHub" (core/backup.js, loaded on first use): the dialog that gives a library
+  // kept on this device a copy in a GitHub repository. `options`: { name, path (the open library's), done(backed) }.
+  const backupModule = () => lazy("backup", "SlideBackup");
+  const backUp = (options) => backupModule().then((m) => m.open(options));
+  // How long ago, in plain words (`seconds` since 1970): just now, 5 min ago, the time today, the day and time before.
+  const ago = (seconds) => {
+    if (!seconds) return "never";
+    const past = Date.now() / 1000 - seconds;
+    if (past < 60) return "just now";
+    if (past < 3600) return `${Math.round(past / 60)} min ago`;
+    const d = new Date(seconds * 1000), time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return past < 86400 ? time : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + time;
+  };
   const openHistory = () => historyModule().then((m) => m.open());
   const CLOCK = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 10a6.4 6.4 0 1 0 1.9-4.5"/><path d="M3.2 3.6v2.6h2.6"/><path d="M10 6.6V10l2.3 1.5"/></svg>';
   function historyButton() {
@@ -813,7 +826,7 @@
   const topics = async (folders) => topicNames(await get("/api/presentations").then((a) => a.presentations, () => []), folders);
 
   window.SlideCore = { get, post, urls, channel, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
-    pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
+    pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
     uiMode: () => document.documentElement.dataset.ui };
