@@ -115,7 +115,7 @@
         form.replaceChildren(...(saved.saved
           ? [saved.kind === "app" ? null : h("p", { className: "hint" }, `A GitHub key ending in …${saved.ending} is saved on this device.`)].filter(Boolean)
           : signin ? [h("div", { className: "first-run-row" }, button("Sign in with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => kit.signIn(signin, follow), "button primary")),
-            h("p", { className: "hint" }, "GitHub asks which repositories the tool may use. Nothing else is shared. ", useKey), keyHelp]
+            h("p", { className: "hint" }, useKey), keyHelp]
             : [keyHelp]), tokenRow, said, place);
         form.hidden = false;
         if (saved.saved) await list(); else token.focus();

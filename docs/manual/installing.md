@@ -11,8 +11,8 @@ should be backed up. On the library page, under the tabs, the line "On this devi
 opens a short dialog (the editor's cloud and the History panel open the same one):
 
 1. **Sign in with GitHub.** GitHub asks you to sign in and which repositories the tool may use.
-2. **Choose where to keep it.** With no repository yet: Create a repository on GitHub (the page comes filled in,
-   private), then Choose it on GitHub, where you pick that one repository. With one repository it is used at once;
+2. With no repository yet: **Create on GitHub** (the page comes filled in, private), then **Choose on GitHub**,
+   where you pick that one repository. With one repository it is used at once;
    with several you choose from a list.
 3. The library is sent, and the line says "Backed up to you/slides · just now". From then on every version is sent
    by itself.
