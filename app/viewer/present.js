@@ -450,7 +450,7 @@ window.SlidePresent = { start() {
   function tellLive(gone) {
     if (!viewer.live || embedded) return;
     const body = gone ? { talk, gone: true } : { talk, file: state.file, n: state.n, total: state.total };
-    fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+    fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: typeof window.SLIDE_BASE !== "string" }).catch(() => {});
   }
   const liveBeat = setInterval(() => { if (!state.ended && state.file) tellLive(); }, 10000);
   window.addEventListener("pagehide", () => tellLive(true));

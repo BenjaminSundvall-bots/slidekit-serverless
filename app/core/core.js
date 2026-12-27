@@ -21,7 +21,9 @@
   const asked = (path, options) => fetch(path, options).catch((error) => { throw error instanceof TypeError ? new TypeError("slide-deck does not answer. Is it still running?") : error; });
   const get = async (path) => answerOf(await asked(path, { cache: "no-store" }));
   // `keepalive`: the request outlives the page (sent as it closes).
-  const post = async (path, body, { keepalive } = {}) => answerOf(await asked(path, { method: "POST", keepalive, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+  // (In the browser version the server is this browser's own worker, which lives on after the page; and a browser may
+  // send a keepalive request past the worker, straight to the host, which has no answer for it. So not there.)
+  const post = async (path, body, { keepalive } = {}) => answerOf(await asked(path, { method: "POST", keepalive: keepalive && typeof window.SLIDE_BASE !== "string", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
 
   // ---------------------------------------------------------------- addresses
   const q = encodeURIComponent;

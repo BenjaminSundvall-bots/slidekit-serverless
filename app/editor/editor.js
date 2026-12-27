@@ -516,6 +516,8 @@
     if (!entryOpen) return;
     entryOpen = false;
     const was = entry;
+    // (The browser version's server is this browser's worker: a beacon may go past it to the host, a plain request does not.)
+    if (beacon && typeof window.SLIDE_BASE === "string") { window.SlideCore.post("/api/close-entry", { entry: was }).catch(() => {}); return; }
     if (beacon && navigator.sendBeacon) { navigator.sendBeacon("/api/close-entry", new Blob([JSON.stringify({ entry: was })], { type: "text/plain" })); return; }
     // (A moment later: a save of this entry still on its way lands first.) A refusal of the server's
     // is said as Save version's is; a request that never got an answer (fetch's TypeError, the page

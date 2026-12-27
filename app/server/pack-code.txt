@@ -1483,7 +1483,9 @@ window.SlideConvert = (() => {
   const asked = (path, options) => fetch(path, options).catch((error) => { throw error instanceof TypeError ? new TypeError("slide-deck does not answer. Is it still running?") : error; });
   const get = async (path) => answerOf(await asked(path, { cache: "no-store" }));
   // `keepalive`: the request outlives the page (sent as it closes).
-  const post = async (path, body, { keepalive } = {}) => answerOf(await asked(path, { method: "POST", keepalive, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+  // (In the browser version the server is this browser's own worker, which lives on after the page; and a browser may
+  // send a keepalive request past the worker, straight to the host, which has no answer for it. So not there.)
+  const post = async (path, body, { keepalive } = {}) => answerOf(await asked(path, { method: "POST", keepalive: keepalive && typeof window.SLIDE_BASE !== "string", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
 
   // ---------------------------------------------------------------- addresses
   const q = encodeURIComponent;
@@ -14169,6 +14171,8 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
     if (!entryOpen) return;
     entryOpen = false;
     const was = entry;
+    // (The browser version's server is this browser's worker: a beacon may go past it to the host, a plain request does not.)
+    if (beacon && typeof window.SLIDE_BASE === "string") { window.SlideCore.post("/api/close-entry", { entry: was }).catch(() => {}); return; }
     if (beacon && navigator.sendBeacon) { navigator.sendBeacon("/api/close-entry", new Blob([JSON.stringify({ entry: was })], { type: "text/plain" })); return; }
     // (A moment later: a save of this entry still on its way lands first.) A refusal of the server's
     // is said as Save version's is; a request that never got an answer (fetch's TypeError, the page
@@ -25225,7 +25229,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
   // The outline's entry is closed when the page goes, and kept open by a heartbeat while it is here (app/backend/history.py).
   let outlineOpen = false;
   setInterval(() => { if (outlineOpen) window.SlideCore.post("/api/beat", { entry: OUTLINE_ENTRY }).catch(() => {}); }, 2000);
-  window.addEventListener("pagehide", () => { if (outlineOpen && navigator.sendBeacon) navigator.sendBeacon("/api/close-entry", new Blob([JSON.stringify({ entry: OUTLINE_ENTRY })], { type: "text/plain" })); });
+  window.addEventListener("pagehide", () => { if (outlineOpen && typeof window.SLIDE_BASE === "string") window.SlideCore.post("/api/close-entry", { entry: OUTLINE_ENTRY }).catch(() => {}); else if (outlineOpen && navigator.sendBeacon) navigator.sendBeacon("/api/close-entry", new Blob([JSON.stringify({ entry: OUTLINE_ENTRY })], { type: "text/plain" })); });
   async function send(body) {
     if (outlineEntry()) outlineOpen = true;
     try {
@@ -49577,7 +49581,7 @@ window.SlidePresent = { start() {
   function tellLive(gone) {
     if (!viewer.live || embedded) return;
     const body = gone ? { talk, gone: true } : { talk, file: state.file, n: state.n, total: state.total };
-    fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+    fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: typeof window.SLIDE_BASE !== "string" }).catch(() => {});
   }
   const liveBeat = setInterval(() => { if (!state.ended && state.file) tellLive(); }, 10000);
   window.addEventListener("pagehide", () => tellLive(true));

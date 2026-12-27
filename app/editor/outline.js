@@ -363,7 +363,7 @@
   // The outline's entry is closed when the page goes, and kept open by a heartbeat while it is here (app/backend/history.py).
   let outlineOpen = false;
   setInterval(() => { if (outlineOpen) window.SlideCore.post("/api/beat", { entry: OUTLINE_ENTRY }).catch(() => {}); }, 2000);
-  window.addEventListener("pagehide", () => { if (outlineOpen && navigator.sendBeacon) navigator.sendBeacon("/api/close-entry", new Blob([JSON.stringify({ entry: OUTLINE_ENTRY })], { type: "text/plain" })); });
+  window.addEventListener("pagehide", () => { if (outlineOpen && typeof window.SLIDE_BASE === "string") window.SlideCore.post("/api/close-entry", { entry: OUTLINE_ENTRY }).catch(() => {}); else if (outlineOpen && navigator.sendBeacon) navigator.sendBeacon("/api/close-entry", new Blob([JSON.stringify({ entry: OUTLINE_ENTRY })], { type: "text/plain" })); });
   async function send(body) {
     if (outlineEntry()) outlineOpen = true;
     try {
