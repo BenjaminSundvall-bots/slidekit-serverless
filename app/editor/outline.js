@@ -1510,8 +1510,17 @@
         const eye = button("", item.hidden ? `Hidden: skipped when presenting. Click to show it${hideSaid}` : `Shown when presenting. Click to hide it${hideSaid}`, (event) => { event.stopPropagation(); act("hide", i, [i]); }, "ws-eye");
         eye.innerHTML = item.hidden ? EYE_OFF : EYE;
         eye.setAttribute("aria-label", item.hidden ? "Hidden; show it when presenting" : "Shown; hide it when presenting");
-        const linked = users.length > 0 && el("i", { className: "ws-shared", title: `Linked: also in ${[...new Set(users.map((u) => u.title))].join(", ")}. Edits show there too; "Unlink" in the menu makes a copy just for this presentation.` });
-        if (linked) { linked.innerHTML = CHAIN; linked.setAttribute("aria-label", "Linked slide"); }
+        // The chain is a button: where else the slide is, and a copy just for this presentation (Benjamin, 2026-12-28).
+        const others = [...new Set(users.map((u) => u.title))];
+        const linked = users.length > 0 && button("", `Linked: also in ${others.join(", ")}. Click for where it is used, or to unlink it`, (event) => {
+          event.stopPropagation();
+          window.SlideMenu.open(linked, [
+            { heading: `Linked: also in ${others.length === 1 ? others[0] : others.length + " other presentations"}` },
+            { label: "See where it is used…", tip: "Every presentation that shows this slide, each place opening there", run: () => window.SlideUses.open(linked, { deck, view, api, slide: slide.file }) },
+            { label: "Unlink: a copy just for this presentation", tip: "This presentation gets a slide of its own; the others keep the linked one and no longer follow changes made here", run: () => ownCopy(slide.file) },
+          ], { gap: 4, label: "Linked slide", focus: true });
+        }, "ws-shared");
+        if (linked) { linked.innerHTML = CHAIN; linked.setAttribute("aria-label", `Linked slide: also in ${others.join(", ")}`); linked.setAttribute("aria-haspopup", "menu"); }
         const row = el("div", { className: "ws-row" + (item.hidden ? " hidden" : ""), draggable: true, title: item.slide + (item.hidden ? " (hidden: skipped when presenting)" : "") },
           el("div", { className: "ws-side" }, el("b", { className: item.hidden ? "ws-struck" : "" }, String(n)),
             eye,
