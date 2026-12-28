@@ -4,7 +4,7 @@
 //
 // Slides and presentations on disk: the one model behind every tool.
 //
-// A SLIDE is a folder in the library, slides/<topic>/<id>/, always: slide.html in it is its
+// A SLIDE is a folder in the library, slides/<id>/ or inside folders the person made (slides/<folder>/<id>/), always: slide.html in it is its
 // content, its layout (the class of its <section>), its speaker notes and its handout text, and
 // everything else in the folder is the slide's own (pictures, videos, data, code, sources), named
 // in slide.html relative to the folder ("gripper.jpg"). A slide knows nothing about any talk.
@@ -270,8 +270,9 @@
   // (Python's \w is any language's letters and digits, and _: [\p{L}\p{N}_] with the u flag here.)
   deck.SEGMENT = "[\\p{L}\\p{N}](?:[\\p{L}\\p{N}_ .-]*[\\p{L}\\p{N}_-])?";
   deck.SLIDE_FILE = "slide.html";
-  // A slide's key, its path in slides/: one or more topic folders, the slide's folder, slide.html.
-  deck.SLIDE = new RegExp(`^(?:${deck.SEGMENT}/){2,}slide\\.html$`, "u");
+  // A slide's key, its path in slides/: the folders it is in (none: it stands directly in slides/), the slide's folder, slide.html.
+  // (Not Python's, which wants a folder above the slide's: here a new slide is slides/<its id>/, README "Where the browser version differs".)
+  deck.SLIDE = new RegExp(`^(?:${deck.SEGMENT}/)+slide\\.html$`, "u");
   // A folder in slides/: a topic, or a slide's folder.
   deck.FOLDER = new RegExp(`^(?:${deck.SEGMENT}/)*${deck.SEGMENT}$`, "u");
   // The layouts of theme/deck.css. A slide picks one as <section class="…">; plain needs none.
@@ -772,15 +773,28 @@
     if (typeof slide !== "string") return slide;
     slide = slide.trim();
     if (slide.startsWith("slides/")) slide = slide.slice("slides/".length);
-    if (deck.SLIDE.test(slide)) return slide;
+    if (deck.SLIDE.test(slide)) return deck.moved_key(slide);
     const found = slide ? await deck.reference_of(slide) : null;
     return found && deck.SLIDE.test(found) ? found : slide;
+  };
+
+  /** (here) A key whose slide has moved to another folder since a page read it (the library page's Move to folder…,
+   *  a folder renamed): a slide's folder is its id (SPEC §1), so the key it has now is found by that id and an open
+   *  page goes on saving and showing it. Any other key comes back as it is. (Not while the index is being made:
+   *  the scan names slides by the keys it has just found.) */
+  deck.moved_key = async (slide) => {
+    const known = deck._INDEX && deck._INDEX.of;
+    if ((known && Object.hasOwn(known, slide)) || (deck._scanning && deck._scanning())) return slide;
+    const parts = slide.split("/"), id = parts[parts.length - 2];
+    if (!S.ids.valid(id) || await fs.isfile(py.path.join(deck.slides_dir(), slide))) return slide;
+    const found = lookup((await deck.index()).ids, id);
+    return found && found !== slide ? found : slide;
   };
 
   /** The file of a slide of the library (its slide.html); anything that is not a slide in slides/ is refused. */
   deck.slide_path = async (slide, must_exist = true) => {
     slide = await deck.key_of(slide);
-    if (typeof slide !== "string" || !deck.SLIDE.test(slide)) throw new S.DeckError(`'${str(slide)}' is not a slide (its id, or its folder <topic>/<id>)`);
+    if (typeof slide !== "string" || !deck.SLIDE.test(slide)) throw new S.DeckError(`'${str(slide)}' is not a slide (its id, or its folder in slides/)`);
     const base = py.path.normpath(deck.slides_dir());
     const path = py.path.normpath(py.path.join(base, slide));
     if (!path.startsWith(base + "/") || (must_exist && !(await fs.isfile(path)))) throw new S.DeckError(`there is no slide '${slide}' in slides/`);
@@ -793,7 +807,8 @@
     return key.endsWith(end) ? key.slice(0, -end.length) : key;
   };
 
-  /** The topic a slide is in: 'robots' for 'robots/gripper/slide.html' (the folder its folder is in). */
+  /** The topic a slide is in: 'robots' for 'robots/gripper/slide.html' (the folder its folder is in); '' for a
+   *  slide that stands directly in slides/ ('quiet-otter/slide.html'), which is in no folder. */
   deck.topic_of = async (slide) => {
     const folder = await deck.folder_of(slide), cut = folder.lastIndexOf("/");
     return cut < 0 ? "" : folder.slice(0, cut);
@@ -807,7 +822,7 @@
   deck.all_slides = async () => py.sorted((await deck.slide_folders(deck.slides_dir())).map(([key]) => key).filter((key) => deck.SLIDE.test(key)));
 
   /** [key, folder] of every slide under `base` (a library's slides/), in the order of a walk:
-   *  every folder at least two deep (a topic, then the slide's folder) that holds a slide.html,
+   *  every folder that holds a slide.html, directly in slides/ or inside folders (Python: at least two deep),
    *  nothing below it looked at; folders starting with _ or . skipped. `topics`: only these topics
    *  (a list or a Set). (A generator over os.walk in Python: a list here, and the walk is its own, since
    *  whether a folder's folders are gone into is known only once its files are seen.) */
@@ -822,7 +837,7 @@
         if (!(e instanceof S.OSError)) throw e;
         return;  // (os.walk passes over what it cannot list)
       }
-      if (relative.includes("/") && found.some((e) => e.is_file && e.name === deck.SLIDE_FILE)) {
+      if (relative !== "." && found.some((e) => e.is_file && e.name === deck.SLIDE_FILE)) {
         out.push([relative + "/" + deck.SLIDE_FILE, where]);
         return;
       }

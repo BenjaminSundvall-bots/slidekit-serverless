@@ -3,7 +3,7 @@
 // its outline, says which presentations show the slide (each opens that presentation at it), or
 // "Not part of a presentation", and offers "Add to a presentation…": an existing one (the same
 // file, linked, as Reuse slides does) or a new one that starts with this slide; and Make a copy…
-// and Move to topic… (the library page's Slides tab only opens and deletes). main.js loads
+// and Move to folder… (the library page's Slides tab moves several at once). main.js loads
 // this file only on that page; workspace.js calls start() once.
 (() => {
   const core = window.SlideCore;
@@ -54,46 +54,23 @@
     ]);
   }
 
-  // Make a copy… and Move to topic… (moved here from the library page's Slides tab, 0.2 polish:
-  // all editing in the editor). A slide's place is its topic; its folder is its id and never changes, and its name
-  // is its own (data-name, the name field over the slide).
-  const named = (v) => (/^[a-z0-9][a-z0-9_-]*$/.test(v) ? "" : "Use small letters, digits, - and _ only, starting with a letter or digit.");
-  const folder = () => slide().file.replace(/\/slide\.html$/, "");
-  async function topics() {
-    try { return [...new Set(((await core.get("/api/library")).slides || []).map((s) => s.topic))].sort(); } catch (error) { return []; }
-  }
-  const topicNow = () => folder().split("/")[0];
-  // The Topic field (a topic is a folder: its name checked), and for a copy its Name, empty: its heading stands for it.
-  // A topic that is a presentation's own folder (its random id) is offered and shown by the presentation's title
-  // (core.js topicNames); what is sent is the folder (the answer's `topic`), also for a new topic's typed name.
-  async function placeAsk(title, action, text, withName) {
-    const list = await topics(), names = await core.topics(list);
-    const fields = [{ name: "topic", label: "Topic", value: names.label(topicNow()), list: list.map(names.label).sort((a, b) => a.localeCompare(b)) }];
-    if (withName) fields.push({ name: "name", label: "Name", value: "", placeholder: core.slideTitle(slide().text || "") || "", hint: "The copy's name; empty: its heading stands for it" });
-    const got = await core.ask({ title, action, text, fields, check: (v) => named(names.folder(v.topic)) });
-    return got && { ...got, topic: names.folder(got.topic) };
-  }
+  // Make a copy… and Move to folder… (moved here from the library page's Slides tab, 0.2 polish: all editing in the
+  // editor). A slide's place is the folder it is in, or none; its own folder is its id and never changes, and its name
+  // is its own (data-name, the name field over the slide). The move is the one every page makes (core/folders.js: the
+  // picker, one version), through the Slide menu's tool; the copy is made beside the slide, in the same folder.
   async function copyNow() {
     if (!(await api.settle())) return;
-    const got = await placeAsk("Make a copy", "Make the copy", `The copy of “${deck.title || "this slide"}” is a slide of its own, with its own files: a change to one does not show in the other. It opens here.`, true);
+    const got = await core.ask({ title: "Make a copy", action: "Make the copy", text: `The copy of “${deck.title || "this slide"}” is a slide of its own, with its own files: a change to one does not show in the other. It is made beside this one, in the same folder, and opens here.`,
+      fields: [{ name: "name", label: "Name", value: "", placeholder: core.slideTitle(slide().text || "") || "", hint: "The copy's name; empty: its heading stands for it" }] });
     if (!got) return;
     try {
-      const answer = await core.post("/api/copy-slide", { slide: slide().file, to: got.topic });
+      const answer = await core.post("/api/copy-slide", { slide: slide().file });
       const name = String(got.name || "").trim();
       if (name) await core.post("/api/name-slide", { slide: answer.file, name });
       location.href = core.urls.editor("", answer.file);
     } catch (error) { api.toast("No copy was made: " + error.message, true); }
   }
-  async function moveNow() {
-    if (!(await api.settle())) return;
-    const n = new Set(uses().map((u) => u.talk)).size;
-    const got = await placeAsk("Move the slide", "Move", `It moves with its files and its history.${n ? ` Its presentation${n === 1 ? "" : "s"} keep${n === 1 ? "s" : ""} showing it.` : ""}`, false);
-    if (!got || got.topic === topicNow()) return;
-    try {
-      const answer = await core.post("/api/move-slide", { slide: slide().file, to: got.topic }); // (a topic only: the folder is the slide's id, format SPEC §1)
-      location.href = core.urls.editor("", answer.file);
-    } catch (error) { api.toast("Not moved: " + error.message, true); }
-  }
+  const moveNow = async () => { await window.SlideFooter.place.move(); draw(); };
 
   // What the server says about the slide now (after it was added somewhere).
   async function refresh() {
@@ -120,8 +97,8 @@
     };
     const add = row("Add to a presentation…", "", "insert", "Show this slide in a presentation too (the same file, so a change shows everywhere), or start a new presentation with it", (event) => addMenu(event.currentTarget), "ws-alone-add");
     const drawnAs = deck.drawn_as && talksShown.find((u) => u.talk === deck.drawn_as);
-    const copy = row("Make a copy…", "", "duplicate", "A slide of its own with its own files, in a topic you choose; it opens here", copyNow, "ws-alone-copy");
-    const move = row("Move to topic…", "", "replace", "Another topic for this slide; presentations keep showing it", moveNow, "ws-alone-move");
+    const copy = row("Make a copy…", "", "duplicate", "A slide of its own with its own files, beside this one; it opens here", copyNow, "ws-alone-copy");
+    const move = window.SLIDE_BASE ? row("Move to folder…", "", "replace", "Into a folder of the library, or out of one; presentations keep showing it", moveNow, "ws-alone-move") : null;
     const file = el("details", { className: "ws-alone-file" }, el("summary", {}, "Its file"),
       el("p", { title: "The slide's folder in the library, and its id: presentations name it by the id" }, `slides/${slide().file.replace(/\/slide\.html$/, "/")}`, slide().id ? el("br") : null, slide().id || ""));
     box.replaceChildren(

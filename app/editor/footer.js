@@ -378,6 +378,11 @@
     const below = fitsBelow ? rect.bottom + 1 : rect.bottom - H - 2;
     Object.assign(edges.foot.style, { left: rect.left + "px", top: Math.round(below) + "px" });
     Object.assign(edges.head.style, { left: (headBelow ? rect.left + edges.foot.offsetWidth + 8 : rect.left) + "px", top: Math.round(above) + "px" });
+    // Where the slide is: at the right end of the footer's row, in what room the buttons at its left leave.
+    const taken = edges.foot.offsetWidth + (headBelow ? edges.head.offsetWidth + 8 : 0) + 12;
+    stored.draw(edges.place, rect.width - taken);
+    edges.place.hidden = edges.place.hidden || !fitsBelow || rect.width - taken < 60 || edges.place.offsetWidth > rect.width - taken;
+    Object.assign(edges.place.style, { right: Math.round(document.documentElement.clientWidth - rect.right) + "px", top: Math.round(below) + "px" });
     edges.head.classList.toggle("inside", !fitsAbove && !headBelow);
     edges.foot.classList.toggle("inside", !fitsBelow);
     // A small mark on the button when this slide sets its own footer or header (it travels with the slide).
@@ -391,15 +396,97 @@
         : which === "foot" ? "Edit the footer: what its left, middle and right say in this presentation" : "Edit the header: the section bar at the top of the slide";
     }
   }
+  // ---------------------------------------------------------------- where the slide is (Benjamin, 2026-12-28)
+  // Under the slide, at its right end: the slide's folder and its id ("Diagrams / cocoa-hub"; one in no folder only
+  // its id), quiet, the whole path its tooltip. A click opens a menu of the Slide menu's own tools (tools/slide.js):
+  // Move to folder… (core/folders.js: the picker the library page uses), Copy the path, Show in the library. A folder
+  // that is a presentation's own (named by its id) reads by that presentation's title, as everywhere.
+  const stored = {
+    known: null, readonly: false, asked: null,
+    file: () => { const api = window.SlideEditor && window.SlideEditor.host; return (api && api.slideFile && api.slideFile()) || ""; },
+    // (the presentations' titles, and whether this library may be changed: read once, and again after a move)
+    read() {
+      stored.asked = Promise.all([window.SlideCore.folders(), window.SlideCore.get("/api/presentations").catch(() => ({}))]).then(([folders, answer]) => {
+        const lib = answer.library || {};
+        stored.readonly = !!(lib.readonly || (lib.shared && lib.shared.readonly));
+        stored.known = folders.names(answer.presentations || []);
+        scheduleEdges();
+      }, () => {});
+      return stored.asked;
+    },
+    at: () => (window.SlideFolders ? window.SlideFolders.place(stored.file(), stored.known) : null),
+    canMove: () => !!stored.file() && !stored.readonly && !!window.SLIDE_BASE,
+    async move() {
+      const api = editor(), file = stored.file();
+      if (!file) return;
+      if (stored.readonly) { api.toast("This library is read only for you: you can copy from it into your own", true); return; }
+      if (!(await api.settle())) return;
+      const folders = await window.SlideCore.folders();
+      try {
+        const answer = await folders.move([{ slide: file, id: (deck().slides.find((x) => x.file === file) || {}).id }]);
+        if (!answer) return;
+        const to = (answer.files || [])[0];
+        if (to && to !== file) {
+          deck().slides.forEach((x) => { if (x.file === file) x.assets = to.replace(/\/slide\.html$/, ""); });
+          api.follow({ [file]: to });
+          document.querySelectorAll(".ws-row").forEach((row) => { if (row.dataset.slide === file) { row.dataset.slide = to; row.title = to; } });
+        }
+        await stored.read();
+        api.toast(answer.said);
+      } catch (error) { api.toast("Not moved: " + error.message, true); }
+    },
+    async copyPath() {
+      const at = stored.at();
+      if (!at) return;
+      try { await navigator.clipboard.writeText(at.path); editor().toast(`Copied ${at.path}`); } catch (error) { editor().toast(at.path); }
+    },
+    // The library page's Slides tab at this slide's folder, the slide selected there.
+    showInLibrary() {
+      const at = stored.at();
+      if (at) location.href = `${window.SlideCore.urls.library()}#slides?folder=${encodeURIComponent(at.folder || "-")}&slide=${encodeURIComponent(at.id)}`;
+    },
+    menu(anchor) {
+      const tools = window.SlideTools, c = tools.ctx();
+      const entries = ["move-to-folder", "copy-path", "show-in-library"].map((id) => tools.get(id)).filter((t) => { const st = t.state ? t.state(c) : {}; return st && st.enabled !== false; })
+        .map((t) => ({ id: t.id, label: t.name + (t.id === "move-to-folder" ? "…" : ""), icon: t.icon, tip: t.tip, run: () => t.run(c, anchor) }));
+      window.SlideToolbar.openMenu(anchor, entries);
+    },
+    // The button's words: the folder cut in its middle when it is long, the id always whole.
+    draw(button, room) {
+      const at = stored.at();
+      button.hidden = !at || !at.id;
+      if (button.hidden) return;
+      const key = at.words + "|" + stored.readonly + "|" + Math.floor(room);
+      if (button.dataset.key === key) return;
+      button.dataset.key = key;
+      const folder = at.label ? el("span", { className: "ft-place-folder" }, at.label) : null;
+      button.replaceChildren(...(folder ? [folder, el("span", { className: "ft-place-sep" }, "/")] : []), el("span", { className: "ft-place-id" }, at.id));
+      button.title = `Where this slide is kept: ${at.path}\n${at.folder ? "In the folder " + at.label : "In no folder"}. Click to ${stored.canMove() ? "move it, " : ""}copy its path or show it in the library.`;
+      button.setAttribute("aria-label", `The slide's place: ${at.label ? at.label + ", " : ""}${at.id}`);
+      // (a long folder name gives way from its middle, a few letters at a time, until the line fits its room)
+      for (let keep = at.label.length - 1; folder && button.offsetWidth > room && keep >= 2; keep -= 1) {
+        const head = Math.ceil(keep / 2);
+        folder.textContent = at.label.slice(0, head).trimEnd() + "…" + at.label.slice(at.label.length - (keep - head)).trimStart();
+      }
+    },
+  };
+  const el = (tag, props, ...kids) => window.SlideCore.h(tag, props, ...kids);
   const scheduleEdges = () => { if (!framed) framed = requestAnimationFrame(placeEdges); };
   function startEdges() {
     const layer = document.createElement("div");
     layer.className = "edit-ui ft-edges";
     const head = edgeButton("Header", "Edit the header: the section bar at the top of the slide", "edit-header", "header");
     const foot = edgeButton("Footer", "Edit the footer: what its left, middle and right say in this presentation", "header-footer", "footer");
-    layer.append(head, foot);
+    const where = document.createElement("button");
+    where.type = "button";
+    where.className = "ft-place";
+    where.hidden = true;
+    where.setAttribute("aria-haspopup", "menu");
+    where.addEventListener("click", () => stored.menu(where));
+    layer.append(head, foot, where);
     document.body.append(layer);
-    edges = { layer, head, foot };
+    edges = { layer, head, foot, place: where };
+    stored.read();
     const api = editor();
     if (api && api.onRefresh) api.onRefresh(scheduleEdges);
     if (window.Reveal) { window.Reveal.on("slidechanged", scheduleEdges); window.Reveal.on("resize", scheduleEdges); }
@@ -461,5 +548,7 @@
   // the buttons at the slide's edges do.
   window.SlideFooter = { start, open: openFooter, close, isOpen: () => !!pop, editFooter: () => editFooter(),
     // For the edges' tools (tools/slide.js).
-    editHeader: () => editHeader(), slideShows, toggleShown };
+    editHeader: () => editHeader(), slideShows, toggleShown,
+    // Where the slide is kept, and moving it (the Slide menu's tools and the line under the slide).
+    place: stored };
 })();

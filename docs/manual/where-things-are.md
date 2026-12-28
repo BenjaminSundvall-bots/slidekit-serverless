@@ -5,8 +5,9 @@ Part of [the manual](README.md).
 *`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
 
 ```
-slides/<topic>/<id>/slide.html     one slide, with <section id="<id>">; the topic is a folder you choose, and may have folders in it
-slides/<topic>/<id>/…              everything else the slide uses: pictures, videos, data, code, sources
+slides/<id>/slide.html             one slide, with <section id="<id>">: where the browser version puts a new one
+slides/<id>/…                      everything else the slide uses: pictures, videos, data, code, sources
+slides/<folder>/<id>/slide.html    the same in a folder you made (folders may have folders in them)
 presentations/<name>/presentation.json   one presentation: its id, title, "meta", theme and outline (slides by id)
 media.json                         heavy files kept out of git, by content hash, with every path that holds one
 presentations/<name>/brief.md     optional notes about the presentation; delete it if you like

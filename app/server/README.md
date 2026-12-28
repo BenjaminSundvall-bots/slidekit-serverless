@@ -17,6 +17,7 @@ Each file is one Python file carried over, function for function, with the same 
 | `deck-*.js` | `deck.py`, in parts; all of them fill `S.deck` |
 | `<name>.js` | `<name>.py` (`looks`, `prefs`, `ids`, `places`, …): `S.<name>` |
 | `git.js` | the `git` program Python ran, as far as the tool runs it: `S.git` |
+| `folders.js`, `routes/folders.js` | not Python's (2026-12-28): `S.folders`, the folders a person makes for slides (list, new, rename, delete, move slides, Keep one of several the same) and what the library page's filters are told of a slide (`facts`: what it has, its layout, a hash of its content); `/api/folders` and `/api/folders/<act>`; `tests/server/folders-check.mjs` |
 | `borrow.js`, `routes/borrow.js` | not Python's (Shared Libraries): `S.borrow`, a slide or presentation copied between libraries with a note of where it came from (`origin.json`), and "the original has changed"; `libraries.js` also keeps, per added library, where it came from, read only and trust (`/config/config.json`, `shared`) |
 
 No build step and no modules: every file is a plain script that adds to `self.SlideServer`, as the pages' own
@@ -113,6 +114,48 @@ answer: a handler must `return` it. `given(key, kind, default)` takes the kind a
 
 **What is not carried over.** The command line (`main`, argparse, printing), and what only the checks or a release
 use. End the file with a comment `// Not carried over: name (why), …` so nothing is lost silently.
+
+## Where the browser version differs
+
+The port is the Python backend's twin except where this list says so. Each is decided, not drift; add to it when a
+route's answer or what it writes is changed on purpose (and say `(here)` or "not Python's" in the code).
+
+**Slides are flat (Benjamin, 2026-12-28).** A new slide's folder is `slides/<id>/`, not `slides/<topic>/<id>/`:
+
+| Way of making a slide | Python | Here |
+|---|---|---|
+| a new presentation's first slide (`/api/new`, `deck.new`) | `slides/<presentation's id>/<id>/` | `slides/<id>/` |
+| New slide in the editor (`/api/outline` with `{"new": …}`) | `slides/<topic named>/<id>/` | `slides/<id>/`, whatever topic is named |
+| New slide on the library page (`/api/new-slide`) | `slides/<topic>/<id>/` (a topic is required) | `slides/<id>/`, or `slides/<folder>/<id>/` when a folder is named |
+| a copy (`/api/copy-slide`, Duplicate with copies, a presentation's copy) | the topic named | beside its original; `"to": "/"` is no folder |
+| a copy from another library (`borrow.take_slide`) | – (not Python's) | `slides/<id>/` (was `slides/<its topic or "borrowed">/<id>/`) |
+| an import (`/api/convert` with a file) | a topic named by the presentation | not in the browser version (the route is Python's alone) |
+
+No folder is made for a presentation. `deck.SLIDE` accepts `<id>/slide.html`; `deck.slide_folders`, the id index, the
+thumbnails, history and sync take a slide at any depth. A slide's `topic` is `""` when it is in no folder. A key
+that names a slide where it no longer is (a page that has not heard of a move) is found by its id
+(`deck.moved_key`). `/api/move-slide` takes `"to": ""` (out of every folder). The Python reader, `./convert` and
+`format/validate.py` still find slides exactly one folder deep, so they do not read a flat slide; `tests/*.py` and
+the Python server were left as they are.
+
+**Folders (not Python's).** `GET /api/folders` → `{folders: [{folder, count}], top, slides}`; `POST /api/folders/new
+{name}`, `/rename {folder, to}`, `/delete {folder}` (its slides move to `slides/`; only the folder goes), `/move
+{slides, to}`, `/keep-one {keep, drop}`. A name is refused, never rewritten, when it is empty, has `/ \ :`, starts with
+`.` or `_`, is over 60 letters or is not a `deck.SEGMENT`. Each change is one version whose message is what the
+page says ("Moved 3 slides to Diagrams"). An empty folder is a real directory, made without a version (git keeps
+none), so it is on this device only until a slide is in it.
+
+**`/api/library`.** Each slide also has `has` (of picture, table, code, maths, chart, media, notes), `layout`, `same`
+(a hash of its content without its id and name: equal for duplicates) and `changed`; the answer also has `folders`
+and `layouts` (labels). Cached by `fs.generation`, per slide by its text.
+
+**`/api/delete-presentations`.** A slide another presentation shows is never deleted with a presentation, even when
+named in `slides` (Python deletes what is named); such slides come back in `kept`. `"unused": true` deletes the
+slides only these presentations show. The answer has `slides` (how many went). A folder named by the deleted
+presentation's id that is left empty is removed.
+
+**`/api/new`.** `"slides": [ids or keys]`: the new presentation also shows these slides, the same files, after its
+title slide (the library page's "New presentation from these").
 
 ## Checking a port against Python
 

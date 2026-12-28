@@ -1334,8 +1334,8 @@
     const id = S.ids.fresh(state.ids);
     state.ids.add(id);
     text = S.deck.with_id(text, id);
-    const topic = py.path.dirname(py.path.dirname(key)) || "borrowed";
-    const target = py.path.join(dst_root, "slides", topic, id);
+    // (A copy stands directly in slides/, in no folder: the folders of the library it came from are that library's.)
+    const target = py.path.join(dst_root, "slides", id);
     await S.deck.copy_tree(folder, target, { ignore: [S.deck.THUMB_FILE, borrow.FILE, "__pycache__"] });
     await fs.write(py.path.join(target, S.deck.SLIDE_FILE), text);
     const version = await borrow.version(src_root, folder);
@@ -1915,7 +1915,7 @@
 //
 // Slides and presentations on disk: the one model behind every tool.
 //
-// A SLIDE is a folder in the library, slides/<topic>/<id>/, always: slide.html in it is its
+// A SLIDE is a folder in the library, slides/<id>/ or inside folders the person made (slides/<folder>/<id>/), always: slide.html in it is its
 // content, its layout (the class of its <section>), its speaker notes and its handout text, and
 // everything else in the folder is the slide's own (pictures, videos, data, code, sources), named
 // in slide.html relative to the folder ("gripper.jpg"). A slide knows nothing about any talk.
@@ -2181,8 +2181,9 @@
   // (Python's \w is any language's letters and digits, and _: [\p{L}\p{N}_] with the u flag here.)
   deck.SEGMENT = "[\\p{L}\\p{N}](?:[\\p{L}\\p{N}_ .-]*[\\p{L}\\p{N}_-])?";
   deck.SLIDE_FILE = "slide.html";
-  // A slide's key, its path in slides/: one or more topic folders, the slide's folder, slide.html.
-  deck.SLIDE = new RegExp(`^(?:${deck.SEGMENT}/){2,}slide\\.html$`, "u");
+  // A slide's key, its path in slides/: the folders it is in (none: it stands directly in slides/), the slide's folder, slide.html.
+  // (Not Python's, which wants a folder above the slide's: here a new slide is slides/<its id>/, README "Where the browser version differs".)
+  deck.SLIDE = new RegExp(`^(?:${deck.SEGMENT}/)+slide\\.html$`, "u");
   // A folder in slides/: a topic, or a slide's folder.
   deck.FOLDER = new RegExp(`^(?:${deck.SEGMENT}/)*${deck.SEGMENT}$`, "u");
   // The layouts of theme/deck.css. A slide picks one as <section class="…">; plain needs none.
@@ -2683,15 +2684,28 @@
     if (typeof slide !== "string") return slide;
     slide = slide.trim();
     if (slide.startsWith("slides/")) slide = slide.slice("slides/".length);
-    if (deck.SLIDE.test(slide)) return slide;
+    if (deck.SLIDE.test(slide)) return deck.moved_key(slide);
     const found = slide ? await deck.reference_of(slide) : null;
     return found && deck.SLIDE.test(found) ? found : slide;
+  };
+
+  /** (here) A key whose slide has moved to another folder since a page read it (the library page's Move to folder…,
+   *  a folder renamed): a slide's folder is its id (SPEC §1), so the key it has now is found by that id and an open
+   *  page goes on saving and showing it. Any other key comes back as it is. (Not while the index is being made:
+   *  the scan names slides by the keys it has just found.) */
+  deck.moved_key = async (slide) => {
+    const known = deck._INDEX && deck._INDEX.of;
+    if ((known && Object.hasOwn(known, slide)) || (deck._scanning && deck._scanning())) return slide;
+    const parts = slide.split("/"), id = parts[parts.length - 2];
+    if (!S.ids.valid(id) || await fs.isfile(py.path.join(deck.slides_dir(), slide))) return slide;
+    const found = lookup((await deck.index()).ids, id);
+    return found && found !== slide ? found : slide;
   };
 
   /** The file of a slide of the library (its slide.html); anything that is not a slide in slides/ is refused. */
   deck.slide_path = async (slide, must_exist = true) => {
     slide = await deck.key_of(slide);
-    if (typeof slide !== "string" || !deck.SLIDE.test(slide)) throw new S.DeckError(`'${str(slide)}' is not a slide (its id, or its folder <topic>/<id>)`);
+    if (typeof slide !== "string" || !deck.SLIDE.test(slide)) throw new S.DeckError(`'${str(slide)}' is not a slide (its id, or its folder in slides/)`);
     const base = py.path.normpath(deck.slides_dir());
     const path = py.path.normpath(py.path.join(base, slide));
     if (!path.startsWith(base + "/") || (must_exist && !(await fs.isfile(path)))) throw new S.DeckError(`there is no slide '${slide}' in slides/`);
@@ -2704,7 +2718,8 @@
     return key.endsWith(end) ? key.slice(0, -end.length) : key;
   };
 
-  /** The topic a slide is in: 'robots' for 'robots/gripper/slide.html' (the folder its folder is in). */
+  /** The topic a slide is in: 'robots' for 'robots/gripper/slide.html' (the folder its folder is in); '' for a
+   *  slide that stands directly in slides/ ('quiet-otter/slide.html'), which is in no folder. */
   deck.topic_of = async (slide) => {
     const folder = await deck.folder_of(slide), cut = folder.lastIndexOf("/");
     return cut < 0 ? "" : folder.slice(0, cut);
@@ -2718,7 +2733,7 @@
   deck.all_slides = async () => py.sorted((await deck.slide_folders(deck.slides_dir())).map(([key]) => key).filter((key) => deck.SLIDE.test(key)));
 
   /** [key, folder] of every slide under `base` (a library's slides/), in the order of a walk:
-   *  every folder at least two deep (a topic, then the slide's folder) that holds a slide.html,
+   *  every folder that holds a slide.html, directly in slides/ or inside folders (Python: at least two deep),
    *  nothing below it looked at; folders starting with _ or . skipped. `topics`: only these topics
    *  (a list or a Set). (A generator over os.walk in Python: a list here, and the walk is its own, since
    *  whether a folder's folders are gone into is known only once its files are seen.) */
@@ -2733,7 +2748,7 @@
         if (!(e instanceof S.OSError)) throw e;
         return;  // (os.walk passes over what it cannot list)
       }
-      if (relative.includes("/") && found.some((e) => e.is_file && e.name === deck.SLIDE_FILE)) {
+      if (relative !== "." && found.some((e) => e.is_file && e.name === deck.SLIDE_FILE)) {
         out.push([relative + "/" + deck.SLIDE_FILE, where]);
         return;
       }
@@ -2992,6 +3007,7 @@
    *  (Requests run side by side here, where Python had one at a time under a lock: a second caller waits for the
    *  scan under way, so that one duplicate is never repaired twice.) */
   let scanning = null;
+  deck._scanning = () => scanning !== null;  // (here: deck-core.js moved_key asks nothing of an index that is being made)
   deck.index = async (repair = true) => {
     for (;;) {
       const index = deck._INDEX;
@@ -3045,13 +3061,13 @@
             const was = await deck.folder_of(slide);
             // Its folder goes to its new id too (format SPEC §1: a slide's folder is its id), with its files, in the same commit.
             const topic = await deck.topic_of(slide);
-            if ((await deck.slug_of(slide)) !== made && topic) {
+            if ((await deck.slug_of(slide)) !== made) {  // (here: also one that stands directly in slides/, in no folder)
               const known_to_git = (await deck.git(slides_dir, "ls-files", "--error-unmatch", "--", py.path.join(slides_dir, slide)))[0];
               let files;
-              try { files = await deck.move_folder(was, `${topic}/${made}`); }
+              try { files = await deck.move_folder(was, topic ? `${topic}/${made}` : made); }
               catch (e) { if (!(e instanceof S.DeckError)) throw e; files = []; }
               if (files.length) {
-                const now = `${topic}/${made}/${deck.SLIDE_FILE}`;
+                const now = `${topic ? topic + "/" : ""}${made}/${deck.SLIDE_FILE}`;
                 found[found.indexOf(slide)] = now;
                 texts[now] = texts[slide]; delete texts[slide];
                 if (known_to_git) moved_files = moved_files.concat(files);  // (a folder git does not have stays out of the history, as before)
@@ -4146,20 +4162,23 @@
    *  of a path is the words a new slide was asked for by, never its folder: format SPEC §1). */
   deck.topic_wanted = async (wanted) => {
     wanted = deck.folder_wanted(wanted);
+    if (!wanted) return "";  // (here: no folder asked for: the slide stands directly in slides/)
     let topic = wanted.includes("/") ? rpartition(wanted, "/")[0] : wanted;
     // Never inside another slide's folder (a page asked for "<topic>/<slide>/<words>"): the folder above it.
     while (topic.includes("/") && await fs.isfile(py.path.join(deck.slides_dir(), topic, deck.SLIDE_FILE))) topic = rpartition(topic, "/")[0];
     return topic;
   };
 
-  /** The key of a slide's folder: slides/<topic>/<its id>/slide.html (format SPEC §1: from 2.0 a slide's folder is
-   *  its id and never changes). What every new slide, copy and import is written to. */
+  /** The key of a slide's folder: slides/<its id>/slide.html, or slides/<folder>/<its id>/slide.html when a folder is
+   *  named (format SPEC §1: from 2.0 a slide's folder is its id and never changes). What every new slide, copy and
+   *  import is written to. (Python refused an empty `topic`: there every slide is in a topic. Here a new slide is in
+   *  no folder unless one is chosen: README "Where the browser version differs".) */
   deck.id_folder = async (topic, slide_id) => {
     topic = removeprefix(strip_of(String(topic || ""), "/"), "slides/");
-    const candidate = `${topic}/${str(slide_id)}`;
-    if (!topic || !once(deck.FOLDER).test(candidate) || !S.ids.valid(String(slide_id || ""))) throw new S.DeckError(`'${candidate}' is not a slide's folder (<topic>/<its id>)`);
+    const candidate = topic ? `${topic}/${str(slide_id)}` : str(slide_id);
+    if (!once(deck.FOLDER).test(candidate) || !S.ids.valid(String(slide_id || ""))) throw new S.DeckError(`'${candidate}' is not a slide's folder (its id, in slides/ or in a folder there)`);
     if (await fs.exists(py.path.join(deck.slides_dir(), candidate))) throw new S.DeckError(`slides/${candidate} is there already`);
-    if (await fs.isfile(py.path.join(deck.slides_dir(), topic, deck.SLIDE_FILE))) throw new S.DeckError(`slides/${topic} is a slide; a slide's folder holds only that slide's own files`);
+    if (topic && await fs.isfile(py.path.join(deck.slides_dir(), topic, deck.SLIDE_FILE))) throw new S.DeckError(`slides/${topic} is a slide; a slide's folder holds only that slide's own files`);
     return candidate + "/" + deck.SLIDE_FILE;
   };
 
@@ -4209,8 +4228,9 @@
     return text;
   };
 
-  /** Write a new slide into the library: a folder of its own, <topic>/<its id>/, with its slide.html and a fresh
-   *  id. `wanted` is its topic, or "<topic>/<words>", the words its heading when no title is given. Returns the
+  /** Write a new slide into the library: a folder of its own, <its id>/ directly in slides/ or <topic>/<its id>/,
+   *  with its slide.html and a fresh id. `wanted` is "" (in no folder), its topic, or "<topic>/<words>", the words its
+   *  heading when no title is given. Returns the
    *  slide's key. With `placeholder` and no title (the editor's + Slide) the heading is "Click to add title".
    *  `slide_id`: the id to give it (the editor's, from starter_text), when no slide has it yet. */
   deck.new_slide = async (wanted, title = null, layout = null, youtube = null, start = null, placeholder = false, slide_id = null) => {
@@ -4264,7 +4284,7 @@
 
   /** A copy of a slide: its whole folder (its own files with it) with a fresh id, in the folder of that id, so
    *  that talks naming the original keep showing the original. `wanted` is the copy's topic (or "<topic>/<words>";
-   *  default: the original's); `text` replaces the original's text in the copy. The copy says what it was copied
+   *  default: beside the original, in the folder it is in or directly in slides/ as it is; "/": in no folder); `text` replaces the original's text in the copy. The copy says what it was copied
    *  from (data-copy-of, format SPEC §3), which Used in reads. Returns [the copy's key, files written].
    *  fresh_slide: a new slide made from it (Continue on a new slide), not a copy: no data-copy-of, and none it had. */
   deck.copy_slide = async (slide, wanted = null, text = null, fresh_slide = false) => {
@@ -4272,7 +4292,7 @@
     const source = await deck.slide_path(slide);
     if (text === null || text === undefined) text = await fs.read_text(source);
     const fresh = S.ids.fresh(keys_of((await deck.index()).ids));
-    const made = await deck.id_folder(wanted ? await deck.topic_wanted(wanted) : await deck.topic_of(slide), fresh);
+    const made = await deck.id_folder(wanted ? await deck.topic_wanted(wanted) : await deck.topic_of(slide), fresh);  // ("/" is wanted and names no folder)
     text = fresh_slide ? deck.without_copy_of(text) : deck.with_copy_of(text, await deck.id_of(slide));
     const written = [];
     for (const relative of await deck.own_files(py.path.dirname(source))) {
@@ -4360,16 +4380,19 @@
   };
 
   /** Moves a slide to another topic, its own files with it; its folder keeps its name, the slide's id (format
-   *  SPEC §1). Presentations name it by id, so none of them changes. Returns [the new key, files touched]. */
+   *  SPEC §1). Presentations name it by id, so none of them changes. Returns [the new key, files touched].
+   *  (here: `topic` "" or "/" moves it out of every folder, to stand directly in slides/; Python refused that.) */
   deck.move_slide = async (slide, topic) => {
     slide = await deck.key_of(slide);
     await deck.slide_path(slide);
     let target = deck.folder_wanted(topic);
     const slug = await deck.slug_of(slide);
     if (target.endsWith("/" + slug)) target = rpartition(target, "/")[0];  // ("<topic>/<its folder>" says the same)
-    if (!target) throw new S.DeckError(`'${str(topic)}' is not a topic (a folder of slides/)`);
-    const touched = await deck.move_folder(await deck.folder_of(slide), `${target}/${slug}`);
-    return [`${target}/${slug}/${deck.SLIDE_FILE}`, touched];
+    if (target === slug) target = "";  // (its own folder alone names no folder)
+    if (!target && !["", "/"].includes(strip(str(topic || "")))) throw new S.DeckError(`'${str(topic)}' is not a folder of slides/`);
+    const now = target ? `${target}/${slug}` : slug;
+    const touched = await deck.move_folder(await deck.folder_of(slide), now);
+    return [`${now}/${deck.SLIDE_FILE}`, touched];
   };
 
   /** A folder's name from a title, as the library page makes a presentation's: "Über die Brücke!" → "uber-die-brucke". */
@@ -4608,9 +4631,9 @@
   };
 
   /** Create presentations/<name>/presentation.json, with a fresh id. Without a source: from templates/presentation.json,
-   *  with a title slide of its own in slides/<name>/, in `theme` when one is named (the New presentation dialog). From a source: the same settings and the
+   *  with a title slide of its own directly in slides/ (here: Python made slides/<name>/ for it; no folder is made for a presentation), in `theme` when one is named (the New presentation dialog). From a source: the same settings and the
    *  same outline, so the new talk shows the source's slides (one file each, used by both);
-   *  with `copy` every slide is copied to slides/<name>/ and the new talk names the copies.
+   *  with `copy` every slide is copied beside its original (here: Python copied them to slides/<name>/) and the new talk names the copies.
    *  Returns the files written. */
   deck.new = async (name, source = null, title = null, copy = false, theme = null) => {
     const path = await deck.presentation_path(name);
@@ -4632,7 +4655,7 @@
       title = title || await deck.humanise(name);
       manifest = py.json_loads(text.split("{{title}}").join(py.json_dumps(title, { ensure_ascii: false }).slice(1, -1)).split("{{date}}").join(await deck.today()));
       const fresh = S.ids.fresh(keys_of((await deck.index()).ids));
-      const slide = await deck.id_folder(name, fresh);
+      const slide = await deck.id_folder("", fresh);
       first = first.split("{{title}}").join(py.html_escape(title)).split("{{date}}").join(await deck.today());
       await deck.write_slide(slide, await deck.with_areas(await deck.with_id(first, fresh)));
       stale(deck._INDEX);
@@ -4653,7 +4676,7 @@
       if (copy) {
         for (const entry of [...await deck.walk(manifest.outline)]) {
           if (await deck.is_missing(entry.slide)) continue;
-          const [made, files] = await deck.copy_slide(entry.slide, name);
+          const [made, files] = await deck.copy_slide(entry.slide, null);
           entry.item.slide = made;
           written = written.concat(files);
         }
@@ -4957,7 +4980,7 @@
       for (const folder of ["slides", "presentations"]) await fs.makedirs(py.path.join(path, folder));
       await S.places.write_atomic(py.path.join(path, "library.json"), py.json_dumps({ formatVersion: await deck.format_version(), ...deck.SETTINGS }, { indent: 2 }) + "\n");
       await fs.write(py.path.join(path, ".gitignore"), "# Drawn again when missing: the library page's pictures of slides.\n.cache/\n" + deck.THUMBS_IGNORE + deck.EXPORTS_IGNORE + "# Written by ./slide export; made again from the slides.\nexports/\n");
-      await fs.write(py.path.join(path, "README.md"), "# Slide library\n\nSlides (a folder each, `slides/<topic>/<id>/slide.html` with the slide's own files beside it) and " +
+      await fs.write(py.path.join(path, "README.md"), "# Slide library\n\nSlides (a folder each, `slides/<id>/slide.html` with the slide's own files beside it, in folders of your own if you like) and " +
         "presentations (`presentations/<name>/presentation.json`, naming slides by id) for slide-deck.\n" +
         "This folder is a git repository of its own: its history is the history of the slides.\n" +
         "The files' format is written down in the tool's `format/SPEC.md`.\n\n" +
@@ -5435,6 +5458,268 @@
   };
 
   // Not carried over: nothing; every function of format/events.py is here.
+})(typeof self !== "undefined" ? self : globalThis);
+
+;
+// ---- folders.js
+// Folders of slides, and what the library page's filters are told of each slide (Benjamin, 2026-12-28). Not carried
+// over from Python: its backend has nothing like this file.
+//
+// A slide's folder is its id; where that folder stands in slides/ means nothing to the tool (format SPEC §1): a
+// presentation names its slides by id. So the folders are the person's own: a new slide stands directly in slides/
+// (deck-write.js), and from the library page (and the editor's place line) a slide is moved into a folder and out of
+// one, a folder is made, renamed and deleted. Each of these is a rename of folders that git sees as one, in one
+// version with a plain title ("Moved 3 slides to Diagrams").
+//
+// A folder is a directory in slides/ that holds slides (at any depth below it: "courses/2026" is one folder, shown
+// by that path). One that holds nothing at all is a folder too, on this device only: git keeps no empty directory,
+// so "New folder…" makes no version and an empty folder is not sent to GitHub until a slide is in it. That is what a
+// file manager and git do with the same folder, and it needs nothing kept beside the files.
+//
+// A folder's name is the person's own words: letters and digits of any language, spaces, and . - _ inside it, as
+// deck.SEGMENT reads a folder of slides/ (the same rule as for a folder made by hand). It is trimmed and its runs of
+// spaces made one; anything else is refused in plain words, never changed silently.
+(function (root) {
+  "use strict";
+  const S = root.SlideServer, py = S.py, fs = S.fs;
+  const folders = S.folders = {};
+
+  const counted = (n) => `${n} slide${n === 1 ? "" : "s"}`;
+  const lower = (text) => String(text).toLocaleLowerCase();
+
+  /** A folder's name as it is written: trimmed, runs of spaces one. Refused (DeckError) with what is wrong. */
+  folders.named = (name) => {
+    const words = String(name == null ? "" : name).replace(/\s+/g, " ").trim();
+    if (!words) throw new S.DeckError("Give the folder a name.");
+    if (/[/\\:]/.test(words)) throw new S.DeckError("A folder's name cannot have / \\ or : in it.");
+    if (/^[._]/.test(words)) throw new S.DeckError("A folder's name cannot start with a dot or an underscore.");
+    if (Array.from(words).length > 60) throw new S.DeckError("A folder's name is at most 60 characters.");
+    if (!new RegExp(`^${S.deck.SEGMENT}$`, "u").test(words)) throw new S.DeckError("A folder's name is letters, digits and spaces, with . - or _ inside it; it starts with a letter or a digit and does not end with a dot.");
+    return words;
+  };
+
+  /** A folder as people read it: one that is a presentation's own (named by its id, from before 2026-12-28) by that
+   *  presentation's title, as the pages show it (core.js topicNames); any other by its name. */
+  folders.label = async (folder) => {
+    const talk = (await S.deck.library())[0].find((t) => t.name === folder && t.id === folder);
+    return talk && talk.title ? talk.title : folder;
+  };
+
+  const slides_in = async (folder) => (await S.deck.library())[1].filter((s) => s.topic === folder || s.topic.startsWith(folder + "/"));
+  const top_names = async () => { try { return await fs.listdir(S.deck.slides_dir()); } catch (e) { if (!(e instanceof S.OSError)) throw e; return []; } };
+  /** A folder of slides/ that is there and is no slide's own: its path, or DeckError. */
+  const existing = async (folder) => {
+    folder = String(folder || "").replace(/^\/+|\/+$/g, "").replace(/^slides\//, "");
+    const path = py.path.join(S.deck.slides_dir(), folder);
+    if (!folder || !S.deck.FOLDER.test(folder) || !(await fs.isdir(path))) throw new S.DeckError(`There is no folder called ${folder || "that"}.`);
+    if (await fs.isfile(py.path.join(path, S.deck.SLIDE_FILE))) throw new S.DeckError(`${folder} is a slide, not a folder.`);
+    return folder;
+  };
+  /** Whether a directory holds nothing at all, at any depth (empty directories aside). */
+  const hollow = async (path) => {
+    for (const [, , files] of await fs.walk(path)) if (files.length) return false;
+    return true;
+  };
+  /** The empty directories of a folder removed, itself too when nothing is left in it. → whether it is gone. */
+  const prune = async (path) => {
+    if (!(await fs.isdir(path)) || !(await hollow(path))) return false;
+    await fs.rmtree(path);
+    return true;
+  };
+
+  /** After a presentation is deleted: the folder that was its own (named by it, from before 2026-12-28) goes when
+   *  nothing is left in it. */
+  folders.tidy = async (name) => { if (S.deck.NAME.test(String(name || ""))) await prune(py.path.join(S.deck.slides_dir(), name)); };
+
+  /** Every folder: [{folder, count}] by name, the slides directly in each; a folder that only holds other folders is
+   *  not listed by itself, an empty one at the top of slides/ is (count 0). */
+  let listed = null;  // {generation, home, list}: made again when a file changed (fs.generation) or another library is open
+  folders.list = async () => {
+    const top = S.deck.slides_dir();
+    if (listed && listed.generation === fs.generation && listed.home === top) return listed.list;
+    const generation = fs.generation, counts = new Map(), own = new Set();
+    for (const s of (await S.deck.library())[1]) {
+      if (s.topic) counts.set(s.topic, (counts.get(s.topic) || 0) + 1);
+      else own.add(s.slide.split("/")[0]);  // (a slide's own folder at the top: no folder of the person's, and not looked into)
+    }
+    const within = new Set([...counts.keys()].map((f) => f.split("/")[0]));
+    for (const name of await top_names()) {
+      if (name.startsWith(".") || name.startsWith("_") || own.has(name) || within.has(name)) continue;
+      const path = py.path.join(top, name);
+      if (await fs.isdir(path) && !(await fs.isfile(py.path.join(path, S.deck.SLIDE_FILE))) && await hollow(path)) counts.set(name, 0);
+    }
+    const list = py.sorted([...counts], ([folder]) => lower(folder)).map(([folder, count]) => ({ folder, count }));
+    listed = { generation, home: top, list };
+    return list;
+  };
+
+  /** A name no folder and no slide at the top of slides/ has, compared without case (a library is also a folder on
+   *  a disk that does not tell "Diagrams" from "diagrams"). `but`: the folder being renamed. */
+  const free = async (name, but = "") => {
+    for (const there of await top_names()) {
+      if (lower(there) !== lower(name) || there === but) continue;
+      const is_slide = await fs.isfile(py.path.join(S.deck.slides_dir(), there, S.deck.SLIDE_FILE));
+      throw new S.DeckError(is_slide ? `${name} is a slide's own folder; choose another name.` : `There is a folder called ${there} already.`);
+    }
+  };
+
+  /** New folder…: an empty folder at the top of slides/. Nothing for git to keep: no version. → {folder}. */
+  folders.make = async (name) => {
+    name = folders.named(name);
+    await free(name);
+    await fs.makedirs(py.path.join(S.deck.slides_dir(), name));
+    return { folder: name };
+  };
+
+  /** Rename folder…: its last name changes, where it stands does not. → {folder, said, touched}. */
+  folders.rename = async (folder, to) => {
+    folder = await existing(folder);
+    to = folders.named(to);
+    const parent = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "";
+    const target = parent ? `${parent}/${to}` : to;
+    if (target === folder) return { folder, said: "", touched: [] };
+    if (parent) { if (lower(target) !== lower(folder) && await fs.exists(py.path.join(S.deck.slides_dir(), target))) throw new S.DeckError(`There is a folder called ${to} already.`); }
+    else await free(to, folder);
+    const was = await folders.label(folder);
+    let touched = [];
+    if (lower(target) === lower(folder)) {
+      // (Only its letters' case changes: by way of a name of its own, for a disk that does not tell the two apart.)
+      const between = `${target}-${py.random_hex(3)}`;
+      touched = [...await S.deck.move_folder(folder, between), ...await S.deck.move_folder(between, target)];
+    } else touched = await S.deck.move_folder(folder, target);
+    return { folder: target, said: `Renamed the folder ${was} to ${to}`, touched };
+  };
+
+  /** Delete folder: the folder goes, its slides do not: each moves to stand directly in slides/. Files in it that
+   *  are no slide's stay where they are, and the folder with them (`left`). → {moved, left, said, touched}. */
+  folders.remove = async (folder) => {
+    folder = await existing(folder);
+    const inside = await slides_in(folder), top = S.deck.slides_dir();
+    for (const s of inside) {
+      const name = s.folder.slice(s.folder.lastIndexOf("/") + 1);
+      if (await fs.exists(py.path.join(top, name))) throw new S.DeckError(`The slide ${s.title} cannot leave the folder: there is a ${name} at the top of slides/ already.`);
+    }
+    const label = await folders.label(folder);
+    let touched = [];
+    for (const s of inside) touched = touched.concat(await S.deck.move_folder(s.folder, s.folder.slice(s.folder.lastIndexOf("/") + 1)));
+    const gone = await prune(py.path.join(top, folder));
+    return { moved: inside.length, left: !gone, touched,
+      said: inside.length ? `Deleted the folder ${label}: its ${counted(inside.length)} ${inside.length === 1 ? "is" : "are"} in no folder now` : "" };
+  };
+
+  /** Move to folder…: slides (ids or keys) into `to`: "" out of every folder, a folder there is (its path), or a
+   *  new one's name, made on the way. One that is there already stays. → {files, folder, moved, said, touched}. */
+  folders.move = async (slides, to) => {
+    to = String(to == null ? "" : to).replace(/^\/+|\/+$/g, "").replace(/^slides\//, "");
+    const top = S.deck.slides_dir();
+    if (to && !(S.deck.FOLDER.test(to) && await fs.isdir(py.path.join(top, to)))) { to = folders.named(to); await free(to); }
+    if (to && await fs.isfile(py.path.join(top, to, S.deck.SLIDE_FILE))) throw new S.DeckError(`${to} is a slide, not a folder.`);
+    const keys = [];
+    for (const slide of slides) {
+      const key = await S.deck.key_of(slide);
+      await S.deck.slide_path(key);
+      if (!keys.includes(key)) keys.push(key);
+    }
+    const plan = [];
+    for (const key of keys) {
+      const was = await S.deck.folder_of(key), name = was.slice(was.lastIndexOf("/") + 1), now = to ? `${to}/${name}` : name;
+      if (now !== was && await fs.exists(py.path.join(top, now))) throw new S.DeckError(`There is a ${name} in ${to || "the top of slides/"} already.`);
+      plan.push([key, was, now]);
+    }
+    let touched = [], moved = 0, title = "";
+    const files = [], left = new Set();
+    for (const [key, was, now] of plan) {
+      files.push(`${now}/${S.deck.SLIDE_FILE}`);
+      if (now === was) continue;
+      if (!title) title = ((await S.deck.library())[1].find((s) => s.slide === key) || {}).title || "";
+      touched = touched.concat(await S.deck.move_folder(was, now));
+      moved += 1;
+      if (was.includes("/")) left.add(was.slice(0, was.lastIndexOf("/")));
+    }
+    const what = moved === 1 && title ? `“${S.history ? S.history.cut(title, 40) : title}”` : counted(moved);
+    const said = !moved ? "" : to ? `Moved ${what} to ${await folders.label(to)}` : `Moved ${what} out of ${moved === 1 ? "its folder" : "their folders"}`;
+    return { files, folder: to, moved, said, touched, emptied: [...left] };
+  };
+
+  /** Keep one…: of slides whose content is the same, `keep` stays and the others (`drop`) go: every presentation
+   *  that shows one of the others shows `keep` in its place, then the others are deleted. The others must be the
+   *  same as `keep` (facts' `same`), so no presentation shows anything else than it did. → {kept, dropped,
+   *  switched: the presentations changed, said, touched}. */
+  folders.keep_one = async (keep, drop) => {
+    keep = await S.deck.key_of(keep);
+    await S.deck.slide_path(keep);
+    const texts = (await S.deck.index()).texts, same = (await folders.facts(keep, texts[keep])).same, gone = [];
+    for (const d of drop) {
+      const key = await S.deck.key_of(d);
+      await S.deck.slide_path(key);
+      if (key === keep || gone.includes(key)) continue;
+      if ((await folders.facts(key, texts[key])).same !== same) throw new S.DeckError(`${await S.deck.folder_of(key)} is not the same as the slide to keep, so it is left as it is.`);
+      gone.push(key);
+    }
+    if (!gone.length) throw new S.DeckError("Choose the copies to take away.");
+    const title = ((await S.deck.library())[1].find((s) => s.slide === keep) || {}).title || "";
+    const uses = await S.deck.references(), talks = new Set();
+    for (const key of gone) for (const u of await S.deck.users_of(key, null, uses)) talks.add(u.talk);
+    let touched = [];
+    for (const talk of py.sorted([...talks])) {
+      const manifest = await S.deck.load(talk);
+      for (const entry of S.deck.walk(manifest.outline)) if (gone.includes(entry.slide)) entry.item.slide = keep;
+      touched.push(await S.deck.save(talk, manifest));
+    }
+    fs.generation += 1;  // (the presentations are read again: none of them names the others now)
+    touched = touched.concat(await S.deck.delete_slides(gone, false));
+    return { kept: keep, dropped: gone.length, switched: talks.size, touched,
+      said: `Kept one of ${gone.length + 1} copies of “${S.history ? S.history.cut(title, 40) : title}”` };
+  };
+
+  // ---------------------------------------------------------------- what the filters are told of a slide
+  // Read off the slide's text by the format's own rules (format/rules/slide-html.json, things: a thing is a wrapper
+  // <div class="el el-<type>">), once for each text: kept with the text it was read from, so listing a library again
+  // after one slide changed reads only that slide's. For 500 slides the first listing reads them in about 40 ms.
+  let RULES = null;
+  const rules = async () => {
+    if (RULES) return RULES;
+    let things = {};
+    try { things = py.json_loads(await fs.read_text(py.path.join(S.deck.ROOT, "format", "rules", "slide-html.json"))).things || {}; }
+    catch (e) { if (!S.is_error(e, [S.OSError, S.ValueError])) throw e; }
+    RULES = { prefix: things.prefix || "el-", types: Object.keys(things.types || { picture: 1, table: 1, code: 1, chart: 1, video: 1, audio: 1 }) };
+    return RULES;
+  };
+  // What "Has" may ask for, in the order shown: the name, and the types of thing that make it true.
+  folders.HAS = [["picture", ["picture"]], ["table", ["table"]], ["code", ["code"]], ["maths", []], ["chart", ["chart"]], ["media", ["video", "audio"]], ["notes", []]];
+  const KEPT = new Map();  // key → {text, facts}
+
+  /** {has: ["picture", "notes", …], layout, same} of a slide's text. `same`: what two slides with the same content
+   *  share: the text without its own id, name and "copy of", its spaces made one, hashed. */
+  folders.facts = async (key, text) => {
+    const kept = KEPT.get(key);
+    if (kept && kept.text === text) return kept.facts;
+    const { prefix, types } = await rules();
+    const body = text.replace(/<!--.*?-->/gs, " ").replace(/<aside\b.*?<\/aside>/gis, " ");
+    // A thing of that type that holds more than a placeholder (an empty picture box is no picture).
+    const thing = (type) => types.includes(type) && new RegExp(`<div\\b[^>]*\\bclass\\s*=\\s*["'][^"']*(?<![\\w-])${py.re_escape(prefix + type)}(?![\\w-])[^"']*["'][^>]*>\\s*(?!<[a-z0-9-]+\\b[^>]*\\bdata-placeholder\\b)`, "i").test(body);
+    const has = [];
+    for (const [name, of] of folders.HAS) {
+      if (of.length ? of.some(thing) : name === "maths" ? /\\\(|\\\[/.test(body.replace(/<pre\b.*?<\/pre>/gis, " "))
+        : (() => { const m = /<aside\b[^>]*\bclass\s*=\s*["'][^"']*(?<![\w-])notes(?![\w-])[^"']*["'][^>]*>(.*?)<\/aside>/is.exec(text); return !!m && !!S.deck.plain_words(S.deck._bare(m[1])); })()) has.push(name);
+    }
+    const top = S.deck.SECTION.exec(text);
+    const bare = top ? text.slice(0, top.index) + "<section" + top[2].replace(/\s(?:id|data-name|data-copy-of)\s*=\s*(["'])[^"']*\1/gi, "") + ">" + text.slice(top.index + top[0].length) : text;
+    const facts = { has, layout: await S.deck.layout_of(text) || "plain", same: (await py.sha1(bare.replace(/\s+/g, " ").trim())).slice(0, 12) };
+    KEPT.set(key, { text, facts });
+    return facts;
+  };
+  /** The facts of every slide, by key, and the labels of the layouts in use. Slides that are gone are forgotten. */
+  folders.all_facts = async () => {
+    const texts = (await S.deck.index()).texts || {}, out = {}, layouts = {};
+    for (const key of Object.keys(texts)) {
+      out[key] = await folders.facts(key, texts[key]);
+      const name = out[key].layout;
+      if (!(name in layouts)) layouts[name] = S.history && S.history.layout_label ? await S.history.layout_label(name) : name;
+    }
+    for (const key of [...KEPT.keys()]) if (!(key in texts)) KEPT.delete(key);
+    return { facts: out, layouts };
+  };
 })(typeof self !== "undefined" ? self : globalThis);
 
 ;
@@ -11085,7 +11370,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     return { path: builtin ? name : root_, builtin, readonly: await libraries.readonly(root_, builtin),
       presentations: [...talks].map(([n, t]) => ({ name: n, id: t.id, title: t.title,
         slides: walk(get(t.data, "outline")).filter((i) => by_id.get(i.slide) || slides.has(i.slide)).length })),
-      slides: py.sorted([...slides], ([k]) => k).map(([k, s]) => ({ key: k, id: s.id, title: s.title, topic: k.split("/")[0] })),
+      slides: py.sorted([...slides], ([k]) => k).map(([k, s]) => ({ key: k, id: s.id, title: s.title, topic: k.split("/").slice(0, -2).join("/") })),
       themes, layouts };
   };
 
@@ -14700,6 +14985,46 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
 // converters: a separate command-line tool). post_export's flags and the `deck.py export` it ran are in html_out.js.
 
 ;
+// ---- routes/folders.js
+// Not carried over from Python (it has no such addresses): the folders of slides (app/server/folders.js; Benjamin,
+// 2026-12-28). GET /api/folders lists them; POST /api/folders/new, /rename, /delete and /move change them, each one
+// version with a plain title. A library that is read only refuses every one of them before it comes here (serve.js).
+(function (root) {
+  "use strict";
+  const S = root.SlideServer;
+  S.routes = S.routes || {};
+  const routes = S.routes.folders = S.routes.folders || {};
+  const commit = async (done, action) => done.touched.length && done.said ? S.routes.slides.versions.commit_now(done.touched, [["lib", "folders", done.said]], action) : "";
+  const answer = async (h, done, action) => { const { touched, ...said } = done; return h.send_json({ ...said, history: await commit(done, action), folders: await S.folders.list() }); };
+
+  // GET /api/folders: {folders: [{folder, count}], top: the slides in no folder, slides: all of them}.
+  routes.get_folders = async (_a) => {
+    const all = (await S.deck.library())[1];
+    return { folders: await S.folders.list(), top: all.filter((s) => !s.topic).length, slides: all.length };
+  };
+
+  // POST /api/folders/new {name} · /rename {folder, to} · /delete {folder} (its slides stay, in no folder) ·
+  // /move {slides: [ids or keys], to: a folder, a new one's name, or "" for no folder} ·
+  // /keep-one {keep, drop: [slides the same as it]}: the presentations that show the others show `keep`, the others go.
+  routes.post_folders = async (h, { path, request, text }) => {
+    const act = path.slice("/api/folders/".length);
+    if (act === "new") return h.send_json({ ...(await S.folders.make(text("name"))), folders: await S.folders.list() });
+    if (act === "rename") return answer(h, await S.folders.rename(text("folder"), text("to")), "rename");
+    if (act === "delete") return answer(h, await S.folders.remove(text("folder")), "move");
+    if (act === "move") {
+      const slides = Array.isArray(request.slides) ? request.slides.filter((s) => typeof s === "string" && s) : [];
+      if (!slides.length) throw new S.DeckError("slides: the slides to move, by id");
+      return answer(h, await S.folders.move(slides, text("to")), "move");
+    }
+    if (act === "keep-one") {
+      const drop = Array.isArray(request.drop) ? request.drop.filter((s) => typeof s === "string" && s) : [];
+      return answer(h, await S.folders.keep_one(text("keep"), drop), "delete");
+    }
+    return h.send_json({ error: "no such action" }, 404);
+  };
+})(typeof self !== "undefined" ? self : globalThis);
+
+;
 // ---- routes/fonts.js
 // routes/fonts.py carried over. Fonts: the families a theme may name, the Fonts window, and Get a font…
 // (app/server/fonts.js; fetched from Google Fonts only when asked).
@@ -15081,21 +15406,28 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
       const [top, dates] = await S.deck.change_dates();
       const where = (s) => top ? py.path.relpath(py.path.join(S.deck.slides_dir(), s), top) : s;
       const slides = [];
+      const { facts, layouts } = await S.folders.all_facts();  // (here: what the filters ask of a slide, folders.js)
       for (const s of (await S.deck.library())[1]) {
         slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, text: first(s.text, 600), notes: first(s.notes || "", 400),
           uses: s.uses.map((u) => ({ talk: u.talk, title: u.title, shown: u.shown })),
-          changed: Object.hasOwn(dates, where(s.slide)) ? dates[where(s.slide)] : "", pic: await S.deck.own_picture(s.slide) });
+          changed: Object.hasOwn(dates, where(s.slide)) ? dates[where(s.slide)] : "", pic: await S.deck.own_picture(s.slide), ...(facts[s.slide] || {}) });
       }
-      return { slides };
+      return { slides, folders: await S.folders.list(), layouts };
     }
     // "pic": the slide's own picture's version (deck.own_picture), so the page's address for it is kept by the browser.
     // ("name": its own, data-name, "" for none; "placeholder": what shows without one, the card's Rename… field's grey words.)
+    // (here, for the Slides tab's folders and filters: "has", "layout", "same" (folders.js facts), "changed" (the day
+    // the slide last changed: git's, else its file's), and beside the slides "folders" and the layouts' labels.)
     const slides = [];
+    const { facts, layouts } = await S.folders.all_facts();
+    const [top, dates] = await S.deck.change_dates();
     for (const s of (await S.deck.library())[1]) {
+      const path = py.path.join(S.deck.slides_dir(), s.slide), known = top ? dates[py.path.relpath(path, top)] : "";
       slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, name: s.name, placeholder: s.placeholder,
-        manuscript: s.manuscript, uses: s.uses, pic: await S.deck.own_picture(s.slide) });
+        manuscript: s.manuscript, uses: s.uses, pic: await S.deck.own_picture(s.slide), ...(facts[s.slide] || {}),
+        changed: known || py.date(await fs.getmtime(path).catch(() => py.time())) });
     }
-    return { slides, notices: S.deck.notices() };
+    return { slides, notices: S.deck.notices(), folders: await S.folders.list(), layouts };
   };
 
   routes.refs = async (asked) => {
@@ -16073,6 +16405,14 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
       manifest.id = name;
       await S.deck.save(name, manifest);
     }
+    // (Not Python's: {"slides": [ids or keys]}: the new presentation shows these slides of the library too, after its
+    // title slide, the same files: the library page's "New presentation from these".)
+    for (const s of Array.isArray(request.slides) ? request.slides : []) {
+      if (typeof s !== "string" || !s) continue;
+      const key = await S.deck.key_of(s);
+      await S.deck.slide_path(key);
+      if (!(await S.deck.slide_files(name)).includes(key)) written.push(await S.deck.add_reference(name, key));
+    }
     return h.send_json({ name, history: await versions.commit_now(written, [await versions.pres_item(name)], "new") });
   };
 
@@ -16143,7 +16483,9 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
       for (let item of Array.isArray(items) ? items : []) {
         if (py.is_dict(item) && typeof item.new === "string") {
           // Without a title of its own, the heading is a placeholder ("Click to add title"), as in PowerPoint.
-          const slide = await S.deck.new_slide(`${item.new}/${item.name || "slide"}`, item.title || null, item.layout || null, null, null, true,
+          // (here: a slide made in the editor stands directly in slides/, in no folder, whatever topic the page names:
+          // Python made it in that topic. README "Where the browser version differs".)
+          const slide = await S.deck.new_slide("", item.title || null, item.layout || null, null, null, true,
             typeof item.id === "string" ? item.id : null);
           written.push(where + slide);
           made.push(slide);
@@ -16307,7 +16649,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
   };
 
   routes.post_move_slide = async (h, { text }) => {
-    // The library page's Move to topic: the slide's folder (its id) moves to another topic; talks name it by id, so none changes.
+    // Move to folder…: the slide's folder (its id) moves to another folder ("to": "" out of every folder); talks name it by id, so none changes.
     const was = await S.deck.folder_of(text("slide"));
     const [slide, touched] = await S.deck.move_slide(text("slide"), text("to"));
     return h.send_json({ file: slide, id: await S.deck.id_of(slide), history: await versions.commit_now(touched, [await versions.slide_item(slide)], "move", `${was} → ${await S.deck.folder_of(slide)}`) });
@@ -16349,15 +16691,31 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     // one commit. `before` is the library's last commit before it, which Bring back restores from.
     const truthy = (v) => Array.isArray(v) ? v.length > 0 : py.is_dict(v) ? Object.keys(v).length > 0 : !!v;
     const decks = strings(request.decks, "decks: a list of presentation names", false);
-    const slides = strings(truthy(request.slides) ? request.slides : [], "slides: a list of slide paths");
+    let slides = strings(truthy(request.slides) ? request.slides : [], "slides: a list of slide paths");
+    // (here, not Python's: a presentation's deletion never takes a slide another presentation shows. "unused": true
+    // adds the slides only these presentations show; a slide named in "slides" that another one shows stays, and is
+    // said in "kept". README "Where the browser version differs".)
+    const going = new Set();
+    for (const d of decks) going.add(await S.deck.name_of(d));
+    const uses = await S.deck.references(), kept = [], chosen = [];
+    const elsewhere = async (key) => (await S.deck.users_of(key, null, uses)).some((u) => !going.has(u.talk));
+    if (request.unused === true) {
+      for (const name of going) for (const key of await S.deck.slide_files(name)) if (!(await S.deck.is_missing(key)) && !slides.includes(key)) slides.push(key);
+    }
+    for (const s of slides) {
+      const key = await S.deck.key_of(s);
+      if (await elsewhere(key)) kept.push(key); else if (!chosen.includes(key)) chosen.push(key);
+    }
+    slides = chosen;
     const [known, before] = await S.deck.git(S.deck.HOME, "rev-parse", "HEAD");
     const items = [];
     for (const d of decks) items.push(await versions.pres_item(d));
     for (const s of slides) items.push(await versions.slide_item(s));
     const touched = await S.deck.delete_talks(decks, slides);
+    for (const name of going) await S.folders.tidy(name);
     return h.send_json({ history: await versions.commit_now(touched, items, "delete"),
       before: known ? before.trim() : "",
-      paths: touched.map(in_library) });
+      paths: touched.map(in_library), slides: slides.length, kept });
   };
 
   routes.post_bring_back = async (h, { request, text }) => {
@@ -16396,6 +16754,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     ["GET", "json", "/api/libraries", "library.get_libraries", [], null],
     ["GET", "json", "/api/libraries/view", "library.get_libraries_view", ["libraries.Refused"], 400],
     ["GET", "json", "/api/library", "library.library_slides", [], null],
+    ["GET", "json", "/api/folders", "folders.get_folders", [], null],  // (not Python's: the folders of slides, app/server/folders.js)
     ["GET", "json", "/api/borrowed", "borrow.get_borrowed", [], null],  // (not Python's: Shared Libraries, app/server/borrow.js)
     ["GET", "json", "/api/borrowed/compare", "borrow.get_compare", [...NOT_THERE], 404],  // (not Python's)
     ["GET", "json", "/api/refs", "library.refs", [S.DeckError], 404],
@@ -16462,6 +16821,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     ["POST", "write", "/api/reveal", "library.post_reveal", [], null],
     ["POST", "write", "/api/libraries/", "library.post_libraries", [], null],
     ["POST", "write", "/api/borrowed/", "borrow.post_borrowed", [], null],  // (not Python's)
+    ["POST", "write", "/api/folders/", "folders.post_folders", [], null],  // (not Python's: new, rename, delete, move)
     ["POST", "write", "/api/library/init", "library.post_library_init", [], null],
     ["POST", "write", "/api/tutorial", "library.post_tutorial", [], null],
     ["POST", "write", "/api/retitle", "slides.post_retitle", [], null],

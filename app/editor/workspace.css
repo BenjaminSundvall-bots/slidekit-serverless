@@ -88,8 +88,6 @@ html.workspace .edit-context button { white-space: nowrap; flex: none; }
 .edit-bar .tb-gap { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-start; overflow: hidden; }
 html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .ws-slide-info { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); min-width: 0; max-width: 100%; overflow: hidden; padding: 0 10px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
-.edit-ui .ws-slide-path { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; font: var(--ui-size-caption) ui-monospace, monospace; color: var(--ui-faint); background: transparent; border: 0; }
-.edit-ui .ws-slide-path:hover { color: var(--ui-text-soft); }
 .edit-ui .ws-slide-used { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 0 3px; font-size: var(--ui-size-caption); color: var(--ui-muted); background: transparent; border: 0; white-space: nowrap; }
 .edit-ui .ws-slide-used.shared { color: var(--ui-warn); }
 .ws-used-words { display: none; } /* ("Used in", said where the number stands alone: a phone's row of tools, phone.css) */

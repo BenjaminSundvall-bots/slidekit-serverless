@@ -26,6 +26,10 @@ dialog.core-ask.dw { width: min(640px, calc((100vw - 32px) / var(--menu-zoom, 1)
 .dw p.dw-then { margin: 4px 0 8px; }
 .dw p.dw-none { margin: 4px 0 8px; color: var(--ui-ok, inherit); }
 .dw p.dw-keeps { margin-top: 6px; }
+.dw .dw-option { display: flex; align-items: flex-start; gap: var(--ui-space-2); margin: var(--ui-space-3) 0 var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); cursor: pointer; }
+.dw .dw-option input { flex: none; margin: var(--ui-space-1) 0 0; }
+.dw .dw-option span { display: flex; flex-direction: column; gap: var(--ui-space-1); min-width: 0; }
+.dw .dw-option:has(input:checked) { border-color: var(--ui-danger); }
 /* A phone: the pictures smaller, the buttons a row each, Cancel last at the bottom (the safe one under the thumb). */
 @media (max-width: 520px) {
   dialog.core-ask.dw { padding: var(--ui-space-4); }

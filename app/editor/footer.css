@@ -18,6 +18,18 @@ html.editing .reveal .slides section.present .chrome-footer > span[data-own] { o
   font: var(--ui-size-caption)/1 var(--ui-font); white-space: nowrap; color: var(--ui-muted);
   background: transparent; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); opacity: 0.85;
 }
+/* Where the slide is kept (footer.js place): its folder and id at the right end of the footer's row, as quiet as the
+   row's buttons. The folder gives way first (cut in its middle); the id is always whole. */
+.edit-ui button.ft-place {
+  position: fixed; display: inline-flex; align-items: center; gap: var(--ui-space-1); height: 18px; min-height: 0; margin: 0; padding: 0 var(--ui-space-1); box-sizing: border-box;
+  font: var(--ui-size-caption)/1 var(--ui-font); white-space: nowrap; color: var(--ui-muted); cursor: pointer;
+  background: transparent; border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); opacity: 0.85;
+}
+.edit-ui button.ft-place[hidden] { display: none; }
+.edit-ui button.ft-place:hover, .edit-ui button.ft-place:focus-visible, .edit-ui button.ft-place[aria-expanded="true"] { color: var(--ui-text); background: var(--ui-raised); border-color: var(--ui-line); opacity: 1; }
+.ft-place-folder { flex: none; }
+.ft-place-sep { flex: none; opacity: 0.6; }
+.ft-place-id { flex: none; font-family: ui-monospace, monospace; }
 .ft-edge:hover, .ft-edge:focus-within { color: var(--ui-text); background: var(--ui-raised); border-color: var(--ui-line); opacity: 1; }
 .ft-edge.inside { background: color-mix(in srgb, var(--ui-raised) 88%, transparent); border-color: var(--ui-line); }
 .ft-edge-label { margin-right: 3px; }

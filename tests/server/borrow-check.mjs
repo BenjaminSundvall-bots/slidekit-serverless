@@ -166,13 +166,13 @@ if (process.argv[2] === "--device") {
     ok("a slide is copied to the library named", a.library === "/lib/mine" && /^[a-z]+-[a-z]+$/.test(a.name) && a.name !== "dusty-jay" && a.code.length === 0, J(a));
     const lone = a.name, headA = git(A.lib, "rev-parse", "HEAD").trim();
     const note = (lib, rel) => JSON.parse(fs.readFileSync(path.join(lib, rel, "origin.json"), "utf8"));
-    let n = note(MINE, `slides/extras/${lone}`);
+    let n = note(MINE, `slides/${lone}`);
     ok("the slide's origin is recorded exactly", n.library === "acme/talks" && n.slide === "dusty-jay" && n.path === "slides/extras/dusty-jay" && n.commit === headA
       && n.tree === git(A.lib, "rev-parse", "HEAD:slides/extras/dusty-jay").trim() && /^[0-9a-f]{40}$/.test(n.copy) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(n.at)
       && J(Object.keys(n)) === J(["library", "slide", "path", "commit", "tree", "copy", "at"]), J(n));
-    ok("the copy differs from the original only in its id", fs.readFileSync(path.join(MINE, `slides/extras/${lone}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/extras/dusty-jay/slide.html"), "utf8").replace('id="dusty-jay"', `id="${lone}"`));
+    ok("the copy differs from the original only in its id", fs.readFileSync(path.join(MINE, `slides/${lone}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/extras/dusty-jay/slide.html"), "utf8").replace('id="dusty-jay"', `id="${lone}"`));
     sound("B's library after a slide came in", MINE);
-    ok("the copy's own version is its folder's tree without the note", (() => { git(MINE, "rm", "-q", "--cached", `slides/extras/${lone}/origin.json`); const t = git(MINE, "write-tree", `--prefix=slides/extras/${lone}/`).trim(); git(MINE, "reset", "-q"); return t === n.copy; })(), n.copy);
+    ok("the copy's own version is its folder's tree without the note", (() => { git(MINE, "rm", "-q", "--cached", `slides/${lone}/origin.json`); const t = git(MINE, "write-tree", `--prefix=slides/${lone}/`).trim(); git(MINE, "reset", "-q"); return t === n.copy; })(), n.copy);
     a = await B.post("/api/libraries/borrow", { kind: "presentation", name: "course", from: "/lib/talks", to: "/lib/mine" });
     ok("a presentation is copied with its slides; the one that holds code is named", a.library === "/lib/mine" && a.name === "course" && a.code.length === 1 && a.code[0] === "A counter that runs"
       && ["the theme house", "its fonts", "the layout wide", "1 reference"].every((w) => a.brought.includes(w)), J(a));
@@ -181,18 +181,18 @@ if (process.argv[2] === "--device") {
     const ids = [talk.outline[0].slide, talk.outline[1].items[0].slide, talk.outline[1].items[1].slide];
     ok("its outline names the copies, sections and hidden kept", ids.every((i) => /^[a-z]+-[a-z]+$/.test(i) && !["amber-finch", "brisk-heron", "calm-ibis"].includes(i)) && talk.outline[1].section === "Part two" && talk.outline[1].items[1].hidden === true, J(talk.outline));
     const [pic, code, cites] = ids;
-    ok("a slide's files came with it, identical", sha(path.join(MINE, `slides/course/${pic}/study.webp`)) === sha(path.join(A.lib, "slides/course/amber-finch/study.webp"))
-      && fs.readFileSync(path.join(MINE, `slides/course/${code}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/course/brisk-heron/slide.html"), "utf8").replace('id="brisk-heron"', `id="${code}"`));
+    ok("a slide's files came with it, identical", sha(path.join(MINE, `slides/${pic}/study.webp`)) === sha(path.join(A.lib, "slides/course/amber-finch/study.webp"))
+      && fs.readFileSync(path.join(MINE, `slides/${code}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/course/brisk-heron/slide.html"), "utf8").replace('id="brisk-heron"', `id="${code}"`));
     ok("what the slides need came too: theme, fonts, layout, the reference, the brief", ["themes/house/theme.json", "themes/house/theme.css", "fonts/house.woff2", "layouts/wide.json", "presentations/course/brief.md"].every((f) => fs.existsSync(path.join(MINE, f)) && sha(path.join(MINE, f)) === sha(path.join(A.lib, f)))
       && fs.readFileSync(path.join(MINE, "references.bib"), "utf8").includes("shannon1948"));
-    n = note(MINE, `slides/course/${pic}`);
-    ok("each of its slides has its own note", n.slide === "amber-finch" && n.tree === git(A.lib, "rev-parse", "HEAD:slides/course/amber-finch").trim() && note(MINE, `slides/course/${code}`).slide === "brisk-heron" && note(MINE, `slides/course/${cites}`).slide === "calm-ibis");
+    n = note(MINE, `slides/${pic}`);
+    ok("each of its slides has its own note", n.slide === "amber-finch" && n.tree === git(A.lib, "rev-parse", "HEAD:slides/course/amber-finch").trim() && note(MINE, `slides/${code}`).slide === "brisk-heron" && note(MINE, `slides/${cites}`).slide === "calm-ibis");
     sound("B's library after a presentation came in", MINE);
     ok("each copy was one version", git(MINE, "log", "--format=%s", "-n", "2").trim().split("\n").join("|") === `auto pres/eager-kite: new|auto slide/${lone}: new`, git(MINE, "log", "--format=%s", "-n", "3"));
     ok("the versions are in the account's name", git(MINE, "log", "--format=%an <%ae>", "-n", "1").trim() === "Bea Reader <4242+reader-b@users.noreply.github.com>");
     a = await B.post("/api/libraries/borrow", { kind: "presentation", name: "course", from: "/lib/talks", to: "/lib/mine" });
     const again = JSON.parse(fs.readFileSync(path.join(MINE, `presentations/${a.name}/presentation.json`), "utf8"));
-    ok("taken a second time, its slides are not doubled", a.name !== "course" && again.id !== "eager-kite" && J(again.outline) === J(talk.outline) && fs.readdirSync(path.join(MINE, "slides/course")).length === 3, J(a));
+    ok("taken a second time, its slides are not doubled", a.name !== "course" && again.id !== "eager-kite" && J(again.outline) === J(talk.outline) && fs.readdirSync(path.join(MINE, "slides")).length === 4 && !fs.existsSync(path.join(MINE, "slides/course")), J(a));
     sound("B's library after the second copy", MINE);
 
     // ---- home again: the borrowed slides and how they stand
@@ -231,9 +231,9 @@ if (process.argv[2] === "--device") {
     const before = git(MINE, "rev-list", "--count", "HEAD").trim();
     a = await B.post("/api/borrowed/update", { slide: pic });
     ok("Update to the original", a.ok === true && a.replaced === false, J(a));
-    ok("the copy's content is the original's new version, with B's id kept", fs.readFileSync(path.join(MINE, `slides/course/${pic}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/course/amber-finch/slide.html"), "utf8").replace('id="amber-finch"', `id="${pic}"`)
-      && sha(path.join(MINE, `slides/course/${pic}/editor.webp`)) === sha(path.join(A.lib, "slides/course/amber-finch/editor.webp")) && !fs.existsSync(path.join(MINE, `slides/course/${pic}/study.webp`)));
-    n = note(MINE, `slides/course/${pic}`);
+    ok("the copy's content is the original's new version, with B's id kept", fs.readFileSync(path.join(MINE, `slides/${pic}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/course/amber-finch/slide.html"), "utf8").replace('id="amber-finch"', `id="${pic}"`)
+      && sha(path.join(MINE, `slides/${pic}/editor.webp`)) === sha(path.join(A.lib, "slides/course/amber-finch/editor.webp")) && !fs.existsSync(path.join(MINE, `slides/${pic}/study.webp`)));
+    n = note(MINE, `slides/${pic}`);
     ok("the note says the new version", n.tree === git(A.lib, "rev-parse", "HEAD:slides/course/amber-finch").trim() && n.commit === git(A.lib, "rev-parse", "HEAD").trim() && n.slide === "amber-finch" && /Z$/.test(n.updated) && n.declined === undefined, J(n));
     a = await B.get("/api/talk/course");
     ok("B's presentation still shows it, at its place", a.slides[0].id === pic && a.slides[0].title === "How a gripper holds an egg, gently", J(a.slides[0]).slice(0, 200));
@@ -243,22 +243,22 @@ if (process.argv[2] === "--device") {
     sound("B's library after the update", MINE);
 
     // ---- B edits a borrowed slide, then A changes its original
-    const mineText = fs.readFileSync(path.join(MINE, `slides/course/${cites}/slide.html`), "utf8");
-    a = await B.post("/api/save-slide", { deck: "course", file: `course/${cites}/slide.html`, text: mineText.replace("has a measure", "has a measure, said B"), was: mineText, all: true });
+    const mineText = fs.readFileSync(path.join(MINE, `slides/${cites}/slide.html`), "utf8");
+    a = await B.post("/api/save-slide", { deck: "course", file: `${cites}/slide.html`, text: mineText.replace("has a measure", "has a measure, said B"), was: mineText, all: true });
     ok("B edits a borrowed slide", a && !a.error, J(a).slice(0, 300));
     a = await B.get("/api/borrowed");
-    ok("it says changed here, and keeps its note", of(a, cites).changed === true && of(a, cites).state === "same" && note(MINE, `slides/course/${cites}`).slide === "calm-ibis", J(of(a, cites)));
+    ok("it says changed here, and keeps its note", of(a, cites).changed === true && of(a, cites).state === "same" && note(MINE, `slides/${cites}`).slide === "calm-ibis", J(of(a, cites)));
     await editA("slides/course/calm-ibis/slide.html", (t) => t.replace("As shown", "As was shown"), "A changes the measure slide");
     await B.post("/api/libraries/fetch", { path: "/lib/talks" });
     a = await B.get("/api/borrowed");
     ok("changed here and update available, for that slide only", of(a, cites).changed === true && of(a, cites).state === "update" && a.slides.filter((s) => s.state === "update").length === 1, J(a.slides.map((s) => [s.id, s.state, s.changed])));
     r = await B.raw("POST", "/api/borrowed/update", { slide: cites });
-    ok("Update asks for the explicit choice", r.status === 409 && r.json.mine_changed === true && /replaces your changes/.test(r.json.error) && fs.readFileSync(path.join(MINE, `slides/course/${cites}/slide.html`), "utf8").includes("said B"), J(r.json));
+    ok("Update asks for the explicit choice", r.status === 409 && r.json.mine_changed === true && /replaces your changes/.test(r.json.error) && fs.readFileSync(path.join(MINE, `slides/${cites}/slide.html`), "utf8").includes("said B"), J(r.json));
 
     // ---- Keep mine
     a = await B.post("/api/borrowed/keep", { slide: cites });
-    n = note(MINE, `slides/course/${cites}`);
-    ok("Keep mine: the version that was declined is remembered", a.ok === true && n.declined === git(A.lib, "rev-parse", "HEAD:slides/course/calm-ibis").trim() && fs.readFileSync(path.join(MINE, `slides/course/${cites}/slide.html`), "utf8").includes("said B"), J(n));
+    n = note(MINE, `slides/${cites}`);
+    ok("Keep mine: the version that was declined is remembered", a.ok === true && n.declined === git(A.lib, "rev-parse", "HEAD:slides/course/calm-ibis").trim() && fs.readFileSync(path.join(MINE, `slides/${cites}/slide.html`), "utf8").includes("said B"), J(n));
     a = await B.get("/api/borrowed");
     ok("the badge is gone, the slide still says changed here", of(a, cites).state === "same" && of(a, cites).changed === true && J(a.presentations) === "{}");
     sound("B's library after Keep mine", MINE);
@@ -267,15 +267,15 @@ if (process.argv[2] === "--device") {
     a = await B.get("/api/borrowed");
     ok("the original changed again: update available again", of(a, cites).state === "update" && of(a, cites).changed === true);
     a = await B.post("/api/borrowed/update", { slide: cites, force: true });
-    ok("Update with the explicit choice replaces B's changes", a.ok === true && a.replaced === true && fs.readFileSync(path.join(MINE, `slides/course/${cites}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/course/calm-ibis/slide.html"), "utf8").replace('id="calm-ibis"', `id="${cites}"`)
-      && note(MINE, `slides/course/${cites}`).declined === undefined, J(a));
+    ok("Update with the explicit choice replaces B's changes", a.ok === true && a.replaced === true && fs.readFileSync(path.join(MINE, `slides/${cites}/slide.html`), "utf8") === fs.readFileSync(path.join(A.lib, "slides/course/calm-ibis/slide.html"), "utf8").replace('id="calm-ibis"', `id="${cites}"`)
+      && note(MINE, `slides/${cites}`).declined === undefined, J(a));
     a = await B.get("/api/borrowed");
     ok("up to date and no longer changed here", of(a, cites).state === "same" && of(a, cites).changed === false);
     sound("B's library after the forced update", MINE);
 
     // ---- Stop following
     a = await B.post("/api/borrowed/stop", { slide: lone });
-    ok("Stop following removes the note; the slide stays", a.ok === true && !fs.existsSync(path.join(MINE, `slides/extras/${lone}/origin.json`)) && fs.existsSync(path.join(MINE, `slides/extras/${lone}/slide.html`)));
+    ok("Stop following removes the note; the slide stays", a.ok === true && !fs.existsSync(path.join(MINE, `slides/${lone}/origin.json`)) && fs.existsSync(path.join(MINE, `slides/${lone}/slide.html`)));
     a = await B.get("/api/borrowed");
     ok("it is no longer listed as borrowed", a.slides.length === 3 && !of(a, lone));
     sound("B's library after Stop following", MINE);
@@ -286,7 +286,7 @@ if (process.argv[2] === "--device") {
     await commitA("A deletes the counter slide");
     await B.post("/api/libraries/fetch", {});
     a = await B.get("/api/borrowed");
-    ok("the original gone: said for that slide only", of(a, code).state === "gone" && a.slides.filter((s) => s.state === "gone").length === 1 && fs.existsSync(path.join(MINE, `slides/course/${code}/slide.html`)), J(a.slides.map((s) => [s.id, s.state])));
+    ok("the original gone: said for that slide only", of(a, code).state === "gone" && a.slides.filter((s) => s.state === "gone").length === 1 && fs.existsSync(path.join(MINE, `slides/${code}/slide.html`)), J(a.slides.map((s) => [s.id, s.state])));
     r = await B.raw("POST", "/api/borrowed/update", { slide: code });
     ok("there is nothing to update to, said", r.status === 400 && /was deleted in acme\/talks/.test(r.json.error), J(r.json));
 
@@ -300,10 +300,10 @@ if (process.argv[2] === "--device") {
     a = await B.get("/api/presentations");
     ok("it is the open library, one's own, empty", a.library.name === "teaching" && a.library.shared.own === true && a.presentations.length === 0);
     a = await B.post("/api/libraries/open", { path: "/lib/mine" });
-    a = await B.post("/api/libraries/borrow", { kind: "slide", name: `course/${cites}/slide.html`, from: "/lib/mine", to: "/lib/teaching" });
+    a = await B.post("/api/libraries/borrow", { kind: "slide", name: `${cites}/slide.html`, from: "/lib/mine", to: "/lib/teaching" });
     const moved = a.name;
-    n = note(TEACH, `slides/course/${moved}`);
-    ok("a slide is copied between two libraries of one's own, to the one named; its origin is the library's name", a.library === "/lib/teaching" && n.library === "mine" && n.slide === cites && n.commit === git(MINE, "rev-parse", "HEAD").trim() && n.tree === git(MINE, "rev-parse", `HEAD:slides/course/${cites}`).trim(), J(a) + J(n));
+    n = note(TEACH, `slides/${moved}`);
+    ok("a slide is copied between two libraries of one's own, to the one named; its origin is the library's name", a.library === "/lib/teaching" && n.library === "mine" && n.slide === cites && n.commit === git(MINE, "rev-parse", "HEAD").trim() && n.tree === git(MINE, "rev-parse", `HEAD:slides/${cites}`).trim(), J(a) + J(n));
     sound("the second library after a slide came in", TEACH);
     a = await B.post("/api/libraries/open", { path: "/lib/teaching" });
     a = await B.get("/api/borrowed");
@@ -316,7 +316,7 @@ if (process.argv[2] === "--device") {
     a = await B.post("/api/libraries/remove", { path: "/lib/talks" });
     ok("the added library is taken off the device", a.removed === "/lib/talks" && !fs.existsSync(L1) && !row(a.libraries, "/lib/talks") && config().shared.info["/lib/talks"] === undefined && !config().libraries.includes("/lib/talks"), J(a).slice(0, 300));
     a = await B.get("/api/borrowed");
-    ok("the borrowed slides remain and say where they came from", a.slides.length === 3 && a.slides.every((s) => s.state === "away" && s.origin.library === "acme/talks" && s.library === "") && fs.existsSync(path.join(MINE, `slides/course/${pic}/slide.html`)), J(a.slides.map((s) => [s.id, s.state, s.origin.library])));
+    ok("the borrowed slides remain and say where they came from", a.slides.length === 3 && a.slides.every((s) => s.state === "away" && s.origin.library === "acme/talks" && s.library === "") && fs.existsSync(path.join(MINE, `slides/${pic}/slide.html`)), J(a.slides.map((s) => [s.id, s.state, s.origin.library])));
     r = await B.raw("POST", "/api/borrowed/update", { slide: pic });
     ok("updating says the library is not on this device", r.status === 400 && /not on this device/.test(r.json.error), J(r.json));
     sound("B's library at the end", MINE);

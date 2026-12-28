@@ -7,7 +7,8 @@ Part of [the manual](README.md).
 HTML presentations on reveal.js, built so that a new presentation is put together quickly from old
 ones. There are two kinds of thing, and they are kept apart:
 
-- A **slide** is a folder in the library, always: `slides/<topic>/<id>/slide.html`, with
+- A **slide** is a folder in the library, always: `slides/<id>/slide.html` (or inside folders of your
+  own, `slides/<folder>/<id>/slide.html`), with
   everything the slide uses beside it (pictures, videos, data, code, sources), named in
   `slide.html` relative to the folder (`<img src="robot.svg">`). `slide.html` holds the slide's
   content, its layout, its speaker notes and its slide notes, and knows nothing about any
@@ -23,7 +24,7 @@ ones. There are two kinds of thing, and they are kept apart:
 
 So every slide is reused by naming it. A slide shown in three presentations is one folder named in
 three outlines, and a change to it shows in all three. A copy is another folder with an id of
-its own. Because presentations name slides by id and never by path, a slide's folder or a whole topic
+its own. Because presentations name slides by id and never by path, a slide's folder or a whole folder of slides
 can be moved or renamed in a file manager, with `git mv`, or on the library page, and no presentation
 notices.
 
@@ -32,7 +33,7 @@ server's file API and the outline as a tree) and `app/theme/` (how a presentatio
 
 | Page | Address | What it is for |
 | --- | --- | --- |
-| Library | `/` | every presentation, and on its second tab every slide by topic |
+| Library | `/` | every presentation, and on its second tab every slide, with its folders and filters |
 | Editor | `/editor/?talk=<name>` | a presentation's outline at the left, and the slide to work on, or the whole presentation's handout as one document |
 | Viewer | `/presentations/<name>/` | the one viewer of a presentation, in the mode its address names: `?present` the Presenter view, with the presentation in a window of its own for the audience; `?read` Read, the presentation as a reader has it (slide notes, Your notes, search; `?study` still works); `?single` the presentation on this screen only; nothing: the presentation as it is shown |
 

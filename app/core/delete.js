@@ -66,8 +66,12 @@
   //   heading: that line's own words ("Still used by:"),
   //   then:    what happens to the users ("Each of them loses the slide."),
   //   none:    the line said instead of the list when nothing else uses it ("No other presentation shows it."),
-  //   keeps:   what keeps a copy ("The library's history keeps a copy.") }
-  // Resolves true to delete, false otherwise.
+  //   keeps:   what keeps a copy ("The library's history keeps a copy."),
+  //   option:  one more thing to choose with it, a box that is not ticked: { label ("Also delete its 3 slides that
+  //            nothing else uses"), hint },
+  //   instead: a gentler way out beside Delete: { key, label, tip } ("Archive instead") }
+  // Resolves true to delete, false otherwise; with `option` or `instead`, to { key: "delete" or instead's, option:
+  // whether the box was ticked } or false.
   async function warn(how) {
     await styled();
     const things = how.things || [], users = how.users || presentationsOf(things), many = things.length > 1;
@@ -89,10 +93,13 @@
     } else {
       parts.push(h("p", { className: "dw-none" }, how.none || `Nothing else uses ${many ? "them" : "it"}.`));
     }
+    const box = how.option ? h("input", { type: "checkbox" }) : null;
+    if (box) parts.push(h("label", { className: "dw-option" }, box, h("span", {}, how.option.label, how.option.hint ? h("small", { className: "hint" }, how.option.hint) : null)));
     parts.push(h("p", { className: "hint dw-keeps" }, how.keeps || "The library's history keeps a copy."));
     const chosen = await core.ask({ title: how.title, wide: true, firm: true, className: "dw", text: parts,
-      choices: [{ key: "delete", label: users.length ? "Delete everywhere" : "Delete", danger: true,
-        tip: users.length ? `The ${whom} lose it too` : "" }] });
+      choices: [...(how.instead ? [{ key: how.instead.key, label: how.instead.label, tip: how.instead.tip, safe: true }] : []),
+        { key: "delete", label: users.length ? "Delete everywhere" : "Delete", danger: true, tip: users.length ? `The ${whom} lose it too` : "" }] });
+    if (how.option || how.instead) return chosen ? { key: chosen, option: !!(box && box.checked) } : false;
     return chosen === "delete";
   }
 

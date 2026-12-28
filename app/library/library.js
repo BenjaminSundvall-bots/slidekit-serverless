@@ -2,7 +2,7 @@
   // library.js: the library page, which ./run opens. "Presentations" lists the talks as a grid of
   // cards or a list of lines (slide 1's picture on each, by Last opened); one of them unfolded at a
   // time (⋯ → Show its slides), showing its slides as small pictures.
-  // "Slides" is the slide library itself: every slide file by topic, used or not, with the
+  // "Slides" is the slide library itself: every slide, used or not, in the folders the person made, with the
   // talks that show it, and from there a slide is opened by itself in the editor, shown in a
   // talk, copied, renamed or deleted. The search box searches every slide on either tab.
   // The lists come from the server (/api/presentations, /api/talk/<name>, /api/library,
@@ -79,7 +79,7 @@
   // ---------------------------------------------------------------- selection
   // The tabs, their search, New, selection and bar are tab.js's (one component for all four); here what the bar
   // offers for selected presentations and slides.
-  const tabs = window.SlideTab;
+  const tabs = window.SlideTab, folders = window.SlideFolders, filters = folders.filters;
   const talksOf = (keys) => keys.map((k) => talks.find((t) => t.name === k)).filter(Boolean);
   const slidesOf = (keys) => keys.map((k) => (library || []).find((s) => s.slide === k)).filter(Boolean);
   const EXPORT_HINT = "A copy to hand out or share: one HTML file, a PDF, a PowerPoint file or a Beamer file; opens with your last settings, Enter exports";
@@ -95,14 +95,38 @@
       ["Delete…", "Delete them, and choose which of their slides go too; Archive is offered there as well (Delete)", () => deleteTalks(chosen)],
     ];
   }
-  // One slide: Open (its copy, move and use are in its side bar in the editor); several: what acts on all at once.
+  // One slide: Open first; then what acts on all the selected at once: their folder, the presentations that show
+  // them, a copy in another library, Delete.
   function slideActions(keys) {
-    const chosen = slidesOf(keys);
-    return [chosen.length === 1
-      ? ["Open", "Open this slide by itself in the editor, where you can also copy or move it, or add it to a presentation (Enter, or click it again)", () => tabs.open("slides"), true]
-      : ["Use in a presentation…", "A presentation shows these same slides too, at its end: a change shows everywhere they are used", () => useSlides(chosen)],
-      ...(chosen.length === 1 ? [["Rename…", "Give it a name of its own, or go back to showing its heading", () => slideAction("rename", chosen[0])]] : []),
-      ["Delete…", "Take them out of the library (Delete)", () => slideAction("delete", chosen)]];
+    const chosen = slidesOf(keys), one = chosen.length === 1, can = !readOnly();
+    const copy = HOSTED && can ? window.SlideShared.copySlides(chosen) : null;
+    return [...(one ? [["Open", "Open this slide by itself in the editor (Enter, or click it again)", () => tabs.open("slides"), true]] : []),
+      ...(can && HOSTED ? [["Move to folder…", "Into a folder of your own, or out of one. Presentations keep showing them", () => moveSlides(chosen)]] : []),
+      ...(can ? [["Add to presentation…", "A presentation shows these same slides too, at its end: a change shows everywhere they are used", () => useSlides(chosen)]] : []),
+      ...(can && HOSTED ? [["New presentation from these", "A new presentation that shows these slides (the same slides, not copies), opened in the editor", () => newTalkFrom(chosen)]] : []),
+      ...(copy ? [[copy.label, copy.hint, copy.run]] : []),
+      ...(one && can ? [["Rename…", "Give it a name of its own, or go back to showing its heading", () => slideAction("rename", chosen[0])]] : []),
+      ...(can ? [["Delete…", "Take them out of the library (Delete)", () => slideAction("delete", chosen)]] : [])];
+  }
+  // The open library is one this person may not change (the tool's examples, or one added that their key cannot write to).
+  const readOnly = () => !!(libraryWhere.readonly || (libraryWhere.shared && libraryWhere.shared.readonly));
+  // Move to folder… (core/folders.js: the one picker), then the list read again; the folder they went to is not opened.
+  async function moveSlides(chosen, to) {
+    try {
+      const answer = to === undefined ? await folders.move(chosen) : await folders.moveTo(chosen, to);
+      if (!answer) return;
+      tabs.picked("slides").clear();
+      toast([answer.said + (answer.moved ? "." : "")]);
+      await load();
+    } catch (error) { toast(["Not moved: " + error.message], true); }
+  }
+  // New presentation from these: "Untitled presentation" showing the selected slides after its title slide, the same
+  // slides and no copies; the editor opens with its name being typed.
+  async function newTalkFrom(chosen) {
+    try {
+      const answer = await post("/api/new", { fresh: true, slides: chosen.map((s) => s.id || s.slide) });
+      location.href = urls.editor(answer.name) + "&rename";
+    } catch (error) { toast(["Could not make the presentation: " + error.message], true); }
   }
   // A change the server makes (`run`), then the lists read again; where it fails, `fail` and the server's words.
   async function change(fail, run) {
@@ -218,31 +242,31 @@
     first.focus();
   }
 
-  // A new slide on its own (core 3, 2026-12-02): no presentation needed. A title, the topic (a
-  // folder of slides/, one there or a new one) and a layout; it opens by itself in the editor,
-  // whose side bar adds it to presentations. The folder name is made from the title.
-  async function newSlide(topicWanted) {
+  // A new slide on its own (core 3, 2026-12-02): no presentation needed. A title, a layout and, if wanted, the folder
+  // it goes in (one there is, or a new one; none: it stands directly in the library's slides folder, "Not in a
+  // folder"); it opens by itself in the editor, whose side bar adds it to presentations.
+  async function newSlide(folderWanted) {
     let layouts = [];
     try { layouts = (await get("/api/looks")).layouts || []; } catch { /* the layout list is left out: plain */ }
-    const topics = [...new Set((library || []).map((s) => s.topic))].sort();
+    const there = (libraryMore.folders || []).map((f) => f.folder), known = folders.names(talks, there);
     const title = h("input", { type: "text", name: "title", placeholder: "How a gripper holds an egg", autocomplete: "off", required: true });
-    const list = h("datalist", { id: "new-slide-topics" }, ...topics.map((t) => h("option", { value: t })));
-    const topic = h("input", { type: "text", name: "topic", autocomplete: "off", spellcheck: false, value: topicWanted || remembered("new-slide-topic", topics[0] || "slides"),
-      title: "A folder of slides/: one of the topics there, or a new one" });
-    topic.setAttribute("list", "new-slide-topics");
+    const list = h("datalist", { id: "new-slide-folders" }, ...there.map((f) => h("option", { value: known.label(f) })));
+    const folder = h("input", { type: "text", name: "folder", autocomplete: "off", spellcheck: false, value: folderWanted ? known.label(folderWanted) : "", placeholder: folders.NONE,
+      title: "A folder of your own for it: one there is, or a new name. Empty: in no folder" });
+    folder.setAttribute("list", "new-slide-folders");
     const layout = h("select", { name: "layout" }, ...layouts.map((l) => h("option", { value: l.name }, l.label || l.name)));
     layout.value = layouts.some((l) => l.name === "plain") ? "plain" : (layouts[0] || {}).name || "";
     newDialog("other-ask new-talk new-slide", [h("h2", {}, "New slide"),
-      h("p", { className: "hint" }, "A slide on its own in the library. It opens in the editor; add it to presentations from there or with “Use in…”."),
+      h("p", { className: "hint" }, "A slide on its own in the library. It opens in the editor; add it to presentations from there or with “Add to presentation…”."),
       h("label", { className: "new-talk-field" }, h("span", {}, "Title"), title),
-      h("label", { className: "new-talk-field" }, h("span", {}, "Topic"), topic, list),
+      h("label", { className: "new-talk-field" }, h("span", {}, "Folder"), folder, list, h("span", { className: "hint" }, "Leave it empty for no folder; you can move the slide later.")),
       layouts.length ? h("label", { className: "new-talk-field" }, h("span", {}, "Layout"), layout) : null], title, (say) => {
-      const words = title.value.trim(), where = topic.value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+      const words = title.value.trim(), where = known.folder(folder.value.replace(/\s+/g, " ").trim());
       if (!words) return title.focus();
-      if (!where) return say("Name a topic: letters, digits, - and _.", topic);
+      if (!HOSTED && !where) return say("Name a folder for the slide.", folder);  // (the Python server keeps every slide in a folder)
+      if (/[\\:]/.test(where) || /(^|\/)[._]/.test(where)) return say("A folder's name cannot have \\ or : in it, or start with a dot.", folder);
       return async () => {
-        const answer = await post("/api/new-slide", { slide: `${where}/${fileName(words).replace(/^presentation$/, "slide")}`, title: words, ...(layout.value ? { layout: layout.value } : {}) });
-        remember("new-slide-topic", where);
+        const answer = await post("/api/new-slide", { slide: where ? `${where}/slide` : "", title: words, ...(layout.value ? { layout: layout.value } : {}) });
         location.href = urls.editor("", answer.file);
       };
     });
@@ -309,102 +333,52 @@
     });
   }
 
-  // Delete presentations (Benjamin, 2026-12-03): one or several, from the bar, the ⋯ menu or the Delete
-  // key. The dialog shows their slides as pictures, each with a box to delete it for good as well:
-  // ticked where no other presentation shows it, not ticked (and naming the others) where one does.
-  // Archive sits beside Delete as the gentler choice. All of it is one commit; the message after it
-  // has Bring back, and the version history keeps a copy of everything.
+  // Delete presentations (Benjamin, 2026-12-03; again 2026-12-28): one or several, from the bar, the ⋯ menu or the
+  // Delete key, asked by the one delete warning (core/delete.js). The presentation goes; its slides stay in the
+  // library, as slides are the library's and not a presentation's. One box, not ticked, offers "Also delete its N
+  // slides that nothing else uses"; a slide another presentation shows is never deleted with a presentation (the
+  // server keeps it whatever is asked). Archive sits beside Delete as the gentler choice. All of it is one version;
+  // the message after it has Bring back.
   async function deleteTalks(list) {
     if (!list.length) return;
     if (libraryWhere.readonly) { toast(["These are the tool's examples, read only: make a library of your own to change them."]); return; }
-    const going = new Set(list.map((t) => t.name));
-    const read = await Promise.all(list.map((t) => get(`/api/talk/${encodeURIComponent(t.name)}?all=1`).catch((error) => ({ error: error.message, slides: [] }))));
-    const versioned = libraryWhere.versioned !== false;
-    const one = list.length === 1;
-    const dialog = h("dialog", { className: "other-ask library-ask delete-talks" });
-    const form = h("form", { method: "dialog" });
-    const boxes = [];
-    const seen = new Set();
-    const elsewhere = new Map();
-    const groups = read.map((info, k) => {
-      const cards = (info.slides || []).filter((s) => s.file && !s.generated && !s.missing && !seen.has(s.file)).map((s) => {
-        seen.add(s.file);
-        const others = [...new Map((((s.shared || {}).users) || []).filter((u) => !going.has(u.talk)).map((u) => [u.talk, u.title])).values()];
-        const box = h("input", { type: "checkbox", checked: !others.length });
-        box.dataset.slide = s.file;
-        boxes.push(box);
-        // (what the delete warning shows of it, when it is ticked and another presentation shows it too)
-        if (others.length) elsewhere.set(s.file, { name: s.title, id: s.id || s.file.replace(/\/slide\.html$/, "").split("/").pop(),
-          picture: s.pic ? urls.slideThumb(s.file, s.pic) : urls.slideThumb(s.file), uses: ((s.shared || {}).users || []).filter((u) => !going.has(u.talk)) });
-        const words = () => h("span", { className: "cover-words" }, s.title);
-        const picture = h("span", { className: "del-pic" }, drawn()
-          ? slidePicture(s.pic ? urls.slideThumb(s.file, s.pic) : urls.thumb(list[k].name, s.n, s.thumb), 160, 90, (image) => image.replaceWith(words())) : words());
-        return h("label", { className: "del-slide" + (others.length ? " elsewhere" : ""), title: s.title },
-          picture, h("span", { className: "del-line" }, box, h("span", { className: "del-title" }, s.title)),
-          h("span", { className: "del-where" }, others.length ? `Also in ${others.join(", ")}` : "Only in this presentation"));
-      });
-      if (info.error) return h("p", { className: "error" }, `${list[k].title}: ${info.error}`);
-      return h("section", { className: "del-group" }, one ? null : h("h3", {}, list[k].title),
-        cards.length ? h("div", { className: "del-slides" }, ...cards) : h("p", { className: "hint" }, "No slides of its own to delete."));
-    });
-    // (Enter never deletes: the button answers a click or Space only, as the delete warning's.)
-    const remove = h("button", { type: "button", className: "button danger" });
-    const label = () => {
-      const k = boxes.filter((b) => b.checked).length;
-      remove.textContent = k ? `Delete, with ${k} slide${k === 1 ? "" : "s"}` : "Delete";
-    };
-    for (const b of boxes) b.addEventListener("change", label);
-    label();
-    const allArchived = list.every((t) => t.archived);
-    const close = () => { dialog.close(); dialog.remove(); };
-    const keep = allArchived ? null : button("Archive instead", "Kept as it is, out of the way under Archived at the bottom of the list; Unarchive brings it back", () => { close(); archive(list, true); }, "button primary");
-    const cancel = button("Cancel", "", close, "button");
-    dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
-    const tick = (on) => { for (const b of boxes) b.checked = on; label(); };
-    const all = button("all", "", () => tick(true), "link-button"), none = button("none", "", () => tick(false), "link-button");
-    form.addEventListener("submit", (event) => event.preventDefault());
-    remove.addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
-    remove.addEventListener("click", async () => {
-      const slides = boxes.filter((b) => b.checked).map((b) => b.dataset.slide);
-      // Slides ticked that other presentations show too: the one delete warning names those first (core/delete.js).
-      const shared = slides.filter((file) => elsewhere.has(file)).map((file) => elsewhere.get(file));
-      if (shared.length) {
-        const sure = await core.deleteWarning({ title: shared.length === 1 ? `Delete the slide “${shared[0].name}” everywhere?` : `Delete ${shared.length} slides everywhere?`,
-          things: shared, goes: `${shared.length === 1 ? "This slide is" : "These slides are"} ticked to go with ${one ? "the presentation" : "the presentations"}, and other presentations show ${shared.length === 1 ? "it" : "them"} too.`,
-          then: `Each of them loses ${shared.length === 1 ? "the slide" : "those slides"}: ${shared.length === 1 ? "it is" : "they are"} taken out of them.`,
-          keeps: versioned ? "The library's history keeps a copy, and the message after it has Bring back." : "This library keeps no version history (git is not set up), so a deletion cannot be undone." });
-        if (!sure) { remove.focus(); return; }
+    const going = new Set(list.map((t) => t.name)), one = list.length === 1;
+    const read = await Promise.all(list.map((t) => get(`/api/talk/${encodeURIComponent(t.name)}?all=1`).catch(() => ({ slides: [] }))));
+    const own = new Set(), also = new Set();
+    for (const info of read) {
+      for (const s of info.slides || []) {
+        if (!s.file || s.generated || s.missing) continue;
+        (((s.shared || {}).users || []).some((u) => !going.has(u.talk)) ? also : own).add(s.file);
       }
-      remove.disabled = true;
-      try {
-        const answer = await post("/api/delete-presentations", { decks: list.map((t) => t.name), slides });
-        close();
-        for (const t of list) tabs.picked("talks").delete(t.name);
-        const back = answer.before && answer.paths.length ? button("Bring back", "", () => {
-          back.disabled = true;
-          change("Could not bring it back: ", async () => {
-            await post("/api/bring-back", { before: answer.before, paths: answer.paths });
-            toast([one ? `“${list[0].title}” is back.` : `The ${list.length} presentations are back.`, slides.length ? " So are their slides." : ""]);
-          });
-        }, "button small") : null;
-        toast([one ? `Deleted “${list[0].title}”` : `Deleted ${list.length} presentations`, slides.length ? ` and ${slides.length} slide${slides.length === 1 ? "" : "s"}. ` : ". ", back], false, 20000);
-        await load();
-      } catch (error) {
-        remove.disabled = false;
-        toast(["Could not delete: " + error.message], true);
-      }
-    });
-    form.append(h("h2", {}, one ? `Delete “${list[0].title}”?` : `Delete ${list.length} presentations?`),
-      h("p", {}, allArchived ? "Delete takes it out of the library." : "Archive keeps it as it is, out of the way under Archived at the bottom of the list. Delete takes it out of the library."),
-      boxes.length ? h("p", { className: "del-ask" }, "Also delete these slides for good (", all, " · ", none, "). Slides that other presentations show are not ticked; they stay where they are used.") : null,
-      h("div", { className: "del-scroll" }, ...groups),
-      h("p", { className: "hint" }, versioned ? "Nothing is lost for good: the deletion is one step in the version history, which keeps a copy, and the message after it has Bring back."
-        : "This library keeps no version history (git is not set up), so a deletion cannot be undone."),
-      h("div", { className: "other-ask-buttons" }, cancel, keep, remove));
-    dialog.append(form);
-    document.body.append(dialog);
-    dialog.showModal();
-    (keep || cancel).focus({ preventScroll: true });
+    }
+    const n = own.size, all = n + also.size, versioned = libraryWhere.versioned !== false;
+    const its = one ? "its" : "their", allArchived = list.every((t) => t.archived);
+    const sure = await core.deleteWarning({ title: one ? `Delete “${list[0].title}”?` : `Delete ${list.length} presentations?`,
+      things: list.map((t) => ({ name: t.title, id: t.id || t.name, picture: t.slides && drawn() ? urls.thumb(t.name, 1) : "" })),
+      goes: `${one ? "The presentation goes" : "The presentations go"} from the library: ${one ? "its" : "their"} order, sections and settings.`, users: [],
+      none: !all ? "It has no slides in the library." : `${all === 1 ? `${its[0].toUpperCase() + its.slice(1)} slide stays` : `${its[0].toUpperCase() + its.slice(1)} ${all} slides stay`} in the library, on the Slides tab`
+        + (also.size ? `; ${also.size === all ? (all === 1 ? "another presentation shows it" : "other presentations show them") : `other presentations show ${also.size} of them`}.` : "."),
+      option: n ? { label: `Also delete ${its} ${n === 1 ? "1 slide" : `${n} slides`} that nothing else uses`,
+        hint: also.size ? "Slides that another presentation shows are never deleted with a presentation." : "" } : null,
+      instead: allArchived ? null : { key: "archive", label: "Archive instead", tip: "Kept as it is, out of the way under Archived at the bottom of the list; Unarchive brings it back" },
+      keeps: versioned ? "Nothing is lost for good: the deletion is one step in the version history, and the message after it has Bring back."
+        : "This library keeps no version history (git is not set up), so a deletion cannot be undone." });
+    if (!sure) return;
+    if (sure.key === "archive") return archive(list, true);
+    try {
+      const answer = await post("/api/delete-presentations", { decks: list.map((t) => t.name), unused: sure.option });
+      for (const t of list) tabs.picked("talks").delete(t.name);
+      const slides = answer.slides === undefined ? (sure.option ? n : 0) : answer.slides;
+      const back = answer.before && answer.paths.length ? button("Bring back", "", () => {
+        back.disabled = true;
+        change("Could not bring it back: ", async () => {
+          await post("/api/bring-back", { before: answer.before, paths: answer.paths });
+          toast([one ? `“${list[0].title}” is back.` : `The ${list.length} presentations are back.`, slides ? " So are their slides." : ""]);
+        });
+      }, "button small") : null;
+      toast([one ? `Deleted “${list[0].title}”` : `Deleted ${list.length} presentations`, slides ? ` and ${slides} slide${slides === 1 ? "" : "s"}. ` : `. ${all ? (all === 1 ? "Its slide is" : "The slides are") + " still in the library. " : ""}`, back], false, 20000);
+      await load();
+    } catch (error) { toast(["Could not delete: " + error.message], true); }
   }
 
   // One slide: its picture (or its words), its title, and "Use in…". `talk` is the name of the
@@ -521,7 +495,7 @@
       }));
       const cancel = button("Cancel", "", close, "button");
       dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
-      dialog.append(h("h2", {}, "Use in a presentation"),
+      dialog.append(h("h2", {}, "Add to a presentation"),
         h("p", {}, offered.length && many ? `The ${many} slides are added at the end of the presentation you choose. Each stays one slide: a change to it shows everywhere it is used.`
           : offered.length ? `“${slideTitle}” is added at the end of the presentation you choose. It stays one slide: a change to it shows everywhere it is used.`
           : "Every other presentation shows this slide already. Make a new presentation first."),
@@ -796,7 +770,7 @@
         await load();
         return;
       }
-      // (Make a copy and Move to topic are in the slide's side bar in the editor, editor/alone.js: 0.2 polish.)
+      // (Make a copy is in the slide's side bar in the editor, editor/alone.js: 0.2 polish.)
       if (what === "rename") {
         // A slide's name is its own words (data-name, format SPEC §3); its folder is its id and stays. The field is empty
         // while it has none, showing in grey what stands for it then (its heading or first words); emptied, it goes back to that.
@@ -808,15 +782,6 @@
         toast([got.name ? `The slide is now called “${done.title}”.` : `The slide is shown as “${done.title}” again.`]);
         await load();
         return;
-      }
-      const named = (v) => (/^[a-z0-9][a-z0-9_-]*$/.test(v) ? "" : "Use small letters, digits, - and _ only, starting with a letter or digit.");
-      if (what === "topic") {
-        const got = await ask({ title: "Rename the topic", action: "Rename",
-          text: `Every slide of ${slide} goes with it. Presentations keep showing them.`,
-          fields: [{ name: "topic", label: "New name", value: slide, hint: "A topic that is there already takes these slides in" }], check: (v) => named(v.topic) });
-        if (!got || got.topic === slide) return;
-        await post("/api/move-topic", { topic: slide, to: got.topic });
-        toast([`The topic ${slide} is now ${got.topic}.`]);
       }
       await load();
     } catch (error) {
@@ -833,78 +798,258 @@
     local.set("slide-deck-notices", [...seen, ...fresh.map((n) => n.at + n.text)].slice(-50));
   }
   // The whole library is read only when its tab is looked at: the list of talks does not wait for it.
+  // (`libraryMore`: beside the slides, the folders there are, empty ones too, and the labels of the layouts in use.)
+  let libraryMore = {};
   function readLibrary() {
-    get("/api/library").then((answer) => { library = answer.slides; notices(answer.notices); if (tabs.now() === "slides") render(); }, () => { library = []; if (tabs.now() === "slides") render(); });
+    get("/api/library").then((answer) => { library = answer.slides; libraryMore = { folders: answer.folders, layouts: answer.layouts || {} }; notices(answer.notices); if (tabs.now() === "slides") render(); },
+      () => { library = []; libraryMore = {}; if (tabs.now() === "slides") render(); });
   }
+  // What the Slides tab shows: the folder chosen, the filters and the order (core/folders.js, filters), kept in the
+  // address ("#slides?folder=Diagrams&has=picture"), so a view is a link and a reload keeps it. `q`: the search box's
+  // words; `slide`: a slide to show selected (the editor's "Show in the library").
+  const linked = new URLSearchParams(location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?") + 1) : "");
+  let view = filters.read(linked);
+  let shownOnce = linked.get("slide") || "";
+  const slidesAddress = () => {
+    const q = new URLSearchParams(filters.write(view));
+    if (searchEl.value.trim()) q.set("q", searchEl.value.trim());
+    return q.toString();
+  };
+  // A filter or the folder changed: the address says so, the list is drawn again, and the control keeps the focus.
+  function setView(change, focus) {
+    view = { ...view, ...change };
+    tabs.address();
+    render();
+    if (focus) slidesEl.querySelector(focus)?.focus({ preventScroll: true });
+  }
+  // The folders there are, by name, with how many slides are directly in each: the server's list (it knows the empty
+  // ones) where it gave one, else counted from the slides.
+  function folderList() {
+    if (libraryMore.folders) return libraryMore.folders;
+    const counts = new Map();
+    for (const s of library) if (s.topic) counts.set(s.topic, (counts.get(s.topic) || 0) + 1);
+    return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([folder, count]) => ({ folder, count }));
+  }
+  // A filter's button: its name, or what it is set to; a click opens the one menu (core/menu.js) with its choices.
+  function filterChip(key, label, set, rows) {
+    const b = h("button", { type: "button", className: "filter-chip" + (set ? " on" : ""), title: set ? `${label}: ${set}` : label }, h("span", { className: "filter-chip-words" }, set || label), h("span", { className: "filter-chip-caret" }, "▾"));
+    b.dataset.filter = key;
+    b.setAttribute("aria-haspopup", "menu");
+    b.addEventListener("click", () => window.SlideMenu.open(b, rows(), { gap: 4, focus: true, label, names: { menu: "row-menu filter-menu", tool: false },
+      closed: (how) => { if (how === "key" && b.isConnected) b.focus(); } }));
+    return b;
+  }
+  // The row of filters above the slides, and what is shown of how many.
+  function filterRow(shown, context) {
+    const at = (key) => `.filter-chip[data-filter="${key}"]`;
+    const choice = (key, list, any) => () => [{ label: any, radio: true, on: !view[key], run: () => setView({ [key]: "" }, at(key)) }, "-",
+      ...list.map(([value, label]) => ({ label, radio: true, on: view[key] === value, run: () => setView({ [key]: value }, at(key)) }))];
+    const inTalk = view.used.startsWith("in:") ? titleOf(view.used.slice(3)) : "";
+    const used = filterChip("used", "Used in", view.used === "none" ? "Not used anywhere" : view.used === "several" ? "Used in several" : inTalk ? `In ${inTalk}` : "",
+      choice("used", [["none", "Not used anywhere"], ["several", "Used in several presentations"], ...talks.filter((t) => !t.error).map((t) => [`in:${t.name}`, t.title])], "Any"));
+    const has = filterChip("has", "Has", view.has.map((k) => filters.HAS.find(([v]) => v === k)[1]).join(" + "),
+      () => filters.HAS.map(([value, label]) => ({ label, on: view.has.includes(value), stay: true,
+        // (Speaker notes and No speaker notes cannot both hold: choosing one lets go of the other.)
+        run: () => setView({ has: view.has.includes(value) ? view.has.filter((v) => v !== value) : [...view.has.filter((v) => !(value.endsWith("notes") && v.endsWith("notes"))), value] }) })));
+    const inUse = [...new Set(library.map((s) => s.layout || "plain"))].map((name) => [name, filters.layoutLabel(libraryMore.layouts, name)]).sort((a, b) => a[1].localeCompare(b[1]));
+    const layout = filterChip("layout", "Layout", view.layout ? filters.layoutLabel(libraryMore.layouts, view.layout) : "", choice("layout", inUse, "Any layout"));
+    const changed = filterChip("changed", "Changed", (filters.CHANGED.find(([v]) => v === view.changed) || [])[1] || "", choice("changed", filters.CHANGED, "Any time"));
+    // (From another library: only where there are copies; "Update available" is what core/borrowed.js compares.)
+    const copies = context.borrowed ? library.filter((s) => context.borrowed(s.slide)).length : 0;
+    const from = copies || view.from ? filterChip("from", "From another library", (filters.FROM.find(([v]) => v === view.from) || [])[1] || "", choice("from", filters.FROM, "Any")) : null;
+    const groups = context.twice.size;
+    const dup = h("button", { type: "button", className: "filter-chip" + (view.dup ? " on" : ""), ariaPressed: String(view.dup),
+      title: groups ? "Slides whose content is the same as another slide's, side by side: keep one of each" : "No two slides of the library have the same content" }, groups ? `Duplicates (${groups})` : "Duplicates");
+    dup.dataset.filter = "dup";
+    dup.addEventListener("click", () => setView({ dup: !view.dup }, at("dup")));
+    const sort = filterChip("sort", "Sort", "Sort: " + filters.SORTS.find(([v]) => v === view.sort)[1],
+      () => filters.SORTS.map(([value, label]) => ({ label, radio: true, on: view.sort === value, run: () => setView({ sort: value }, at("sort")) })));
+    sort.classList.remove("on");
+    const narrowed = filters.active(view) || searchEl.value.trim();
+    const clear = narrowed ? button("Clear filters", "Show every slide" + (view.folder === undefined ? "" : " of this folder") + " again", () => { searchEl.value = ""; setView({ ...filters.blank(), folder: view.folder, sort: view.sort }, ".filter-chip"); }, "link-button filter-clear") : null;
+    const of = view.folder === undefined ? library.length : library.filter((s) => (s.topic || "") === view.folder).length;
+    const count = h("span", { className: "filter-count", role: "status" }, narrowed ? `${shown} of ${of} slide${of === 1 ? "" : "s"}` : `${of} slide${of === 1 ? "" : "s"}`, clear ? " · " : null, clear);
+    const check = view.from && HOSTED ? window.SlideShared.checker() : null;
+    return h("div", { className: "filter-row", role: "group", ariaLabel: "Filters" }, h("div", { className: "filter-chips" }, used, has, layout, changed, from, check, dup, sort), count);
+  }
+  // The row of folders: All slides, Not in a folder, then each folder with how many slides it holds; the chosen one
+  // narrows the list. A folder's ⋯ renames and deletes it; a slide dragged onto one moves there. On a phone the row
+  // scrolls sideways.
+  function folderRow(known) {
+    const can = HOSTED && !readOnly(), list = folderList();
+    const chip = (folder, label, n, hint) => {
+      const on = view.folder === folder;
+      const b = h("button", { type: "button", className: "folder-chip" + (on ? " on" : ""), ariaPressed: String(on), title: hint }, folder ? folders.icon() : null, h("span", { className: "folder-chip-name" }, label), h("span", { className: "folder-chip-count" }, String(n)));
+      b.dataset.folder = folder === undefined ? "*" : folder;
+      b.addEventListener("click", () => setView({ folder }, `.folder-chip[data-folder="${CSS.escape(b.dataset.folder)}"]`));
+      if (folder !== undefined && can) {
+        // A slide (or the selection it is part of) dropped on it moves there.
+        b.addEventListener("dragover", (event) => { if (dragged.length) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; b.classList.add("drop"); } });
+        b.addEventListener("dragleave", () => b.classList.remove("drop"));
+        b.addEventListener("drop", (event) => { event.preventDefault(); b.classList.remove("drop"); const moving = dragged; dragged = []; if (moving.length) moveSlides(moving, folder); });
+      }
+      return b;
+    };
+    const entries = (f) => [
+      { label: "Rename folder…", hint: "Its slides go with it; presentations keep showing them", run: () => folderAction("rename", f, known.label(f.folder)) },
+      { label: "New slide here…", hint: `A new slide in ${known.label(f.folder)}, on its own: it opens in the editor`, run: () => newSlide(f.folder) },
+      "-",
+      { label: "Delete folder…", hint: "The folder goes; its slides stay, in no folder", run: () => folderAction("delete", f, known.label(f.folder)) }];
+    const chips = [chip(undefined, "All slides", library.length, "Every slide of the library"),
+      chip("", folders.NONE, library.filter((s) => !s.topic).length, "The slides that are in no folder: directly in the library's slides folder"),
+      ...list.flatMap((f) => {
+        const label = known.label(f.folder), b = chip(f.folder, label, f.count, known.titled(f.folder) ? `The folder slides/${f.folder}/, made for the presentation ${label}` : `The folder slides/${f.folder}/`);
+        if (!can) return [b];
+        const more = tabs.more({ className: "folder-more", title: `More for the folder ${label}: rename, delete`, label: `More for the folder ${label}`, entries: () => entries(f) });
+        tabs.menuOn(b, more);
+        return view.folder === f.folder ? [h("span", { className: "folder-chip-pair" }, b, more)] : [b];
+      })];
+    const add = can ? button("+ New folder…", "A folder of your own for slides", () => folderAction("new"), "folder-chip folder-add") : null;
+    return h("nav", { className: "folder-row", ariaLabel: "Folders" }, ...chips, add);
+  }
+  async function folderAction(what, f, label) {
+    try {
+      const done = what === "new" ? await folders.make() : what === "rename" ? await folders.rename(f.folder, label) : await folders.remove(f.folder, label, library.filter((s) => s.topic === f.folder || s.topic.startsWith(f.folder + "/")).length);
+      if (!done) return;
+      if (what === "new") { view.folder = done.folder; toast([`Made the folder ${done.folder}. Move slides into it: select them, then “Move to folder…”, or drag them onto it.`]); }
+      else if (what === "rename") { if (view.folder === f.folder) view.folder = done.folder; toast([`The folder is now called ${done.folder.split("/").pop()}.`]); }
+      else { if (view.folder === f.folder) view.folder = undefined; toast([`Deleted the folder ${label}.` + (done.moved ? ` Its ${done.moved === 1 ? "slide is" : `${done.moved} slides are`} under “${folders.NONE}” now.` : "") + (done.left ? " Files in it that belong to no slide are still there." : "")]); }
+      tabs.address();
+      await load();
+    } catch (error) { toast(["Not done: " + error.message], true); }
+  }
+  // Keep one…: of slides whose content is the same, which one stays; the presentations that show the others show it
+  // in their place, and the others are deleted (the one delete warning names what changes). One version.
+  async function keepOne(group) {
+    const most = [...group].sort((a, b) => b.uses.length - a.uses.length)[0];
+    const where = (s) => (s.uses.length ? "In " + [...new Map(s.uses.map((u) => [u.talk, u.title])).values()].join(", ") : "In no presentation");
+    const stays = await ask({ title: group.length === 2 ? "Which one stays?" : `Which of the ${group.length} stays?`, wide: true,
+      text: [`They are the same slide. The other${group.length === 2 ? " is" : "s are"} taken away, and every presentation that shows ${group.length === 2 ? "it" : "one of them"} shows the one you keep.`,
+        h("ol", { className: "dup-list" }, ...group.map((s) => h("li", {}, h("b", {}, known().label(s.topic || "")), ` · ${where(s)}`, h("small", {}, ` · ${s.id}`))))],
+      choices: group.map((s, k) => ({ key: s.slide, label: `Keep ${k + 1}`, tip: `${s.id}\n${where(s)}`, safe: s === most })) });
+    if (!stays) return;
+    const kept = group.find((s) => s.slide === stays), others = group.filter((s) => s !== kept), n = others.length;
+    const switched = new Set(others.flatMap((s) => s.uses.map((u) => u.talk))).size;
+    const sure = await core.deleteWarning({ title: n === 1 ? "Delete the other copy?" : `Delete the other ${n} copies?`,
+      things: others.map((s) => ({ name: s.title, id: s.id, picture: urls.slideThumb(s.slide, s.pic), uses: s.uses })),
+      goes: `${n === 1 ? "This copy goes" : "These copies go"} from the library. The one you keep (${kept.id}) stays.`,
+      heading: `${switched} presentation${switched === 1 ? " shows" : "s show"} ${n === 1 ? "this copy" : "one of these"}:`,
+      then: `${switched === 1 ? "It shows" : "Each of them shows"} the kept slide in its place: nothing looks different, and from now on a change to the slide shows in all of them.`,
+      none: "No presentation shows them: nothing else changes.", keeps: "The library's history keeps a copy." });
+    if (!sure) return;
+    try {
+      await post("/api/folders/keep-one", { keep: kept.slide, drop: others.map((s) => s.slide) });
+      toast([`Kept one “${kept.title}”; ${n === 1 ? "the other copy is" : `the other ${n} are`} gone` + (switched ? ` and ${switched} presentation${switched === 1 ? " shows" : "s show"} the kept one.` : ".")]);
+      await load();
+    } catch (error) { toast(["Not done: " + error.message], true); }
+  }
+  const known = () => folders.names(talks, folderList().map((f) => f.folder));
+  let dragged = [];  // the slides being dragged onto a folder
   function renderSlides() {
     if (!library) { slidesEl.replaceChildren(h("p", { className: "empty" }, "Reading the library…")); return; }
     const words = searchEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    // (The browser version: only the slides copied from another library, when its "Borrowed slides" is on: library/shared.js.)
+    // (The browser version: what is known of the slides copied from another library: library/shared.js.)
     const shared = HOSTED ? window.SlideShared : null;
-    const shown = (shared ? shared.listed(library) : library).filter((s) => words.every((w) => [s.slide, s.id || "", s.title, ...s.uses.map((u) => u.title)].join(" ").toLowerCase().includes(w)));
-    const unused = library.filter((s) => !s.uses.length).length;
-    document.getElementById("count").textContent = `${library.length} slide${library.length === 1 ? "" : "s"} in ${new Set(library.map((s) => s.topic)).size} topics` + (unused ? ` · ${unused} in no presentation` : "");
-    const topicsShown = [...new Set(shown.map((s) => s.topic))].sort();
-    tabs.listed("slides", topicsShown.flatMap((topic) => shown.filter((s) => s.topic === topic).map((s) => s.slide)));
-    tabs.paint();
-    if (!shown.length) { slidesEl.replaceChildren(h("p", { className: "empty" }, library.length ? "No slide's title, path or presentations match." : "The library is empty. ", library.length ? "" : h("code", {}, "./slide new <topic>/<name>"))); return; }
-    // A topic that is a presentation's own folder of slides, named by its id, is shown by the presentation's title.
-    const titled = core.topicNames(talks, [...new Set(library.map((s) => s.topic))]), topicLabel = titled.label;  // (core.js: the editor's too)
-    const topics = [...new Set(shown.map((s) => s.topic))].sort((a, b) => topicLabel(a).localeCompare(topicLabel(b)));
-    const grid = tabs.as("slides") === "grid";
+    const names = known(), label = names.label;
+    if (view.folder && !folderList().some((f) => f.folder === view.folder)) view.folder = undefined;  // (a folder that is gone: all slides)
+    const context = { borrowed: shared ? shared.stateOf : null, twice: filters.twice(library) };
+    const shown = filters.sorted(library.filter((s) => filters.test(s, view, context)
+      && words.every((w) => [s.slide, s.id || "", s.title, label(s.topic || ""), ...s.uses.map((u) => u.title)].join(" ").toLowerCase().includes(w))), view.sort);
+    // (Duplicates: the slides that are the same stand side by side, each group under a line of its own.)
+    const groups = view.dup ? [...new Set(shown.map((s) => s.same))].map((same) => shown.filter((s) => s.same === same)) : [shown];
+    const unused = library.filter((s) => !s.uses.length).length, inFolders = folderList().filter((f) => f.count).length;
+    document.getElementById("count").textContent = `${library.length} slide${library.length === 1 ? "" : "s"}` + (inFolders ? ` · ${inFolders} folder${inFolders === 1 ? "" : "s"}` : "") + (unused ? ` · ${unused} in no presentation` : "");
+    tabs.listed("slides", groups.flat().map((s) => s.slide));
+    const grid = tabs.as("slides") === "grid", can = !readOnly();
+    const head = [folderRow(names), h("div", { className: "list-head slides-head" }, filterRow(shown.length, context), h("span", { className: "list-tools" }, tabs.switcher("slides")))];
+    if (!shown.length) {
+      const narrowed = filters.active(view) || words.length;
+      slidesEl.replaceChildren(...head, h("p", { className: "empty" }, !library.length ? "The library has no slides yet. A new presentation starts with one."
+        : narrowed ? "No slide matches. " : view.folder === "" ? "Every slide is in a folder." : "This folder is empty. Select slides and choose “Move to folder…”, or drag them onto it.",
+      narrowed && library.length ? button("Clear filters", "", () => slidesEl.querySelector(".filter-clear")?.click(), "link-button") : null));
+      tabs.paint();
+      return;
+    }
+    // Where a slide is, in a few words: its folder (while every folder is listed) and the presentations that show it.
+    const usedIn = (slide) => (slide.uses.length ? "In " + slide.uses.map((u) => `${u.title} (${u.n})`).join(", ") : "In no presentation");
+    const placeOf = (slide) => (view.folder === undefined && slide.topic ? label(slide.topic) : "");
     // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
     // off, its title and where it is used (no live frame: a slide no presentation shows has no talk to draw it in).
     const card = (slide, alone, more) => {
-      const where = slide.uses.length ? "In " + slide.uses.map((u) => `${u.title} (${u.n})`).join(", ") : "In no presentation";
-      const label = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title), shared ? shared.badge(slide.slide) : null);
+      const where = [placeOf(slide), usedIn(slide)].filter(Boolean).join(" · ");
+      const title = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title), shared ? shared.badge(slide.slide) : null);
       if (!drawn()) {
         return h("div", { className: "slide" }, h("div", { className: "frame" },
-          h("a", { className: "words", href: alone, title: "Open this slide by itself in the editor" }, label, h("span", { className: "text" }, where)), more));
+          h("a", { className: "words", href: alone, title: "Open this slide by itself in the editor", draggable: false }, title, h("span", { className: "text" }, where)), more));
       }
-      const thumb = h("a", { className: "thumb", href: alone, title: "Open this slide by itself in the editor" },
+      const thumb = h("a", { className: "thumb", href: alone, title: "Open this slide by itself in the editor", draggable: false },
         slidePicture(urls.slideThumb(slide.slide, slide.pic), 480, 270, (image) => image.replaceWith(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title)))));
-      return h("div", { className: "slide" + (slide.uses.length ? "" : " unused") }, h("div", { className: "frame" }, thumb, more), label, h("div", { className: "where", title: where }, where));
+      return h("div", { className: "slide" + (slide.uses.length ? "" : " unused") }, h("div", { className: "frame" }, thumb, more), title, h("div", { className: "where", title: where }, where));
     };
-    slidesEl.replaceChildren(h("div", { className: "list-head" }, (shared && shared.filter(render)) || h("span"), h("span", { className: "list-tools" }, tabs.switcher("slides"))), ...topics.flatMap((topic) => {
-      const rows = shown.filter((s) => s.topic === topic).map((slide) => {
-        // One ⋯ (shown on hover, always by touch) and the same menu on a right-click (library audit item 7).
-        const alone = urls.editor("", slide.slide);
-        // Open and Delete here; a slide's copy, move and use are in its side bar in the editor (0.2 polish, all editing in the editor).
-        const more = tabs.more({ className: grid ? "card-more" : "row-more", title: "More: open, rename, delete", label: `More for ${slide.title}`, entries: () => [
-          { label: "Open", hint: "This slide by itself in the editor: there you also copy it, move it or add it to a presentation", run: () => { location.href = alone; } },
-          { label: "Rename…", hint: "Give it a name of its own, or go back to showing its heading", run: () => slideAction("rename", slide) },
-          ...(shared ? [...shared.compareEntry(slide.slide), ...shared.copyEntry("slide", slide.slide, slide.title)] : []),
-          "-",
-          { label: "Delete…", hint: "Take it out of the library", run: () => slideAction("delete", [slide]) },
-        ] });
-        if (grid) {
-          const tile = card(slide, alone, more);
-          tile.dataset.slide = slide.slide;
-          return tabs.item(tile, "slides", slide.slide, () => { location.href = alone; }, more);
-        }
+    const one = (slide) => {
+      // One ⋯ (shown on hover, always by touch) and the same menu on a right-click (library audit item 7).
+      const alone = urls.editor("", slide.slide);
+      const more = tabs.more({ className: grid ? "card-more" : "row-more", title: "More: open, rename, move, delete", label: `More for ${slide.title}`, entries: () => [
+        { label: "Open", hint: "This slide by itself in the editor", run: () => { location.href = alone; } },
+        ...(can ? [{ label: "Rename…", hint: "Give it a name of its own, or go back to showing its heading", run: () => slideAction("rename", slide) }] : []),
+        ...(can && HOSTED ? [{ label: "Move to folder…", hint: "Into a folder of your own, or out of one; presentations keep showing it", run: () => moveSlides([slide]) }] : []),
+        ...(can ? [{ label: "Add to presentation…", hint: "A presentation shows this same slide too, at its end", run: () => useSlides([slide]) }] : []),
+        ...(shared ? [...shared.compareEntry(slide.slide), ...shared.copyEntry("slide", slide.slide, slide.title)] : []),
+        ...(can ? ["-", { label: "Delete…", hint: "Take it out of the library", run: () => slideAction("delete", [slide]) }] : []),
+      ] });
+      let item;
+      if (grid) {
+        item = card(slide, alone, more);
+      } else {
         // The slide's own picture (thumbnail.png in its folder), also for a slide no talk shows; one
         // being drawn answers "not yet", and is asked for again a few times.
-        const picture = drawn() ? h("img", { className: "lib-thumb", loading: "lazy", alt: "", width: 96, height: 54 }) : null;
+        const picture = drawn() ? h("img", { className: "lib-thumb", loading: "lazy", alt: "", width: 96, height: 54, draggable: false }) : null;
         if (picture) core.pictures.load(picture, urls.slideThumb(slide.slide, slide.pic), () => picture.remove());
-        const row = h("tr", { className: "lib" + (slide.uses.length ? "" : " unused") },
+        item = h("tr", { className: "lib" + (slide.uses.length ? "" : " unused") },
           h("td", { className: "lib-pic" }, picture),
-          // (Its folder and id only in the tooltip: library audit, small fix on jargon.)
-          h("td", {}, h("a", { className: "title", href: alone, title: `Open this slide by itself in the editor\nIts folder: slides/${folderOf(slide)}/` + (slide.id ? `\nIts id: ${slide.id}` : "") }, slide.title),
-            slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null, shared ? shared.badge(slide.slide) : null),
+          // (Its folder's path and its id only in the tooltip: library audit, small fix on jargon.)
+          h("td", {}, h("a", { className: "title", href: alone, draggable: false, title: `Open this slide by itself in the editor\nIts folder: slides/${folderOf(slide)}/` + (slide.id ? `\nIts id: ${slide.id}` : "") }, slide.title),
+            slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null, shared ? shared.badge(slide.slide) : null,
+            placeOf(slide) ? h("div", { className: "lib-folder", title: `The folder slides/${slide.topic}/` }, folders.icon(), placeOf(slide)) : null),
           h("td", { className: "lib-uses" }, ...(slide.uses.length
             ? slide.uses.flatMap((u, k) => [k ? ", " : "", h("a", { href: urls.editor(u.talk, slide.slide), title: `Open ${u.title} at this slide` }, `${u.title} (${u.n})`)])
             : ["in no presentation"])),
           h("td", {}, h("div", { className: "actions" }, more)));
-        row.dataset.slide = slide.slide;
-        // A click on the row selects the slide, a second click opens it by itself (selection, above).
-        return tabs.item(row, "slides", slide.slide, () => { location.href = alone; }, more);
-      });
-      const rename = titled.titled(topic) ? "" : button("Rename…", `Rename the topic ${topic} with all its slides; presentations keep showing them`, () => slideAction("topic", topic), "topic-rename");
-      const add = button("+ Slide", `A new slide in ${topicLabel(topic)}, on its own: it opens in the editor`, () => newSlide(topic), "topic-rename");
-      // (The topic in plain type, without the folder's slash: library audit, small fix on jargon.)
-      return [h("h2", { className: "part topic" }, h("span", { className: "topic-name", title: `The folder slides/${topic}/` }, topicLabel(topic)), h("small", {}, ` ${rows.length} slide${rows.length === 1 ? "" : "s"} `), rename, " ", add),
-        grid ? h("div", { className: drawn() ? "slides" : "slides words-view" }, ...rows) : h("table", { className: "talks library" }, h("tbody", {}, ...rows))];
+      }
+      item.dataset.slide = slide.slide;
+      // Dragged onto a folder of the row above, it moves there; one of several selected takes the others with it.
+      if (can && HOSTED) {
+        item.draggable = true;
+        item.addEventListener("dragstart", (event) => {
+          const picked = tabs.picked("slides");
+          if (!picked.has(slide.slide)) { picked.clear(); picked.add(slide.slide); tabs.paint(); }
+          dragged = slidesOf([...picked]);
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", dragged.map((s) => s.title).join("\n"));
+          document.body.classList.add("dragging-slides");
+        });
+        item.addEventListener("dragend", () => { dragged = []; document.body.classList.remove("dragging-slides"); slidesEl.querySelectorAll(".folder-chip.drop").forEach((c) => c.classList.remove("drop")); });
+      }
+      // A click selects the slide, a second click opens it by itself (selection, above).
+      return tabs.item(item, "slides", slide.slide, () => { location.href = alone; }, more);
+    };
+    const listOf = (slides) => (grid ? h("div", { className: drawn() ? "slides" : "slides words-view" }, ...slides.map(one)) : h("table", { className: "talks library" }, h("tbody", {}, ...slides.map(one))));
+    slidesEl.replaceChildren(...head, ...groups.flatMap((slides) => {
+      if (!view.dup) return [listOf(slides)];
+      const all = library.filter((s) => s.same === slides[0].same);
+      const keep = can && HOSTED ? button("Keep one…", "Choose which one stays: the presentations that show the others show it instead, and the others are deleted", () => keepOne(all), "button small dup-keep") : null;
+      return [h("h2", { className: "part dup-group" }, h("span", {}, `The same slide ${all.length} times`), h("small", {}, ` “${slides[0].title}” `), keep), listOf(slides)];
     }));
+    tabs.paint();
+    // The editor's "Show in the library": that slide selected and in view, once.
+    if (shownOnce) {
+      const slide = library.find((s) => s.id === shownOnce || s.slide === shownOnce);
+      shownOnce = "";
+      if (slide && shown.includes(slide)) {
+        tabs.picked("slides").clear(); tabs.picked("slides").add(slide.slide); tabs.paint();
+        slidesEl.querySelector(`.pickable[data-key="${CSS.escape(slide.slide)}"]`)?.scrollIntoView({ block: "center" });
+      }
+    }
   }
   // ---------------------------------------------------------------- the four tabs (tab.js)
   // Every tab has the same top bar (Benjamin, 2026-12-04): the search box, searching what the tab lists, and its New button.
@@ -915,11 +1060,11 @@
       list: ["List", "One line for each presentation, sorted by the column you click"] },
     search: ["Search ( / )", "Search presentations and slides"], make: ["presentation", "Make a new presentation and put it together from slides you have", () => newTalk()],
     show: () => find(), filter: () => find(), actions: talkActions, remove: (keys) => deleteTalks(talksOf(keys)) });
-  tabs.define({ id: "slides", title: "Slides", hosts: [slidesEl], view: ["thumbs-label"], noun: ["slide", "slides"],
-    views: { key: "library.slides_view", fallback: "list", label: "Show the slides as", grid: ["Grid", "A picture of each slide, by topic"],
+  tabs.define({ id: "slides", title: "Slides", hosts: [slidesEl], view: ["thumbs-label"], noun: ["slide", "slides"], address: slidesAddress,
+    views: { key: "library.slides_view", fallback: "list", label: "Show the slides as", grid: ["Grid", "A picture of each slide"],
       list: ["List", "One line for each slide, with the presentations that show it"] },
-    search: ["Search slides ( / )", "Search slides"], make: ["slide", "Make a slide on its own, in a topic of the library, and open it in the editor; add it to presentations later", () => newSlide()],
-    show: () => { if (!library && talks.length) readLibrary(); render(); }, filter: () => render(), actions: slideActions, remove: (keys) => slideAction("delete", slidesOf(keys)) });
+    search: ["Search slides ( / )", "Search slides"], make: ["slide", "Make a slide on its own in the library and open it in the editor; add it to presentations later", () => newSlide(view.folder || "")],
+    show: () => { if (!library && talks.length) readLibrary(); render(); }, filter: () => { tabs.address(); render(); }, actions: slideActions, remove: (keys) => slideAction("delete", slidesOf(keys)) });
   // Themes and Layouts are looks.js, fetched when one of them is first opened; their search narrows the tiles at once.
   for (const [id, kind, hint] of [["layouts", "layout", "Make a layout of the library's own and open it in the editor on a test slide"],
     ["themes", "theme", "Make a theme of the library's own, starting as a copy of the default theme, and open it in the editor"]]) {
@@ -1098,7 +1243,7 @@
   });
   // View → Send feedback… (core/feedback.js): a new issue on the tool's GitLab, its template and the version, browser and page filled in.
   document.getElementById("feedback").addEventListener("click", () => { viewOpen(false); if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); });
-  window.SlideLibraryPage = { toast, ask, reload: () => load(), redraw: () => render(), button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
+  window.SlideLibraryPage = { toast, ask, reload: () => load(), redraw: () => render(), showSlides: (change) => { view = { ...filters.blank(), ...change }; tabs.show("slides"); }, button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
 
   async function load() {
     try {
@@ -1146,7 +1291,8 @@
   const helpButton = button("?", `What is where, and the keys (${core.keys.label("library.help")})`, () => core.coach.toggle("library"), "ui-help");
   helpButton.ariaLabel = "Help: what is where";
   document.querySelector("header.top").append(helpButton, core.historyButton(), core.prefsButton());
-  tabs.show(["#slides", "#themes", "#layouts"].includes(location.hash) ? location.hash.slice(1) : "talks");
+  if (linked.get("q")) searchEl.value = linked.get("q");
+  tabs.show(["#slides", "#themes", "#layouts"].includes(location.hash.split("?")[0]) ? location.hash.split("?")[0].slice(1) : "talks");
   thumbsEl.checked = core.pref("library.thumbnails", true) !== false;
   thumbsEl.addEventListener("change", () => { core.choose("library.thumbnails", thumbsEl.checked); render(); find(); });
   // The Archived section at the bottom open or folded, as left; the View menu's box is the same switch.

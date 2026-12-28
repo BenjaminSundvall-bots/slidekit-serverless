@@ -44,7 +44,7 @@ window.SlideBackground = (() => {
   // The pictures of the library's slides, newest first, searched by the slide's address and the file's name.
   function library() {
     const grid = h("div", { className: "bg-grid" });
-    const field = h("input", { type: "search", placeholder: "Search by topic or file name", "aria-label": "Search the library's pictures", value: asked });
+    const field = h("input", { type: "search", placeholder: "Search by folder or file name", "aria-label": "Search the library's pictures", value: asked });
     const show = () => {
       const words = asked.toLowerCase().split(/\s+/).filter(Boolean);
       const all = (found || []).filter((p) => words.every((w) => p.path.toLowerCase().includes(w)));

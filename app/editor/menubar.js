@@ -78,7 +78,7 @@
       { name: "Slide", letter: "S", items: ["new-slide",
         group("New slide in a layout", null, () => layouts.map((l) => { if (outline().starter) outline().starter(l.name); /* (drawn at once when chosen: outline.js quickNew) */ return { label: l.label || l.name, run: () => outline().newSlide(l.name) }; }), () => !ctx.lone && layouts.length > 0),
         "duplicate-slide", "delete-slide", "hide", "-", dots("layout"), dots("background-panel"), "use-theme", "transition-panel", "columns-top", "columns-flow", "-",
-        "move-up", "move-down", dots("uses"), "builds", dots("audiences")] },
+        "move-up", "move-down", "-", dots("move-to-folder"), "copy-path", "show-in-library", dots("uses"), "-", "builds", dots("audiences")] },
       { name: "Arrange", letter: "A", items: ["front", "forward", "backward", "back", dots("layers"), "-",
         group("Line up", "aLeft", ["a-left", "a-center", "a-right", "a-top", "a-middle", "a-bottom"], () => !!h.selected && h.focus() === "slide"),
         group("Distribute", "spreadX", ["spread-x", "spread-y"], () => multi() && h.also.length > 1),
@@ -333,7 +333,7 @@
       { title: "Versions and settings", areas: [
         { at: '.sp-rail [data-panel="history"]', say: "Version history, on the rail: go back to how a slide or the presentation was." },
         { at: ".edit-bar .ui-cog", say: "Preferences: colours, fonts, keys." },
-        { at: ".ws-status", say: "Which slide this is, its layout, its file, and where else it is used." }] },
+        { at: ".ws-status", say: "Which slide this is, its layout, and where else it is used. Where its file is kept is under the slide, at the right." }] },
     ],
     keys: keyRows,
   });

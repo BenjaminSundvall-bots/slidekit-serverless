@@ -304,6 +304,14 @@
       manifest.id = name;
       await S.deck.save(name, manifest);
     }
+    // (Not Python's: {"slides": [ids or keys]}: the new presentation shows these slides of the library too, after its
+    // title slide, the same files: the library page's "New presentation from these".)
+    for (const s of Array.isArray(request.slides) ? request.slides : []) {
+      if (typeof s !== "string" || !s) continue;
+      const key = await S.deck.key_of(s);
+      await S.deck.slide_path(key);
+      if (!(await S.deck.slide_files(name)).includes(key)) written.push(await S.deck.add_reference(name, key));
+    }
     return h.send_json({ name, history: await versions.commit_now(written, [await versions.pres_item(name)], "new") });
   };
 
@@ -374,7 +382,9 @@
       for (let item of Array.isArray(items) ? items : []) {
         if (py.is_dict(item) && typeof item.new === "string") {
           // Without a title of its own, the heading is a placeholder ("Click to add title"), as in PowerPoint.
-          const slide = await S.deck.new_slide(`${item.new}/${item.name || "slide"}`, item.title || null, item.layout || null, null, null, true,
+          // (here: a slide made in the editor stands directly in slides/, in no folder, whatever topic the page names:
+          // Python made it in that topic. README "Where the browser version differs".)
+          const slide = await S.deck.new_slide("", item.title || null, item.layout || null, null, null, true,
             typeof item.id === "string" ? item.id : null);
           written.push(where + slide);
           made.push(slide);
@@ -538,7 +548,7 @@
   };
 
   routes.post_move_slide = async (h, { text }) => {
-    // The library page's Move to topic: the slide's folder (its id) moves to another topic; talks name it by id, so none changes.
+    // Move to folder…: the slide's folder (its id) moves to another folder ("to": "" out of every folder); talks name it by id, so none changes.
     const was = await S.deck.folder_of(text("slide"));
     const [slide, touched] = await S.deck.move_slide(text("slide"), text("to"));
     return h.send_json({ file: slide, id: await S.deck.id_of(slide), history: await versions.commit_now(touched, [await versions.slide_item(slide)], "move", `${was} → ${await S.deck.folder_of(slide)}`) });
@@ -580,15 +590,31 @@
     // one commit. `before` is the library's last commit before it, which Bring back restores from.
     const truthy = (v) => Array.isArray(v) ? v.length > 0 : py.is_dict(v) ? Object.keys(v).length > 0 : !!v;
     const decks = strings(request.decks, "decks: a list of presentation names", false);
-    const slides = strings(truthy(request.slides) ? request.slides : [], "slides: a list of slide paths");
+    let slides = strings(truthy(request.slides) ? request.slides : [], "slides: a list of slide paths");
+    // (here, not Python's: a presentation's deletion never takes a slide another presentation shows. "unused": true
+    // adds the slides only these presentations show; a slide named in "slides" that another one shows stays, and is
+    // said in "kept". README "Where the browser version differs".)
+    const going = new Set();
+    for (const d of decks) going.add(await S.deck.name_of(d));
+    const uses = await S.deck.references(), kept = [], chosen = [];
+    const elsewhere = async (key) => (await S.deck.users_of(key, null, uses)).some((u) => !going.has(u.talk));
+    if (request.unused === true) {
+      for (const name of going) for (const key of await S.deck.slide_files(name)) if (!(await S.deck.is_missing(key)) && !slides.includes(key)) slides.push(key);
+    }
+    for (const s of slides) {
+      const key = await S.deck.key_of(s);
+      if (await elsewhere(key)) kept.push(key); else if (!chosen.includes(key)) chosen.push(key);
+    }
+    slides = chosen;
     const [known, before] = await S.deck.git(S.deck.HOME, "rev-parse", "HEAD");
     const items = [];
     for (const d of decks) items.push(await versions.pres_item(d));
     for (const s of slides) items.push(await versions.slide_item(s));
     const touched = await S.deck.delete_talks(decks, slides);
+    for (const name of going) await S.folders.tidy(name);
     return h.send_json({ history: await versions.commit_now(touched, items, "delete"),
       before: known ? before.trim() : "",
-      paths: touched.map(in_library) });
+      paths: touched.map(in_library), slides: slides.length, kept });
   };
 
   routes.post_bring_back = async (h, { request, text }) => {

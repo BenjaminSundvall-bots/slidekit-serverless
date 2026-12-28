@@ -600,8 +600,9 @@
   async function makeNew(layout) {
     if (quick) await quick.catch(() => {}); // (one new slide at a time: the next is placed after it, by its real name)
     const here = pathOf(current());
-    // The topic is the folder that holds this slide's folder ("examples" for "examples/plain/slide.html").
-    const topic = here ? here.split("/").slice(0, -2).join("/") || deck.name : deck.name;
+    // A new slide stands directly in the library's slides folder, in no folder (Benjamin, 2026-12-28): a folder is
+    // the person's own to make; the place line under the slide moves it.
+    const topic = "";
     const note = layout ? `added a slide (${layout})` : "added a slide";
     const fast = await quickNew(layout, topic, here ? current() : null, note);
     return fast !== null ? fast : placeAt([{ new: topic, ...(layout ? { layout } : {}) }], note, here ? current() : null);
@@ -625,14 +626,14 @@
       .finally(() => asking.delete(key));
   }
   let quick = null; // the new slide's outline on its way to the server
-  const QUICK = "new-"; // a new slide's folder while the server makes it: <topic>/new-<id>/slide.html
+  const QUICK = "new-"; // a new slide's folder while the server makes it: new-<id>/slide.html
   async function quickNew(layout, topic, after, note) {
     const key = layout || "plain", got = starters.get(key);
     starter(key);
     if (!got || lone() || deck.references || !Array.isArray(deck.order) || !Array.isArray(deck.subs)) return null;
     const editing = window.SlideEditor && window.SlideEditor.state ? window.SlideEditor.state() : {};
     if (editing.dirty && !(await api.settle())) return false;
-    const temp = `${topic}/${QUICK}${got.id}/slide.html`, item = { slide: temp };
+    const temp = `${QUICK}${got.id}/slide.html`, item = { slide: temp };
     const next = clone(deck.outline);
     const where = line;
     if (where) changes.at(next, where.path, where.k, [item], note); else changes.after(next, after, [item], note);
@@ -1058,9 +1059,9 @@
   // "+ From library": every slide of the library as a grid of cards (its picture, title, path, how
   // many presentations use it), searched in the browser on every keystroke: the server hands a
   // compact index over once (/api/library?index=1) and a small scorer ranks it, title first, then
-  // path and topic, then the slide's words, then its notes; a match at the start of the text or of
+  // path and folder, then the slide's words, then its notes; a match at the start of the text or of
   // a word ranks higher, and letters in order ("hdbl" for "heading and bullets") still find a title
-  // or a path. "topic:name" or a chip narrows to a topic. With nothing typed: recent, then most
+  // or a path. "folder:name" or a chip narrows to a folder. With nothing typed: recent, then most
   // used, then by topic. A card's buttons, on hover or focus: Insert linked (the same file), Insert
   // copy (a file of its own), Preview (the slide large, drawn in this talk's theme, with its notes;
   // ← → step through the results). Keys: arrows move, Enter inserts linked, Shift+Enter or C a
@@ -1068,8 +1069,9 @@
   let reuseIndex = null;
   // One slide as the search reads it. `names`: core.js topicNames, so that a topic that is a presentation's own folder
   // (its random id) is shown, searched and narrowed to by that presentation's title (`label`).
-  const reuseEntry = (s, names) => ({ ...s, folder: s.folder || s.slide, id: s.id || "", label: names.label(s.topic), lt: s.title.toLowerCase(), lp: (s.folder || s.slide).toLowerCase(), li: (s.id || "").toLowerCase(),
-    lo: names.label(s.topic).toLowerCase(), lx: (s.text || "").toLowerCase(), ln: (s.notes || "").toLowerCase() });
+  const NO_FOLDER = "\u0000none"; // the chip "Not in a folder" (no folder is called that)
+  const reuseEntry = (s, names) => ({ ...s, folder: s.folder || s.slide, id: s.id || "", label: s.topic ? names.label(s.topic) : "", lt: s.title.toLowerCase(), lp: (s.folder || s.slide).toLowerCase(), li: (s.id || "").toLowerCase(),
+    lo: (s.topic ? names.label(s.topic) : "").toLowerCase(), lx: (s.text || "").toLowerCase(), ln: (s.notes || "").toLowerCase() });
   async function reuseLoad() {
     if (reuseIndex) return reuseIndex;
     const got = await window.SlideCore.get("/api/library?index=1");
@@ -1078,20 +1080,20 @@
     return reuseIndex;
   }
   // The slides of another library on this device (Benjamin, 2026-12-27: borrowing from the editor), as the same
-  // index: their titles and topics (libraries.summary reads no words or notes), no picture, in no presentation here.
+  // index: their titles and folders (libraries.summary reads no words or notes), no picture, in no presentation here.
   async function reuseOther(library) {
     const got = await window.SlideCore.get("/api/libraries/view?path=" + encodeURIComponent(library.path));
     const names = window.SlideCore.topicNames(got.presentations, [...new Set(got.slides.map((s) => s.topic))]);
     return got.slides.map((s) => reuseEntry({ slide: s.key, folder: s.key.replace(/\/[^/]*$/, ""), id: s.id, topic: s.topic, title: s.title || s.id || s.key, text: "", notes: "", uses: [], changed: "", pic: null }, names));
   }
-  // The scorer is the tool's one (core/fuzzy.js): title, then id, path and topic, then words, then notes.
+  // The scorer is the tool's one (core/fuzzy.js): title, then id, path and folder, then words, then notes.
   const REUSE_FIELDS = [["lt", 10, true], ["li", 6, true], ["lp", 5, true], ["lo", 5, false], ["lx", 2, false], ["ln", 1, false]];
   function reuseSearch(query, topic, index = reuseIndex) {
     const words = [], topics = [];
-    for (const w of window.SlideFuzzy.words(query)) { if (w.startsWith("topic:")) { if (w.length > 6) topics.push(w.slice(6)); } else words.push(w); }
+    for (const w of window.SlideFuzzy.words(query)) { const m = /^(?:folder|topic):(.*)$/.exec(w); if (m) { if (m[1]) topics.push(m[1]); } else words.push(w); }
     const out = [];
     for (const s of index) {
-      if (topic && s.topic !== topic) continue;
+      if (topic !== "" && s.topic !== (topic === NO_FOLDER ? "" : topic)) continue;
       if (topics.length && !topics.some((t) => s.lo.startsWith(t) || s.topic.toLowerCase().startsWith(t))) continue;
       const got = window.SlideFuzzy.score(s, words, REUSE_FIELDS, ["lt", "lp", "li"]);
       if (got) out.push({ s, score: got.score, marks: got.marks });
@@ -1099,12 +1101,12 @@
     if (words.length) out.sort((a, b) => b.score - a.score || a.s.title.localeCompare(b.s.title));
     return out;
   }
-  // With nothing typed: the slides changed most lately, those used most, then all by topic.
+  // With nothing typed: the slides changed most lately, those used most, then the rest.
   function reuseGroups(found) {
     const recent = [...found].filter((r) => r.s.changed).sort((a, b) => b.s.changed.localeCompare(a.s.changed)).slice(0, 8);
     const used = [...found].filter((r) => r.s.uses.length > 1 && !recent.includes(r)).sort((a, b) => b.s.uses.length - a.s.uses.length).slice(0, 8);
     const rest = [...found].sort((a, b) => a.s.label.localeCompare(b.s.label) || a.s.title.localeCompare(b.s.title));
-    return [["Recently changed", recent], ["Used most", used], ["By topic", rest]].filter(([, list]) => list.length);
+    return [["Recently changed", recent], ["Used most", used], ["The rest", rest]].filter(([, list]) => list.length);
   }
   // The text with the matched letters marked (core/fuzzy.js).
   const marked = (text, places) => window.SlideFuzzy.marked(text, places);
@@ -1117,7 +1119,7 @@
     const index = () => (from ? from.index : reuseIndex);
     const pickLibrary = el("select", { className: "reuse-library", title: "This library's slides, or those of another library on this device: one picked there is copied into this library" });
     const libraryRow = el("label", { className: "reuse-library-row", hidden: true }, "Library: ", pickLibrary);
-    const input = el("input", { type: "search", placeholder: "Search titles, words and notes; topic:name narrows", className: "ws-search reuse-search" });
+    const input = el("input", { type: "search", placeholder: "Search titles, words and notes; folder:name narrows", className: "ws-search reuse-search" });
     input.setAttribute("aria-label", "Search the library");
     const chips = el("div", { className: "reuse-chips" });
     const grid = el("div", { className: "reuse-grid" });
@@ -1223,10 +1225,13 @@
     }
     function drawChips() {
       const counts = new Map(), labels = new Map();
-      index().forEach((s) => { counts.set(s.topic, (counts.get(s.topic) || 0) + 1); labels.set(s.topic, s.label); });
-      const all = [["", "All", index().length], ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, labels.get(t), n])];
+      // The folders as the library page's Slides tab lists them: All slides, Not in a folder, then each folder by name.
+      index().forEach((s) => { if (s.topic) { counts.set(s.topic, (counts.get(s.topic) || 0) + 1); labels.set(s.topic, s.label); } });
+      const none = index().filter((s) => !s.topic).length;
+      const all = [["", "All slides", index().length], ...(counts.size ? [[NO_FOLDER, "Not in a folder", none]] : []),
+        ...[...counts.entries()].sort((a, b) => labels.get(a[0]).localeCompare(labels.get(b[0]))).map(([t, n]) => [t, labels.get(t), n])];
       chips.replaceChildren(...all.map(([t, label, n]) => {
-        const chip = button(`${label} ${n}`, t ? `Only the topic ${label}` : "Every topic", () => { topic = t; drawChips(); draw(); input.focus(); }, "reuse-chip" + (t === topic ? " on" : ""));
+        const chip = button(`${label} ${n}`, t === NO_FOLDER ? "Only the slides that are in no folder" : t ? `Only the folder ${label}` : "Every slide", () => { topic = t; drawChips(); draw(); input.focus(); }, "reuse-chip" + (t === topic ? " on" : ""));
         return chip;
       }));
     }
@@ -1271,7 +1276,7 @@
           text: slides.length > 1 ? `${code} of them contain${code === 1 ? "s" : ""} code; it will run in this library.` : "This slide contains code; it will run in this library." }))) return;
         close();
         const items = [];
-        for (const s of slides) items.push({ slide: `${s.topic}/${(await borrowing(s, {})).name}/slide.html` }); // (borrow.js take_slide: the same topic, a new id)
+        for (const s of slides) items.push({ slide: `${(await borrowing(s, {})).name}/slide.html` }); // (borrow.js take_slide: its new id; the copy is in no folder)
         reuseIndex = null;
         await placeAt(items, slides.length > 1 ? `shows ${slides.length} slides copied from ${lib.name}` : `shows ${slides[0].title}, copied from ${lib.name}`);
         api.toast(`Copied from ${lib.name}`);
@@ -1321,7 +1326,7 @@
       } catch (error) { /* the title stands for it */ }
       if (previewAt !== i) return;
       stage.replaceChildren(
-        el("div", { className: "reuse-preview-head" }, el("b", {}, s.title), el("small", { title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` }, `${s.label} · ${i + 1} of ${shown.length}`), el("span", { className: "edit-gap" }),
+        el("div", { className: "reuse-preview-head" }, el("b", {}, s.title), el("small", { title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` }, `${s.label ? s.label + " · " : ""}${i + 1} of ${shown.length}`), el("span", { className: "edit-gap" }),
           ...(from ? [button("Copy here", "Enter", () => insert(true, [s]), "edit-done")] : [button("Insert linked", "Enter", () => insert(false, [s]), "edit-done"), button("Insert copy", "Shift+Enter or C", () => insert(true, [s]))]),
           button("←", "The one before (←)", () => preview(i - 1)), button("→", "The next one (→)", () => preview(i + 1)), button("✕", "Back to the grid (Esc)", () => endPreview())),
         picture,
@@ -1386,7 +1391,7 @@
         catch (error) { from = null; pickLibrary.value = ""; api.toast(`${to.name} could not be read: ${error.message}`, true); }
         topic = ""; chosen = []; endPreview();
         aboutHow.textContent = from ? `a slide of ${from.name} is copied into this library, which remembers where it came from` : "linked (the same file, as Google's linked slides) or as a copy";
-        input.placeholder = from ? "Search titles; topic:name narrows" : "Search titles, words and notes; topic:name narrows";
+        input.placeholder = from ? "Search titles; folder:name narrows" : "Search titles, words and notes; folder:name narrows";
         insertLinked.hidden = !!from;
         dialog.classList.toggle("reuse-other", !!from);
         drawChips(); draw(); input.focus();

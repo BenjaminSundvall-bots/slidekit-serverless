@@ -16,5 +16,14 @@ How it talks to the others: it reads and writes through the server (`/api/presen
 `/api/library`, `/api/looks` and the rest, listed in `app/backend/routes/__init__.py`), and opens the other pages
 by address: `/editor/?talk=<name>` or `?slide=<path>` to edit (with `&look=theme:<name>` or
 `&look=layout:<name>` the editor opens that mode), `/presentations/<name>/` to show or present. It
-manages files (new, delete, archive, rename a topic); what is in them is changed in the editor. The
+manages files (new, delete, archive, the folders slides are kept in); what is in them is changed in the editor.
+
+The Slides tab (2026-12-28) is a row of folders, a row of filters and the slides. The folders are the person's own
+(`core/folders.js`, `SlideFolders`: a folder's name as people read it, the one folder picker `pick`/`move`, New, Rename
+and Delete folder; the editor's place line and Slide menu use the same). The filters (`SlideFolders.filters`: `test`,
+`sorted`, `twice`, `read`/`write`) work on what `/api/library` says of each slide (`uses`, `has`, `layout`, `same`,
+`changed`) with no further request, and are written into the address by the tab's `address` hook (`tab.js`),
+`#slides?folder=Diagrams&has=picture,table&sort=name&q=gripper`; `&slide=<id>` selects a slide once (the editor's
+Show in the library). Where there is no `/api/folders` (the Python server) the folders are listed from the slides
+and the actions that need the routes are left out. The
 in-page questions are `core.js`'s `ask`, shared with the editor.

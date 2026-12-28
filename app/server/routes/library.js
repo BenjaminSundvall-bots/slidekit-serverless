@@ -93,21 +93,28 @@
       const [top, dates] = await S.deck.change_dates();
       const where = (s) => top ? py.path.relpath(py.path.join(S.deck.slides_dir(), s), top) : s;
       const slides = [];
+      const { facts, layouts } = await S.folders.all_facts();  // (here: what the filters ask of a slide, folders.js)
       for (const s of (await S.deck.library())[1]) {
         slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, text: first(s.text, 600), notes: first(s.notes || "", 400),
           uses: s.uses.map((u) => ({ talk: u.talk, title: u.title, shown: u.shown })),
-          changed: Object.hasOwn(dates, where(s.slide)) ? dates[where(s.slide)] : "", pic: await S.deck.own_picture(s.slide) });
+          changed: Object.hasOwn(dates, where(s.slide)) ? dates[where(s.slide)] : "", pic: await S.deck.own_picture(s.slide), ...(facts[s.slide] || {}) });
       }
-      return { slides };
+      return { slides, folders: await S.folders.list(), layouts };
     }
     // "pic": the slide's own picture's version (deck.own_picture), so the page's address for it is kept by the browser.
     // ("name": its own, data-name, "" for none; "placeholder": what shows without one, the card's Rename… field's grey words.)
+    // (here, for the Slides tab's folders and filters: "has", "layout", "same" (folders.js facts), "changed" (the day
+    // the slide last changed: git's, else its file's), and beside the slides "folders" and the layouts' labels.)
     const slides = [];
+    const { facts, layouts } = await S.folders.all_facts();
+    const [top, dates] = await S.deck.change_dates();
     for (const s of (await S.deck.library())[1]) {
+      const path = py.path.join(S.deck.slides_dir(), s.slide), known = top ? dates[py.path.relpath(path, top)] : "";
       slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, name: s.name, placeholder: s.placeholder,
-        manuscript: s.manuscript, uses: s.uses, pic: await S.deck.own_picture(s.slide) });
+        manuscript: s.manuscript, uses: s.uses, pic: await S.deck.own_picture(s.slide), ...(facts[s.slide] || {}),
+        changed: known || py.date(await fs.getmtime(path).catch(() => py.time())) });
     }
-    return { slides, notices: S.deck.notices() };
+    return { slides, notices: S.deck.notices(), folders: await S.folders.list(), layouts };
   };
 
   routes.refs = async (asked) => {

@@ -526,7 +526,7 @@
       (answer) => { if (!answer.history && answer.mode !== "manual") { lastVersion = new Date(); indicator(); } },
       (error) => { if (!(error instanceof TypeError)) toast("No version was recorded: " + error.message, true); }), 700);
   }
-  // A slide moved to another file (outline.js, a move to another topic): the page names it by its new path from then
+  // A slide moved to another file (outline.js; footer.js place, a move to another folder): the page names it by its new path from then
   // on. {old path: new path}.
   function follow(renamed) {
     if (!renamed || !Object.keys(renamed).length) return;
@@ -3237,8 +3237,8 @@
 
   // ------------------------------------------------------------------ the slide's name (docs/PLAN-0.5.md, "A slide's id is its folder, its name is its own")
   // One row straight over the slide (Benjamin's mockup, 2026-12-09): the header's edge button on its left (footer.js), the
-  // slide's name centred over the slide and typed in place, "ID: <id>" small and grey on the right, ending at the slide's
-  // right edge. The name is data-name on the slide's <section>, beside its id: not slide content, so nothing about the
+  // slide's name centred over the slide and typed in place (the id, once at its right, is under the slide with the slide's
+  // folder since 2026-12-28: footer.js place). The name is data-name on the slide's <section>, beside its id: not slide content, so nothing about the
   // headings changes, and nothing moves. Without one the field shows in grey italics what the slide is called
   // everywhere else, its heading (or its first words), "Untitled" when it has no words; it is a placeholder only: nothing is
   // written, a click starts with an empty field, and clearing the field takes data-name away. Too long for
@@ -3248,7 +3248,7 @@
     // (A text that wraps: plain text typed in place, never markup; Enter keeps it, as a field's would.)
     const field = el("div", { className: "edit-name", spellcheck: false, role: "textbox", "aria-label": "The slide's name", "data-placeholder": "Untitled" });
     field.setAttribute("contenteditable", "plaintext-only");
-    const id = el("span", { className: "edit-name-id", title: "The slide's id: its folder, which never changes" });
+    const id = el("span", { className: "edit-name-id" });
     ui.nameBar = el("div", { className: "edit-name-bar" }, el("span"), field, id);
     document.body.append(ui.nameBar);
     field.addEventListener("input", () => { if (!field.textContent) field.replaceChildren(); sizeName(); refitName(); });
@@ -3314,7 +3314,7 @@
     const [words, why] = calledWithout(slide);
     field.dataset.placeholder = words;
     field.dataset.why = name ? OWN_NAME : why;
-    ui.nameBar.querySelector(".edit-name-id").textContent = slide.id ? "ID: " + slide.id : "";
+    // (The id is under the slide now, with its folder: footer.js place. The row's right side stays, empty, for the centring.)
     sizeName();
     refitName();
   }

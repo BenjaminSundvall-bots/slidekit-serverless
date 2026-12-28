@@ -20,23 +20,64 @@ presentation…**, **New slide…**), **Import presentation…** brings in a Pow
 View ▾ → "Other libraries…" shows your other libraries side by side with this one. The demo
 library offers "Make my own library…".
 
-**Slides** is the library itself: every slide file under its topic, whether a presentation shows it or
-not, with the presentations that do, each a link that opens that presentation at the slide. A click on a
+**Slides** is the library itself: every slide, whether a presentation shows it or
+not, with the presentations that do, each a link that opens that presentation at the slide (folders and
+filters: the section below). A click on a
 slide's title, or Open in its menu, opens the slide by itself in the editor, drawn in the theme of the first
 presentation that shows it (else the look of a new presentation), with nothing to present; saving there
 asks once when presentations show the slide. Its side bar
 names the presentations that show it, each opening that presentation at the slide, or says "Not part of
 a presentation"; "Add to a presentation…" shows it in one more (the same file) or starts a new
-presentation with it. "New slide…" in the bar, or "+ Slide" beside a topic, makes a slide on its own: a
-title, a topic and a layout, and it opens by itself in the editor. "Use
-in…" makes a presentation show it, and the slide's menu has Open, Rename… and Delete…, which
+presentation with it. "New slide…" in the bar makes a slide on its own: a
+title, a layout and, if you want, a folder, and it opens by itself in the editor. "Add to
+presentation…" makes a presentation show it, and the slide's menu has Open, Rename…, Move to folder… and Delete…, which
 deletes the file through the same warning as the editor's: its picture, every presentation that loses
 it, and **Delete everywhere** (or **Delete** when no presentation shows it), never on Enter. Deleting a
-presentation asks which of its slides go too; a slide ticked there that other presentations show is
-named in that warning before anything goes. Typing in the search box narrows the list
+presentation deletes the presentation only: its slides stay in the library. The warning has one box, not
+ticked, "Also delete its N slides that nothing else uses"; a slide another presentation shows is never
+deleted with a presentation. Archive instead is beside Delete, and the message afterwards has Bring back. Typing in the search box narrows the list
 by title, path and presentation.
 
 ![The slide library](../screenshots/library.png)
+
+### Folders and filters
+
+In the browser version a new slide is not put in any folder: it stands directly in the library's
+`slides` folder, wherever it was made (a new presentation's first slide, New slide in the editor, a
+duplicate, a copy from another library, an import). No folder is made for a presentation, because a slide
+may be shown by many. Folders are yours to make, to keep slides in order by hand.
+
+The row of **folders** over the slides has All slides, Not in a folder, and each folder with how many
+slides it holds; choosing one shows only its slides. On a phone the row scrolls sideways. **+ New
+folder…** makes one. The chosen folder's ⋯ has **Rename folder…**, **New slide here…** and **Delete
+folder…**, which takes only the folder away: its slides move out and are listed under Not in a folder. To
+move slides, select them and choose **Move to folder…** in the bar at the bottom (the list of folders,
+Not in a folder, and New folder…), drag them onto a folder, or use a slide's ⋯ menu. Presentations keep
+showing a moved slide: they name it by its id. Each of these is one step in the version history ("Moved 3
+slides to Diagrams"). An empty folder is kept on this device only until a slide is in it, as git keeps
+no empty folders. A folder's name is your own words: letters, digits, spaces, `.`, `-` and `_`. A folder
+named by a presentation's id, from before slides were kept this way, is an ordinary folder and reads by
+the presentation's title.
+
+The row of **filters** under it narrows the list, and what holds is counted ("12 of 340 slides · Clear
+filters"):
+
+- **Used in**: any, one presentation, not used anywhere, or used in several presentations.
+- **Has**: Picture, Table, Code, Maths, Chart, Video or sound, Speaker notes, No speaker notes. Several
+  can be ticked, and a slide must have all of them.
+- **Layout**: the layouts the library's slides use.
+- **Changed**: today, the last 7 days, the last 30 days.
+- **From another library** (when the library has copies): the copies, or those whose original has changed.
+- **Duplicates**: slides whose content is the same, side by side under one line each, every copy saying
+  where it is used. **Keep one…** asks which stays; every presentation that shows one of the others then
+  shows the one you keep, and the others are deleted after the usual warning.
+- **Sort**: recently changed, name, most used.
+
+The folder, the filters, the order and the search are in the page's address, so a view survives a reload
+and can be kept as a bookmark. With slides selected the bar offers Move to folder…, Add to presentation…,
+New presentation from these (a new presentation that shows the same slides, no copies), Copy to… (another
+of your libraries) and Delete…. On a phone, **Select more** in the bar makes each touch add a slide to the
+selection.
 
 The search box (key `/`) searches every slide of the library as you type, also slides that no
 presentation shows: the words on the slide, its speaker notes, its path, and the sections, titles and

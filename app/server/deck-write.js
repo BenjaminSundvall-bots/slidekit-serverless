@@ -201,20 +201,23 @@
    *  of a path is the words a new slide was asked for by, never its folder: format SPEC §1). */
   deck.topic_wanted = async (wanted) => {
     wanted = deck.folder_wanted(wanted);
+    if (!wanted) return "";  // (here: no folder asked for: the slide stands directly in slides/)
     let topic = wanted.includes("/") ? rpartition(wanted, "/")[0] : wanted;
     // Never inside another slide's folder (a page asked for "<topic>/<slide>/<words>"): the folder above it.
     while (topic.includes("/") && await fs.isfile(py.path.join(deck.slides_dir(), topic, deck.SLIDE_FILE))) topic = rpartition(topic, "/")[0];
     return topic;
   };
 
-  /** The key of a slide's folder: slides/<topic>/<its id>/slide.html (format SPEC §1: from 2.0 a slide's folder is
-   *  its id and never changes). What every new slide, copy and import is written to. */
+  /** The key of a slide's folder: slides/<its id>/slide.html, or slides/<folder>/<its id>/slide.html when a folder is
+   *  named (format SPEC §1: from 2.0 a slide's folder is its id and never changes). What every new slide, copy and
+   *  import is written to. (Python refused an empty `topic`: there every slide is in a topic. Here a new slide is in
+   *  no folder unless one is chosen: README "Where the browser version differs".) */
   deck.id_folder = async (topic, slide_id) => {
     topic = removeprefix(strip_of(String(topic || ""), "/"), "slides/");
-    const candidate = `${topic}/${str(slide_id)}`;
-    if (!topic || !once(deck.FOLDER).test(candidate) || !S.ids.valid(String(slide_id || ""))) throw new S.DeckError(`'${candidate}' is not a slide's folder (<topic>/<its id>)`);
+    const candidate = topic ? `${topic}/${str(slide_id)}` : str(slide_id);
+    if (!once(deck.FOLDER).test(candidate) || !S.ids.valid(String(slide_id || ""))) throw new S.DeckError(`'${candidate}' is not a slide's folder (its id, in slides/ or in a folder there)`);
     if (await fs.exists(py.path.join(deck.slides_dir(), candidate))) throw new S.DeckError(`slides/${candidate} is there already`);
-    if (await fs.isfile(py.path.join(deck.slides_dir(), topic, deck.SLIDE_FILE))) throw new S.DeckError(`slides/${topic} is a slide; a slide's folder holds only that slide's own files`);
+    if (topic && await fs.isfile(py.path.join(deck.slides_dir(), topic, deck.SLIDE_FILE))) throw new S.DeckError(`slides/${topic} is a slide; a slide's folder holds only that slide's own files`);
     return candidate + "/" + deck.SLIDE_FILE;
   };
 
@@ -264,8 +267,9 @@
     return text;
   };
 
-  /** Write a new slide into the library: a folder of its own, <topic>/<its id>/, with its slide.html and a fresh
-   *  id. `wanted` is its topic, or "<topic>/<words>", the words its heading when no title is given. Returns the
+  /** Write a new slide into the library: a folder of its own, <its id>/ directly in slides/ or <topic>/<its id>/,
+   *  with its slide.html and a fresh id. `wanted` is "" (in no folder), its topic, or "<topic>/<words>", the words its
+   *  heading when no title is given. Returns the
    *  slide's key. With `placeholder` and no title (the editor's + Slide) the heading is "Click to add title".
    *  `slide_id`: the id to give it (the editor's, from starter_text), when no slide has it yet. */
   deck.new_slide = async (wanted, title = null, layout = null, youtube = null, start = null, placeholder = false, slide_id = null) => {
@@ -319,7 +323,7 @@
 
   /** A copy of a slide: its whole folder (its own files with it) with a fresh id, in the folder of that id, so
    *  that talks naming the original keep showing the original. `wanted` is the copy's topic (or "<topic>/<words>";
-   *  default: the original's); `text` replaces the original's text in the copy. The copy says what it was copied
+   *  default: beside the original, in the folder it is in or directly in slides/ as it is; "/": in no folder); `text` replaces the original's text in the copy. The copy says what it was copied
    *  from (data-copy-of, format SPEC §3), which Used in reads. Returns [the copy's key, files written].
    *  fresh_slide: a new slide made from it (Continue on a new slide), not a copy: no data-copy-of, and none it had. */
   deck.copy_slide = async (slide, wanted = null, text = null, fresh_slide = false) => {
@@ -327,7 +331,7 @@
     const source = await deck.slide_path(slide);
     if (text === null || text === undefined) text = await fs.read_text(source);
     const fresh = S.ids.fresh(keys_of((await deck.index()).ids));
-    const made = await deck.id_folder(wanted ? await deck.topic_wanted(wanted) : await deck.topic_of(slide), fresh);
+    const made = await deck.id_folder(wanted ? await deck.topic_wanted(wanted) : await deck.topic_of(slide), fresh);  // ("/" is wanted and names no folder)
     text = fresh_slide ? deck.without_copy_of(text) : deck.with_copy_of(text, await deck.id_of(slide));
     const written = [];
     for (const relative of await deck.own_files(py.path.dirname(source))) {
@@ -415,16 +419,19 @@
   };
 
   /** Moves a slide to another topic, its own files with it; its folder keeps its name, the slide's id (format
-   *  SPEC §1). Presentations name it by id, so none of them changes. Returns [the new key, files touched]. */
+   *  SPEC §1). Presentations name it by id, so none of them changes. Returns [the new key, files touched].
+   *  (here: `topic` "" or "/" moves it out of every folder, to stand directly in slides/; Python refused that.) */
   deck.move_slide = async (slide, topic) => {
     slide = await deck.key_of(slide);
     await deck.slide_path(slide);
     let target = deck.folder_wanted(topic);
     const slug = await deck.slug_of(slide);
     if (target.endsWith("/" + slug)) target = rpartition(target, "/")[0];  // ("<topic>/<its folder>" says the same)
-    if (!target) throw new S.DeckError(`'${str(topic)}' is not a topic (a folder of slides/)`);
-    const touched = await deck.move_folder(await deck.folder_of(slide), `${target}/${slug}`);
-    return [`${target}/${slug}/${deck.SLIDE_FILE}`, touched];
+    if (target === slug) target = "";  // (its own folder alone names no folder)
+    if (!target && !["", "/"].includes(strip(str(topic || "")))) throw new S.DeckError(`'${str(topic)}' is not a folder of slides/`);
+    const now = target ? `${target}/${slug}` : slug;
+    const touched = await deck.move_folder(await deck.folder_of(slide), now);
+    return [`${now}/${deck.SLIDE_FILE}`, touched];
   };
 
   /** A folder's name from a title, as the library page makes a presentation's: "Über die Brücke!" → "uber-die-brucke". */
@@ -663,9 +670,9 @@
   };
 
   /** Create presentations/<name>/presentation.json, with a fresh id. Without a source: from templates/presentation.json,
-   *  with a title slide of its own in slides/<name>/, in `theme` when one is named (the New presentation dialog). From a source: the same settings and the
+   *  with a title slide of its own directly in slides/ (here: Python made slides/<name>/ for it; no folder is made for a presentation), in `theme` when one is named (the New presentation dialog). From a source: the same settings and the
    *  same outline, so the new talk shows the source's slides (one file each, used by both);
-   *  with `copy` every slide is copied to slides/<name>/ and the new talk names the copies.
+   *  with `copy` every slide is copied beside its original (here: Python copied them to slides/<name>/) and the new talk names the copies.
    *  Returns the files written. */
   deck.new = async (name, source = null, title = null, copy = false, theme = null) => {
     const path = await deck.presentation_path(name);
@@ -687,7 +694,7 @@
       title = title || await deck.humanise(name);
       manifest = py.json_loads(text.split("{{title}}").join(py.json_dumps(title, { ensure_ascii: false }).slice(1, -1)).split("{{date}}").join(await deck.today()));
       const fresh = S.ids.fresh(keys_of((await deck.index()).ids));
-      const slide = await deck.id_folder(name, fresh);
+      const slide = await deck.id_folder("", fresh);
       first = first.split("{{title}}").join(py.html_escape(title)).split("{{date}}").join(await deck.today());
       await deck.write_slide(slide, await deck.with_areas(await deck.with_id(first, fresh)));
       stale(deck._INDEX);
@@ -708,7 +715,7 @@
       if (copy) {
         for (const entry of [...await deck.walk(manifest.outline)]) {
           if (await deck.is_missing(entry.slide)) continue;
-          const [made, files] = await deck.copy_slide(entry.slide, name);
+          const [made, files] = await deck.copy_slide(entry.slide, null);
           entry.item.slide = made;
           written = written.concat(files);
         }
@@ -1012,7 +1019,7 @@
       for (const folder of ["slides", "presentations"]) await fs.makedirs(py.path.join(path, folder));
       await S.places.write_atomic(py.path.join(path, "library.json"), py.json_dumps({ formatVersion: await deck.format_version(), ...deck.SETTINGS }, { indent: 2 }) + "\n");
       await fs.write(py.path.join(path, ".gitignore"), "# Drawn again when missing: the library page's pictures of slides.\n.cache/\n" + deck.THUMBS_IGNORE + deck.EXPORTS_IGNORE + "# Written by ./slide export; made again from the slides.\nexports/\n");
-      await fs.write(py.path.join(path, "README.md"), "# Slide library\n\nSlides (a folder each, `slides/<topic>/<id>/slide.html` with the slide's own files beside it) and " +
+      await fs.write(py.path.join(path, "README.md"), "# Slide library\n\nSlides (a folder each, `slides/<id>/slide.html` with the slide's own files beside it, in folders of your own if you like) and " +
         "presentations (`presentations/<name>/presentation.json`, naming slides by id) for slide-deck.\n" +
         "This folder is a git repository of its own: its history is the history of the slides.\n" +
         "The files' format is written down in the tool's `format/SPEC.md`.\n\n" +

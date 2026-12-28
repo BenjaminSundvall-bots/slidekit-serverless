@@ -20,7 +20,6 @@
   let known = (() => { const kept = local.get("library:known", []); return Array.isArray(kept) ? kept.filter((l) => l && typeof l.path === "string") : []; })();
   let here = "";         // the open library's folder, once the page knows it
   let borrowed = null;   // what /api/borrowed said last: {slides, presentations, origins}
-  let only = false;      // the Slides tab lists the borrowed slides only
 
   const libraries = async () => {
     known = (await get("/api/libraries")).libraries.filter((l) => !l.builtin && l.there);
@@ -232,7 +231,15 @@
     if (!targets().length) return [];
     return [{ label: copyLabel(), hint: `A copy in another of your libraries, which remembers where it came from${kind === "presentation" ? ": the presentation with its slides" : ""}`, run: () => copyTo(kind, name, title) }];
   }
+  // The same for several selected slides, as the bar's action ({ label, hint, run }), or null where there is nowhere to copy to.
+  function copySlides(slides) {
+    if (!targets().length || !slides.length) return null;
+    return { label: copyLabel(), hint: "Copies in another of your libraries, which remember where they came from",
+      run: () => (slides.length === 1 ? copyTo("slide", slides[0].slide, slides[0].title) : copyTo("slide", slides.map((s) => s.slide), `${slides.length} slides`)) };
+  }
+  // (`name`: a slide's key, a presentation's name, or several slides' keys, copied one after another to one library.)
   async function copyTo(kind, name, title) {
+    if (Array.isArray(name)) return copyMany(name, title);
     try {
       const all = await libraries(), here = all.find((l) => l.open), list = targets();
       if (!list.length) return say("There is no other library of yours to copy to. Add one from the library's name.");
@@ -251,6 +258,26 @@
       say([`Copied to ${to.name}` + (answer.brought.length ? `, with ${answer.brought.join(", ")}` : "") + ". ",
         button(`Open ${to.name}`, "", () => open(to), "button small")], false, 20000);
     } catch (error) { say("Could not copy it: " + error.message, true); }
+  }
+
+  async function copyMany(names, title) {
+    try {
+      const all = await libraries(), here = all.find((l) => l.open), list = targets();
+      if (!list.length) return say("There is no other library of yours to copy to. Add one from the library's name.");
+      let code = 0;
+      for (const name of names) code += (await post("/api/libraries/borrow", { kind: "slide", name, from: here.path, look: true })).code.length;
+      const first = list.find((l) => l.previous) || list[0];
+      const warning = code ? `${code} of them contain${code === 1 ? "s" : ""} code; it will run in the library you copy them to.` : "";
+      let to = first;
+      if (list.length > 1) {
+        const key = await core.ask({ title: `Copy ${title} to…`, text: "The copies remember where they came from. " + warning,
+          choices: [...list.filter((l) => l !== first), first].map((l) => ({ key: l.path, label: l.name, safe: l === first, tip: l.from ? `github.com/${l.from}` : "On this device only" })) });
+        if (!key) return;
+        to = list.find((l) => l.path === key);
+      } else if (warning && !(await core.ask({ title: `Copy ${title} to ${to.name}?`, text: warning.replace("the library you copy them to", to.name), action: "Copy them" }))) return;
+      for (const name of names) await post("/api/libraries/borrow", { kind: "slide", name, from: here.path, to: to.path });
+      say([`Copied ${title} to ${to.name}. `, button(`Open ${to.name}`, "", () => open(to), "button small")], false, 20000);
+    } catch (error) { say("Could not copy them: " + error.message, true); }
   }
 
   // ---------------------------------------------------------------- borrowed slides on the Slides tab
@@ -279,24 +306,19 @@
     const n = borrowed.presentations[name], origin = borrowed.origins[name];
     if (!n && !origin) return null;
     const b = n ? h("button", { type: "button", className: "badge borrowed-update", title: `${n} of its slides ${n === 1 ? "has" : "have"} changed where ${n === 1 ? "it was" : "they were"} copied from: see them on the Slides tab` }, "Update available") : null;
-    if (b) b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); only = true; window.SlideTab.show("slides"); });
+    if (b) b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); page().showSlides({ from: "update" }); });
     return h("span", { className: "borrowed" }, origin ? h("span", { className: "borrowed-from", title: `Copied from ${origin.library}` }, `from ${origin.library}`) : null, b);
   }
-  // The Slides tab's head: "Borrowed slides (n)", which lists only those, and Check now.
-  function filter(redraw) {
-    if (!borrowed || !borrowed.slides.length) { only = false; return null; }
-    const updates = borrowed.slides.filter((s) => s.state === "update").length;
-    const toggle = h("button", { type: "button", className: "borrowed-filter" + (only ? " on" : ""), ariaPressed: String(only),
-      title: "List only the slides that were copied from another library, with how each stands against its original" },
-      `Borrowed slides (${borrowed.slides.length})` + (updates ? ` · ${updates} with an update` : ""));
-    toggle.addEventListener("click", () => { only = !only; redraw(); });
-    const check = only && known.some((l) => !l.own) ? button("Check now", "Fetch the libraries you added from GitHub and look for changed originals", async () => {
+  // Check now, beside the Slides tab's "From another library" filter while it is on: the added libraries fetched, the
+  // copies compared again. Nothing where no library was added from GitHub.
+  function checker() {
+    if (!known.some((l) => !l.own)) return null;
+    const check = button("Check now", "Fetch the libraries you added from GitHub and look for changed originals", async () => {
       check.disabled = true;
       try { const done = await post("/api/libraries/fetch", {}); const bad = done.fetched.find((f) => !f.ok); if (bad) say("Could not fetch: " + bad.error, true); await load(); } catch (error) { say(error.message, true); }
-    }, "link-button") : null;
-    return h("span", { className: "borrowed-tools" }, toggle, check);
+    }, "link-button");
+    return check;
   }
-  const listed = (slides) => (only && borrowed ? slides.filter((s) => stateOf(s.slide)) : slides);
 
   // What the page needs from the server, read with its lists (library.js, load): the libraries, the borrowed slides.
   // The added libraries are fetched quietly while the page is open (the server throttles it): asked again when done.
@@ -313,5 +335,5 @@
     } catch (error) { borrowed = borrowed || null; }
   }
 
-  window.SlideShared = { welcome, add, fromGitHub, at, switcher, copyEntry, compareEntry, badge, talkBadge, filter, listed, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
+  window.SlideShared = { welcome, add, fromGitHub, at, switcher, copyEntry, copySlides, compareEntry, stateOf, checker, badge, talkBadge, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
 })();

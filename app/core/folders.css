@@ -1,0 +1,22 @@
+/* folders.css: the one folder picker (core/folders.js): a SlideCore.ask-like question listing "Not in a folder", the
+   folders with how many slides each holds, and New folder…. Roles only (docs/DESIGN-LANGUAGE.md). */
+dialog.core-ask.folder-pick { width: min(440px, calc((100vw - 2 * var(--ui-space-4)) / var(--menu-zoom, 1))); max-width: none; max-height: calc((100dvh - 2 * var(--ui-space-4)) / var(--menu-zoom, 1)); box-sizing: border-box; display: flex; flex-direction: column; }
+dialog.core-ask.folder-pick:not([open]) { display: none; }
+.folder-pick .fp-list { display: flex; flex-direction: column; gap: var(--ui-line-width); min-height: 0; overflow-y: auto; margin: var(--ui-space-2) 0 0; padding: var(--menu-pad);
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); }
+.folder-pick button.fp-row { display: flex; align-items: center; gap: var(--ui-space-2); flex: none; width: 100%; min-height: calc(var(--ui-space-8) + var(--ui-space-1)); box-sizing: border-box; margin: 0; padding: var(--ui-space-1) var(--ui-space-2);
+  border: 0; border-radius: var(--menu-row-radius); background: none; color: var(--ui-text); font: var(--ui-size-body) var(--ui-font); text-align: left; cursor: pointer; }
+.folder-pick button.fp-row:is(:hover, :focus-visible):not(:disabled) { background: var(--menu-row-hover); }
+.folder-pick button.fp-row[hidden] { display: none; }
+.folder-pick button.fp-row:disabled { cursor: default; color: var(--ui-muted); }
+.folder-pick button.fp-add { margin-top: var(--ui-space-1); padding-left: calc(var(--ui-space-2) + var(--ui-space-1)); color: var(--ui-text-soft); }
+.fp-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--ui-space-4); color: var(--ui-muted); }
+.fp-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-count { flex: none; color: var(--ui-muted); font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; }
+.folder-pick .fp-new { display: flex; gap: var(--ui-space-2); margin-top: var(--ui-space-2); }
+.folder-pick .fp-new[hidden] { display: none; }
+.folder-pick .fp-new-name { flex: 1 1 auto; min-width: 0; font: inherit; padding: var(--ui-space-2); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-sunken); color: var(--ui-text); }
+@media (max-width: 520px) {
+  .folder-pick .fp-new { flex-direction: column; }
+  .folder-pick button.fp-row { min-height: calc(var(--ui-space-8) + var(--ui-space-3)); }
+}

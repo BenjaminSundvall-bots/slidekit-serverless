@@ -825,7 +825,11 @@
   // The same for a page that has not read the presentations (the editor): asked when a topic is about to be shown.
   const topics = async (folders) => topicNames(await get("/api/presentations").then((a) => a.presentations, () => []), folders);
 
-  window.SlideCore = { get, post, urls, channel, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  // The folders of slides and the slide filters (core/folders.js, loaded on first use): the one folder picker, a
+  // folder's name as people read it, where a slide is in a few words.
+  const folders = () => (window.SlideFolders ? Promise.resolve(window.SlideFolders) : load("/core/folders.js").then(() => window.SlideFolders));
+
+  window.SlideCore = { get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,

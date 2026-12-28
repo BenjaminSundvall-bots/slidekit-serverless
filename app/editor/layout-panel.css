@@ -70,6 +70,6 @@ html.lp-editing .lp-box { cursor: pointer; }
 .edit-ui .lp-foot button.lp-btn { text-align: center; }
 .edit-ui .lp-foot button.lp-save-changes:not(:disabled) { background: var(--ui-accent-fill); color: var(--ui-accent-ink); border-color: transparent; }
 /* What acts on the slide itself is out of the way meanwhile: its name row, the header's and footer's switches, the editor's own Runs over. */
-html.lp-editing :is(.edit-name-bar, .ft-edge, .edit-overflow, .edit-overflow-button) { visibility: hidden; }
+html.lp-editing :is(.edit-name-bar, .ft-edge, .ft-place, .edit-overflow, .edit-overflow-button) { visibility: hidden; }
 .sp-changed-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); margin: 12px 4px 0; font-size: var(--ui-size-label); color: var(--ui-muted); }
 .edit-ui .sp-changed-note button.sp-reset { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }

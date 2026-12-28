@@ -227,7 +227,7 @@
     return { path: builtin ? name : root_, builtin, readonly: await libraries.readonly(root_, builtin),
       presentations: [...talks].map(([n, t]) => ({ name: n, id: t.id, title: t.title,
         slides: walk(get(t.data, "outline")).filter((i) => by_id.get(i.slide) || slides.has(i.slide)).length })),
-      slides: py.sorted([...slides], ([k]) => k).map(([k, s]) => ({ key: k, id: s.id, title: s.title, topic: k.split("/")[0] })),
+      slides: py.sorted([...slides], ([k]) => k).map(([k, s]) => ({ key: k, id: s.id, title: s.title, topic: k.split("/").slice(0, -2).join("/") })),
       themes, layouts };
   };
 

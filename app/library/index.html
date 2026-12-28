@@ -12,13 +12,13 @@
 </head>
 <body>
 <!-- The library page, which ./run opens: every presentation, and on the second tab every slide
-     of the library by topic. Its files are in this folder; it shares core/core.js with the
+     of the library, in the folders the person made. Its files are in this folder; it shares core/core.js with the
      other pages and reaches them by their addresses. -->
 <header class="top">
   <img class="logo" src="/core/icons/mark-plain.svg" alt="slide-deck" title="slide-deck" width="44" height="44">
   <nav class="tabs" aria-label="What to list">
     <button id="tab-talks" type="button" class="on" title="Every presentation">Presentations</button>
-    <button id="tab-slides" type="button" title="Every slide of the library, by topic, and where each is used">Slides</button>
+    <button id="tab-slides" type="button" title="Every slide of the library, in your folders, and where each is used">Slides</button>
     <button id="tab-layouts" type="button" title="The layouts a slide can pick: the tool's own and the library's, and an editor for them">Layouts</button>
     <button id="tab-themes" type="button" title="The themes: the tool's own and the library's, and an editor for them">Themes</button>
     <button id="fonts-open" type="button" aria-haspopup="dialog" title="Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts">Fonts…</button>
@@ -51,6 +51,7 @@
 <script src="/core/feedback.js"></script>
 <script src="/core/menu.js"></script>
 <script src="/core/other-device.js"></script>
+<script src="/core/folders.js"></script>
 <script src="/library/tab.js"></script>
 <script src="/library/shared.js"></script>
 <script src="/library/library.js"></script>

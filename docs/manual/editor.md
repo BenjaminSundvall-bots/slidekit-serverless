@@ -23,10 +23,10 @@ library that names it in its text) and how each is handled, and then renames
 `presentations/<name>/presentation.json` in one commit that git sees as a rename, so `git log --follow`
 keeps its history; the editor opens again on the new name.
 
-**The slide on screen** is named in the bar's free room: its path, small and grey (a click
-copies it), and beside it a small number with a mark, how many presentations show the slide.
-Hovering says which; a click lists them, each opening that presentation at this slide. Both
-follow the slide as you move.
+**The slide on screen**: the status bar has a small number with a mark, how many presentations show
+the slide. Hovering says which; a click lists them, each opening that presentation at this slide.
+Where the slide is kept (its folder and id) is under the slide at the right, with Move to folder…;
+see Editing a slide. Both follow the slide as you move.
 
 ## Preferences
 
@@ -238,10 +238,11 @@ chosen at once, and what is done then is done to all of them as one change:
 as a grid of cards: its picture, its title, its id under it, its folder small and grey, and with a chain how many
 presentations use it (a slide this presentation shows already says "in this presentation"). The search runs in
 the page on every keystroke, with nothing asked of the server: titles count most, then ids, paths and
-topics, then the slides' words, then their notes; a match at the start of a word counts more, and
+folders, then the slides' words, then their notes; a match at the start of a word counts more, and
 letters in order find a title or a path too ("hdng" finds "A heading…"). The matched letters are
-marked. A chip per topic, or `topic:name` in the search, narrows to a topic. With nothing typed it
-shows the slides changed most lately, then those used most, then all by topic. Pointing at a card
+marked. The chips are the library page's folders (All slides, Not in a folder, each folder); a chip, or
+`folder:name` in the search, narrows to a folder. With nothing typed it
+shows the slides changed most lately, then those used most, then the rest. Pointing at a card
 (or moving to it with the arrow keys) shows its buttons: **Insert linked** (the same file, so an
 edit shows everywhere), **Insert copy** (a file of its own) and **Preview** (the slide large, as
 its presentation shows it, with its notes; ← and → step through the results, Esc goes back). Enter inserts

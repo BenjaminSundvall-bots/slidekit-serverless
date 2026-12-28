@@ -92,7 +92,7 @@
       seen.builtin ? h("p", { className: "hint" }, seen.readonly ? "The examples that come with the tool. Read only here: copy what you want into your library."
         : "The examples kept in the tool's own folder: a change to them changes the tool itself, so copy what you want into your library.") : null,
       ...group("Presentations", seen.presentations.map((p) => row("presentation", p.name, p.title, `${p.slides} slide${p.slides === 1 ? "" : "s"}`))),
-      ...topics.flatMap((topic) => group(`Slides · ${topic}`, seen.slides.filter((s) => s.topic === topic).map((s) => row("slide", s.key, s.title)))),
+      ...topics.flatMap((topic) => group(topic ? `Slides · ${topic}` : "Slides · Not in a folder", seen.slides.filter((s) => s.topic === topic).map((s) => row("slide", s.key, s.title)))),
       ...group("Themes", seen.themes.map((t) => row("theme", t, t))),
       ...group("Layouts", seen.layouts.map((l) => row("layout", l, l))),
       !seen.presentations.length && !seen.slides.length && !seen.themes.length && !seen.layouts.length ? h("p", { className: "empty" }, "This library is empty.") : null);

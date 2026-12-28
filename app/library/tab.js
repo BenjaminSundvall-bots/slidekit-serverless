@@ -20,6 +20,7 @@
   const searchEl = document.getElementById("search"), newEl = document.getElementById("new");
   const tabs = new Map();
   let now = "", first = "", timer = 0;
+  const coarse = window.matchMedia ? window.matchMedia("(any-pointer: coarse), (max-width: 700px)") : { matches: false };
   const bar = h("div", { id: "picked", className: "picked-bar", role: "toolbar", ariaLabel: "What is selected", hidden: true });
   document.body.append(bar);
 
@@ -38,7 +39,7 @@
       for (const el of each.hosts) el.hidden = !shown.has(el);
       for (const v of each.view || []) document.getElementById(v).hidden = !views.has(v);
     }
-    history.replaceState(null, "", id === first ? location.pathname : "#" + id);
+    address();
     document.title = t.title;
     searchEl.placeholder = t.search[0];
     searchEl.setAttribute("aria-label", t.search[1]);
@@ -47,6 +48,13 @@
     document.getElementById("count").textContent = "";
     paint(); // (each tab keeps its own selection)
     t.show();
+  }
+
+  // The address says the tab, and what the tab adds of its own (spec.address(): the Slides tab's folder and filters,
+  // "?folder=Diagrams&has=picture"), so a view is a link and a reload keeps it.
+  function address() {
+    const t = tab(), more = t && t.address ? t.address() : "";
+    history.replaceState(null, "", now === first && !more ? location.pathname : "#" + now + (more ? "?" + more : ""));
   }
 
   // ---------------------------------------------------------------- selection
@@ -114,12 +122,13 @@
     element.addEventListener("mousedown", (event) => { if (event.shiftKey) event.preventDefault(); });
     element.addEventListener("click", (event) => {
       const inner = event.target.closest("button, select, input, label, .actions, .export-latest, .lib-uses a");
-      if (inner && inner !== element) return;
+      if (inner && inner !== element && !(t.adding && inner.matches(".lib-uses a"))) return;  // (while Select more is on, a touch anywhere on the row selects)
       event.preventDefault(); // (the title and picture links: a middle click still opens them in a new tab)
       const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey;
       if (plain && getSelection().toString()) return;
-      if (plain && t.picked.size === 1 && t.picked.has(key)) { open(); return; }
-      pick(t, key, event);
+      if (plain && !t.adding && t.picked.size === 1 && t.picked.has(key)) { open(); return; }
+      // (Select more, the bar's switch where a finger has no Ctrl: each touch adds one or takes it away.)
+      pick(t, key, plain && t.adding ? { ctrlKey: true } : event);
       element.focus({ preventScroll: true });
     });
     // A right-click on one that is not selected selects it alone before its menu opens, as file managers do.
@@ -170,7 +179,7 @@
     const n = t.picked.size;
     document.body.classList.toggle("picking", n > 0);
     bar.hidden = !n;
-    if (!n) return;
+    if (!n) { t.adding = false; return; }
     const none = button("✕", "Select none (Esc)", () => clear(t.id), "button picked-clear");
     none.setAttribute("aria-label", "Select none");
     // An action whose `run` is a list of entries is a button with a small menu (as a thing's ⋯ has), so kindred actions share one place.
@@ -180,7 +189,11 @@
       b.setAttribute("aria-haspopup", "menu");
       return b;
     };
-    bar.replaceChildren(h("span", { className: "picked-count" }, `${n} ${t.noun[n === 1 ? 0 : 1]} selected`),
+    // Where the pointer is a finger there is no Ctrl or Shift: "Select more" makes each touch add to the selection.
+    const adding = coarse.matches || t.adding ? h("button", { type: "button", className: "button picked-more", ariaPressed: String(!!t.adding),
+      title: "Each slide you touch is added to the selection, or taken out of it" }, "Select more") : null;
+    if (adding) adding.addEventListener("click", () => { t.adding = !t.adding; drawBar(t); });
+    bar.replaceChildren(h("span", { className: "picked-count" }, `${n} ${t.noun[n === 1 ? 0 : 1]} selected`), ...(adding ? [adding] : []),
       ...t.actions([...t.picked]).map(one), none);
   }
 
@@ -242,5 +255,5 @@
   });
   newEl.addEventListener("click", () => tab().make[2]());
 
-  window.SlideTab = { define, show, item, listed, paint, menu, more, menuOn, menuKeys, as, switcher, now: () => now, picked: (id) => tabs.get(id).picked, open: (id) => open(tabs.get(id)) };
+  window.SlideTab = { define, show, address, item, listed, paint, menu, more, menuOn, menuKeys, as, switcher, now: () => now, picked: (id) => tabs.get(id).picked, open: (id) => open(tabs.get(id)) };
 })();

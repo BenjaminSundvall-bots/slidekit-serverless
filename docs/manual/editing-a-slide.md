@@ -228,8 +228,14 @@ Presenter view keep them in step; in the Presenter view the pointer passing over
 and a click on it does its next event. Format → Appear on a click and a list's "Each item on its own click" are the quick ways. A
 slide of things shown on clicks stays written as plain fragments; anything more is written as the
 slide's events list (format/SPEC.md, Events).
-**The status bar** at the bottom says "Slide 4 of 16 · Layout: Two columns", the slide's
-file and where else it is used, and folds the speaker notes (Notes) or outlines the layout.
+**The status bar** at the bottom says "Slide 4 of 16 · Layout: Two columns" and where else
+the slide is used, and folds the speaker notes (Notes) or outlines the layout.
+
+**Where the slide is kept** is under the slide, at the right end of the Footer row: its folder and its
+id ("Diagrams / cocoa-hub"; only the id for a slide in no folder), the whole path on hover. A click
+offers **Move to folder…** (the library page's list of folders, Not in a folder, New folder…; the slide
+moves at once, one step in the history, and presentations keep showing it), **Copy the path** and **Show
+in the library**. The same three are in the Slide menu, which is where a phone has them.
 
 **Customize toolbars…** (View, a right-click on the row, or Preferences → Fonts and size → Toolbars)
 changes which tools the bars hold and in what order, as Firefox's Customize toolbar does. The row

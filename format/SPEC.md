@@ -22,9 +22,10 @@ A library is a folder that a person owns and can read without any tool:
 
 ```
 library.json                         its settings (optional; it marks a library of its own)
-slides/<topic>/<name>/slide.html     a slide, with every file it uses beside it
-slides/<topic>/<name>/<file>         a picture, a video, data: named relative to the slide's folder
-slides/<topic>/<name>/comments.json  its comments (optional; see 3, Comments): never exported
+slides/<id>/slide.html               a slide, with every file it uses beside it
+slides/<id>/<file>                   a picture, a video, data: named relative to the slide's folder
+slides/<id>/comments.json            its comments (optional; see 3, Comments): never exported
+slides/<folder>/<id>/slide.html      the same, in a folder a person made (any depth; optional)
 presentations/<name>/presentation.json   a presentation
 presentations/<name>/brief.md        its brief (optional): purpose, audience, key messages
 presentations/<name>/exports/        its exported copy (made again on demand; not in git)
@@ -37,14 +38,28 @@ presentations/<name>/references.bib  more references for one presentation (optio
 .gitignore                           what git leaves out (see 7)
 ```
 
-A slide's folder and a topic are names for people: a reader MUST find slides by their ids, never
+The folders a slide is in are names for people: a reader MUST find slides by their ids, never
 by their folders, so that folders can be moved and renamed freely (by hand, with git, with a file
 manager). The same holds for a presentation's folder and its id.
 
-From 2.0 a slide's folder is its id: `slides/<topic>/<id>/slide.html` (`<name>` above is the id). It
-never changes; a slide moves only to another topic, which stays a name for people. A slide's name is
-`data-name` on its `<section>` (§3, A slide's name), not its folder. A validator reports a slide
-whose folder is not its id as an error; `./slide migrate` moves the folders of a 1.x library once.
+From 2.0 a slide's own folder is its id: `slides/<id>/slide.html`, or `slides/<folder>/<id>/slide.html`
+when it is in a folder. It never changes. Where that folder stands under `slides/` means nothing to a
+reader: directly in `slides/` (where the browser version of the reference tool puts every new slide,
+2026-12-28), or inside folders a person made to keep slides in order, to any depth. A reader MUST accept
+both, in one library. No folder belongs to a presentation: a presentation names its slides by id and
+they may be anywhere. A folder's name is the person's own words (letters and digits of any language,
+spaces, `.`, `-` and `_` inside; it does not start with `.` or `_`). An empty folder is not part of a
+library (git keeps none). Earlier text of this document, and the reference tool's command line and its
+Python reader, call the folder a slide is in its "topic" and expect exactly one (`slides/<topic>/<id>/`):
+see the note under Validation below. A slide's name is `data-name` on its `<section>` (§3, A slide's
+name), not its folder. A validator reports a slide whose own folder is not its id as an error;
+`./slide migrate` moves the folders of a 1.x library once.
+
+Validation today (2026-12-28): the one validator is the reference tool's Python one (`format/validate.py`,
+`./slide check`); the browser version has none of its own. The Python reader and validator find slides
+one folder deep only (`slides/<topic>/<id>/slide.html`), so a slide directly in `slides/` is not yet
+read by `./slide`, `./convert` or the validator: a library whose slides were made in the browser version
+is opened with the browser version until they are taught the layout above.
 
 A writer SHOULD write `formatVersion` into library.json. A reader MUST refuse, or open read-only,
 a library whose `formatVersion` has a major version it does not know. A library without

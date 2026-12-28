@@ -151,6 +151,7 @@
    *  (Requests run side by side here, where Python had one at a time under a lock: a second caller waits for the
    *  scan under way, so that one duplicate is never repaired twice.) */
   let scanning = null;
+  deck._scanning = () => scanning !== null;  // (here: deck-core.js moved_key asks nothing of an index that is being made)
   deck.index = async (repair = true) => {
     for (;;) {
       const index = deck._INDEX;
@@ -204,13 +205,13 @@
             const was = await deck.folder_of(slide);
             // Its folder goes to its new id too (format SPEC §1: a slide's folder is its id), with its files, in the same commit.
             const topic = await deck.topic_of(slide);
-            if ((await deck.slug_of(slide)) !== made && topic) {
+            if ((await deck.slug_of(slide)) !== made) {  // (here: also one that stands directly in slides/, in no folder)
               const known_to_git = (await deck.git(slides_dir, "ls-files", "--error-unmatch", "--", py.path.join(slides_dir, slide)))[0];
               let files;
-              try { files = await deck.move_folder(was, `${topic}/${made}`); }
+              try { files = await deck.move_folder(was, topic ? `${topic}/${made}` : made); }
               catch (e) { if (!(e instanceof S.DeckError)) throw e; files = []; }
               if (files.length) {
-                const now = `${topic}/${made}/${deck.SLIDE_FILE}`;
+                const now = `${topic ? topic + "/" : ""}${made}/${deck.SLIDE_FILE}`;
                 found[found.indexOf(slide)] = now;
                 texts[now] = texts[slide]; delete texts[slide];
                 if (known_to_git) moved_files = moved_files.concat(files);  // (a folder git does not have stays out of the history, as before)

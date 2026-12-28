@@ -1,6 +1,6 @@
 // tools/slide.js: the slide's tools, for nothing selected (the row's Theme, Background, Transition, Hide, Columns from
 // the top, Layout) and the menu bar's Slide menu (Duplicate, Delete, Use the presentation's theme, Background,
-// Transition, Move, Where is this slide used, Events, Audiences), the header and footer, and a thing's Appear on a
+// Transition, Move, Move to folder, Copy the path, Show in the library, Where is this slide used, Events, Audiences), the header and footer, and a thing's Appear on a
 // click and animation effects (editor/builds.js). The Background and Transition panels (panel.js) use the same lists.
 (() => {
   const host = window.SlideEditor.host;
@@ -56,6 +56,11 @@
     T("move-up", "Move slide up", { key: "outline.move-up", ppt: "Move Slide Up", gs: "Move slide up", state: notLone, run: () => outline().run("up") }),
     T("move-down", "Move slide down", { key: "outline.move-down", ppt: "Move Slide Down", gs: "Move slide down", state: notLone, run: () => outline().run("down") }),
     T("uses", "Where is this slide used", { icon: "slide", state: (c) => ok(c.ws.canUses && c.ws.canUses()), run: (c, anchor) => c.ws.uses(anchor) }),
+    // Where the slide is kept (Benjamin, 2026-12-28; editor/footer.js place: the line under the slide opens the same three).
+    T("move-to-folder", "Move to folder", { icon: "replace", tip: "Move this slide into a folder of the library, or out of one; presentations keep showing it",
+      state: (c) => (window.SlideFooter.place.canMove() ? ok(onSlide(c) || true) : null), run: () => window.SlideFooter.place.move() }),
+    T("copy-path", "Copy the path", { icon: "slide", tip: "Copy where this slide's file is in the library (slides/…/slide.html)", state: () => ok(!!window.SlideFooter.place.file()), run: () => window.SlideFooter.place.copyPath() }),
+    T("show-in-library", "Show in the library", { icon: "slide", tip: "Open the library's Slides tab at this slide's folder, with the slide selected", state: () => ok(!!window.SlideFooter.place.file()), run: () => window.SlideFooter.place.showInLibrary() }),
     T("builds", "Events", { icon: "spreadY", type: "panel", ppt: "Animation Pane", state: (c) => ({ enabled: !!window.SlideBuilds, on: c.ws.panelShown() && window.SlidePanel.now() === "builds" }), run: () => window.SlideBuilds.open() }),
     soon("audiences", "Audiences", "Show a slide to every audience, to none, or to named ones (\"teachers\"), picked when presenting.", { ppt: "Custom Slide Show" }),
     // (The footer draws the slide number and the date: where a PowerPoint user looks for them.)

@@ -233,6 +233,7 @@ tr.pickable.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 }
 .picked-bar[hidden] { display: none; }
 .picked-count { font-weight: 700; margin-right: 6px; white-space: nowrap; }
+.picked-bar .picked-more[aria-pressed="true"] { background: var(--ui-on-fill); border-color: var(--accent); color: var(--ui-on-ink); }
 .picked-bar .picked-clear { background: transparent; border-color: transparent; padding-left: 10px; padding-right: 10px; }
 body.picking main { padding-bottom: 80px; }
 body.picking #toast { bottom: 84px; }
@@ -243,8 +244,6 @@ body.picking #toast { bottom: 84px; }
 .tabs button.on { color: var(--ui-on-ink); background: var(--ui-on-fill); border-color: transparent; }
 [hidden] { display: none !important; }
 
-/* The slide library: one line per slide file, under its topic. */
-h2.topic { font-size: var(--ui-size-body); font-weight: 700; color: var(--text); }
 /* No controls under every slide (library audit item 7): a ⋯ that shows on hover or focus, always by touch. */
 .card-more {
   position: absolute; right: 6px; top: 6px; padding: 0 9px; line-height: 26px; font-weight: 700; opacity: 0;
@@ -263,7 +262,6 @@ tr.lib:hover td { background: var(--ui-sunken); }
 .choose-one:hover, .choose-one:focus-visible { background: var(--ui-sunken); }
 .choose-one .cover { flex: none; width: 72px; }
 .choose-one .cover-words { font-size: 8px; }
-h2.topic small { font: var(--ui-size-label) var(--ui-font); color: var(--muted); }
 table.library td { padding: 6px 10px; }
 tr.lib .title { font-size: var(--ui-size-body); font-weight: 700; color: inherit; text-decoration: none; }
 tr.lib .title:hover { color: var(--ui-accent-text); }
@@ -275,9 +273,48 @@ tr.lib.unused .lib-uses { color: var(--muted); font-style: italic; }
 .lib-pic { width: 96px; padding-right: 0; }
 .lib-thumb { display: block; width: 96px; height: 54px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: #000; }
 #where { color: var(--muted); font-size: var(--ui-size-label); }
-/* A topic of the slide library: renamed or moved with all its slides (a folder of slides/). */
-h2.part.topic .topic-rename { margin-left: 8px; padding: 1px var(--ui-space-2); font-size: var(--ui-size-caption); font-weight: 400; opacity: 0.6; }
-h2.part.topic:hover .topic-rename, h2.part.topic .topic-rename:focus-visible { opacity: 1; }
+/* The Slides tab (2026-12-28): the row of folders, the row of filters, then the slides. A chip is a small quiet
+   button; the one that is on is filled as every "on" thing. Both rows stay one line: the folders scroll sideways
+   where they do not fit (a phone), the filters wrap under each other only below the width of a phone's row. */
+.folder-row { display: flex; align-items: center; gap: var(--ui-space-1); margin: var(--ui-space-2) 0 var(--ui-space-1); padding: var(--ui-space-1) 0; overflow-x: auto; scrollbar-width: thin; }
+.folder-chip, .filter-chip { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: calc(var(--ui-space-6) + var(--ui-space-1)); padding: 0 var(--ui-space-3); border-radius: var(--ui-round);
+  background: transparent; color: var(--ui-text-soft); font-size: var(--ui-size-label); white-space: nowrap; }
+.folder-chip.on, .filter-chip.on { background: var(--ui-on-fill); border-color: var(--accent); color: var(--ui-on-ink); }
+.folder-chip .fp-icon { width: auto; color: inherit; }
+.folder-chip-name { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+.folder-chip-count { color: var(--muted); font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; }
+.folder-chip.on .folder-chip-count { color: inherit; }
+.folder-chip.folder-add { border-style: dashed; color: var(--muted); }
+.folder-chip-pair { flex: none; display: inline-flex; align-items: center; }
+.folder-chip-pair .folder-chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.folder-more { min-height: calc(var(--ui-space-6) + var(--ui-space-1)); padding: 0 var(--ui-space-2); margin-left: calc(-1 * var(--ui-line-width)); border-radius: 0 var(--ui-round) var(--ui-round) 0; border-color: var(--accent); background: transparent; font-weight: 700; }
+/* A slide being dragged: the folders it can go to are ringed, the one under it filled. */
+body.dragging-slides .folder-chip:not([data-folder="*"]):not(.folder-add) { border-style: dashed; border-color: var(--ui-accent-text); }
+.folder-chip.drop { background: var(--ui-picked); }
+.slides-head { align-items: flex-start; flex-wrap: nowrap; margin: var(--ui-space-1) 0 var(--ui-space-3); }
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); min-width: 0; }
+.filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; }
+.filter-chip-words { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
+.filter-chip-caret { color: var(--muted); font-size: var(--ui-size-caption); }
+.filter-chip.on .filter-chip-caret { color: inherit; }
+.filter-count { color: var(--muted); font-size: var(--ui-size-label); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.filter-count .link-button, .empty .link-button { font-size: inherit; }
+.lib-folder { display: flex; align-items: center; gap: var(--ui-space-1); margin-top: 2px; color: var(--muted); font-size: var(--ui-size-caption); }
+.lib-folder .fp-icon { width: auto; }
+h2.part.dup-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-1) var(--ui-space-2); margin: var(--ui-space-6) 0 var(--ui-space-2); padding-top: var(--ui-space-3); border-top: var(--ui-line-width) solid var(--line); color: var(--text); letter-spacing: 0; }
+h2.part.dup-group small { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-label) var(--ui-font); color: var(--muted); }
+h2.part.dup-group .dup-keep { font-weight: 400; }
+.dup-list { margin: var(--ui-space-2) 0; padding-left: var(--ui-space-6); }
+.dup-list small { color: var(--muted); }
+[draggable="true"] { -webkit-user-drag: element; }
+/* A phone: the filters scroll sideways as the folders do, the count under them. */
+@media (max-width: 700px) {
+  .slides-head { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); }
+  .filter-row { flex-direction: column; align-items: stretch; gap: var(--ui-space-1); }
+  .filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: var(--ui-space-1); max-width: 100%; box-sizing: border-box; }
+  .folder-chip, .filter-chip, .folder-more { min-height: var(--ui-space-8); }
+  .slides-head .list-tools { justify-content: flex-start; margin-left: 0; }
+}
 
 /* ---------------------------------------------------------------- every size (5c)
    The page follows the room it has (a container query on main, so the zoom of ui.scale counts):
@@ -333,7 +370,7 @@ main { container: lib / inline-size; }
   button, .button, select, #search { min-height: 44px; }
   tr.talk .row-more, .talk-card .row-more { min-width: 44px; }  .menu-check { min-height: 44px; }
   .button { display: inline-flex; align-items: center; }
-  h2.part.topic .topic-rename, .card-more, tr.lib .row-more { opacity: 1; }
+  .card-more, tr.lib .row-more { opacity: 1; }
   .card-more { min-height: 44px; min-width: 44px; }
 }
 .export-latest { margin-left: 10px; font-size: var(--ui-size-caption); color: var(--muted); text-decoration: none; white-space: nowrap; }
@@ -385,18 +422,6 @@ body.side-by-side > header.top { grid-column: 1 / -1; }
 .archived-arrow { display: inline-block; width: 1em; color: var(--muted); }
 .archived-head .hint { color: var(--muted); font-size: var(--ui-size-label); }
 .archived-part .talk-card .cover { opacity: 0.8; }
-/* Delete presentations (2026-12-03): their slides as pictures, a box each to delete it too; Archive beside Delete. */
-.delete-talks { width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 48px); }
-.delete-talks .del-group h3 { margin: 14px 0 6px; font-size: var(--ui-size-body); color: var(--muted); }
-.del-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 46vh; overflow: auto; padding: 2px; }
-.del-slide { display: flex; flex-direction: column; gap: var(--ui-space-1); padding: 6px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); cursor: pointer; font-size: var(--ui-size-label); min-width: 0; }
-.del-slide:has(input:checked) { border-color: var(--ui-danger); background: color-mix(in srgb, var(--ui-danger) 8%, transparent); }
-.del-pic { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ui-radius); background: var(--ui-sunken); }
-.del-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.del-line { display: flex; gap: 6px; align-items: center; min-width: 0; }
-.del-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.del-where { color: var(--muted); font-size: var(--ui-size-caption); }
-.del-slide.elsewhere .del-where { color: var(--text); font-weight: 700; }
 .link-button { padding: 0; border: 0; background: none; color: var(--ui-accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
 /* New presentation: a title, the file name folded away. */
 .new-talk { width: min(560px, calc(100vw - 32px)); max-width: none; }
@@ -411,7 +436,7 @@ body.side-by-side > header.top { grid-column: 1 / -1; }
 .library-switch:hover, .library-switch[aria-expanded="true"] { border-color: var(--line); background: var(--panel); }
 .library-caret { color: var(--muted); font-size: var(--ui-size-caption); }
 .library-tag { margin-left: 0; }
-body.library-readonly :is(#new, #import, .topic-rename, .start-strip) { display: none; }
+body.library-readonly :is(#new, #import, .start-strip) { display: none; }
 /* The one component that adds a library: the first visit's welcome and the switcher's dialog. */
 .add-library-part { margin: var(--ui-space-4) 0 0; font-size: var(--ui-size-label); color: var(--muted); font-weight: 700; }
 .add-library .first-run-row { margin-top: var(--ui-space-2); }

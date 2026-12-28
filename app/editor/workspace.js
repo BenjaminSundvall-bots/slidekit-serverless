@@ -747,11 +747,10 @@
       setTimeout(() => startRename(null, true), 0);
     }
 
-    // The slide on screen, said in the bar's free room: its title (else its file's name), its
-    // path small and grey (a click copies it), and how many presentations show it (a click
-    // lists them, each opening that presentation at this slide).
-    // They live in the status bar at the bottom (as PowerPoint's): "Slide 4 of 16", the layout, the
-    // file, where it is used; at its right, Notes (fold the strip) and Outlines (Shift+F9).
+    // The slide on screen, said in the status bar at the bottom (as PowerPoint's): "Slide 4 of 16", the layout, and
+    // how many presentations show it (a click lists them, each opening that presentation at this slide). (Where its
+    // file is kept is under the slide, with Move to folder…: footer.js place, 2026-12-28.)
+    //  at its right, Notes (fold the strip) and Outlines (Shift+F9).
     const info = el("span", { className: "ws-slide-info" });
     const where = el("span", { className: "ws-where" });
     const notesToggle = button("Notes", "Fold the speaker notes away, or open them (View → Speaker notes)", () => window.SlideManuscript && window.SlideManuscript.fold(), "ws-status-b ws-notes-toggle");
@@ -772,9 +771,6 @@
       const users = (slide.shared && slide.shared.users) || [];
       const talks = new Set(users.map((u) => u.talk)).size + 1;
       const others = [...new Set(users.map((u) => u.title))];
-      const path = button(`slides/${slide.file}`, "The slide's file: click to copy its path", async () => {
-        try { await navigator.clipboard.writeText(`slides/${slide.file}`); api.toast(`Copied slides/${slide.file}`); } catch (error) { getSelection().selectAllChildren(path); }
-      }, "ws-slide-path");
       // How many presentations show it, as a number with a small mark; hovering says which, a click lists them to jump to.
       // (The panel, editor/uses.js, lists every place and the slide's likely copies.)
       const used = button("", (talks > 1 ? `Used in ${talks} presentations: this one, ${others.join(", ")}.` : "Used only in this presentation.") + " Click to see every place, open one, and find copies of this slide.", async (event) => {
@@ -788,7 +784,7 @@
       used.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="4.5" width="8" height="6" rx="1"/><path d="M5 2.5h8a1 1 0 0 1 1 1v5.5"/></svg>';
       used.append(el("span", { className: "ws-used-words" }, "Used in "), String(talks));
       used.setAttribute("aria-label", used.title);
-      info.replaceChildren(path, used);
+      info.replaceChildren(used);
       placeUsed(used);
     }
     // The same button on a phone, which has no status bar: first in the row of tools (shown there only while the slide

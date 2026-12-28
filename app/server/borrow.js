@@ -148,8 +148,8 @@
     const id = S.ids.fresh(state.ids);
     state.ids.add(id);
     text = S.deck.with_id(text, id);
-    const topic = py.path.dirname(py.path.dirname(key)) || "borrowed";
-    const target = py.path.join(dst_root, "slides", topic, id);
+    // (A copy stands directly in slides/, in no folder: the folders of the library it came from are that library's.)
+    const target = py.path.join(dst_root, "slides", id);
     await S.deck.copy_tree(folder, target, { ignore: [S.deck.THUMB_FILE, borrow.FILE, "__pycache__"] });
     await fs.write(py.path.join(target, S.deck.SLIDE_FILE), text);
     const version = await borrow.version(src_root, folder);
