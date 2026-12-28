@@ -3769,3 +3769,7 @@ Where the tool is served at the address its GitHub App comes back to, the dialog
 ## 2026-12-28 — The name box no longer offers "Rename the folder too…"
 
 A presentation's folder is its id, random words that stay for good so that nothing naming it breaks; its title is the name people see. The button beside the title box renamed the folder, which is the one thing the ids exist to make unnecessary. Removed from the editor (`workspace.js`); the route `/api/rename-talk` stays, no page calls it now. Rejected: keeping it for people who browse the files by hand (an index of id → title serves them better and breaks nothing). Benjamin asked for it.
+
+## 2026-12-28 — Any library that is not open can be removed; one that is only on this device asks for its name
+
+The switcher's "Remove from this device" listed only libraries added from GitHub. It lists every library but the open one now. One with a copy on GitHub is asked about once, and again when it holds versions GitHub lacks (as before). One that is only on this device is the only copy: the question says so, points at Back up to GitHub, and the name must be typed before "Delete it for good" works; the backend refuses it unless forced (`local: true`). The open library is still never removed (open another first). Rejected: a plain confirmation (too easy to press through for the one deletion that cannot be undone); a bin with a delay (the browser's storage is the only place it could live, which is no safer). Benjamin asked for removal and for the guard.

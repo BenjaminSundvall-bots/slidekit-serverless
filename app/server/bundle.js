@@ -15209,10 +15209,14 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
         // Only one that was added from GitHub (it can be added again), never the open one, never with versions GitHub lacks.
         const [root_, builtin] = await libraries.root_of(text("path"));
         const found = await libraries.info(root_);
-        if (builtin || !Object.keys(found).length) throw new libraries.Refused("Only a library that was added from GitHub can be removed here.");
+        // (2026-12-28: one made on this device too. Without a copy on GitHub it is the only copy: refused unless forced,
+        // and the page asks for its name to be typed first.)
+        if (builtin) throw new libraries.Refused("The examples come with the tool: they cannot be removed.");
+        void found;
         if (py.path.normpath(root_) === py.path.normpath(deck.HOME)) throw new libraries.Refused("That library is open: open another one first.");
         const follows = await S.git.upstream(root_), head = (await S.git.head(root_)).oid, theirs = follows ? await S.git.resolve_ref(root_, follows.ref) : null;
-        if (request.force !== true && (!theirs || (head !== theirs && !(await S.git.is_ancestor(root_, head, theirs))))) {
+        if (request.force !== true && !theirs) return h.send_json({ error: "That library is only on this device: removing it deletes the only copy.", local: true }, 409);
+        if (request.force !== true && head !== theirs && !(await S.git.is_ancestor(root_, head, theirs))) {
           return h.send_json({ error: "That library has versions here that are not on GitHub yet: they would be lost.", unsent: true }, 409);
         }
         await S.sync.alone(() => fs.rmtree(root_));

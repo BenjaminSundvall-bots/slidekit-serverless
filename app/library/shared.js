@@ -184,7 +184,7 @@
     let list;
     try { list = await libraries(); } catch (error) { return say(error.message, true); }
     const here = list.find((l) => l.open), s = (where && where.shared) || {};
-    const removable = list.filter((l) => !l.open && !l.own);
+    const removable = list.filter((l) => !l.open);
     window.SlideMenu.open(anchor, [
       { heading: "Libraries on this device" },
       ...list.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : ""), note: l.from ? `github.com/${l.from}` : "on this device only", radio: true, on: l.open, run: () => { if (!l.open) open(l); } })),
@@ -196,13 +196,22 @@
           if (!answer) return;
           try { await post("/api/libraries/trust", { path: here.path, trusted: answer === "trust" }); again(); } catch (error) { say(error.message, true); }
         } }] : []),
-      ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library that was added from GitHub off this device; its repository on GitHub is not touched",
-        sub: removable.map((l) => ({ label: l.name, aside: l.tag, run: () => remove(l) })) }] : []),
+      ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library off this device. One that is on GitHub stays there; one that is only here is asked about twice",
+        sub: removable.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : "only here"), run: () => remove(l) })) }] : []),
       "-",
       { label: "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
     ], { gap: 4, label: "Libraries", focus: true });
   }
   async function remove(library, force = false) {
+    // One that is only on this device: its name typed, since nothing else has a copy.
+    if (!force && !library.from) {
+      const typed = await core.ask({ title: `Delete ${library.name} for good?`, action: "Delete it for good", danger: true,
+        text: [`${library.name} is only on this device. Nothing else has a copy, so its presentations and slides cannot be brought back.`, "To keep them, open it and choose Back up to GitHub first."],
+        fields: [{ name: "name", label: `Type ${library.name} to delete it`, placeholder: library.name }],
+        check: (v) => (v.name === library.name ? "" : `Type ${library.name} exactly, or Cancel.`) });
+      if (!typed) return;
+      return remove(library, true);
+    }
     if (!force && !(await core.ask({ title: `Remove ${library.name} from this device?`, action: "Remove it", danger: true,
       text: `The copy of ${library.from || library.name} on this device goes. Its repository on GitHub is not touched, and it can be added again. Slides you copied from it stay in your libraries.` }))) return;
     try { await post("/api/libraries/remove", { path: library.path, force }); say(`${library.name} is no longer on this device.`); load(); }
