@@ -829,7 +829,16 @@
   // folder's name as people read it, where a slide is in a few words.
   const folders = () => (window.SlideFolders ? Promise.resolve(window.SlideFolders) : load("/core/folders.js").then(() => window.SlideFolders));
 
-  window.SlideCore = { get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  /** What waits to be sent to the other copy, and when it goes (GET /api/sync/brief's ahead, due, busy, auto): the
+   *  library's status line and the editor's cloud say the same. "" when nothing waits. */
+  const unsent = (brief) => {
+    if (!brief || !(brief.ahead > 0)) return "";
+    const n = `${brief.ahead} version${brief.ahead === 1 ? "" : "s"}`;
+    if (!brief.auto) return `${n} not sent: sending by itself is off`;
+    if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
+    return `${n} saved here, sent in under a minute`;
+  };
+  window.SlideCore = { unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,

@@ -312,7 +312,15 @@ if (process.argv[2] === "--device") {
 
     // ---- B removes L1 from the device
     r = await B.raw("POST", "/api/libraries/remove", { path: "/lib/mine" });
-    ok("a library made here cannot be removed this way", r.status === 400 && /added from GitHub/.test(r.json.error), J(r.json));
+    ok("the open library is not removed", r.status === 400 && /is open/.test(r.json.error), J(r.json));
+    // (2026-12-28) One made on this device, not open: the only copy, so refused until forced.
+    a = await B.post("/api/libraries/new", { name: "scratch" });
+    const scratch = a.path || "/lib/scratch";
+    await B.post("/api/libraries/open", { path: "/lib/mine" });
+    r = await B.raw("POST", "/api/libraries/remove", { path: scratch });
+    ok("a library that is only on this device is not removed without being forced", r.status === 409 && r.json.local === true && /only on this device/.test(r.json.error), J(r.json));
+    a = await B.post("/api/libraries/remove", { path: scratch, force: true });
+    ok("forced, it goes", a.removed === scratch && !row(a.libraries, scratch), J(a).slice(0, 300));
     a = await B.post("/api/libraries/remove", { path: "/lib/talks" });
     ok("the added library is taken off the device", a.removed === "/lib/talks" && !fs.existsSync(L1) && !row(a.libraries, "/lib/talks") && config().shared.info["/lib/talks"] === undefined && !config().libraries.includes("/lib/talks"), J(a).slice(0, 300));
     a = await B.get("/api/borrowed");

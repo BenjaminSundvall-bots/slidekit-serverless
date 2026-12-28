@@ -15541,10 +15541,14 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
         // Only one that was added from GitHub (it can be added again), never the open one, never with versions GitHub lacks.
         const [root_, builtin] = await libraries.root_of(text("path"));
         const found = await libraries.info(root_);
-        if (builtin || !Object.keys(found).length) throw new libraries.Refused("Only a library that was added from GitHub can be removed here.");
+        // (2026-12-28: one made on this device too. Without a copy on GitHub it is the only copy: refused unless forced,
+        // and the page asks for its name to be typed first.)
+        if (builtin) throw new libraries.Refused("The examples come with the tool: they cannot be removed.");
+        void found;
         if (py.path.normpath(root_) === py.path.normpath(deck.HOME)) throw new libraries.Refused("That library is open: open another one first.");
         const follows = await S.git.upstream(root_), head = (await S.git.head(root_)).oid, theirs = follows ? await S.git.resolve_ref(root_, follows.ref) : null;
-        if (request.force !== true && (!theirs || (head !== theirs && !(await S.git.is_ancestor(root_, head, theirs))))) {
+        if (request.force !== true && !theirs) return h.send_json({ error: "That library is only on this device: removing it deletes the only copy.", local: true }, 409);
+        if (request.force !== true && head !== theirs && !(await S.git.is_ancestor(root_, head, theirs))) {
           return h.send_json({ error: "That library has versions here that are not on GitHub yet: they would be lost.", unsent: true }, 409);
         }
         await S.sync.alone(() => fs.rmtree(root_));
@@ -17527,7 +17531,11 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     // FETCH_HEAD). For the library page's "Backed up to owner/name · when" (Back up to GitHub, 2026-12-27).)
     const got = await sync.git("remote", "get-url", remote), at = got[0] ? S.github.parse(got[1].trim()) : null;
     const fetched = py.path.join(await sync.top(), ".git", "FETCH_HEAD");
-    return { upstream: true, ahead: known && /^\d+$/.test(out.trim()) ? parseInt(out.trim(), 10) : 0, pushed: STATE.pushed,
+    // (here: `due`, in how many seconds the watcher sends what waits: a minute after the last version (0: at its next turn);
+    // `busy`, a turn is under way. For "sent in under a minute" beside the count, 2026-12-28.)
+    const count = known && /^\d+$/.test(out.trim()) ? parseInt(out.trim(), 10) : 0;
+    const newest = count ? parseInt((await sync.git("log", "-1", "--format=%ct"))[1].trim() || "0", 10) || 0 : 0;
+    return { upstream: true, ahead: count, pushed: STATE.pushed, due: count ? Math.max(0, Math.ceil(newest + sync.PUSH_DELAY - py.time())) : 0, busy: !!STATE.thread,
       problem: STATE.error, paused: STATE.paused, auto: (await sync.settings()).auto,
       signed_out: (await S.github.describe()).signed_out, repo: at ? `${at.owner}/${at.repo}` : "", synced: STATE.pushed || (await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0) };  // (not "error": the page's get() takes that for a failed request)
   };

@@ -759,6 +759,28 @@
   const released = () => { if (holding) setTimeout(() => { holding = 0; if (owed) { owed = false; draw(); } }); };
   window.addEventListener("pointerup", released, true);
   window.addEventListener("pointercancel", released, true);
+  // The search in the popup's head: while it holds words, the body is every tab's settings that have them all
+  // (in the name, the explanation or a choice), under their tab's name; the keys keep their own search, in Keys.
+  let query = "";
+  function found() {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const has = (el, title = "") => { const text = title.toLowerCase() + " " + el.textContent.toLowerCase() + " " + [...el.querySelectorAll("input[placeholder], [title], [aria-label]")].map((e) => (e.getAttribute("aria-label") || "") + " " + (e.title || "")).join(" ").toLowerCase(); return words.every((w) => text.includes(w)); };
+    const out = [];
+    for (const [id, title, make] of [["colours", "Colours", coloursTab], ["fonts", "Fonts and size", fontsTab], ["layout", "Editing and presenting", layoutTab], ["history", "History", historyTab]]) {
+      const kept = [].concat(make()).filter((node) => node && node.nodeType === 1).filter((node) => {
+        const rows = node.matches(".prefs-row") ? [] : [...node.querySelectorAll(".prefs-row")];
+        if (!rows.length) return has(node, title) && (node.matches(".prefs-row") || node.querySelector("input, select, button"));
+        let any = false;
+        rows.forEach((r) => { const ok = has(r, title); r.hidden = !ok; any = any || ok; });
+        return any;
+      });
+      if (kept.length) out.push(h("h3", { className: "prefs-found-in" }, button(title, `Open ${title}`, () => { query = ""; tab = id; draw(); }, "link-button")), ...kept);
+    }
+    const keyHit = words.length && Object.keys(data.defaults).some((k) => k.startsWith("keys.") && words.every((w) => k.toLowerCase().includes(w)));
+    if (keyHit || /^(key|keys|shortcut|shortcuts)$/.test(query.trim().toLowerCase())) out.push(h("h3", { className: "prefs-found-in" }, button("Keys", "The keys have their own search", () => { query = ""; tab = "keys"; draw(); }, "link-button")), h("p", { className: "prefs-found-none" }, "Keys are searched in the Keys tab, by action or by the key itself."));
+    if (!out.length) out.push(h("p", { className: "prefs-found-none" }, `Nothing in Preferences has “${query.trim()}”.`));
+    return out;
+  }
   function draw() {
     if (!pop) return;
     if (holding && performance.now() - holding < 1000) { if (!owed) setTimeout(() => { if (owed) { owed = false; draw(); } }, 1000); owed = true; return; }
@@ -771,11 +793,11 @@
     const typing = pop.contains(was) && was.matches("input[type=text][aria-label], input[type=search][aria-label]")
       ? { label: was.getAttribute("aria-label"), value: was.value, start: was.selectionStart, end: was.selectionEnd } : null;
     const tabs = h("div", { className: "prefs-tabs", role: "tablist" }, ...TABS.map(([id, text]) => {
-      const b = button(text, "", () => { if (editing) { saveNow(); editing = null; preview(null); } tab = id; draw(); });
+      const b = button(text, "", () => { if (editing) { saveNow(); editing = null; preview(null); } tab = id; query = ""; draw(); });
       b.setAttribute("role", "tab");
       b.dataset.tab = id;
-      b.classList.toggle("on", tab === id);
-      b.setAttribute("aria-selected", String(tab === id));
+      b.classList.toggle("on", tab === id && !query.trim());
+      b.setAttribute("aria-selected", String(tab === id && !query.trim()));
       return b;
     }));
     const keys = TABS.find((t) => t[0] === tab)[2]();
@@ -783,16 +805,19 @@
     const whole = data.problems.filter((p) => !p.key || !(p.key in data.defaults));
     const body = h("div", { className: "prefs-body" },
       ...whole.map((p) => h("div", { className: "prefs-warn" }, p.key ? `${p.key} in your file: ${p.message}; ignored.` : p.message)),
-      ...[].concat(tab === "colours" ? coloursTab() : tab === "fonts" ? fontsTab() : tab === "layout" ? layoutTab() : tab === "history" ? historyTab() : tab === "about" ? aboutTab() : keysTab()));
+      ...[].concat(query.trim() ? found() : tab === "colours" ? coloursTab() : tab === "fonts" ? fontsTab() : tab === "layout" ? layoutTab() : tab === "history" ? historyTab() : tab === "about" ? aboutTab() : keysTab()));
     note = h("span", { className: "prefs-note" + (said.bad ? " bad" : ""), role: "status" }, said.text);
     if (unopened) body.prepend(pathToCopy());
     pop.replaceChildren(
       h("div", { className: "prefs-head" }, h("b", {}, "Preferences"), // (the file's place: this button's tooltip, and About)
         button(`Open ${fileName()}…`, `Open your preferences file in this computer's editor for it: ${data.file_path}`, openFile, "prefs-open-file"),
-        h("span", { className: "prefs-gap" }), button("✕", "Close (Esc)", close, "prefs-close")),
+        (() => { const s = h("input", { type: "search", className: "prefs-search", placeholder: "Search", value: query, autocomplete: "off", spellcheck: false, ariaLabel: "Search preferences" });
+          s.addEventListener("input", () => { query = s.value; if (editing && query.trim()) { saveNow(); editing = null; preview(null); } draw(); });
+          return s; })(),
+        button("✕", "Close (Esc)", close, "prefs-close")),
       tabs, body,
       h("div", { className: "prefs-foot" }, note, h("span", { className: "prefs-gap" }),
-        editing ? null : button(tab === "keys" ? "Reset all keys" : "Reset this tab", mine.length ? `Back to the defaults: ${mine.join(", ")}` : "Everything here is at its default", () => reset(mine), "prefs-reset-tab")));
+        editing || query.trim() ? null : button(tab === "keys" ? "Reset all keys" : "Reset this tab", mine.length ? `Back to the defaults: ${mine.join(", ")}` : "Everything here is at its default", () => reset(mine), "prefs-reset-tab")));
     if (!mine.length && pop.querySelector(".prefs-reset-tab")) pop.querySelector(".prefs-reset-tab").disabled = true;
     body.scrollTop = keep;
     const again = typing && [...pop.querySelectorAll("input")].find((one) => one.getAttribute("aria-label") === typing.label);

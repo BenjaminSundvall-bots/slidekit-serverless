@@ -34,9 +34,13 @@
 .bk-repo:hover { background: var(--ui-hover); }
 .bk-repo:has(input:checked) { background: var(--ui-picked); }
 .bk-repo input { flex: none; margin: 0; accent-color: var(--ui-accent-text); }
-.bk-repo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.bk-repo-owner { font-weight: 400; color: var(--ui-muted); }
-.bk-tag { flex: none; padding: 0 6px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); color: var(--ui-muted); font-size: var(--ui-size-caption); line-height: 1.6; }
+.bk-repo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bk-repo-name { font-weight: 700; overflow-wrap: anywhere; }
+.bk-repo-facts { color: var(--ui-muted); font-size: var(--ui-size-caption); overflow-wrap: anywhere; }
+/* One repository: nothing to choose, so no radio button and no highlight. */
+.bk-repo.only { cursor: default; }
+.bk-repo.only, .bk-repo.only:hover, .bk-repo.only:has(input:checked) { background: none; }
+.bk-repo.only input { position: absolute; opacity: 0; pointer-events: none; }
 .bk-other { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-size-label); }
 .bk :is(a, button, input):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (any-pointer: coarse) {
@@ -177,9 +181,10 @@ window.SlideBackup = (() => {
       const radio = h("input", { type: "radio", name: group, value: r.name, checked: r.name === chosen });
       radio.addEventListener("change", () => { chosen = r.name; typedRow.hidden = true; typed.value = ""; });
       const cut = r.name.lastIndexOf("/");
-      return h("label", { className: "bk-repo", title: r.empty ? "Nothing is in it yet" : "" }, radio,
-        h("span", { className: "bk-repo-name" }, h("span", { className: "bk-repo-owner" }, r.name.slice(0, cut + 1)), r.name.slice(cut + 1)),
-        r.empty ? h("span", { className: "bk-tag" }, "empty") : null, r.push === false ? h("span", { className: "bk-tag" }, "read only") : null, h("span", { className: "bk-tag" }, r.private ? "private" : "public"));
+      // (Two lines: the repository's own name whole, then whose it is and what it is, small.)
+      const facts = [r.name.slice(0, cut), r.private ? "private" : "public", r.empty ? "empty" : "", r.push === false ? "read only" : ""].filter(Boolean).join(" · ");
+      return h("label", { className: "bk-repo" + (sorted.length === 1 ? " only" : "") }, radio,
+        h("span", { className: "bk-repo-text" }, h("span", { className: "bk-repo-name" }, r.name.slice(cut + 1)), h("span", { className: "bk-repo-facts" }, facts)));
     });
     const list = h("div", { className: "bk-repo-list", role: "radiogroup", ariaLabel: "Repositories on GitHub" }, ...rows);
     if (sorted.length > 8) {
@@ -2707,7 +2712,16 @@ window.SlideConvert = (() => {
   // folder's name as people read it, where a slide is in a few words.
   const folders = () => (window.SlideFolders ? Promise.resolve(window.SlideFolders) : load("/core/folders.js").then(() => window.SlideFolders));
 
-  window.SlideCore = { get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  /** What waits to be sent to the other copy, and when it goes (GET /api/sync/brief's ahead, due, busy, auto): the
+   *  library's status line and the editor's cloud say the same. "" when nothing waits. */
+  const unsent = (brief) => {
+    if (!brief || !(brief.ahead > 0)) return "";
+    const n = `${brief.ahead} version${brief.ahead === 1 ? "" : "s"}`;
+    if (!brief.auto) return `${n} not sent: sending by itself is off`;
+    if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
+    return `${n} saved here, sent in under a minute`;
+  };
+  window.SlideCore = { unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
@@ -6165,6 +6179,15 @@ window.SlideOtherDevice = (() => {
 .prefs-pop input[type="checkbox"], .prefs-pop input[type="radio"], .prefs-pop input[type="range"] { accent-color: var(--ui-accent); }
 .prefs-share { display: inline-flex; align-items: center; gap: 6px; }
 .prefs-share output { color: var(--ui-muted); font-size: var(--ui-size-label); white-space: nowrap; }
+
+/* The search in the head, and what it finds: each tab's name over its settings that match. */
+.prefs-head { flex-wrap: wrap; align-items: center; }
+.prefs-search { flex: 1 1 120px; min-width: 0; }
+.prefs-found-in { margin: var(--ui-space-3) 0 0; font-size: var(--ui-size-caption); font-weight: 400; }
+.prefs-found-in:first-child { margin-top: 0; }
+.prefs-found-none { color: var(--ui-muted); }
+.prefs-row[hidden] { display: none; }
+.prefs-pop .prefs-found-in button { padding: 0; border: 0; background: none; min-height: 0; color: var(--ui-muted); font: inherit; text-decoration: underline; cursor: pointer; }
 // prefs.js: the Preferences popup, opened by the cog in a page's bar (core.js loads this file
 // and prefs.css only then). It reads and writes ~/.config/slide-deck/settings.json through
 // the server (app/backend/prefs.py), which holds only what differs from the defaults in
@@ -6926,6 +6949,28 @@ window.SlideOtherDevice = (() => {
   const released = () => { if (holding) setTimeout(() => { holding = 0; if (owed) { owed = false; draw(); } }); };
   window.addEventListener("pointerup", released, true);
   window.addEventListener("pointercancel", released, true);
+  // The search in the popup's head: while it holds words, the body is every tab's settings that have them all
+  // (in the name, the explanation or a choice), under their tab's name; the keys keep their own search, in Keys.
+  let query = "";
+  function found() {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const has = (el, title = "") => { const text = title.toLowerCase() + " " + el.textContent.toLowerCase() + " " + [...el.querySelectorAll("input[placeholder], [title], [aria-label]")].map((e) => (e.getAttribute("aria-label") || "") + " " + (e.title || "")).join(" ").toLowerCase(); return words.every((w) => text.includes(w)); };
+    const out = [];
+    for (const [id, title, make] of [["colours", "Colours", coloursTab], ["fonts", "Fonts and size", fontsTab], ["layout", "Editing and presenting", layoutTab], ["history", "History", historyTab]]) {
+      const kept = [].concat(make()).filter((node) => node && node.nodeType === 1).filter((node) => {
+        const rows = node.matches(".prefs-row") ? [] : [...node.querySelectorAll(".prefs-row")];
+        if (!rows.length) return has(node, title) && (node.matches(".prefs-row") || node.querySelector("input, select, button"));
+        let any = false;
+        rows.forEach((r) => { const ok = has(r, title); r.hidden = !ok; any = any || ok; });
+        return any;
+      });
+      if (kept.length) out.push(h("h3", { className: "prefs-found-in" }, button(title, `Open ${title}`, () => { query = ""; tab = id; draw(); }, "link-button")), ...kept);
+    }
+    const keyHit = words.length && Object.keys(data.defaults).some((k) => k.startsWith("keys.") && words.every((w) => k.toLowerCase().includes(w)));
+    if (keyHit || /^(key|keys|shortcut|shortcuts)$/.test(query.trim().toLowerCase())) out.push(h("h3", { className: "prefs-found-in" }, button("Keys", "The keys have their own search", () => { query = ""; tab = "keys"; draw(); }, "link-button")), h("p", { className: "prefs-found-none" }, "Keys are searched in the Keys tab, by action or by the key itself."));
+    if (!out.length) out.push(h("p", { className: "prefs-found-none" }, `Nothing in Preferences has “${query.trim()}”.`));
+    return out;
+  }
   function draw() {
     if (!pop) return;
     if (holding && performance.now() - holding < 1000) { if (!owed) setTimeout(() => { if (owed) { owed = false; draw(); } }, 1000); owed = true; return; }
@@ -6938,11 +6983,11 @@ window.SlideOtherDevice = (() => {
     const typing = pop.contains(was) && was.matches("input[type=text][aria-label], input[type=search][aria-label]")
       ? { label: was.getAttribute("aria-label"), value: was.value, start: was.selectionStart, end: was.selectionEnd } : null;
     const tabs = h("div", { className: "prefs-tabs", role: "tablist" }, ...TABS.map(([id, text]) => {
-      const b = button(text, "", () => { if (editing) { saveNow(); editing = null; preview(null); } tab = id; draw(); });
+      const b = button(text, "", () => { if (editing) { saveNow(); editing = null; preview(null); } tab = id; query = ""; draw(); });
       b.setAttribute("role", "tab");
       b.dataset.tab = id;
-      b.classList.toggle("on", tab === id);
-      b.setAttribute("aria-selected", String(tab === id));
+      b.classList.toggle("on", tab === id && !query.trim());
+      b.setAttribute("aria-selected", String(tab === id && !query.trim()));
       return b;
     }));
     const keys = TABS.find((t) => t[0] === tab)[2]();
@@ -6950,16 +6995,19 @@ window.SlideOtherDevice = (() => {
     const whole = data.problems.filter((p) => !p.key || !(p.key in data.defaults));
     const body = h("div", { className: "prefs-body" },
       ...whole.map((p) => h("div", { className: "prefs-warn" }, p.key ? `${p.key} in your file: ${p.message}; ignored.` : p.message)),
-      ...[].concat(tab === "colours" ? coloursTab() : tab === "fonts" ? fontsTab() : tab === "layout" ? layoutTab() : tab === "history" ? historyTab() : tab === "about" ? aboutTab() : keysTab()));
+      ...[].concat(query.trim() ? found() : tab === "colours" ? coloursTab() : tab === "fonts" ? fontsTab() : tab === "layout" ? layoutTab() : tab === "history" ? historyTab() : tab === "about" ? aboutTab() : keysTab()));
     note = h("span", { className: "prefs-note" + (said.bad ? " bad" : ""), role: "status" }, said.text);
     if (unopened) body.prepend(pathToCopy());
     pop.replaceChildren(
       h("div", { className: "prefs-head" }, h("b", {}, "Preferences"), // (the file's place: this button's tooltip, and About)
         button(`Open ${fileName()}…`, `Open your preferences file in this computer's editor for it: ${data.file_path}`, openFile, "prefs-open-file"),
-        h("span", { className: "prefs-gap" }), button("✕", "Close (Esc)", close, "prefs-close")),
+        (() => { const s = h("input", { type: "search", className: "prefs-search", placeholder: "Search", value: query, autocomplete: "off", spellcheck: false, ariaLabel: "Search preferences" });
+          s.addEventListener("input", () => { query = s.value; if (editing && query.trim()) { saveNow(); editing = null; preview(null); } draw(); });
+          return s; })(),
+        button("✕", "Close (Esc)", close, "prefs-close")),
       tabs, body,
       h("div", { className: "prefs-foot" }, note, h("span", { className: "prefs-gap" }),
-        editing ? null : button(tab === "keys" ? "Reset all keys" : "Reset this tab", mine.length ? `Back to the defaults: ${mine.join(", ")}` : "Everything here is at its default", () => reset(mine), "prefs-reset-tab")));
+        editing || query.trim() ? null : button(tab === "keys" ? "Reset all keys" : "Reset this tab", mine.length ? `Back to the defaults: ${mine.join(", ")}` : "Everything here is at its default", () => reset(mine), "prefs-reset-tab")));
     if (!mine.length && pop.querySelector(".prefs-reset-tab")) pop.querySelector(".prefs-reset-tab").disabled = true;
     body.scrollTop = keep;
     const again = typing && [...pop.querySelectorAll("input")].find((one) => one.getAttribute("aria-label") === typing.label);
@@ -29550,7 +29598,7 @@ window.SlideSaveStatus = (() => {
     if (brief.signed_out) return "signed out of GitHub: sign in again from the library page (your work is saved here)";
     if (brief.paused) return "syncing is paused: the other copy changed the same lines (History says which)";
     if (brief.problem) return "not synced: " + brief.problem;
-    if (brief.ahead > 0) return versions(brief.ahead) + " to send" + (brief.auto ? "" : " (syncing by itself is off)");
+    if (brief.ahead > 0) return window.SlideCore.unsent(brief);
     if (how.manual || how.open) return "not a version yet, so nothing to send";
     return "synced" + (brief.pushed ? " " + clock(new Date(brief.pushed * 1000)) : "");
   }
@@ -39768,12 +39816,13 @@ button.borrowed-update:hover { background: var(--panel); }
     } else if (brief.problem) {
       line.append("Backup failed: " + brief.problem.replace(/\.$/, "") + " · ", retry("Try again", "Bring in what GitHub has, then send what it lacks"));
     } else {
-      line.append("Backed up to ", repo, brief.ahead ? ` · ${brief.ahead} version${brief.ahead === 1 ? "" : "s"} not sent yet · ` : ` · ${core.ago(brief.synced)}`,
-        brief.ahead ? retry("Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after the last change)" : "")) : "");
+      line.append("Backed up to ", repo, brief.ahead ? ` · ${core.unsent(brief)} · ` : ` · ${core.ago(brief.synced)}`,
+        brief.ahead ? retry("Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after your last change)" : "")) : "");
     }
     document.getElementById("status").append(line);
     clearInterval(backUpTimer);
-    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) backUp(); }, 60000);
+    // (Every ten seconds while versions wait: asking is what lets the worker send them, and the line follows.)
+    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) backUp(); }, brief && brief.ahead > 0 ? 10000 : 60000);
   }
   function firstRun(where) {
     if (HOSTED) local.set("library:made", !where.first);
@@ -40309,7 +40358,7 @@ button.borrowed-update:hover { background: var(--panel); }
     let list;
     try { list = await libraries(); } catch (error) { return say(error.message, true); }
     const here = list.find((l) => l.open), s = (where && where.shared) || {};
-    const removable = list.filter((l) => !l.open && !l.own);
+    const removable = list.filter((l) => !l.open);
     window.SlideMenu.open(anchor, [
       { heading: "Libraries on this device" },
       ...list.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : ""), note: l.from ? `github.com/${l.from}` : "on this device only", radio: true, on: l.open, run: () => { if (!l.open) open(l); } })),
@@ -40321,13 +40370,22 @@ button.borrowed-update:hover { background: var(--panel); }
           if (!answer) return;
           try { await post("/api/libraries/trust", { path: here.path, trusted: answer === "trust" }); again(); } catch (error) { say(error.message, true); }
         } }] : []),
-      ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library that was added from GitHub off this device; its repository on GitHub is not touched",
-        sub: removable.map((l) => ({ label: l.name, aside: l.tag, run: () => remove(l) })) }] : []),
+      ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library off this device. One that is on GitHub stays there; one that is only here is asked about twice",
+        sub: removable.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : "only here"), run: () => remove(l) })) }] : []),
       "-",
       { label: "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
     ], { gap: 4, label: "Libraries", focus: true });
   }
   async function remove(library, force = false) {
+    // One that is only on this device: its name typed, since nothing else has a copy.
+    if (!force && !library.from) {
+      const typed = await core.ask({ title: `Delete ${library.name} for good?`, action: "Delete it for good", danger: true,
+        text: [`${library.name} is only on this device. Nothing else has a copy, so its presentations and slides cannot be brought back.`, "To keep them, open it and choose Back up to GitHub first."],
+        fields: [{ name: "name", label: `Type ${library.name} to delete it`, placeholder: library.name }],
+        check: (v) => (v.name === library.name ? "" : `Type ${library.name} exactly, or Cancel.`) });
+      if (!typed) return;
+      return remove(library, true);
+    }
     if (!force && !(await core.ask({ title: `Remove ${library.name} from this device?`, action: "Remove it", danger: true,
       text: `The copy of ${library.from || library.name} on this device goes. Its repository on GitHub is not touched, and it can be added again. Slides you copied from it stay in your libraries.` }))) return;
     try { await post("/api/libraries/remove", { path: library.path, force }); say(`${library.name} is no longer on this device.`); load(); }

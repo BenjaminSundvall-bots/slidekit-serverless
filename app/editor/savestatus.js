@@ -69,7 +69,7 @@ window.SlideSaveStatus = (() => {
     if (brief.signed_out) return "signed out of GitHub: sign in again from the library page (your work is saved here)";
     if (brief.paused) return "syncing is paused: the other copy changed the same lines (History says which)";
     if (brief.problem) return "not synced: " + brief.problem;
-    if (brief.ahead > 0) return versions(brief.ahead) + " to send" + (brief.auto ? "" : " (syncing by itself is off)");
+    if (brief.ahead > 0) return window.SlideCore.unsent(brief);
     if (how.manual || how.open) return "not a version yet, so nothing to send";
     return "synced" + (brief.pushed ? " " + clock(new Date(brief.pushed * 1000)) : "");
   }
