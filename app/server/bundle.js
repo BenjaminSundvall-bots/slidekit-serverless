@@ -17167,7 +17167,11 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     // FETCH_HEAD). For the library page's "Backed up to owner/name · when" (Back up to GitHub, 2026-12-27).)
     const got = await sync.git("remote", "get-url", remote), at = got[0] ? S.github.parse(got[1].trim()) : null;
     const fetched = py.path.join(await sync.top(), ".git", "FETCH_HEAD");
-    return { upstream: true, ahead: known && /^\d+$/.test(out.trim()) ? parseInt(out.trim(), 10) : 0, pushed: STATE.pushed,
+    // (here: `due`, in how many seconds the watcher sends what waits: a minute after the last version (0: at its next turn);
+    // `busy`, a turn is under way. For "sent in under a minute" beside the count, 2026-12-28.)
+    const count = known && /^\d+$/.test(out.trim()) ? parseInt(out.trim(), 10) : 0;
+    const newest = count ? parseInt((await sync.git("log", "-1", "--format=%ct"))[1].trim() || "0", 10) || 0 : 0;
+    return { upstream: true, ahead: count, pushed: STATE.pushed, due: count ? Math.max(0, Math.ceil(newest + sync.PUSH_DELAY - py.time())) : 0, busy: !!STATE.thread,
       problem: STATE.error, paused: STATE.paused, auto: (await sync.settings()).auto,
       signed_out: (await S.github.describe()).signed_out, repo: at ? `${at.owner}/${at.repo}` : "", synced: STATE.pushed || (await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0) };  // (not "error": the page's get() takes that for a failed request)
   };

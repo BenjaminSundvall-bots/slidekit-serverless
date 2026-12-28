@@ -1005,12 +1005,13 @@
     } else if (brief.problem) {
       line.append("Backup failed: " + brief.problem.replace(/\.$/, "") + " · ", retry("Try again", "Bring in what GitHub has, then send what it lacks"));
     } else {
-      line.append("Backed up to ", repo, brief.ahead ? ` · ${brief.ahead} version${brief.ahead === 1 ? "" : "s"} not sent yet · ` : ` · ${core.ago(brief.synced)}`,
-        brief.ahead ? retry("Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after the last change)" : "")) : "");
+      line.append("Backed up to ", repo, brief.ahead ? ` · ${core.unsent(brief)} · ` : ` · ${core.ago(brief.synced)}`,
+        brief.ahead ? retry("Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after your last change)" : "")) : "");
     }
     document.getElementById("status").append(line);
     clearInterval(backUpTimer);
-    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) backUp(); }, 60000);
+    // (Every ten seconds while versions wait: asking is what lets the worker send them, and the line follows.)
+    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) backUp(); }, brief && brief.ahead > 0 ? 10000 : 60000);
   }
   function firstRun(where) {
     if (HOSTED) local.set("library:made", !where.first);
