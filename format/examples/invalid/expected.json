@@ -161,6 +161,6 @@
   ],
   "folder-not-id": [
     "slides/t/kinetic-energy/slide.html",
-    "not its id \"bad-slide\": from 2.0 a slide lives in slides/<topic>/<its id>/; ./slide migrate moves the folders"
+    "not its id \"bad-slide\": from 2.0 a slide lives in slides/<its id>/ or slides/<topic>/<its id>/; ./slide migrate moves the folders"
   ]
 }

@@ -43,7 +43,7 @@ import progress  # noqa: E402  (tests/progress.py: the line that says how far an
 import slot  # noqa: E402
 
 CHECKS = os.path.join(deck.ROOT, "tests")  # every *-check.py, beside this file
-PLAIN = {"affected", "repo", "format", "prefkeys", "pptx", "convert-out", "beamer-out", "beamer-compile", "roundtrip", "slot", "migrate", "package", "progress"}  # plain Python and git: no browser
+PLAIN = {"affected", "repo", "format", "flat", "prefkeys", "pptx", "convert-out", "beamer-out", "beamer-compile", "roundtrip", "slot", "migrate", "package", "progress"}  # plain Python and git: no browser
 SETUP = ("make", "serve", "close", "launch")
 TIMEOUT = 300  # seconds for one check; the slowest (workspace in Firefox) takes about 60
 JOBS = slot.jobs()  # (2, or SLIDE_DECK_JOBS: the machine stays usable while the checks run)

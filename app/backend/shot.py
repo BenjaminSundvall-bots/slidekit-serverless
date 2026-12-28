@@ -48,7 +48,7 @@ def draw(base, talk, which, staged=False, out=None, final=False, comments=False)
         if not deck.SLIDE.match(slide) and deck.FOLDER.match(deck.folder_wanted(slide)):
             slide = deck.folder_wanted(slide) + "/" + deck.SLIDE_FILE  # a slide only in Claude's staging copy, named by its folder
         if not deck.SLIDE.match(slide):
-            raise deck.DeckError(f"'{which}' is neither a slide number nor a slide (its id, or its folder <topic>/<id>)")
+            raise deck.DeckError(f"'{which}' is neither a slide number nor a slide (its id, or its folder in slides/)")
         # A slide of the presentation is drawn at its own place, so its footer says its own number
         # ("7 / 18", not "1 / 18"); one that is not in it (new, or only staged) is drawn alone.
         files = deck.slide_files(talk, everything=False)  # (a hidden slide is drawn alone, below)

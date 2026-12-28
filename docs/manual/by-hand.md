@@ -27,7 +27,7 @@ A slide is a few lines of plain HTML, just the slide's content, in its `slide.ht
 </section>
 ```
 
-To add a slide by hand, make a folder in a topic folder of `slides/`, put such a
+To add a slide by hand, make a folder in `slides/` or in a folder of it (a topic), put such a
 `slide.html` in it, and name the slide's id in the presentation's outline. A `slide.html` without an
 id gets one written into it the next time the library is read, and `./slide new` makes the
 folder with a fresh id in one step. A presentation file reads like this:
@@ -95,7 +95,7 @@ Everything the pages do is done to these files, and `./slide` does the same in a
 
 ```
 ./slide                                         every presentation with its slides
-./slide list --library                          every slide by topic, and which talks show it
+./slide list --library                          every slide by topic (those directly in slides/ first), and which talks show it
 ./slide new robots/gripper --to robots-2027    make a slide in the topic robots (its folder is its fresh id; "Gripper" its heading, or --title); the talk shows it
 ./slide new robots/ --layout two-col            a slide nobody shows yet, starting from a layout
 ./slide add robots-2027 steady-comet --section "Results"     show a slide of the library (by id or by folder)
@@ -119,7 +119,8 @@ Everything the pages do is done to these files, and `./slide` does the same in a
                                                 (from a checkout of the tool: an installed package cannot migrate)
 ```
 
-A slide is given to `./slide` by its id or by its folder. `./slide move` and `move-topic`
+A slide is given to `./slide` by its id or by its folder (`quiet-otter`, or `robots/quiet-otter` when it is
+in a topic; the browser version puts new slides directly in `slides/`, the command line into the topic named). `./slide move` and `move-topic`
 are a `git mv` of the folder, so the slide's history follows (`git log --follow`), and
 nothing else changes: presentations name the slide by id. Moving a folder by hand, in a file manager
 or with `git mv`, does exactly the same. A slide's id is what a reader's notes in an exported

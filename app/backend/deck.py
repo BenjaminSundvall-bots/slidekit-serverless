@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Slides and presentations on disk: the one model behind every tool.
 
-A SLIDE is a folder in the library, slides/<topic>/<id>/, always: slide.html in it is its
+A SLIDE is a folder in the library, slides/<id>/ or inside folders (slides/<topic>/<id>/), always: slide.html in it is its
 content, its layout (the class of its <section>), its speaker notes and its handout text, and
 everything else in the folder is the slide's own (pictures, videos, data, code, sources), named
 in slide.html relative to the folder ("gripper.jpg"). A slide knows nothing about any talk.
@@ -302,8 +302,9 @@ NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 # language, digits, spaces, dots, dashes), but not starting with _ or . (those are skipped).
 SEGMENT = r"[^\W_](?:[\w .-]*[\w-])?"
 SLIDE_FILE = "slide.html"
-# A slide's key, its path in slides/: one or more topic folders, the slide's folder, slide.html.
-SLIDE = re.compile(rf"^(?:{SEGMENT}/){{2,}}slide\.html$")
+# A slide's key, its path in slides/: the folders it is in (none: it stands directly in slides/, as the browser
+# version makes every new slide, DECISIONS 2026-12-28), the slide's folder, slide.html.
+SLIDE = re.compile(rf"^(?:{SEGMENT}/)+slide\.html$")
 # A folder in slides/: a topic, or a slide's folder.
 FOLDER = re.compile(rf"^(?:{SEGMENT}/)*{SEGMENT}$")
 # The layouts of theme/deck.css. A slide picks one as <section class="…">; plain needs none.
@@ -788,7 +789,7 @@ def slide_path(slide, must_exist=True):
     """The file of a slide of the library (its slide.html); anything that is not a slide in slides/ is refused."""
     slide = key_of(slide)
     if not isinstance(slide, str) or not SLIDE.match(slide):
-        raise DeckError(f"'{slide}' is not a slide (its id, or its folder <topic>/<id>)")
+        raise DeckError(f"'{slide}' is not a slide (its id, or its folder in slides/)")
     base = os.path.realpath(slides_dir())
     path = os.path.realpath(os.path.join(base, slide))
     if not path.startswith(base + os.sep) or (must_exist and not os.path.isfile(path)):
@@ -802,7 +803,8 @@ def folder_of(slide):
 
 
 def topic_of(slide):
-    """The topic a slide is in: 'robots' for 'robots/gripper/slide.html' (the folder its folder is in)."""
+    """The topic a slide is in: 'robots' for 'robots/gripper/slide.html' (the folder its folder is in); '' for a
+    slide that stands directly in slides/ ('quiet-otter/slide.html'), which is in no folder."""
     return folder_of(slide).rpartition("/")[0]
 
 
@@ -819,11 +821,11 @@ def all_slides():
 
 def slide_folders(base, topics=None):
     """(key, folder) of every slide under `base` (a library's slides/), in the order of a walk:
-    every folder at least two deep (a topic, then the slide's folder) that holds a slide.html,
+    every folder that holds a slide.html, directly in slides/ or inside folders (a topic, a person's own folder),
     nothing below it looked at; folders starting with _ or . skipped. `topics`: only these topics."""
     for where, dirs, files in os.walk(base):
         relative = os.path.relpath(where, base).replace(os.sep, "/")
-        if relative.count("/") >= 1 and SLIDE_FILE in files:
+        if relative != "." and SLIDE_FILE in files:
             yield relative + "/" + SLIDE_FILE, where
             dirs[:] = []
             continue
@@ -1014,14 +1016,14 @@ def index(repair=True):
                     write_slide(slide, texts[slide])
                     was = folder_of(slide)
                     # Its folder goes to its new id too (format SPEC §1: a slide's folder is its id), with its files, in the same commit.
-                    if slug_of(slide) != made and topic_of(slide):
+                    if slug_of(slide) != made:  # (also one that stands directly in slides/, in no folder)
                         known_to_git = git(slides_dir(), "ls-files", "--error-unmatch", "--", os.path.join(slides_dir(), slide))[0]
                         try:
-                            files = move_folder(was, f"{topic_of(slide)}/{made}")
+                            files = move_folder(was, f"{topic_of(slide)}/{made}".lstrip("/"))
                         except DeckError:
                             files = []
                         if files:
-                            now = f"{topic_of(slide)}/{made}/{SLIDE_FILE}"
+                            now = f"{topic_of(slide)}/{made}/{SLIDE_FILE}".lstrip("/")
                             found[found.index(slide)] = now
                             texts[now] = texts.pop(slide)
                             moved_files += files if known_to_git else []  # (a folder git does not have stays out of the history, as before)
@@ -2025,16 +2027,18 @@ def topic_wanted(wanted):
     return topic
 
 
-def id_folder(topic, slide_id):
+def id_folder(topic, slide_id, top=False):
     """The key of a slide's folder: slides/<topic>/<its id>/slide.html (format SPEC §1: from 2.0 a slide's folder is
-    its id and never changes). What every new slide, copy and import is written to."""
+    its id and never changes). What every new slide, copy and import is written to. A topic is required: what this
+    program makes goes into one (the browser version puts new slides directly in slides/, DECISIONS 2026-12-28).
+    `top`: no topic is slides/<its id>/, for the copy of a slide that stands there itself."""
     topic = str(topic or "").strip("/").removeprefix("slides/")
-    candidate = f"{topic}/{slide_id}"
-    if not topic or not FOLDER.match(candidate) or not ids.valid(str(slide_id or "")):
+    candidate = f"{topic}/{slide_id}".lstrip("/")
+    if not (topic or top) or not FOLDER.match(candidate) or not ids.valid(str(slide_id or "")):
         raise DeckError(f"'{candidate}' is not a slide's folder (<topic>/<its id>)")
     if os.path.exists(os.path.join(slides_dir(), candidate)):
         raise DeckError(f"slides/{candidate} is there already")
-    if os.path.isfile(os.path.join(slides_dir(), topic, SLIDE_FILE)):
+    if topic and os.path.isfile(os.path.join(slides_dir(), topic, SLIDE_FILE)):
         raise DeckError(f"slides/{topic} is a slide; a slide's folder holds only that slide's own files")
     return candidate + "/" + SLIDE_FILE
 
@@ -2147,7 +2151,7 @@ def copy_slide(slide, wanted=None, text=None, fresh_slide=False):
         with open(source, encoding="utf-8") as f:
             text = f.read()
     fresh = ids.fresh(index()["ids"])
-    made = id_folder(topic_wanted(wanted) if wanted else topic_of(slide), fresh)
+    made = id_folder(topic_wanted(wanted) if wanted else topic_of(slide), fresh, top=not wanted)  # (beside its original, also directly in slides/)
     text = without_copy_of(text) if fresh_slide else with_copy_of(text, id_of(slide))
     written = []
     for relative in own_files(os.path.dirname(source)):

@@ -15,12 +15,13 @@ def run(args, argv):
 
 def print_library():
     _talks, slides = library()
+    slides = sorted(slides, key=lambda s: (s["topic"], s["slide"]))  # (each folder once: the slides directly in slides/ first)
     topic = None
     width = max((len(s["slide"]) for s in slides), default=0)
     for s in slides:
         if s["topic"] != topic:
             topic = s["topic"]
-            print(f"slides/{topic}/")
+            print(f"slides/{topic}/" if topic else "slides/")  # (a slide directly in slides/ is in no topic)
         used = ", ".join(f"{u['talk']} ({u['n']})" for u in s["uses"]) or "not used"
         print(f"  {s['id']:<20}  {s['folder']:<{width}}  {s['title']}  [{used}]")
     if not slides:

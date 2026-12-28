@@ -150,7 +150,7 @@ def summary(name):
     return {"path": name if builtin else root, "builtin": builtin, "readonly": readonly(root, builtin),
             "presentations": [{"name": n, "id": t["id"], "title": t["title"],
                                "slides": sum(1 for i in walk(t["data"].get("outline")) if by_id.get(i["slide"]) or i["slide"] in slides)} for n, t in talks.items()],
-            "slides": [{"key": k, "id": s["id"], "title": s["title"], "topic": k.split("/")[0]} for k, s in sorted(slides.items())],
+            "slides": [{"key": k, "id": s["id"], "title": s["title"], "topic": "/".join(k.split("/")[:-2])} for k, s in sorted(slides.items())],
             "themes": themes, "layouts": layouts}
 
 

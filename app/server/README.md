@@ -127,16 +127,16 @@ route's answer or what it writes is changed on purpose (and say `(here)` or "not
 | a new presentation's first slide (`/api/new`, `deck.new`) | `slides/<presentation's id>/<id>/` | `slides/<id>/` |
 | New slide in the editor (`/api/outline` with `{"new": …}`) | `slides/<topic named>/<id>/` | `slides/<id>/`, whatever topic is named |
 | New slide on the library page (`/api/new-slide`) | `slides/<topic>/<id>/` (a topic is required) | `slides/<id>/`, or `slides/<folder>/<id>/` when a folder is named |
-| a copy (`/api/copy-slide`, Duplicate with copies, a presentation's copy) | the topic named | beside its original; `"to": "/"` is no folder |
+| a copy (`/api/copy-slide`, Duplicate with copies, a presentation's copy) | the topic named, else beside its original | beside its original; `"to": "/"` is no folder |
 | a copy from another library (`borrow.take_slide`) | – (not Python's) | `slides/<id>/` (was `slides/<its topic or "borrowed">/<id>/`) |
 | an import (`/api/convert` with a file) | a topic named by the presentation | not in the browser version (the route is Python's alone) |
 
 No folder is made for a presentation. `deck.SLIDE` accepts `<id>/slide.html`; `deck.slide_folders`, the id index, the
 thumbnails, history and sync take a slide at any depth. A slide's `topic` is `""` when it is in no folder. A key
 that names a slide where it no longer is (a page that has not heard of a move) is found by its id
-(`deck.moved_key`). `/api/move-slide` takes `"to": ""` (out of every folder). The Python reader, `./convert` and
-`format/validate.py` still find slides exactly one folder deep, so they do not read a flat slide; `tests/*.py` and
-the Python server were left as they are.
+(`deck.moved_key`). `/api/move-slide` takes `"to": ""` (out of every folder). Python reads the same layout (2026-12-28: `deck.SLIDE`,
+`deck.slide_folders`, `format/validate.py`, `./convert`; `tests/flat-check.py`), so `/api/library`'s slides agree
+on a flat library; what Python writes still goes into a folder (the table above), and its routes are unchanged.
 
 **Folders (not Python's).** `GET /api/folders` → `{folders: [{folder, count}], top, slides}`; `POST /api/folders/new
 {name}`, `/rename {folder, to}`, `/delete {folder}` (its slides move to `slides/`; only the folder goes), `/move

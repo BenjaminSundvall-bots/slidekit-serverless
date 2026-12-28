@@ -24,7 +24,7 @@ The tool's checks, what they share, and their data. The tool itself is in `app/`
 Most checks drive a real browser with Playwright on a fixture library that `fixture.py` copies from
 `library/`, with its own config folder so one's own preferences are never read. Run one with
 `uv run --quiet --with playwright==1.64.1 python -B tests/<x>-check.py`; the plain-Python ones
-(`repo`, `format`, `prefkeys`, `affected`, `slot`, `migrate`, `progress`, `package`, `pptx`, `convert-out`,
+(`repo`, `format`, `flat`, `prefkeys`, `affected`, `slot`, `migrate`, `progress`, `package`, `pptx`, `convert-out`,
 `beamer-out`, `beamer-compile`, `roundtrip`: `PLAIN` in `suite.py`) run with `python3`. `suite.py` runs them all, or some by
 name, in workers (2 by default; `--jobs N` or `SLIDE_DECK_JOBS=N` for more) (`--tier quick | affected | full`,
 `--browser both`); a new `*-check.py` is in it by itself. The converters' checks: `convert-out`, `convert-page`,

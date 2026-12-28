@@ -520,7 +520,7 @@ def check_slide(findings, path, layouts, ids, cites=None):
             folder_name = os.path.basename(os.path.dirname(path))
             if folder_name != slide_id:
                 findings.error(path, line, f"the slide's folder is {json.dumps(folder_name)}, not its id {json.dumps(slide_id)}: from 2.0 "
-                               f"a slide lives in slides/<topic>/<its id>/; ./slide migrate moves the folders")
+                               f"a slide lives in slides/<its id>/ or slides/<topic>/<its id>/; ./slide migrate moves the folders")
         classes = attrs.get("class", "").split()
         known = layouts | set(RULES["classes"]["section"])
         for name in classes:
@@ -852,21 +852,21 @@ def validate(root):
     ids = {}
     slides_dir = os.path.join(root, "slides")
 
-    def slides_in(topic_dir):
+    # A slide's folder stands directly in slides/ or inside folders (topics, a person's own), at any depth (SPEC §1).
+    def slides_in(topic_dir, top=False):
         for name in sorted(os.listdir(topic_dir)):
             folder = os.path.join(topic_dir, name)
+            if top and (name.startswith(".") or not os.path.isdir(folder)):
+                continue
             if name.endswith(".html") and os.path.isfile(folder):
                 findings.error(folder, 1, "a slide in the one-file form of before 2026-12-01 (slides/<topic>/<name>.html), which is not read: a slide is a folder, slides/<topic>/<name>/slide.html")
             elif os.path.isfile(os.path.join(folder, "slide.html")):
                 check_slide(findings, os.path.join(folder, "slide.html"), layouts, ids, cites)
                 if os.path.isfile(os.path.join(folder, "comments.json")):
                     check_comments(findings, os.path.join(folder, "comments.json"), os.path.join(folder, "slide.html"))
-            elif os.path.isdir(folder) and not name.startswith(("_", ".")):
+            elif os.path.isdir(folder) and (top or not name.startswith(("_", "."))):
                 slides_in(folder)  # a topic inside a topic, as the tool reads them (slides/<topic>/<topic>/<name>/slide.html)
-    for topic in sorted(os.listdir(slides_dir)):
-        topic_dir = os.path.join(slides_dir, topic)
-        if os.path.isdir(topic_dir) and not topic.startswith("."):
-            slides_in(topic_dir)
+    slides_in(slides_dir, top=True)
     for path, line, key in cites:
         if key not in keys:
             findings.warning(path, line, f"cites {key}, which no references.bib of the library holds (shown as [{key}])")
