@@ -119,3 +119,12 @@
 .prefs-pop input[type="checkbox"], .prefs-pop input[type="radio"], .prefs-pop input[type="range"] { accent-color: var(--ui-accent); }
 .prefs-share { display: inline-flex; align-items: center; gap: 6px; }
 .prefs-share output { color: var(--ui-muted); font-size: var(--ui-size-label); white-space: nowrap; }
+
+/* The search in the head, and what it finds: each tab's name over its settings that match. */
+.prefs-head { flex-wrap: wrap; align-items: center; }
+.prefs-search { flex: 1 1 120px; min-width: 0; }
+.prefs-found-in { margin: var(--ui-space-3) 0 0; font-size: var(--ui-size-caption); font-weight: 400; }
+.prefs-found-in:first-child { margin-top: 0; }
+.prefs-found-none { color: var(--ui-muted); }
+.prefs-row[hidden] { display: none; }
+.prefs-pop .prefs-found-in button { padding: 0; border: 0; background: none; min-height: 0; color: var(--ui-muted); font: inherit; text-decoration: underline; cursor: pointer; }
