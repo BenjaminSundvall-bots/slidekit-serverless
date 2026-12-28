@@ -122,9 +122,10 @@ window.SlideBackup = (() => {
       const radio = h("input", { type: "radio", name: group, value: r.name, checked: r.name === chosen });
       radio.addEventListener("change", () => { chosen = r.name; typedRow.hidden = true; typed.value = ""; });
       const cut = r.name.lastIndexOf("/");
-      return h("label", { className: "bk-repo", title: r.empty ? "Nothing is in it yet" : "" }, radio,
-        h("span", { className: "bk-repo-name" }, h("span", { className: "bk-repo-owner" }, r.name.slice(0, cut + 1)), r.name.slice(cut + 1)),
-        r.empty ? h("span", { className: "bk-tag" }, "empty") : null, r.push === false ? h("span", { className: "bk-tag" }, "read only") : null, h("span", { className: "bk-tag" }, r.private ? "private" : "public"));
+      // (Two lines: the repository's own name whole, then whose it is and what it is, small.)
+      const facts = [r.name.slice(0, cut), r.private ? "private" : "public", r.empty ? "empty" : "", r.push === false ? "read only" : ""].filter(Boolean).join(" · ");
+      return h("label", { className: "bk-repo" + (sorted.length === 1 ? " only" : "") }, radio,
+        h("span", { className: "bk-repo-text" }, h("span", { className: "bk-repo-name" }, r.name.slice(cut + 1)), h("span", { className: "bk-repo-facts" }, facts)));
     });
     const list = h("div", { className: "bk-repo-list", role: "radiogroup", ariaLabel: "Repositories on GitHub" }, ...rows);
     if (sorted.length > 8) {

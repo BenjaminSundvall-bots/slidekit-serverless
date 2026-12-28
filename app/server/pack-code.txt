@@ -34,9 +34,13 @@
 .bk-repo:hover { background: var(--ui-hover); }
 .bk-repo:has(input:checked) { background: var(--ui-picked); }
 .bk-repo input { flex: none; margin: 0; accent-color: var(--ui-accent-text); }
-.bk-repo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.bk-repo-owner { font-weight: 400; color: var(--ui-muted); }
-.bk-tag { flex: none; padding: 0 6px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); color: var(--ui-muted); font-size: var(--ui-size-caption); line-height: 1.6; }
+.bk-repo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bk-repo-name { font-weight: 700; overflow-wrap: anywhere; }
+.bk-repo-facts { color: var(--ui-muted); font-size: var(--ui-size-caption); overflow-wrap: anywhere; }
+/* One repository: nothing to choose, so no radio button and no highlight. */
+.bk-repo.only { cursor: default; }
+.bk-repo.only, .bk-repo.only:hover, .bk-repo.only:has(input:checked) { background: none; }
+.bk-repo.only input { position: absolute; opacity: 0; pointer-events: none; }
 .bk-other { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-size-label); }
 .bk :is(a, button, input):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (any-pointer: coarse) {
@@ -177,9 +181,10 @@ window.SlideBackup = (() => {
       const radio = h("input", { type: "radio", name: group, value: r.name, checked: r.name === chosen });
       radio.addEventListener("change", () => { chosen = r.name; typedRow.hidden = true; typed.value = ""; });
       const cut = r.name.lastIndexOf("/");
-      return h("label", { className: "bk-repo", title: r.empty ? "Nothing is in it yet" : "" }, radio,
-        h("span", { className: "bk-repo-name" }, h("span", { className: "bk-repo-owner" }, r.name.slice(0, cut + 1)), r.name.slice(cut + 1)),
-        r.empty ? h("span", { className: "bk-tag" }, "empty") : null, r.push === false ? h("span", { className: "bk-tag" }, "read only") : null, h("span", { className: "bk-tag" }, r.private ? "private" : "public"));
+      // (Two lines: the repository's own name whole, then whose it is and what it is, small.)
+      const facts = [r.name.slice(0, cut), r.private ? "private" : "public", r.empty ? "empty" : "", r.push === false ? "read only" : ""].filter(Boolean).join(" · ");
+      return h("label", { className: "bk-repo" + (sorted.length === 1 ? " only" : "") }, radio,
+        h("span", { className: "bk-repo-text" }, h("span", { className: "bk-repo-name" }, r.name.slice(cut + 1)), h("span", { className: "bk-repo-facts" }, facts)));
     });
     const list = h("div", { className: "bk-repo-list", role: "radiogroup", ariaLabel: "Repositories on GitHub" }, ...rows);
     if (sorted.length > 8) {
