@@ -723,7 +723,11 @@
           talkName.textContent = answer.title;
           talkName.title = `${answer.title} — click to rename`;
           document.title = answer.title;
-          if (fresh && !answer.history) { location.replace(core.urls.editor(deck.name) + "&themes"); return; }  // (a new one: drawn again with its name on the title slide, its theme next)
+          if (fresh && !answer.history) {  // (a new one: its name on the title slide, drawn in place, and its theme next)
+            await window.SlideOutline.refresh(view.here());
+            if (window.SlidePanel) window.SlidePanel.open("themes");
+            return;
+          }
           api.toast(answer.history ? `Renamed, but no version was recorded: ${answer.history}` : `The presentation is called “${answer.title}” now; its folder is still presentations/${deck.name}/.`, Boolean(answer.history));
         } catch (error) { api.toast("Not renamed: " + error.message, true); }
       }

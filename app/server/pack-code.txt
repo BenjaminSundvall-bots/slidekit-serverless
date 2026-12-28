@@ -37071,7 +37071,11 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
           talkName.textContent = answer.title;
           talkName.title = `${answer.title} — click to rename`;
           document.title = answer.title;
-          if (fresh && !answer.history) { location.replace(core.urls.editor(deck.name) + "&themes"); return; }  // (a new one: drawn again with its name on the title slide, its theme next)
+          if (fresh && !answer.history) {  // (a new one: its name on the title slide, drawn in place, and its theme next)
+            await window.SlideOutline.refresh(view.here());
+            if (window.SlidePanel) window.SlidePanel.open("themes");
+            return;
+          }
           api.toast(answer.history ? `Renamed, but no version was recorded: ${answer.history}` : `The presentation is called “${answer.title}” now; its folder is still presentations/${deck.name}/.`, Boolean(answer.history));
         } catch (error) { api.toast("Not renamed: " + error.message, true); }
       }
@@ -44173,6 +44177,9 @@ window.SlideShapes = (() => {
     function redraw(given, keep) {
       for (const key of Object.keys(deck)) delete deck[key];
       Object.assign(deck, given);
+      // (The name may be what changed: a new presentation named in the editor.)
+      Object.assign(meta, { title: deck.title || "", short_title: deck.title || "", date: deck.date || "", ...(deck.meta || {}) });
+      if (theme.header && meta.short_title === meta.title) meta.short_title = theme.header;
       overview.close();
       arrange();
       const before = new Set(slides.querySelectorAll("pre code"));

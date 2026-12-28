@@ -2401,6 +2401,9 @@ window.SlideShapes = (() => {
     function redraw(given, keep) {
       for (const key of Object.keys(deck)) delete deck[key];
       Object.assign(deck, given);
+      // (The name may be what changed: a new presentation named in the editor.)
+      Object.assign(meta, { title: deck.title || "", short_title: deck.title || "", date: deck.date || "", ...(deck.meta || {}) });
+      if (theme.header && meta.short_title === meta.title) meta.short_title = theme.header;
       overview.close();
       arrange();
       const before = new Set(slides.querySelectorAll("pre code"));
