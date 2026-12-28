@@ -29,7 +29,6 @@ html.ws-phone .edit-ui input.ws-talk-input { width: 100%; min-width: 0; min-heig
 /* The save status (the disk and the cloud, savestatus.js): after the name; a tap opens its popup under it. */
 html.ws-phone .edit-bar .ws-title-row .tb-right { flex: none; }
 html.ws-phone .edit-bar .edit-status[data-save] { box-sizing: border-box; min-width: 48px; min-height: 44px; justify-content: center; gap: 2px; padding: 0; }
-html.ws-phone .edit-bar .ws-rename-file { display: none; } /* (the folder's name: Rename… in the File menu) */
 html.ws-phone.ws-drawer .edit-bar .ws-present { padding: 0 var(--ui-space-3); height: 44px; }
 html.ws-phone.ws-drawer .edit-bar .ws-present-more { height: 44px; }
 /* Upright there is no room for Present's ▾: its ways to present are in ⋮ (View). */

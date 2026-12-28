@@ -698,14 +698,12 @@
 
     // Rename in place: a click on the name edits the title; Enter or leaving the box saves it
     // (one entry in the history, merged with quick saves), Esc goes back. The file keeps its
-    // name, so nothing that names it breaks; "Rename the folder too…" beside the box does that,
-    // through git, after saying what points at the file.
+    // name, so nothing that names it breaks: the folder is its id, which stays for good.
     function startRename(event, fresh = false) {  // (`fresh`: a presentation just made, named for the first time)
       const was = deck.title || deck.name;
       const input = el("input", { type: "text", className: "ws-talk-input", value: was, spellcheck: true });
       input.setAttribute("aria-label", "The presentation's title");
-      const fileToo = el("button", { type: "button", className: "ws-rename-file", title: `The presentation is the folder presentations/${deck.name}/; this renames it through git, after saying what points at it` }, "Rename the folder too…");
-      const box = el("span", { className: "ws-talk-edit" }, input, fileToo);
+      const box = el("span", { className: "ws-talk-edit" }, input);
       talkName.replaceWith(box);
       input.focus();
       input.select();
@@ -739,35 +737,6 @@
       };
       window.addEventListener("keydown", keys, true);
       input.addEventListener("blur", () => finish(true));
-      fileToo.addEventListener("mousedown", (event) => event.preventDefault()); // (the box keeps its focus: the title is not saved first)
-      fileToo.addEventListener("click", () => {
-        const title = input.value.trim();
-        done = true;
-        window.removeEventListener("keydown", keys, true);
-        box.replaceWith(talkName);
-        renameFile(title && title !== was ? title : "");
-      });
-    }
-    async function renameFile(title) {
-      if (!(await api.settle())) return;
-      const slug = (title || deck.title || deck.name).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || deck.name;
-      const said = await core.ask({ title: "Rename the folder", text: `The presentation is the folder presentations/${deck.name}/ now.`,
-        fields: [{ name: "to", label: "New folder name", value: slug, hint: "Letters, digits, - and _" }], action: "Next",
-        check: (v) => (/^[A-Za-z0-9_-]+$/.test(v.to) ? "" : "Use only letters, digits, - and _.") });
-      const to = (said && said.to) || "";
-      if (!to || to === deck.name) return;
-      let pointers = [];
-      try { pointers = (await core.get("/api/talk-pointers?deck=" + encodeURIComponent(deck.name))).pointers; } catch (error) { api.toast(error.message, true); return; }
-      const choice = await api.ask(`Rename the folder to ${to}?`, [
-        `presentations/${deck.name}/ becomes presentations/${to}/, through git, so its history follows.` + (title ? ` Its title becomes “${title}”.` : ""),
-        ...(pointers.length ? ["What points at it:", ...pointers.map((p) => `• ${p.what}: ${p.how}`)] : ["Nothing else in the library points at the folder."]),
-      ], [["rename", "Rename the folder"], ["cancel", "Cancel"]], "cancel");
-      if (choice !== "rename") return;
-      try {
-        const answer = await core.post("/api/rename-talk", { deck: deck.name, to, title });
-        const slide = (deck.slides[view.here()] || {}).file;
-        location.href = core.urls.editor(answer.name, slide);
-      } catch (error) { api.toast("The file was not renamed: " + error.message, true); }
     }
     if (!lone) talkName.addEventListener("click", startRename);
     // A presentation just made on the library page (?rename): its name is what is typed first.
