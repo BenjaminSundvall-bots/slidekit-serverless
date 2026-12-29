@@ -3977,3 +3977,11 @@ module 12 pixels), with the address as alt text. The format stays 2.0: a dated l
 the other additive changes. Rejected: a plain picture (the address is lost, so it cannot be changed, and a PNG
 blurs when enlarged); drawing the code when the slide is shown (the generator in the viewer and in every exported
 file, and the code missing wherever a slide is read without the tool). Benjamin decided; Claude built it.
+
+## 2026-12-29: "Add a library from GitHub" answers at once
+
+Benjamin: "I click it and nothing happens." The button fetched the backup module and asked for the saved key before
+it showed anything, and what it then showed could be under the fold on a phone. Now its half opens at once with one
+line ("Opening GitHub…"), comes into view, and is replaced by the sign-in or the repositories when they have come;
+the button is off while it waits (no second press closing it again) and says open/closed to a screen reader. If the
+parts cannot be fetched the half closes and the error is shown as before.

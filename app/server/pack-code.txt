@@ -44124,7 +44124,15 @@ button.borrowed-update:hover { background: var(--panel); }
     // Below the line: a library that is on GitHub.
     const form = h("div", { className: "first-run-hub", hidden: true });
     const hub = button(first ? "I already have a library on GitHub" : "Add a library from GitHub", first ? "Get your library from its GitHub repository" : "A library that is on GitHub, yours or someone else's", async () => {
-      if (!form.hidden) { form.hidden = true; return; }
+      if (!form.hidden) { form.hidden = true; hub.setAttribute("aria-expanded", "false"); return; }
+      // Something to see at once: the half opens with a line saying what it waits for, and comes into view (on a phone
+      // it is under the fold); what it holds replaces the line when GitHub's parts have come.
+      form.replaceChildren(h("p", { className: "hint first-run-wait", role: "status" }, "Opening GitHub…"));
+      form.hidden = false;
+      hub.setAttribute("aria-expanded", "true");
+      hub.disabled = true;
+      const seen = () => form.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      seen();
       try {
         // (core/backup.js: the field that takes a pasted key and the list of repositories a key reaches, both the
         // "Back up to GitHub" dialog's own.)
@@ -44189,9 +44197,10 @@ button.borrowed-update:hover { background: var(--panel); }
           : signin ? [h("div", { className: "first-run-row" }, button("Sign in with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => kit.signIn(signin, follow), "button primary")),
             h("p", { className: "hint" }, useKey), keyHelp]
             : [keyHelp]), tokenRow, said, place);
-        form.hidden = false;
-        if (saved.saved) await list(); else token.focus();
-      } catch (error) { fail(error); }
+        hub.disabled = false;
+        seen();
+        if (saved.saved) { await list(); seen(); } else if (!signin) token.focus();
+      } catch (error) { hub.disabled = false; form.hidden = true; hub.setAttribute("aria-expanded", "false"); fail(error); }
     }, "link-button");
     const el = h("div", { className: "add-library" },
       h("h3", { className: "add-library-part" }, "New library"),
