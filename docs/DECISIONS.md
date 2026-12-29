@@ -3873,3 +3873,19 @@ on GitHub yet, and said so where they were linked: the generated docs pages (eve
 PowerPoint) and releases with packages. Left as they are: history (ROADMAP's past, CHANGELOG, archive), the
 release script and its template (.gitlab/), docs/NEXT.md, and the pitch theme's QR code, which still encodes the
 old address (a new picture is needed).
+
+## 2026-12-29: A QR code is an element that keeps its address and its drawing
+
+Insert → QR code… makes a thing of its own type, `el el-qr`: a `<figure class="qr" data-qr="…">` holding the
+address and, beside it, the code drawn as plain SVG (one light plate, one path of the dark squares, in colours of
+its own: black on white unless changed, never the theme's). The editor draws it when a code is inserted or its
+address or a colour changes (`app/editor/tools/qr.js` over `app/core/qr.js`) and saves the drawing in the slide;
+opening a slide never draws it again. Why: the address stays editable, the code is sharp at any size, and the slide
+is self-contained, so the viewer, Read, a slide's picture and every export show it as any drawing and none of them
+carries the generator (Benjamin asked that an export need no generator). The dark colour must be the darker one
+(light on dark is refused) and under 4.5 to 1 the tool says "May not scan". The address under the code is made from
+the address, not typed. PowerPoint and Beamer get the code as a PNG the converter draws from the saved drawing (a
+module 12 pixels), with the address as alt text. The format stays 2.0: a dated line in format/CHANGELOG.md, as for
+the other additive changes. Rejected: a plain picture (the address is lost, so it cannot be changed, and a PNG
+blurs when enlarged); drawing the code when the slide is shown (the generator in the viewer and in every exported
+file, and the code missing wherever a slide is read without the tool). Benjamin decided; Claude built it.

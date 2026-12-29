@@ -9,7 +9,8 @@
     {"section": "Kinds of thing", "items": [
       {"slide": "steady-heron"},
       {"slide": "amber-ledger"},
-      {"slide": "brisk-kestrel"}
+      {"slide": "brisk-kestrel"},
+      {"slide": "candid-finch"}
     ]},
     {"slide": "plain-sprout", "hidden": true}
   ]

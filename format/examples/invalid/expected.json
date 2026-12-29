@@ -159,6 +159,18 @@
     "slides/t/bad-slide/slide.html",
     "el-quote is no type of the format"
   ],
+  "qr-no-address": [
+    "slides/t/bad-slide/slide.html",
+    "a QR code without data-qr"
+  ],
+  "qr-script": [
+    "slides/t/bad-slide/slide.html",
+    "a QR code's drawing holds one <rect> (the light plate) and one <path> (the dark modules) and nothing else"
+  ],
+  "qr-light-on-dark": [
+    "slides/t/bad-slide/slide.html",
+    "scanners need dark squares on a light plate"
+  ],
   "folder-not-id": [
     "slides/t/kinetic-energy/slide.html",
     "not its id \"bad-slide\": from 2.0 a slide lives in slides/<its id>/ or slides/<topic>/<its id>/; ./slide migrate moves the folders"

@@ -37,6 +37,8 @@ import html
 import json
 import os
 import re
+import struct
+import zlib
 
 import deck
 import layers
@@ -59,7 +61,7 @@ PLACE = set(THINGS["wrapper"]["style"])  # what of a wrapper's style is its plac
 # A wrapper's type as the model's kind (a text holding one display formula is text until text_box() finds its display line;
 # a contents list is text).
 KIND = {"text": "text", "picture": "picture", "video": "video", "audio": "audio", "table": "table", "chart": "chart",
-        "code": "code", "shape": "shape", "line": "line", "contents": "text"}
+        "qr": "picture", "code": "code", "shape": "shape", "line": "line", "contents": "text"}
 # What keeps a text thing a box whatever it holds (deck.css: a thing of one element draws it as that element alone, but
 # for these): its own box's settings, and formatting the whole thing carries (in its style or as the theme's classes).
 OWN_BOX = ("data-valign", "data-block", "data-direction", "data-columns") + LOOKS
@@ -588,10 +590,60 @@ def shape_box(b, node, at, ctx, sn, p):
     return b
 
 
+def qr_png(svg, scale=12):
+    """A QR code's drawing (format SPEC, QR codes: one <rect>, the plate, and one <path> of rectangles, the dark
+    modules) as a PNG, `scale` pixels a module, with the standard library only; None for a drawing that is not that."""
+    box = [float(v) for v in re.split(r"[\s,]+", (svg["attrs"].get("viewbox") or svg["attrs"].get("viewBox") or "").strip()) if v]
+    plate = next((n for n in descendants(svg) if n["tag"] == "rect"), None)
+    path = next((n for n in descendants(svg) if n["tag"] == "path"), None)
+    colours = [n["attrs"].get("fill", "") if n else "" for n in (plate, path)]
+    if len(box) != 4 or box[2] != box[3] or not 1 <= box[2] <= 200 or not all(re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in colours):
+        return None
+    side = int(box[2])
+    light, dark = (bytes.fromhex(c[1:]) for c in colours)
+    rows = [[False] * side for _ in range(side)]
+    runs = re.findall(r"M(\d+) (\d+)h(\d+)v(\d+)h-\d+z", path["attrs"].get("d", ""))
+    if not runs or "".join(f"M{x} {y}h{w}v{h}h-{w}z" for x, y, w, h in runs) != path["attrs"]["d"].strip():
+        return None
+    for x, y, w, h in ((int(v) for v in run) for run in runs):
+        for r in range(y, min(side, y + h)):
+            rows[r][x:min(side, x + w)] = [True] * (min(side, x + w) - x)
+    lines = [b"\x00" + b"".join((dark if on else light) * scale for on in row) for row in rows]
+    raw = b"".join(line * scale for line in lines)
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side * scale, side * scale, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+QR_ALT = "QR code: "  # (how a QR code's picture begins its alt text: measure() keeps such a picture square)
+
+
+def qr_box(b, node, at, sn, p):
+    """A QR code (<figure class="qr">, format SPEC, QR codes) as a picture: PowerPoint and Beamer have no such thing,
+    and the drawing kept in the file is drawn here as a PNG, a module 12 pixels, so every program shows it and a camera
+    reads it. Its address is the picture's words (alt); the address shown under the code is not carried over, and said."""
+    x, y, w, h = at
+    svg = next((n for n in descendants(node) if n["tag"] == "svg"), None)
+    png = qr_png(svg) if svg else None
+    said = node["attrs"].get("data-qr", "")
+    if not png:
+        p.said(sn, f"Slide {sn}: the QR code{' for ' + said if said else ''} has no drawing this converter reads, so it is left out.")
+        return None
+    b.media, b.alt, b.radius = model.Media(f"qr-{sn}-{node.get('start', 0)}.png", png, "image/png"), QR_ALT + said, 0
+    b.w = b.h = min(w, h) if h else w  # (square, at the thing's width; a caption's room under it is left empty)
+    if any(n["tag"] == "figcaption" for n in descendants(node)):
+        p.said(sn, f"Slide {sn}: the address under the QR code is not carried over: the code is a picture there, with the address as its alt text.")
+    return b
+
+
 def picture_box(b, node, at, ctx, sn, p):
     """A picture: its file, words and crop; drawn whole inside a layout's box, at its own proportions
     where its height is not said."""
     x, y, w, h = at
+    if node.get("type") == "qr":
+        return qr_box(b, node, at, sn, p)
     img = node if node["tag"] == "img" else next((n for n in descendants(node) if n["tag"] == "img"), None)
     b.media = media((img or {"attrs": {}})["attrs"].get("src", ""), ctx["folder"], sn, p, ctx.get("drawn"))
     b.alt = (img or {"attrs": {}})["attrs"].get("alt", "")
@@ -1170,6 +1222,8 @@ def measure(b, keys, mine, across=False):
         if across:
             x, w = min(x, b.x), max(x + w, b.x + b.w) - min(x, b.x)
         b.x, b.y, b.w, b.h = x, y, w, h
+        if b.kind == "picture" and b.alt.startswith(QR_ALT):  # (a QR code is its square: the measured box has its caption too)
+            b.w = b.h = min(w, h)
         if len(got) == 1 and len(got[0]) > 4 and got[0][4]:
             b.size = got[0][4]
     return b

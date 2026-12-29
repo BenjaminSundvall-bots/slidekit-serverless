@@ -50,7 +50,7 @@
   // ---------------------------------------------------------------- a thing, or several
   // What only this type of thing has (the row's own tools, under the words of the menus). A selection has its types'
   // in turn, nearest first (the one tools rule, tools.js: a picture in a group, the picture's and then Ungroup).
-  const OWN = { picture: ["crop", dots("replace"), dots("alt")], video: [dots("replace-video")], shape: ["shape-text", "shape-kind", "crop"], chart: ["chart-data"], group: ["ungroup"],
+  const OWN = { picture: ["crop", dots("replace"), dots("alt")], video: [dots("replace-video")], shape: ["shape-text", "shape-kind", "crop"], chart: ["chart-data"], qr: ["qr-address", "qr-open"], group: ["ungroup"],
     text: ["edit-text", "text-style", { label: "Box", icon: "fillShape", sub: [dots("box-fill"), dots("box-stroke"), "box-width", "box-dash", "box-radius", "box-pad"] }] };
   for (const type of tb().TEXT_TYPES) OWN[type] = OWN.text;
   function ownItems(types, target) {

@@ -39,7 +39,8 @@ What comes out editable in PowerPoint: each layout as a slide layout with its pl
 titles and text sit in placeholders and stay text; lists with their levels, tables, shapes, lines and
 their connections, groups (a group inside a group too), freeform shapes, gradients, pictures filling
 shapes, shadows and soft edges, equations as PowerPoint's own equations, charts as PowerPoint's own charts (their numbers in a
-workbook inside, for Edit Data), sections and hidden slides; what
+workbook inside, for Edit Data), a QR code as a picture (sharp squares, its address the alt text; the address shown
+under it is not carried over, and the report says so), sections and hidden slides; what
 appears on a click appears on that click (PowerPoint's Appear). Pictures, local videos and sounds are
 inside the file. The places come from the tool's own drawing of each slide (a browser draws them out
 of sight); without a browser they are estimated, and the list says so.

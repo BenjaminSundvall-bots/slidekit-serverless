@@ -18,7 +18,7 @@
   const A = () => window.SlideArrange, TB = () => window.SlideToolbar, TT = () => window.SlideTools;
   // The panel's groups: the files of editor/tools/ the tools come from, as one says them, in this order.
   const FILES = [["edit", "Edit"], ["insert", "Insert"], ["slide", "Slide"], ["view", "View"], ["text", "Text"], ["box", "Text box"], ["table", "Table"],
-    ["picture", "Picture"], ["shape", "Shape and line"], ["chart", "Chart"], ["code", "Code"], ["media", "Video and audio"], ["equation", "Maths"],
+    ["picture", "Picture"], ["shape", "Shape and line"], ["chart", "Chart"], ["qr", "QR code"], ["code", "Code"], ["media", "Video and audio"], ["equation", "Maths"],
     ["group", "Group"], ["arrange", "Arrange"], ["notes", "Slide notes"], ["file", "File"], ["help", "Help"]];
   let on = null; // { strip, panel, list, search, view (a kind or "menu.<name>"), undo, query }
   let penBar = null; // (the presenter's pen bar, theme/markbar.js, loaded when the mode first opens)

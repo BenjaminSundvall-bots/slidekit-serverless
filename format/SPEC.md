@@ -154,7 +154,7 @@ hold every other type.
 
 ### Things and wrappers (format 2.0)
 
-A **thing** is what one clicks once to select: a text, a picture, a video, a sound, a table, a chart, code, a shape, a line, a contents list or a group. In format 2.0 every thing
+A **thing** is what one clicks once to select: a text, a picture, a video, a sound, a table, a chart, a QR code, code, a shape, a line, a contents list or a group. In format 2.0 every thing
 is a `<div>` with two classes, `el` (a thing) and `el-<type>` (which thing), holding what it shows:
 the same HTML a format 1 slide holds for it. The wrapper carries the thing's place, size, look, step,
 id and name; the element inside carries what it shows (a picture's file, a table's rows, a paragraph's
@@ -202,6 +202,7 @@ From `rules/slide-html.json`, format 2.0 on. A thing stands directly in the <sec
 | Audio | `el el-audio` | one <audio> |
 | Table | `el el-table` | one <table> (class deck-table for the theme's look); its cells hold words, paragraphs and lists with no wrapper |
 | Chart | `el el-chart` | one <figure class="chart"> holding its data table (Charts) |
+| QR code | `el el-qr` | one <figure class="qr" data-qr="…"> holding the code's drawing, one <svg> of a <rect> and a <path>, and a <figcaption> when the address is shown under it (QR codes) |
 | Code | `el el-code` | one <pre><code class="language-…"> |
 | Shape | `el el-shape` | one <svg class="shape"> of a kind that is not a line; its settings and words (data-text) stay on the <svg> |
 | Line or arrow | `el el-line` | one <svg class="shape"> of a line's kind; its settings, ends and words stay on the <svg> |
@@ -210,7 +211,7 @@ From `rules/slide-html.json`, format 2.0 on. A thing stands directly in the <sec
 | Header | `el el-header` | the section bar, drawn by a reader from the theme, the layout and the presentation as <div class="el el-header">; never in a slide file |
 | Footer | `el el-footer` | the footer, drawn by a reader as <div class="el el-footer">; never in a slide file |
 
-Kept for later, not yet types: `el-qr`, `el-quiz`.
+Kept for later, not yet types: `el-quiz`.
 
 - On the wrapper (the thing): `id`, `class`, `style`, `title`, `lang`, `dir`, `role`, `data-fragment-index`, `data-export`, `data-w`, `data-h`, `data-fit`, `data-hidden`, `data-locked`, `data-name`, `data-contents`, `data-valign`, `data-fill`, `data-stroke`, `data-width`, `data-dash`, `data-radius`, `data-pad`, `data-block`, `data-direction`, `data-columns`, `data-shadow`, `data-soft-edge`, and `aria-*`. What is said on the wrapper: the thing. Any other attribute on a wrapper is the content's and belongs on the element inside.
 - Only there, never inside: `data-w`, `data-h`, `data-fit`, `data-hidden`, `data-locked`, `data-name`, `data-contents`; and the box's look, `data-valign`, `data-fill`, `data-stroke`, `data-width`, `data-dash`, `data-radius`, `data-pad`, `data-block`, `data-direction`, `data-columns`, `data-shadow`, `data-soft-edge`. The box's look, on the wrapper; a shape and a line keep theirs on their <svg>, which draws them.
@@ -233,6 +234,7 @@ A bare element, and the thing it is in 2.0. Which type a bare element stands for
 - `dl`: `el el-text`, wrapped, each alone
 - `blockquote`: `el el-text`, wrapped, each alone: a quote is text in the Quote text style
 - `figure.chart`: `el el-chart`, wrapped
+- `figure.qr`: `el el-qr`, wrapped
 - `img`: `el el-picture`, wrapped
 - `figure`: `el el-picture`, wrapped
 - `picture`: `el el-picture`, wrapped
@@ -437,7 +439,7 @@ Attributes by element:
 - `<h3>`: `data-fill`, `data-stroke`, `data-width`, `data-dash`, `data-radius`, `data-pad`
 - `<h4>`: `data-fill`, `data-stroke`, `data-width`, `data-dash`, `data-radius`, `data-pad`
 - `<img>`: `src`, `alt`, `width`, `height`, `loading`, `data-ref`, `data-credit`, `data-radius`, `data-shadow`, `data-soft-edge`
-- `<figure>`: `data-ref`, `data-credit`, `data-embed`, `data-presentation`, `data-chart`, `data-x`, `data-y`
+- `<figure>`: `data-ref`, `data-credit`, `data-embed`, `data-presentation`, `data-chart`, `data-x`, `data-y`, `data-qr`, `data-dark`, `data-light`
 - `<cite>`: `data-ref`, `data-page`
 - `<video>`: `src`, `data-src`, `poster`, `controls`, `loop`, `muted`, `autoplay`, `playsinline`, `width`, `height`, `data-autoplay`
 - `<audio>`: `src`, `data-src`, `controls`, `loop`, `data-autoplay`
@@ -451,7 +453,7 @@ Attributes by element:
 - `<th>`: `colspan`, `rowspan`, `scope`
 - `<ol>`: `start`, `type`, `reversed`
 - `<section>`: `data-background`, `data-background-color`, `data-background-image`, `data-background-size`, `data-background-position`, `data-background-video`, `data-background-opacity`, `data-transition`, `data-auto-animate`, `data-visibility`, `data-footer`, `data-header`, `data-footer-left`, `data-footer-center`, `data-footer-right`, `data-layout`, `data-copy-of`
-- `<svg>`: `viewBox`, `preserveAspectRatio`, `width`, `height`, `xmlns`, `data-shape`, `data-fill`, `data-stroke`, `data-width`, `data-dash`, `data-radius`, `data-ends`, `data-from`, `data-to`, `data-from-on`, `data-to-on`, `data-text`, `data-size`, `data-color`, `data-weight`, `data-crop`, `data-valign`, `data-gradient`, `data-shadow`, `data-soft-edge`, `data-path`, `data-picture`
+- `<svg>`: `viewBox`, `preserveAspectRatio`, `width`, `height`, `xmlns`, `shape-rendering`, `data-shape`, `data-fill`, `data-stroke`, `data-width`, `data-dash`, `data-radius`, `data-ends`, `data-from`, `data-to`, `data-from-on`, `data-to-on`, `data-text`, `data-size`, `data-color`, `data-weight`, `data-crop`, `data-valign`, `data-gradient`, `data-shadow`, `data-soft-edge`, `data-path`, `data-picture`
 - `<rect>`: `x`, `y`, `width`, `height`, `rx`, `ry`
 - `<ellipse>`: `cx`, `cy`, `rx`, `ry`
 - `<circle>`: `cx`, `cy`, `r`
@@ -673,6 +675,34 @@ A chart is a <figure class="chart" data-chart="<kind>"> holding its data as a <t
 
 Kinds: `bar`, `stacked`, `line`, `pie`.
 <!-- /generated:charts -->
+
+### QR codes
+
+A QR code is a thing of its own, `el el-qr` (since 2026-12-29), that keeps both what it says and its
+drawing. The drawing is ordinary SVG in the slide's own file, so the code is sharp at any size, reads
+without the tool, and a viewer, an export or a converter shows it as any drawing: none of them needs to
+know how a QR code is made. Only a tool that changes the address or a colour makes the drawing again.
+
+```html
+<div class="el el-qr" style="position:absolute; left:1040px; top:500px; width:150px">
+  <figure class="qr" data-qr="https://example.org/talk">
+    <svg viewBox="0 0 33 33" role="img" aria-label="QR code: https://example.org/talk" shape-rendering="crispEdges">
+      <rect width="33" height="33" fill="#ffffff"></rect>
+      <path fill="#000000" d="M4 4h7v1h-7zM14 4h1v2h-1z…"></path>
+    </svg>
+    <figcaption>example.org/talk</figcaption>
+  </figure>
+</div>
+```
+
+The wrapper has a width and no height: the drawing is square at that width and the caption, when there
+is one, stands under the square. The caption is the address as a person reads it (the reference tool
+writes it without `https://` and a last slash, the middle of a long one left out); it is words, not a
+link, and a reader MUST NOT make the code or its caption something to click.
+
+<!-- generated:qr -->
+A QR code is a <figure class="qr" data-qr="<what the code says>"> holding its drawing, one inline <svg>, and after it a <figcaption> when the address is shown under the code. data-qr is the truth: an address or any other text a code may hold, as it was typed. The drawing is made from it by the tool that writes the file and is kept in the file, so a reader draws the code without knowing what a QR code is: an <svg viewBox="0 0 N N" role="img" aria-label="QR code: <the text>" shape-rendering="crispEdges"> of one <rect> (the light plate: the whole square, the four modules of quiet around the code in it) and one <path> (every dark module), each with its colour in fill as #rrggbb. Nothing else is in it: no script, no style, no file, no colour of the theme, so the code scans on any slide. The colours are #000000 on #ffffff; others are said on the figure too, data-dark and data-light (#rrggbb), and the dark one MUST be the darker. A writer that changes data-qr or a colour MUST draw the code again; a reader MUST NOT draw it again when it opens the file.
+<!-- /generated:qr -->
 
 ### Placeholders
 

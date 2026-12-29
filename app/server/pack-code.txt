@@ -12778,7 +12778,7 @@ window.SlideCite = (() => {
   // ---------------------------------------------------------------- a thing, or several
   // What only this type of thing has (the row's own tools, under the words of the menus). A selection has its types'
   // in turn, nearest first (the one tools rule, tools.js: a picture in a group, the picture's and then Ungroup).
-  const OWN = { picture: ["crop", dots("replace"), dots("alt")], video: [dots("replace-video")], shape: ["shape-text", "shape-kind", "crop"], chart: ["chart-data"], group: ["ungroup"],
+  const OWN = { picture: ["crop", dots("replace"), dots("alt")], video: [dots("replace-video")], shape: ["shape-text", "shape-kind", "crop"], chart: ["chart-data"], qr: ["qr-address", "qr-open"], group: ["ungroup"],
     text: ["edit-text", "text-style", { label: "Box", icon: "fillShape", sub: [dots("box-fill"), dots("box-stroke"), "box-width", "box-dash", "box-radius", "box-pad"] }] };
   for (const type of tb().TEXT_TYPES) OWN[type] = OWN.text;
   function ownItems(types, target) {
@@ -13161,7 +13161,7 @@ window.SlideCrop = (() => {
   const A = () => window.SlideArrange, TB = () => window.SlideToolbar, TT = () => window.SlideTools;
   // The panel's groups: the files of editor/tools/ the tools come from, as one says them, in this order.
   const FILES = [["edit", "Edit"], ["insert", "Insert"], ["slide", "Slide"], ["view", "View"], ["text", "Text"], ["box", "Text box"], ["table", "Table"],
-    ["picture", "Picture"], ["shape", "Shape and line"], ["chart", "Chart"], ["code", "Code"], ["media", "Video and audio"], ["equation", "Maths"],
+    ["picture", "Picture"], ["shape", "Shape and line"], ["chart", "Chart"], ["qr", "QR code"], ["code", "Code"], ["media", "Video and audio"], ["equation", "Maths"],
     ["group", "Group"], ["arrange", "Arrange"], ["notes", "Slide notes"], ["file", "File"], ["help", "Help"]];
   let on = null; // { strip, panel, list, search, view (a kind or "menu.<name>"), undo, query }
   let penBar = null; // (the presenter's pen bar, theme/markbar.js, loaded when the mode first opens)
@@ -14611,6 +14611,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
   const tagOf = (el) => inner(el).localName; // (what a thing shows: <img>, <table>, <p>…; "div" for a text of several)
   const isObject = (el) => el !== wrapper() && !(INLINE.has(el.localName) && el.localName !== "img") && !PARTS.has(el.localName)
     && !/^(script|style)$/.test(el.localName) && !inBox(el) && !el.closest("figure.slide-link a") // (a slide shown small: its picture is part of it)
+    && !(el.parentElement && el.parentElement.matches("figure.qr")) // (a QR code's drawing is part of it: tools/qr.js)
     && !(/^(p|ul|ol)$/.test(el.localName) && el.parentElement && /^t[dh]$/.test(el.parentElement.localName)); // (a cell's paragraphs and list: the table's)
   // A text thing, <div class="el el-text">, is typed in as one when it holds paragraphs (2026-12-02: a text box of several
   // paragraphs): the wrapper is the thing, its paragraphs are typed in.
@@ -22908,7 +22909,7 @@ window.SlideLive = (() => {
   // The editor's own parts, in the order they run (start() below).
   // The tools, a file per type of thing (tools/): after editor.js (the host they act through) and the surfaces whose
   // helpers they use (toolbar.js, menubar.js); each registers its own (tools.js).
-  const tools = ["file", "edit", "view", "insert", "slide", "text", "box", "shape", "picture", "media", "table", "chart", "equation", "code", "group", "arrange", "help", "notes"].map((name) => `tools/${name}.js`);
+  const tools = ["file", "edit", "view", "insert", "slide", "text", "box", "shape", "picture", "media", "table", "chart", "qr", "equation", "code", "group", "arrange", "help", "notes"].map((name) => `tools/${name}.js`);
   // (core/colour.js first: the one colour picker, shared with Preferences.)
   const FILES = ["/core/colour.js", "/core/picker.js", "/core/looks-forms.js", "/core/registry.js", "/core/icons.js", "/core/bar.js", "/core/menu.js", ...["ask.js", "tools.js", "toolbar.js","text.js", "fontpick.js", "draw.js", "tables.js", "painter.js", "maths.js", "slidetext.js", "placement.js", "overflow.js", "savestatus.js", "several.js", "editor.js", "manuscript.js", "outline.js", "cite.js", "menubar.js", "contextmenu.js", "customize.js", ...tools, "matching.js", "panel.js", "zoom.js", "workspace.js", "phone.js", "overlay.js", "edge.js","footer.js", "comments.js", "uses.js", "older.js", "smartpaste.js", "richpaste.js", "live.js", "builds.js", "areas.js", "crop.js", "quickinsert.js", "fittext.js", "looks-mode.js", ...(talk ? [] : ["alone.js"])].map((file) => "/editor/" + file)];
   // Fetched from now on (2026-12-29), while the presentation is asked for and drawn: they are there when start() runs them.
@@ -25495,7 +25496,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         group("Zoom", "find", () => ["zoom-in", "zoom-out", "zoom-fit", "-", ...window.SlideZoom.PRESETS.map((p) => ({ label: Math.round(p * 100) + "%",
           on: () => !window.SlideZoom.state().isFit && Math.abs(window.SlideZoom.state().scale - p) < 0.001, run: () => window.SlideZoom.zoomTo(p) }))], () => !!window.SlideZoom)] },
       { name: "Insert", letter: "I", items: ["ins-text", dots("ins-picture"), dots("ins-video"), dots("ins-audio"), dots("ins-table"), "ins-shape", "ins-line", dots("ins-chart"), "-",
-        "ins-maths", "ins-code", "ins-quote", group("Contents and cross references", "numbered", ["ins-contents", "ins-crossref"]), dots("ins-link"), dots("ins-reference"), dots("header-footer"), dots("special-characters"), "comment", "qr-code", dots("live-slide"), dots("quiz"), "-",
+        "ins-maths", "ins-code", "ins-quote", group("Contents and cross references", "numbered", ["ins-contents", "ins-crossref"]), dots("ins-link"), dots("ins-reference"), dots("header-footer"), dots("special-characters"), "comment", dots("qr-code"), dots("live-slide"), dots("quiz"), "-",
         "new-slide", dots("reuse-slides")] },
       { name: "Format", letter: "O", items: [
         formatPart("Text", TEXTUAL(), ["bold", "italic", "underline", "strike", "caps", "link", "smaller", "size", "larger", "clear"], "bold"),
@@ -25505,7 +25506,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         formatPart("Colour and font", TEXTUAL(), ["colour", "text-highlight", "font-family"], "colour"),
         formatPart("Text fitting", TEXTUAL(), ["box-fit"], "fit"), "-",
         formatPart("Picture", ["picture"], null, "figure"), formatPart("Video", ["video"], null, "play"), formatPart("Audio", ["audio"], null, "sound"), formatPart("Shape", ["shape"], null, "shape"),
-        formatPart("Line", ["line"], null, "line"), formatPart("Table", ["table"], null, "table"), formatPart("Chart", ["chart"], null, "chart"), formatPart("Code", ["code"], null, "code"),
+        formatPart("Line", ["line"], null, "line"), formatPart("Table", ["table"], null, "table"), formatPart("Chart", ["chart"], null, "chart"), formatPart("QR code", ["qr"], null, "qr"), formatPart("Code", ["code"], null, "code"),
         "contents-current", "appear-on-click", "show-live", dots("animation-effects"), "-", "clear", "format-options"] },
       { name: "Slide", letter: "S", items: ["new-slide",
         group("New slide in a layout", null, () => layouts.map((l) => { if (outline().starter) outline().starter(l.name); /* (drawn at once when chosen: outline.js quickNew) */ return { label: l.label || l.name, run: () => outline().newSlide(l.name) }; }), () => !ctx.lone && layouts.length > 0),
@@ -29461,6 +29462,23 @@ window.SlidePlacement = (kit) => {
 
   return { flowing, autoThing, flowIn, slotsFor, nearest, reflow, areaIn, hideSlots, showSlots, lastUpTo, areaForNew, moveTo, autoPlace, slotName, enterAuto, leaveAuto, autoAt, clearStands, glide, enterManyAuto, leaveManyAuto, manyAt, dropManyAuto };
 };
+/* qr.css: the form of Insert → QR code… and Change address… (tools/qr.js), a question of the page's own (core.js ask):
+   the address, the links to the published presentation, what is to be said about the address, and the code as it
+   will be. Roles only (docs/DESIGN-LANGUAGE.md); the code's own colours are in its drawing. */
+.tb-qr-ask { width: min(460px, calc(100vw - 2 * var(--ui-space-4))); box-sizing: border-box; }
+.tb-qr-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 var(--ui-space-2); }
+.tb-qr-field > span { font-weight: 700; font-size: var(--ui-size-label); }
+.tb-qr-field input { font: inherit; padding: 7px 9px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-sunken); color: var(--ui-text); min-width: 0; }
+.tb-qr-links { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 0 0 var(--ui-space-2); }
+.core-ask p.tb-qr-note { color: var(--ui-warn); font-size: var(--ui-size-caption); margin: 0 0 var(--ui-space-2); }
+.core-ask p.tb-qr-note.bad { color: var(--ui-danger); }
+.tb-qr-note .button { margin-left: var(--ui-space-2); }
+.tb-qr-check { display: flex; align-items: center; gap: 6px; margin: var(--ui-space-2) 0; }
+.tb-qr-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: var(--ui-space-3) 0 0; }
+.tb-qr-code { width: 168px; height: 168px; box-sizing: border-box; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; }
+.tb-qr-code.empty { border-style: dashed; background: var(--ui-sunken); }
+.tb-qr-code > svg { display: block; width: 100%; height: 100%; }
+.tb-qr-under { min-height: 1.3em; max-width: 100%; font-size: var(--ui-size-caption); color: var(--ui-muted); overflow-wrap: anywhere; text-align: center; }
 /* The insert popup (quickinsert.js): a small searchable list near the pointer or the text cursor. */
 .qi-pop {
   position: fixed; z-index: 210; width: 280px; box-sizing: border-box; padding: var(--menu-pad);
@@ -33735,6 +33753,7 @@ html.sp-looking .lp-layer { display: none; }
     ...Object.fromEntries(TEXT_TYPES.map((type) => [type, TEXT_GROUPS])),
     picture: [["Picture", 4, ["crop", "fit", "picture-corners", "replace"]], ["Details", 3, ["alt", "shrink", "reset-size"]], ["Effects", 2, ["shadow", "soft-edge"]], ["Arrange", 0, ARRANGE]],
     chart: [["Chart", 4, ["chart-data"]], ["Arrange", 0, ARRANGE]],
+    qr: [["QR code", 4, ["qr-address", "qr-dark", "qr-light", "qr-caption", "qr-open"]], ["Arrange", 0, ARRANGE]],
     group: [["Group", 4, ["ungroup", "fit-text"]], ["Arrange", 0, ARRANGE]],
     video: [["Playback", 4, ["start", "end", "autoplay", "muted", "loop"]], ["Source", 3, ["replace-video", "poster"]], ["Arrange", 0, ARRANGE]],
     audio: [["Playback", 4, ["audio-start", "audio-loop"]], ["Arrange", 0, ARRANGE]],
@@ -34041,7 +34060,7 @@ html.sp-looking .lp-layer { display: none; }
     text: ["font-family", "bold", "italic", "underline", "smaller", "size", "larger", "colour", "link", "area", "stack-size"],
     picture: ["replace", "crop", "reset-place", "area", "stack-size"], audio: ["audio-start", "audio-loop"],
     video: ["replace-video", "poster", "autoplay", "reset-place", "area", "stack-size"], shape: ["shape-fill", "shape-stroke", "shape-text", "area"], line: ["shape-stroke", "shape-width", "line-ends"],
-    multi: ["line-up", "distribute", "group", "area"], group: ["ungroup", "area"], table: ["bold", "italic", "row-below", "col-right", "area", "stack-size"], code: ["language", "smaller", "larger", "area", "stack-size"],
+    multi: ["line-up", "distribute", "group", "area"], group: ["ungroup", "area"], qr: ["qr-address", "qr-open", "reset-place", "area", "stack-size"], table: ["bold", "italic", "row-below", "col-right", "area", "stack-size"], code: ["language", "smaller", "larger", "area", "stack-size"],
   };
   for (const type of TEXT_TYPES) FLOAT[type] = FLOAT.text; // (the nearest type's: a cell's text, the text's)
   // Where the row, the floating toolbar and the Format panel show each tool, by type (tools.js: surfaces); a type whose
@@ -35055,7 +35074,6 @@ html.sp-looking .lp-layer { display: none; }
       state: (c) => ok(onSlide(c)), run: (c) => c.host.addAudio() }),
     soon("special-characters", "Special characters", "Search for a symbol or letter by name and type it into the text, as the equation's symbol search does.", { icon: "symbol", ppt: "Symbol", gs: "Special characters" }),
     T("comment", "Comment", { key: "editor.comment", icon: "chat", ppt: "New Comment", gs: "Comment", state: (c) => ok(onSlide(c) && window.SlideComments), run: () => window.SlideComments.startComment() }),
-    soon("qr-code", "QR code", "A QR code drawn from an address, sharp at every size.", { icon: "qr" }),
     T("live-slide", "Another slide, live", { icon: "slide", state: (c) => ok(onSlide(c) && window.SlideLive), run: (c) => window.SlideLive.open(c.host) }),
     soon("quiz", "Quiz question", "A question the students answer on their phones during the lecture, the answers shown live.", { icon: "quiz" }),
     T("new-slide", "New slide", { key: "editor.new-slide", icon: "newSlide", ppt: "New Slide", gs: "New slide", tip: "New slide after this one", state: notLone, run: () => outline().newSlide() }),
@@ -35163,6 +35181,187 @@ html.sp-looking .lp-layer { display: none; }
     { id: "alt", name: "Alt text", tip: "Alt text: what the picture shows, for those who cannot see it", icon: "alt", ppt: "Alt Text", gs: "Alt text", state: (c) => ({ enabled: tagOf(c) === "img" }),
       run: (c) => ask("What the picture shows (its alt text):", c.el.getAttribute("alt")).then((said) => { if (said !== null) attribute("alt", said); }) },
     { id: "reset-size", name: "Reset size", tip: "Its own size again (no crop, no fixed size)", icon: "reset", ppt: "Reset Picture & Size", gs: "Reset image", run: resetSize },
+  ]);
+})();
+// tools/qr.js: a QR code's tools and Insert → QR code… (2026-12-29; format/SPEC.md §3, QR codes). A QR code is a thing of
+// its own, <div class="el el-qr"><figure class="qr" data-qr="…">: the figure says what the code holds and keeps its
+// drawing, an <svg> of one light plate and one path of the dark modules, in colours of its own. The drawing is made
+// here and only here (core/qr.js, loaded when the form first opens), when a code is inserted or its address or a
+// colour changes; the viewer, Read and every export show the figure as it is saved and know nothing of QR codes. A
+// slide opened here is never drawn again by itself.
+// One form inserts and changes (a second click, Enter, Address… on the floating toolbar, Change address… on the
+// right-click menu): the address, the links to this presentation and this slide where it is published
+// (meta.public_url, as outline.js's "Copy link to this slide"), the address shown under the code or not, and the code
+// as it will be. The words under it are made from the address (no scheme, no last slash, the middle of a long one
+// left out) and made again when the address changes: they are not typed.
+(() => {
+  const host = window.SlideEditor.host, core = window.SlideCore;
+  const { T, ok, onSlide } = window.SlideMenubar;
+  const DARK = "#000000", LIGHT = "#ffffff", QUIET = 4;
+  const SIZE = 150;   // px of the slide: about a fifth of its height, read from the back of a room
+  const DENSE = 150;  // characters from which the form says the code gets hard to scan
+  const SHOWN = 44;   // the longest address shown whole under the code
+  core.load("/editor/qr.css");
+
+  // ---------------------------------------------------------------- colours
+  const hexOf = (value) => { const v = String(value || "").trim().toLowerCase(); return /^#[0-9a-f]{6}$/.test(v) ? v : /^#[0-9a-f]{3}$/.test(v) ? "#" + [...v.slice(1)].map((c) => c + c).join("") : ""; };
+  const luminance = (c) => { const [r, g, b] = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255).map((n) => (n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  /** WCAG's contrast between two colours, 1 to 21. */
+  const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const coloursOf = (figure) => ({ dark: hexOf(figure && figure.getAttribute("data-dark")) || DARK, light: hexOf(figure && figure.getAttribute("data-light")) || LIGHT });
+  /** What is wrong with a pair of colours for a scanner: "" when fine. */
+  const WEAK = "May not scan: too little contrast";
+  const weak = ({ dark, light }) => (contrast(dark, light) < 4.5 ? WEAK : "");
+
+  // ---------------------------------------------------------------- the drawing
+  /** The dark modules as one path: each run of a row a rectangle, taken down over the rows that have the same run. */
+  function pathOf(code) {
+    const n = code.size, done = code.dark.map(() => new Array(n).fill(false));
+    let d = "";
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (!code.dark[y][x] || done[y][x]) continue;
+        let w = 1, h = 1;
+        while (x + w < n && code.dark[y][x + w] && !done[y][x + w]) w++;
+        const whole = (row) => { for (let k = 0; k < w; k++) if (!code.dark[row][x + k] || done[row][x + k]) return false; return !(x && code.dark[row][x - 1] && !done[row][x - 1]) && !(x + w < n && code.dark[row][x + w] && !done[row][x + w]); };
+        while (y + h < n && whole(y + h)) h++;
+        for (let r = y; r < y + h; r++) for (let k = 0; k < w; k++) done[r][x + k] = true;
+        d += `M${x + QUIET} ${y + QUIET}h${w}v${h}h-${w}z`;
+        x += w - 1;
+      }
+    }
+    return d;
+  }
+  /** The address as it is shown under the code. */
+  function shownAs(text) {
+    const said = text.replace(/^https?:\/\//i, "").replace(/^mailto:|^tel:/i, "").replace(/\/$/, "");
+    return said.length > SHOWN ? said.slice(0, SHOWN / 2 - 1) + "…" + said.slice(-(SHOWN / 2 - 1)) : said;
+  }
+  /** The figure of a code (not yet in the slide): null when the text is more than a code holds. */
+  function figureOf({ text, dark = DARK, light = LIGHT, caption = false }) {
+    const code = window.SlideQR.make(text);
+    if (!code) return null;
+    const NS = "http://www.w3.org/2000/svg", side = code.size + 2 * QUIET, make = (name, says) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(says)) e.setAttribute(k, v); return e; };
+    const figure = document.createElement("figure");
+    figure.className = "qr";
+    figure.setAttribute("data-qr", text);
+    if (dark !== DARK) figure.setAttribute("data-dark", dark);
+    if (light !== LIGHT) figure.setAttribute("data-light", light);
+    const svg = make("svg", { viewBox: `0 0 ${side} ${side}`, role: "img", "aria-label": "QR code: " + text, "shape-rendering": "crispEdges" });
+    svg.append(make("rect", { width: side, height: side, fill: light }), make("path", { fill: dark, d: pathOf(code) }));
+    figure.append(svg);
+    if (caption) figure.append(Object.assign(document.createElement("figcaption"), { textContent: shownAs(text) }));
+    return figure;
+  }
+  const said = (figure) => ({ text: figure.getAttribute("data-qr") || "", ...coloursOf(figure), caption: !!figure.querySelector(":scope > figcaption") });
+  /** The code in the slide drawn again as `now` says, one step; false (and a word) when it cannot be. */
+  function redraw(el, now) {
+    const fresh = figureOf(now);
+    if (!fresh) { host.toast("That is more than a QR code holds.", true); return false; }
+    const made = host.parse(fresh.outerHTML).firstElementChild;
+    for (const name of ["data-qr", "data-dark", "data-light"]) { if (made.hasAttribute(name)) el.setAttribute(name, made.getAttribute(name)); else el.removeAttribute(name); }
+    el.replaceChildren(...[...made.childNodes]);
+    host.commitSelect(el);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- the form
+  // An address typed without its scheme ("www.example.org/talk", "example.org"): the form offers https:// for it.
+  const BARE = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:[/?#:]\S*)?$/i;
+  // What is selected that is an address: the link the text cursor is in, the selected words when they are one, the one
+  // link of the selected thing. (Never the clipboard: reading it needs a gesture of its own.)
+  function addressAround() {
+    const sel = getSelection(), at = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+    const inSlide = at && at.closest(".reveal .slides");
+    const link = inSlide && at.closest("a[href]");
+    const words = inSlide && sel ? String(sel).trim() : "";
+    const links = !link && host.selected ? [...host.selected.querySelectorAll("a[href]")] : [];
+    const href = link ? link.getAttribute("href") : /^https?:\/\/\S+$/i.test(words) ? words : links.length === 1 ? links[0].getAttribute("href") : "";
+    return href && !href.startsWith("#") ? href : "";
+  }
+  async function qrForm(el) {
+    const start = el ? said(el) : { text: addressAround(), dark: DARK, light: LIGHT, caption: false };
+    host.endText();
+    if (!window.SlideQR) { try { await core.load("/core/qr.js"); } catch (error) { /* said below */ } }
+    if (!window.SlideQR) { host.toast("The QR code drawer could not be loaded: try again in a moment.", true); return; }
+    const input = host.el("input", { type: "text", value: start.text, name: "qr-address", placeholder: "https://…", autocomplete: "off", spellcheck: false });
+    input.setAttribute("aria-label", "Address");
+    const field = host.el("label", { className: "tb-qr-field" }, host.el("span", {}, "Address"), input);
+    const button = (label, run, tip) => { const b = host.el("button", { type: "button", className: "button", title: tip || "" }, label); b.addEventListener("click", (event) => { event.preventDefault(); run(); }); return b; };
+    const set = (value) => { input.value = value; input.focus(); draw(); };
+    // Where the presentation is published, the same addresses "Copy link to this slide" makes.
+    const deck = (window.SlideDeck && window.SlideDeck.deck) || {}, slide = (deck.slides || [])[window.Reveal ? window.Reveal.getIndices().h : -1];
+    const home = (deck.meta || {}).public_url ? String(deck.meta.public_url).replace(/#.*$/, "") : "";
+    const links = home ? host.el("div", { className: "tb-qr-links" }, button("Link to this presentation", () => set(home), home),
+      slide && slide.id ? button("Link to this slide", () => set(home + "#" + slide.id), home + "#" + slide.id) : null) : null;
+    const scheme = button("Add https://", () => set("https://" + input.value.trim()));
+    const note = host.el("p", { className: "tb-qr-note", hidden: true });
+    note.setAttribute("role", "status");
+    const box = host.el("input", { type: "checkbox", name: "qr-caption", checked: start.caption });
+    const caption = host.el("label", { className: "tb-qr-check" }, box, " Show the address under it");
+    const code = host.el("div", { className: "tb-qr-code" }), under = host.el("div", { className: "tb-qr-under" });
+    const preview = host.el("div", { className: "tb-qr-preview" }, code, under);
+    const wrong = (text) => (!text ? "Type the address the code leads to." : !window.SlideQR.make(text) ? "That is more than a QR code holds: about 2,300 characters. Use a shorter address." : "");
+    function draw() {
+      const text = input.value.trim(), figure = text && figureOf({ ...start, text });
+      code.replaceChildren(...(figure ? [figure.firstElementChild] : []));
+      code.classList.toggle("empty", !figure);
+      under.textContent = figure && box.checked ? shownAs(text) : "";
+      const bare = BARE.test(text) && !text.includes("@");
+      note.replaceChildren(...(text && !figure ? [wrong(text)]
+        : bare ? ["It has no https:// in front, so a phone may take it for plain words. ", scheme]
+          : text.length > DENSE ? ["A long address makes a dense code that is hard to scan from the back of a room. A shorter link scans better."] : []));
+      note.classList.toggle("bad", !!text && !figure);
+      note.hidden = !note.childNodes.length;
+    }
+    input.addEventListener("input", draw);
+    box.addEventListener("change", draw);
+    draw();
+    const asked = core.ask({ title: el ? "QR code" : "Insert a QR code", action: el ? "Use this address" : "Insert QR code", className: "tb-qr-ask",
+      text: ["A phone's camera opens the address. The code is drawn now and kept in the slide.", field, links, note, caption, preview].filter(Boolean),
+      check: () => wrong(input.value.trim()) });
+    input.focus(); input.select();
+    if (!(await asked)) return;
+    const now = { ...start, text: input.value.trim(), caption: box.checked };
+    if (el) { if (now.text !== start.text || now.caption !== start.caption) redraw(el, now); return; }
+    const figure = figureOf(now);
+    figure.setAttribute("style", `width:${SIZE}px`);
+    host.insert(host.parse(figure.outerHTML).firstElementChild);
+  }
+
+  // ---------------------------------------------------------------- its tools
+  const mine = (c) => (c.el && c.el.matches("figure.qr") ? c.el : null);
+  const only = (c) => (mine(c) ? {} : null);
+  // A colour of the code (which: "dark" the modules, "light" the plate), kept as #rrggbb in the drawing: a colour of
+  // the theme is taken as it is now. The dark one must stay the darker; with little contrast it is used and said.
+  function colour(c, anchor, which) {
+    const el = mine(c), now = said(el), roles = which === "dark" ? [["text", "Text"], ["heading", "Heading"], ["accent", "Accent"]] : [["background", "Background"], ["panel", "Panel"]];
+    window.SlideToolbar.pickColour(anchor, { title: which === "dark" ? "Code colour" : "Plate colour", now: now[which] === (which === "dark" ? DARK : LIGHT) ? "" : now[which],
+      defaultLabel: which === "dark" ? "Black" : "White", roles, tool: "qr-" + which,
+      write: (v) => {
+        const picked = v === null ? (which === "dark" ? DARK : LIGHT) : hexOf(v) || hexOf(window.SlideColour.roleColour(v));
+        if (!picked) return;
+        const next = { ...now, [which]: picked };
+        if (luminance(next.dark) >= luminance(next.light)) { host.toast("Not changed: scanners need dark squares on a light plate. Choose a colour that keeps the squares darker than the plate.", true); return; }
+        if (redraw(el, next) && weak(next)) host.toast(`${WEAK} (${contrast(next.dark, next.light).toFixed(1)} to 1, and 4.5 is the least). Choose a darker code or a lighter plate.`, true);
+      } });
+  }
+  const opens = (text) => /^(?:https?:\/\/|mailto:|tel:)/i.test(text);
+  window.SlideTools.type("qr", { size: { w: SIZE, h: SIZE }, open: (c) => { qrForm(c.el); } }); // (a second click, and Enter: its address)
+  window.SlideTools.register([
+    T("qr-code", "QR code", { icon: "qr", ppt: "QR Code", tip: "QR code…: a code a phone's camera reads, drawn from an address and kept in the slide, sharp at every size",
+      state: (c) => ok(onSlide(c)), run: () => qrForm(null) }),
+    { id: "qr-address", name: "Change address…", tip: "Change address…: what the code leads to (or click the code again)", icon: "qr", text: "Address…",
+      state: only, run: (c) => qrForm(mine(c)) },
+    { id: "qr-dark", name: "Code colour", tip: "Code colour: the dark squares. Black scans best", icon: "stroke", type: "colour",
+      state: (c) => { const said = mine(c) && weak(coloursOf(mine(c))); return mine(c) ? { value: said || undefined, tip: said ? `Code colour. ${said}: choose a darker code or a lighter plate` : undefined } : null; }, run: (c, b) => colour(c, b, "dark") },
+    { id: "qr-light", name: "Plate colour", tip: "Plate colour: the light square the code stands on. White scans best", icon: "fillShape", type: "colour",
+      state: only, run: (c, b) => colour(c, b, "light") },
+    { id: "qr-caption", name: "Show the address under it", tip: "Show the address under it: for those who cannot scan", icon: "textInShape", type: "toggle",
+      state: (c) => (mine(c) ? { on: said(mine(c)).caption } : null), run: (c) => { const el = mine(c), now = said(el); redraw(el, { ...now, caption: !now.caption }); } },
+    { id: "qr-open", name: "Open the address", tip: "Open the address in a new tab, to see that it is right", icon: "share",
+      state: (c) => (mine(c) ? { enabled: opens(said(mine(c)).text), why: "It is not an address a browser opens" } : null),
+      run: (c) => { window.open(said(mine(c)).text, "_blank", "noopener,noreferrer"); } },
   ]);
 })();
 // tools/shape.js: a drawn shape's and a line's tools (editor/draw.js draws them), the row's Draw, Shape and Text groups,
@@ -43278,6 +43477,13 @@ html.editing body > .reveal .slides img[data-placeholder] {
 .reveal figure.chart.chart-flow { width: 100%; max-width: 720px; } /* (its height then fits under a title on a 16:9 slide) */
 .reveal .el-chart:has(> figure.chart-flow) { width: 100%; max-width: 720px; } /* (the chart's wrapper is that box: format 2.0) */
 .reveal figure.chart.chart-flow > svg.chart-drawn { flex: none; height: auto; aspect-ratio: 800 / 480; }
+/* A QR code (figure.qr; format SPEC, QR codes): its drawing, kept in the file in colours of its own, square at the
+   thing's width; the address, when it is shown, small under the square. Without a width of its own it is about a
+   fifth of a slide's height. */
+.reveal .el-qr { width: 150px; }
+.reveal figure.qr { width: 100%; margin: 0; }
+.reveal figure.qr > svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.reveal figure.qr > figcaption { margin: 0.35em 0 0; font-size: 0.5em; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .reveal figure.chart:has(> svg.chart-drawn) > table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* A contents list (div data-contents, filled by theme/deck.js): the sections, numbered, each a way to its first slide;
    "current" marks the slide's own section and dims the others. */
@@ -54543,7 +54749,7 @@ html.st-full .st-slot .deck-controls { display: none; }
       "picture": {
         "label": "Picture",
         "holds": ["img", "figure", "picture"],
-        "not": ["figure.chart"],
+        "not": ["figure.chart", "figure.qr"],
         "inside": "one <img>, or a <figure> holding it and a <figcaption>, or a <picture>; a link to another slide shown small, <figure class=\"slide-link\">, is a picture too"
       },
       "video": {
@@ -54565,6 +54771,11 @@ html.st-full .st-slot .deck-controls { display: none; }
         "label": "Chart",
         "holds": ["figure.chart"],
         "inside": "one <figure class=\"chart\"> holding its data table (Charts)"
+      },
+      "qr": {
+        "label": "QR code",
+        "holds": ["figure.qr"],
+        "inside": "one <figure class=\"qr\" data-qr=\"…\"> holding the code's drawing, one <svg> of a <rect> and a <path>, and a <figcaption> when the address is shown under it (QR codes)"
       },
       "code": {
         "label": "Code",
@@ -54603,7 +54814,7 @@ html.st-full .st-slot .deck-controls { display: none; }
       "header": "the section bar, drawn by a reader from the theme, the layout and the presentation as <div class=\"el el-header\">; never in a slide file",
       "footer": "the footer, drawn by a reader as <div class=\"el el-footer\">; never in a slide file"
     },
-    "later": ["qr", "quiz"],
+    "later": ["quiz"],
     "format-1": {
       "about": "The two things format 1 wrote with a class of their own, told apart before the bare elements. Only ./slide migrate and the validator's hint read them.",
       "list": [
@@ -54625,6 +54836,7 @@ html.st-full .st-slot .deck-controls { display: none; }
         {"match": "dl", "type": "text", "how": "wrapped, each alone"},
         {"match": "blockquote", "type": "text", "how": "wrapped, each alone: a quote is text in the Quote text style"},
         {"match": "figure.chart", "type": "chart", "how": "wrapped"},
+        {"match": "figure.qr", "type": "qr", "how": "wrapped"},
         {"match": "img", "type": "picture", "how": "wrapped"},
         {"match": "figure", "type": "picture", "how": "wrapped"},
         {"match": "picture", "type": "picture", "how": "wrapped"},
@@ -54838,7 +55050,10 @@ html.st-full .st-slot .deck-controls { display: none; }
         "data-presentation",
         "data-chart",
         "data-x",
-        "data-y"
+        "data-y",
+        "data-qr",
+        "data-dark",
+        "data-light"
       ],
       "cite": [
         "data-ref",
@@ -54934,6 +55149,7 @@ html.st-full .st-slot .deck-controls { display: none; }
         "width",
         "height",
         "xmlns",
+        "shape-rendering",
         "data-shape",
         "data-fill",
         "data-stroke",
@@ -55240,6 +55456,12 @@ html.st-full .st-slot .deck-controls { display: none; }
   "chart": {
     "kinds": ["bar", "stacked", "line", "pie"],
     "rule": "A chart is a <figure class=\"chart\" data-chart=\"<kind>\"> holding its data as a <table>: its first row the series' names (its first cell empty), each row below a category, its name in the first cell and then a number per series (an empty cell: no value). A <figcaption> is its title; data-x and data-y label its axes. Kinds: bar (each category's bars side by side), stacked (one on another), line (a line per series), pie (the first series, a slice per category). A reader SHOULD draw it in the theme's colours with its axes, their labels and a legend of the series (of the categories, for a pie), and keep the table for those who read rather than see it; a reader that cannot draw it shows the table. A number is written with a point for its decimals (12.5), never a unit. Placed by hand its style gives its box, the title inside it; placed by the layout it is as wide as its room."
+  },
+  "qr": {
+    "rule": "A QR code is a <figure class=\"qr\" data-qr=\"<what the code says>\"> holding its drawing, one inline <svg>, and after it a <figcaption> when the address is shown under the code. data-qr is the truth: an address or any other text a code may hold, as it was typed. The drawing is made from it by the tool that writes the file and is kept in the file, so a reader draws the code without knowing what a QR code is: an <svg viewBox=\"0 0 N N\" role=\"img\" aria-label=\"QR code: <the text>\" shape-rendering=\"crispEdges\"> of one <rect> (the light plate: the whole square, the four modules of quiet around the code in it) and one <path> (every dark module), each with its colour in fill as #rrggbb. Nothing else is in it: no script, no style, no file, no colour of the theme, so the code scans on any slide. The colours are #000000 on #ffffff; others are said on the figure too, data-dark and data-light (#rrggbb), and the dark one MUST be the darker. A writer that changes data-qr or a colour MUST draw the code again; a reader MUST NOT draw it again when it opens the file.",
+    "figure": ["svg", "figcaption"],
+    "drawing": {"svg": ["viewBox", "role", "aria-label", "shape-rendering", "xmlns"], "rect": ["x", "y", "width", "height", "fill"], "path": ["d", "fill"]},
+    "colour": "#[0-9a-fA-F]{6}"
   },
   "stack": {
     "sizes": ["fill"],

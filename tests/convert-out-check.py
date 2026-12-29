@@ -614,8 +614,40 @@ def check_cell_paragraphs():
         expect(f"<tr>{cell}</tr>" in again, f"a cell's words read and written again as they were: {cell} → {again}")
 
 
+def check_qr():
+    """A QR code (el-qr: its drawing kept in the file) comes out as a picture: a PNG of its modules, square, its
+    address the alt text; one whose drawing is not a QR code's is left out and said, never a crash."""
+    import struct  # noqa: PLC0415
+    import zlib  # noqa: PLC0415
+    from convert import model  # noqa: PLC0415
+    with open(os.path.join(deck.ROOT, "format", "examples", "library-2.0", "slides", "things", "candid-finch", "slide.html"), encoding="utf-8") as f:
+        text = f.read()
+    said = []
+    teller = type("P", (), {"said": lambda self, sn, words: said.append(words)})()
+    wrapper = next(k for k in deck_in.parse(text)["kids"] if "el-qr" in k.get("attrs", {}).get("class", ""))
+    node = deck_in.thing_of(wrapper, "qr")
+    expect(deck_in.kind_of(node) == "picture", "a QR code is read as a picture")
+    box = deck_in.box_of(node, "picture", (960, 420, 200, None), {"folder": "", "look": {}}, 5, teller)
+    ok = box is not None and box.media and box.media.content_type == "image/png" and box.w == box.h == 200 and box.alt == "QR code: https://example.org/talk"
+    expect(ok, f"a QR code's box: a PNG picture, square, its address the alt text: {box and (box.w, box.h, box.alt)}")
+    expect(any("address under the QR code" in line for line in said), f"the caption left out is said: {said}")
+    if ok:
+        data = box.media.data
+        width, height = struct.unpack(">II", data[16:24])
+        raw = zlib.decompress(b"".join(data[m.start() + 4:m.start() + 4 + struct.unpack(">I", data[m.start() - 4:m.start()])[0]] for m in re.finditer(b"IDAT", data)))
+        row = width * 3 + 1
+        dark = sum(1 for y in range(6, height, 12) for x in range(6, width, 12) if raw[y * row + 1 + x * 3] == 0)
+        drawn = sum(int(w) * int(h) for w, h in re.findall(r"h(\d+)v(\d+)h-", text))
+        expect(width == height == 33 * 12 and dark == drawn > 100, f"the PNG has the drawing's modules: {width}x{height}, {dark} dark of {drawn}")
+    said.clear()
+    broken = deck_in.thing_of(next(k for k in deck_in.parse(text.replace('d="M', 'd="L'))["kids"] if "el-qr" in k.get("attrs", {}).get("class", "")), "qr")
+    gone = deck_in.box_of(broken, "picture", (0, 0, 200, None), {"folder": "", "look": {}}, 5, teller)
+    expect(gone is None and any("left out" in line for line in said), f"a drawing that is not a QR code's is left out and said: {said}")
+
+
 def main():
     work = library()
+    check_qr()
     check_table_lines()
     check_background_picture()
     check_cell_pads()

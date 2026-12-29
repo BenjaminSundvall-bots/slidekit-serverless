@@ -116,7 +116,6 @@
       state: (c) => ok(onSlide(c)), run: (c) => c.host.addAudio() }),
     soon("special-characters", "Special characters", "Search for a symbol or letter by name and type it into the text, as the equation's symbol search does.", { icon: "symbol", ppt: "Symbol", gs: "Special characters" }),
     T("comment", "Comment", { key: "editor.comment", icon: "chat", ppt: "New Comment", gs: "Comment", state: (c) => ok(onSlide(c) && window.SlideComments), run: () => window.SlideComments.startComment() }),
-    soon("qr-code", "QR code", "A QR code drawn from an address, sharp at every size.", { icon: "qr" }),
     T("live-slide", "Another slide, live", { icon: "slide", state: (c) => ok(onSlide(c) && window.SlideLive), run: (c) => window.SlideLive.open(c.host) }),
     soon("quiz", "Quiz question", "A question the students answer on their phones during the lecture, the answers shown live.", { icon: "quiz" }),
     T("new-slide", "New slide", { key: "editor.new-slide", icon: "newSlide", ppt: "New Slide", gs: "New slide", tip: "New slide after this one", state: notLone, run: () => outline().newSlide() }),

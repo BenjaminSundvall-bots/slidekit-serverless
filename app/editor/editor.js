@@ -153,6 +153,7 @@
   const tagOf = (el) => inner(el).localName; // (what a thing shows: <img>, <table>, <p>…; "div" for a text of several)
   const isObject = (el) => el !== wrapper() && !(INLINE.has(el.localName) && el.localName !== "img") && !PARTS.has(el.localName)
     && !/^(script|style)$/.test(el.localName) && !inBox(el) && !el.closest("figure.slide-link a") // (a slide shown small: its picture is part of it)
+    && !(el.parentElement && el.parentElement.matches("figure.qr")) // (a QR code's drawing is part of it: tools/qr.js)
     && !(/^(p|ul|ol)$/.test(el.localName) && el.parentElement && /^t[dh]$/.test(el.parentElement.localName)); // (a cell's paragraphs and list: the table's)
   // A text thing, <div class="el el-text">, is typed in as one when it holds paragraphs (2026-12-02: a text box of several
   // paragraphs): the wrapper is the thing, its paragraphs are typed in.
