@@ -169,7 +169,7 @@ there is room, and its ▾ for everything, Video, Chart…, Quote, Link and a ne
 | Ctrl+M | a new slide after this one, from anywhere on the page, as in PowerPoint |
 | Ctrl+F, Ctrl+H | find, and find and replace, in this presentation's slides and speaker notes: Enter goes to the next match (marked on its slide), Shift+Enter the one before; Replace changes that one and goes on, Replace all every one |
 | Ctrl+/ | the Code view open and closed: the slide's HTML under the slide (or beside it), both edited at once |
-| Shift+F9 | Outlines on and off (also View → Outlines, the dashed-boxes button in the bar, and Show outlines in the Layout panel: one switch). Over the slide, in the editor only and never presented or exported: each thing outlined as placed by the layout (solid green) or placed by hand (dashed magenta with a pin), the layout's areas (dashed orange, numbered, an empty one saying so), the margins, and for the thing under the pointer or selected its size, padding and margin. Details: element names and text lines (Layout panel, or View → Outline details) adds every element's box with its name and the lines of the text. Opening the Layout panel turns Outlines on while it is open and puts them back as they were when it closes; untick Show outlines there and the panel leaves them alone from then on. |
+| Shift+F9 | Outlines on and off (also View → Outlines, the dashed-boxes button in the bar, and Show outlines in the Layout panel: one switch). Over the slide, in the editor only and never presented or exported: each thing outlined as placed by the layout (solid green) or placed by hand (dashed magenta with a pin), the layout's areas where they really are on this slide (dashed orange, named Area 1, Area 2, an empty one saying so), the margins as measured, in each thing's corner its number in the drawing order (1 at the back, the highest on top, one sequence for both kinds, as the Layers panel has them), and for the thing under the pointer or selected its size, padding and margin. Details: element names and text lines (Layout panel, or View → Outline details) adds every element's box with its name and the lines of the text. Opening the Layout panel turns Outlines on while it is open and puts them back as they were when it closes; untick Show outlines there and the panel leaves them alone from then on. |
 | Ctrl+Alt+M | a comment on what is chosen (else on the whole slide), in the Comments panel (also the speech-bubble button in the bar): a note to self or one "For Claude to do"; a marker on the element; Draw: Pen (Shift: a straight line), Arrow, Box, or A place (the comment is about that place), kept with it and shown only with the comments; Resolve, Reopen, Delete; "Ask Claude to do these" puts a message ready in the Chat panel. Kept in comments.json beside the slide, never presented or exported. A PowerPoint file takes them as its comments, each at the top left of the thing it is about ("To do: " and "Resolved: " before the words, the answer after them; the drawn marks are left out), and a PowerPoint file's comments, the newer threaded ones too (a reply is the answer), come in as comments; Beamer leaves them out |
 | Ctrl+Shift+H | the slide or the Slide notes view (see below) |
 | Ctrl+[ and Ctrl+] | a step smaller or larger on the theme's scale |
@@ -354,9 +354,13 @@ under ⋯ on its tile, and on a right-click.
 it. The regions a layout fills are its areas. They are numbers, in the layout's order, with no
 names and no kinds: Two columns has area 1 for the heading and areas 2 and 3 for the columns, and
 any area takes anything.
-Dragging an Auto element shows every place it can take as a dashed
-outline, and the element stands in the place nearest the pointer, so
-you see where it ends up before you let go. In the file only its area and the order of the lines change.
+Dragging an Auto element, with the mouse or a finger, shows the layout's areas faintly where they
+really are on this slide, and the area under the pointer is filled and named: that is the area it
+lands in. In that area it stands before or after the things already there, whichever the pointer
+is nearer, outlined, so you see where it ends up before you let go. One Ctrl+Z takes a drop back.
+In the file only its area and the order of the lines change.
+An area is drawn where its things stand under this theme (a theme has its own margins): an area
+between others that holds nothing is a narrow strip where its first thing would come.
 A new thing goes in the slide's first empty area; a file
 dropped on the slide goes to the place nearest the drop.
 
@@ -366,8 +370,9 @@ The small control under a selected element shows who places it: every mode as an
 one in force lit, its name in the tooltip. A click on the other one switches. **Auto → Manual**
 pins the element where it is: it gets `style="position:absolute; left:…; top:…; width:…"` in
 px of the 1280x720 slide, and from then on moves and resizes freely. **Manual → Auto** gives
-it back to the layout, at the nearest place the layout has for it; hovering the Auto icon shows
-that place as an outline first. A drag keeps its mode, and Tab pressed during the drag makes it the other
+it back to the layout, in the area its middle lies over, at the nearest place there; hovering the Auto icon shows
+that place as an outline first. So on a touch screen, where there is no Tab: drag the thing over the area and tap Auto
+under it, or tap Area in the toolbar under it and choose Area 1, 2 or 3. A drag keeps its mode, and Tab pressed during the drag makes it the other
 one; the handles resize an Auto thing in the layout. New things (inserted or pasted) go in the slide's first empty area, as Auto; with none empty they come in Manual, where the layout put
 them (Preferences → Editor → New things are). When the slide's layout is changed, what is Auto goes to the new layout's
 places and what is Manual stays where it is.

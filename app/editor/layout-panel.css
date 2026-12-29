@@ -14,6 +14,8 @@
 .lp-legend li span { flex: 1; min-width: 0; }
 .lp-legend li b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .lp-legend.off ul { opacity: 0.45; }
+.lp-legend .lp-order { margin: var(--ui-space-2) 0 0; color: var(--ui-muted); }
+.lp-legend.off .lp-order { opacity: 0.45; }
 .lp-key { flex: none; box-sizing: border-box; width: 22px; height: 14px; border: 1.5px solid var(--ui-slide-auto); background: var(--ui-raised); }
 .lp-key.hand { border: 1.5px dashed var(--ui-slide-hand); background: linear-gradient(var(--ui-slide-hand), var(--ui-slide-hand)) left top / 6px 6px no-repeat var(--ui-raised); }
 .lp-key.area { border: 1.5px dashed var(--ui-slide-area); }
@@ -88,4 +90,6 @@ html.lp-editing :is(.edit-name-bar, .ft-edge, .ft-place, .edit-overflow, .edit-o
 /* To look at (the panel's first view): the areas quieter than while they are edited; an empty one says so. */
 .lp-viewing .lp-box { border-color: color-mix(in srgb, var(--ui-slide-area) 70%, transparent); background: none; }
 .lp-viewing .lp-tag { background: color-mix(in srgb, var(--ui-slide-area) 85%, transparent); }
+/* (an empty area between others in a flow layout has no height of its own: a strip where its first thing would come) */
+.lp-viewing .lp-box.strip { background: color-mix(in srgb, var(--ui-slide-area) 8%, transparent); }
 .lp-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 var(--ui-space-1); font: var(--ui-size-caption)/16px var(--ui-font); color: var(--ui-slide-area); background: var(--ui-slide-edge); border-radius: var(--ui-radius-small); pointer-events: none; }

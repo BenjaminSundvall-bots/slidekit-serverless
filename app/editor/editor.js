@@ -2944,7 +2944,7 @@
     numbers = numbers.map(commit.renumber); // (moved if layer reordered)
     const autos = numbers.map((n) => list[n]).filter((el) => el && autoThing(el));
     if (where && autos.length && flowing(autos[0])) {
-      const slot = nearest(slotsFor(liveOf(autos[0])), where);
+      const areas = areasNow(true), slot = placeAt(slotsFor(liveOf(autos[0])), where, areas);
       if (slot && !slot.home) {
         moveTo(autos[0], slot.ref, slot.area);
         let tail = autos[0];
@@ -3472,7 +3472,7 @@
   // (with Alt it was placed by hand, at that point). Adding and placing count as one step.
   function settleIn(made, where) {
     if (!made || !where || where.manual || !flowing(made)) return;
-    const to = nearest(slotsFor(liveOf(made)), where);
+    const areas = areasNow(true), to = placeAt(slotsFor(liveOf(made)), where, areas);
     if (to.home) return;
     commit(true, moveTo(made, to.ref, to.area));
     history.splice(at - 1, 1);
@@ -3973,7 +3973,7 @@
       const wantAuto = autoWanted(event);
       if (wantAuto && !drag.auto) enterAuto(shown);
       else if (!wantAuto && drag.auto) leaveAuto();
-      if (drag.auto) autoAt(nearest(drag.slots, now));
+      if (drag.auto) autoAt(placeAt(drag.slots, now));
     }
     const r = drag.r;
     let x = r.x, y = r.y, w = r.w, h = r.h;
@@ -4223,7 +4223,7 @@
     drag.by = { x: mx, y: my };
     if (auto && !drag.stands) enterManyAuto();
     else if (!auto && drag.stands) leaveManyAuto();
-    if (drag.stands) manyAt(nearest(drag.slots, point(event)));
+    if (drag.stands) manyAt(placeAt(drag.slots, point(event)));
     if (window.SlideShapes) window.SlideShapes.connect(section);
     place();
   }
@@ -5157,7 +5157,7 @@
     else window.SlideHandout.focus(to);
   }
   // Where the layout puts a thing, and a drag among its places (editor/placement.js).
-  const { flowing, autoThing, flowIn, slotsFor, nearest, reflow, areaIn, hideSlots, showSlots, lastUpTo, areaForNew, moveTo, autoPlace, slotName, enterAuto, leaveAuto, autoAt, clearStands, glide, enterManyAuto, leaveManyAuto, manyAt, dropManyAuto } = window.SlidePlacement({
+  const { flowing, autoThing, flowIn, slotsFor, nearest, areasNow, areaAt, placeAt, reflow, areaIn, hideSlots, showSlots, lastUpTo, areaForNew, moveTo, autoPlace, slotName, enterAuto, leaveAuto, autoAt, clearStands, glide, enterManyAuto, leaveManyAuto, manyAt, dropManyAuto } = window.SlidePlacement({
     now: { get on() { return on; }, get plan() { return plan; }, get section() { return section; }, get worked() { return worked; }, get source() { return source; }, get drag() { return drag; }, get selected() { return selected; }, get also() { return also; }, get LOOKS() { return LOOKS; }, get index() { return index; } },
     el, ui, deck, scale, liveOf, sourceOf, rectOf, lifted, content, isObject, setStyle, unplaced, layoutNow, planLayout, place, guides, commitChosen });
   // The "Runs over ▾" marks (editor/overflow.js): what they measure read fresh each time, and the helpers they change the slide with.
@@ -5177,6 +5177,11 @@
     // What a drag is doing once it moves ("move", "flow" for an Auto thing among the layout's places, "many", a handle's "e", "nw"…), else null (smart guides, areas.js).
     get snapping() { return snapping(); },
     get dragging() { return drag && drag.changed ? (drag.many ? "many" : drag.auto ? "flow" : drag.kind) : null; },
+    // The layout's areas where they are drawn on this slide now (placement.js areasNow: the outlines, the layout panel,
+    // a drop's hit-test all ask here), the area at a point of the slide, and, while a thing is dragged among the
+    // layout's places, the area it lands in if let go now.
+    areasNow: (fresh) => areasNow(fresh), areaAt: (p, areas) => areaAt(areas || areasNow(), p),
+    get dropArea() { const at = drag && drag.changed && (drag.auto || drag.stands) ? drag.at : null; return at ? at.area || at.name || null : null; },
     // What the drag snapped to, for the guides areas.js draws: the lines it snaps to with whose each is (snapLines), the
     // line each direction snapped to ({ x, y }), an Auto thing's side at its area's edge ({ x, y }) and that area's box.
     get guide() {

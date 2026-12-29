@@ -286,7 +286,8 @@
       h("label", { className: "lp-tick", title: `Outlines on the slide: what the layout places, what is placed by hand, the layout's areas, and the padding of the thing pointed at. On while this panel is open; ${core.keys.label("editor.layout-overlay")} turns them on and off anywhere. Only in the editor, never when presenting.` }, show, " Show outlines"),
       h("label", { className: "lp-tick", title: "Also every element's box with its name, the elements inside a thing, and the lines of the text" }, more, " Details: element names and text lines"),
       h("ul", {}, key("auto", "Placed by the layout", String(kinds.length - hand.length)), key("hand", "Placed by hand", String(hand.length), pick),
-        key("area", "Layout areas", String(slide.areas.length) + (empty ? ` (${empty} empty)` : ""))));
+        key("area", "Layout areas", String(slide.areas.length) + (empty ? ` (${empty} empty)` : ""))),
+      h("p", { className: "lp-order", title: "Each thing's number is its place in the order the slide's things are drawn in, as the Layers panel has them: 1 is at the back. A thing placed by hand has a pin before its number." }, "Numbers: drawing order, higher is on top"));
     const all = link("All layouts…", "The library page's Layouts", () => { location.href = core.urls.library("layouts"); }, "sp-reset lp-all");
     body.replaceChildren(...[top, h("div", { className: "lp-switches" }, ...switches, edit.ticks(slide, "on this slide")), note, legend,
       h("div", { className: "lp-end" }, link("Edit layout…", "Its areas, on the slide", () => edit.start(), "lp-btn lp-edit"), all)].filter(Boolean));

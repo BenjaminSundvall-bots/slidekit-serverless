@@ -3901,3 +3901,63 @@ on GitHub yet, and said so where they were linked: the generated docs pages (eve
 PowerPoint) and releases with packages. Left as they are: history (ROADMAP's past, CHANGELOG, archive), the
 release script and its template (.gitlab/), docs/NEXT.md, and the pitch theme's QR code, which still encodes the
 old address (a new picture is needed).
+
+## 2026-12-29: A layout's areas are drawn and hit where they really are
+
+Benjamin (a screenshot of slide 5, Plain, LiU): the list stood above the dashed box of area 2 said to hold it.
+The cause: the built-in layouts are flow layouts (`positioned: false`); their `slots` numbers (x y w h) are nominal
+and no CSS reads them. The outlines and the Layout panel drew those numbers, fitted to the theme's margins: area 2 at
+y 183, while the theme stacks the list right under the heading at y 143.
+
+- One answer for "where is area N on this slide now": `areasNow()` in `editor/placement.js` (`host.areasNow()`),
+  measured from the page. The outlines, the Layout panel's areas (to look at), the faint areas while dragging, a
+  drop's hit-test and Auto under a thing all ask it.
+- An area with a box of its own (a layout made in the layout editor, `data-box`): the box deck.js made; an empty one
+  is not on the page, so its box is worked out with deck.js's sum.
+- An area of a flow layout: the room inside the slide body's real padding, cut into rows in the areas' order. A row
+  begins where the things before it end and runs to where the next begins; the first from the room's top, the last to
+  its bottom. Areas side by side (Two columns) share a row, each its grid column. The `slots` numbers only say which
+  areas are side by side.
+- An empty area between others has no height of its own in a flow layout: it is a strip 44 slide px tall where its
+  first thing would come, over the top of what follows, so it can be seen and dropped into. (An empty area above
+  centred things gets the free room above them; an empty last one the room below.)
+- A thing that runs past the slide's bottom still pokes out of its area: that is the slide running over, not the drawing.
+- The corner line says the margins as measured (LiU: 70 72 96 82), not the layout's 36 64 36 64.
+- Not changed: how slides are drawn (deck.css), the layouts' data, and the layout editor while a layout is edited (it
+  draws the draft's own boxes, which are what is being changed). `slots` x y w h are still read by the layout
+  editor, the layout pictures in the pickers and `areasNow` for "side by side".
+
+## 2026-12-29: A drop lands in the area under the pointer, by mouse and by touch
+
+Benjamin: "I can't get them to land anywhere other than the first area." The cause: a drop took the place whose
+measured box (where the thing would then stand) was nearest the pointer, with no notion of the area pointed at. In
+Two columns a thing would stand in the middle of the empty right column, so most of that column was nearer to the
+place under the heading in area 1: pointing at (900, 250) in the right column gave area 1.
+
+- Now the area under the pointer decides (`placeAt`: `areasNow`, then the nearest place in that area, so before or
+  after what is there by the pointer's position). While dragging among the layout's places the areas show faintly
+  and the one it would land in is filled and named. The areas are measured once when the drag begins: the other
+  things move aside for the stand-in, and a target must not move under the pointer.
+- Mouse: an Auto thing is dragged over an area and let go. A Manual thing stays Manual unless Tab is pressed during
+  the drag (as before); then the same.
+- Touch (no Tab): an Auto thing is dragged with a finger the same way. A Manual thing: drag it over the area, tap
+  Auto under it (it goes in the area its middle lies over), or tap Area in the toolbar under it and choose Area 1, 2,
+  3. No new gesture was added: these existed and went to the wrong area.
+- Pointing at the heading's area puts a thing there, after the heading (before, the two areas' places met at one spot
+  and the thing's own area won). Nothing but a heading goes above the title, as before.
+- A file dropped on the slide and a pasted Auto copy use the same rule. One Ctrl+Z per drop.
+
+## 2026-12-29: Outlines number the things in drawing order
+
+Benjamin: the corner box could say the order, one index for the layout's things and those by hand, to see which is
+drawn on top.
+
+- Each outlined thing has a small chip in its corner with its number: its place in the file's order, which is the
+  drawing order (lower in the file is on top, no z-index: editor.js layers). 1 is at the back, the highest on top.
+  One sequence for both kinds; a thing by hand has its pin before the number. A thing by hand before the layout's
+  things in the file has a lower number than all of them, one after them a higher.
+- Areas are not drawn, so they have no number in that sequence: they are named "Area 1", "Area 2" in the outlines
+  (the layout editor keeps the bare number), so the two numberings are not taken for one.
+- The Layers panel shows the same order from the front down. The label of the thing pointed at begins with its
+  number ("3 · 260 × 103 · padding 14 28"). The Layout panel's legend says "Numbers: drawing order, higher is on top".
+- A group's members are not numbered: the group is one thing.

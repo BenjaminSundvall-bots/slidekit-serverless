@@ -95,6 +95,121 @@ window.SlidePlacement = (kit) => {
     const d = Math.hypot(10 * Math.max(slot.wide.x - p.x, 0, p.x - slot.wide.x - slot.wide.w), Math.max(slot.r.y - p.y, 0, p.y - slot.r.y - slot.r.h));
     return !best || d < best.d - 0.5 || d < best.d + 0.5 && slot.wide.w < best.slot.wide.w * 0.8 ? { slot, d } : best;
   }, null).slot;
+  // ------------------------------------------------------------------ the layout's areas, where they really are
+  //
+  // The one answer to "where is area N on this slide right now" (Benjamin, 2026-12-29: the outlines drew an area's box
+  // from the layout's data, and under a theme with other margins the list stood above the box said to hold it): read
+  // from the slide as it is drawn. [{ name, x, y, w, h (slide px), empty, strip, boxed }] in the areas' order.
+  //   An area with a box of its own (a positioned layout's, or one dragged in the layout editor): the box theme/deck.js
+  //   made for it (.deck-area, or the one thing drawn in it, .deck-slot); an empty one is not on the page at all, so
+  //   its box is worked out as deck.js would (boxPx).
+  //   An area of a flow layout (the built-in ones: the layout's and the theme's CSS stack the things) has no box
+  //   anywhere: the room inside the slide body's real padding is cut into rows in the areas' order, each from where the
+  //   things before it end to where its own end, the first from the room's top, the last to its bottom; areas the
+  //   layout has side by side (Two columns) share a row, each its column (the grid's own tracks). The layout's
+  //   numbers (`slots` x y w h) only say which areas are side by side.
+  //   An empty area between others has no height of its own there: it gets a strip (STRIP px tall, `strip`) where its
+  //   first thing would come, over the top of what follows, so that it can be seen and dropped into.
+  // During a drag among the layout's places the answer is the one taken when it began (now.drag.areas): the things
+  // move aside for the stand-in, and a target that moved under the pointer would never be hit.
+  const STRIP = 44;
+  const byHand = (c) => /(^|;)\s*position\s*:\s*absolute/.test(c.getAttribute("style") || "");
+  // The room inside the theme's margins and its gap (--pad-*, --gap), and an area's proportional box in it, in slide px:
+  // theme/deck.js proportional()'s sum, as layout-edit.js toPx has it (that file is loaded with its panel only).
+  function roomOf(section) {
+    const cs = getComputedStyle(section), v = (name, fallback) => { const n = parseFloat(cs.getPropertyValue(name)); return Number.isFinite(n) ? n : fallback; };
+    const l = v("--pad-left", 64), r = v("--pad-right", 64), t = v("--pad-top", 36), b = v("--pad-bottom", 36), whole = rectOf(section);
+    return { x: l, y: t, w: whole.w - l - r, h: whole.h - t - b, gap: v("--gap", 48), W: whole.w };
+  }
+  function boxPx(f, R) {
+    const e = 0.001, half = R.gap / 2;
+    const side = (o, size, at, len) => { const near = at > e && at < 1 - e, far = at + len > e && at + len < 1 - e; return [o + size * at + (near ? half : 0), size * len - (near ? half : 0) - (far ? half : 0)]; };
+    const [x, w] = side(R.x, R.w, f[0], f[2]), [y, h] = side(R.y, R.h, f[1], f[3]);
+    return { x, y, w, h };
+  }
+  const four = (text) => { const f = (text || "").trim().split(/\s+/).map(Number); return f.length === 4 && f.every(Number.isFinite) ? f : null; };
+  const pxBox = (style) => {
+    const v = (k) => { const m = (style || "").match(new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*(-?[\\d.]+)px`)); return m ? +m[1] : null; };
+    const box = { x: v("left"), y: v("top"), w: v("width"), h: v("height") };
+    return Object.values(box).every((n) => n !== null) ? box : null;
+  };
+  function areasNow(fresh) {
+    if (!fresh && now.drag && now.drag.areas) return now.drag.areas;
+    const section = now.section, body = section && section.querySelector(":scope > .slide-body");
+    if (!body) return [];
+    // The slide's areas: those in its file (with a box of their own, where one has it), else its layout's; and what the
+    // layout's data says of each (only which stand side by side is taken from it).
+    const look = now.LOOKS.find((l) => l.name === (now.plan ? planLayout() : layoutNow())) || now.LOOKS.find((l) => l.name === layoutNow()) || {};
+    const attr = (a, name) => (a.attrs.find(([n]) => n === name) || [])[1];
+    const listed = now.plan ? now.plan.map((a) => ({ name: a.name, frac: four(attr(a, "data-box")), px: pxBox(attr(a, "style")) })) : (look.slots || []).map((name) => ({ name }));
+    if (!listed.length) return [];
+    const R = roomOf(section), style = getComputedStyle(body), b = rectOf(body);
+    const said = (name) => {
+      const box = (look.boxes || []).find((o) => o.name === name);
+      return !box ? null : Array.isArray(box.box) && box.box.length === 4 ? box.box : [(box.x - 64) / 1152, (box.y - 36) / 648, box.w / 1152, box.h / 648]; // (px written for the default margins: looks PADS)
+    };
+    const pad = ["Top", "Right", "Bottom", "Left"].map((side) => parseFloat(style["padding" + side]) || 0);
+    const C = { x: b.x + pad[3], y: b.y + pad[0], w: b.w - pad[1] - pad[3], h: b.h - pad[0] - pad[2] };
+    // The layout's things on the page by the area each is drawn in (a stand-in of a drag is not one of them).
+    const mine = new Map(listed.map((a) => [a.name, []]));
+    for (const c of body.children) {
+      if (c.deckSrc === undefined || c.matches("aside, script, style, template, .edit-standin, .deck-area, .deck-slot") || byHand(c)) continue;
+      const name = areaIn(c) || (now.plan ? null : slotName(c));
+      if (mine.has(name)) mine.get(name).push(c);
+    }
+    const out = listed.map((a) => {
+      const wrap = [...body.children].find((c) => c.classList.contains("deck-area") && c.dataset.area === a.name);
+      const slot = wrap ? null : [...body.children].find((c) => c.classList.contains("deck-slot") && c.dataset.inArea === a.name && !byHand(c) && c.deckSrc !== undefined);
+      const own = a.frac ? boxPx(a.frac, R) : a.px ? { ...a.px, x: a.px.x * R.W / 1280, w: a.px.w * R.W / 1280 } : null;
+      const one = { name: a.name, boxed: !!(wrap || slot || own), empty: wrap ? ![...wrap.children].some((c) => c.deckSrc !== undefined && !c.matches(".edit-standin")) : !slot && !mine.get(a.name).length, strip: false, f: said(a.name) };
+      return Object.assign(one, wrap ? rectOf(wrap) : slot ? rectOf(slot) : own);
+    });
+    // The flow areas in rows: one beside another (the layout's numbers: the same height, apart across) share a row.
+    const rows = [];
+    for (const a of out.filter((o) => !o.boxed)) {
+      const row = rows[rows.length - 1], first = row && row[0].f, f = a.f;
+      const level = first && f && Math.min(first[1] + first[3], f[1] + f[3]) - Math.max(first[1], f[1]) > 0.5 * Math.min(first[3], f[3]);
+      const apart = level && row.every((o) => Math.min(o.f[0] + o.f[2], f[0] + f[2]) - Math.max(o.f[0], f[0]) < 0.01);
+      if (apart) row.push(a); else rows.push([a]);
+    }
+    const thingsOf = (row) => row.flatMap((a) => mine.get(a.name)).map(rectOf);
+    const tracks = style.display.includes("grid") ? style.gridTemplateColumns.split(/\s+/).map(parseFloat).filter(Number.isFinite) : [];
+    const gap = parseFloat(style.columnGap) || 0;
+    let edge = C.y, before = false; // (where the row begins; whether a thing stands in a row before it)
+    rows.forEach((row, k) => {
+      const rs = thingsOf(row), top = rs.length ? Math.min(...rs.map((r) => r.y)) : null;
+      if (k > 0 && !before && top !== null) edge = Math.max(edge, top); // (nothing above it: an empty area before it has the room above)
+      if (top !== null) edge = Math.min(edge, top);
+      const y = edge;
+      if (rs.length) { edge = Math.max(edge, ...rs.map((r) => r.y + r.h)); before = true; }
+      const across = row.slice().sort((p, q) => (p.f ? p.f[0] : 0) - (q.f ? q.f[0] : 0));
+      row.forEach((a) => {
+        const n = across.indexOf(a), px = row.length > 1 ? boxPx(a.f, R) : null;
+        const x = row.length === 1 ? C.x : tracks.length === row.length ? C.x + tracks.slice(0, n).reduce((sum, t) => sum + t + gap, 0) : px.x;
+        Object.assign(a, { x, y, w: row.length === 1 ? C.w : tracks.length === row.length ? tracks[n] : px.w, h: 0 });
+      });
+    });
+    // Each row down to where the next begins, the last to the room's bottom; too low to see or hit, a strip.
+    rows.forEach((row, k) => {
+      const next = rows[k + 1], end = next ? next[0].y : Math.max(C.y + C.h, row[0].y);
+      for (const a of row) {
+        a.h = end - a.y;
+        if (a.h < STRIP && a.empty) { a.strip = true; a.h = STRIP; a.y = Math.max(C.y, Math.min(a.y, C.y + C.h - STRIP)); }
+      }
+    });
+    return out.map(({ f, ...a }) => a);
+  }
+  // The area at a point: the one it is in (a strip before the area it lies over, else the smaller), else the nearest.
+  function areaAt(areas, p) {
+    const d = (a) => Math.hypot(Math.max(a.x - p.x, 0, p.x - a.x - a.w), Math.max(a.y - p.y, 0, p.y - a.y - a.h));
+    return areas.slice().sort((a, b) => d(a) - d(b) || (b.strip - a.strip) || a.w * a.h - b.w * b.h)[0] || null;
+  }
+  // The place a thing takes at a point: among its places in the area the point is in (areasNow), the nearest; a thing
+  // with no place there (nothing goes above the slide's title), or a slide whose layout has no areas, the nearest of all.
+  function placeAt(found, p, areas = areasNow()) {
+    const area = areaAt(areas, p), there = area ? found.filter((slot) => (slot.area || slot.name) === area.name) : [];
+    return nearest(there.length ? there : found, p);
+  }
   function hideSlots() {
     (ui.slots || []).forEach((mark) => mark.remove());
     ui.slots = null;
@@ -136,11 +251,13 @@ window.SlidePlacement = (kit) => {
     if (now.plan && area) el.setAttribute("data-in-area", area);
     return [...now.source.querySelectorAll("*")].indexOf(el);
   }
-  // Where the layout would put the selected element, which is placed by hand now: the nearest of its possible places.
+  // Where the layout would put the selected element, which is placed by hand now: in the area its middle is over, the
+  // nearest of its possible places there (placeAt).
   function autoPlace(el = now.selected) {
     const shown = liveOf(el), was = shown.getAttribute("style"), r = rectOf(shown);
     for (const name of ["position", "left", "top", "width", "height"]) shown.style[name] = "";
-    const to = nearest(slotsFor(shown), { x: r.x + r.w / 2, y: r.y + r.h / 2 });
+    const areas = areasNow(true); // (before it stands in the flow for the measuring: the areas as they are without it)
+    const to = placeAt(slotsFor(shown), { x: r.x + r.w / 2, y: r.y + r.h / 2 }, areas);
     if (was === null) shown.removeAttribute("style"); else shown.setAttribute("style", was);
     reflow();
     return to;
@@ -151,6 +268,8 @@ window.SlidePlacement = (kit) => {
   // The thing itself keeps following the pointer.
   function enterAuto(shown) {
     clearStands();
+    now.drag.areas = null;
+    now.drag.areas = areasNow(true); // (the thing itself follows the pointer, by hand for now: the areas without it)
     const free = shown.getAttribute("style");
     if (now.drag.wasStyle === null) shown.removeAttribute("style"); else shown.setAttribute("style", now.drag.wasStyle);
     for (const name of Object.keys(unplaced(now.selected))) shown.style.removeProperty(name);
@@ -216,6 +335,7 @@ window.SlidePlacement = (kit) => {
     now.drag.stand = null;
     now.drag.auto = false;
     now.drag.at = null;
+    now.drag.areas = null;
     place();
   }
   // The set's stand-ins: an invisible copy of each as the layout would draw it, all together at the place nearest the
@@ -234,6 +354,8 @@ window.SlidePlacement = (kit) => {
       return stand;
     });
     const first = liveOf(now.drag.order[0]), body = first.parentElement;
+    now.drag.areas = null;
+    now.drag.areas = areasNow(true);
     body.insertBefore(stands[0], first);
     now.drag.slots = slotsFor(stands[0]);
     stands[0].remove();
@@ -245,6 +367,7 @@ window.SlidePlacement = (kit) => {
     hideSlots();
     now.drag.stands = null;
     now.drag.at = null;
+    now.drag.areas = null;
     manyAside(clearStands);
   }
   // The other things' places before and after the stand-ins move, animated from the one to the other (short).
@@ -270,5 +393,5 @@ window.SlidePlacement = (kit) => {
     commitChosen([now.selected, ...now.also]);
   }
 
-  return { flowing, autoThing, flowIn, slotsFor, nearest, reflow, areaIn, hideSlots, showSlots, lastUpTo, areaForNew, moveTo, autoPlace, slotName, enterAuto, leaveAuto, autoAt, clearStands, glide, enterManyAuto, leaveManyAuto, manyAt, dropManyAuto };
+  return { flowing, autoThing, flowIn, slotsFor, nearest, areasNow, areaAt, placeAt, reflow, areaIn, hideSlots, showSlots, lastUpTo, areaForNew, moveTo, autoPlace, slotName, enterAuto, leaveAuto, autoAt, clearStands, glide, enterManyAuto, leaveManyAuto, manyAt, dropManyAuto };
 };

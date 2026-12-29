@@ -30,13 +30,24 @@
    colour too. A light edge outside each line keeps it readable on a dark slide. */
 .ov-thing { z-index: 1; border: 1.5px solid var(--ui-slide-auto); box-shadow: 0 0 0 1px var(--ui-slide-edge); }
 .ov-thing.ov-hand { border: 1.5px dashed var(--ui-slide-hand); }
-/* (the pin sits on the corner from outside, so it covers none of the thing's own words; inside for a thing at the slide's top) */
-.ov-pin { position: absolute; left: -1.5px; top: -15px; display: grid; place-items: center; width: 14px; height: 14px; color: var(--ui-slide-ink); background: var(--ui-slide-hand); border-radius: var(--ui-radius-small) var(--ui-radius-small) 0 0; }
-.ov-pin.in { top: -1.5px; border-radius: 0 0 var(--ui-radius-small) 0; }
+/* Its number in the drawing order sits on the corner from outside, so it covers none of the thing's own words (inside
+   for a thing at the slide's top); a thing by hand has its pin before the number. */
+.ov-ord { position: absolute; left: -1.5px; top: -15px; display: flex; align-items: center; gap: 1px; height: 14px; min-width: 14px; box-sizing: border-box; padding: 0 3px; justify-content: center;
+  font: 700 var(--ui-size-caption)/14px var(--ui-font); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ui-slide-ink); background: var(--ui-slide-auto); border-radius: var(--ui-radius-small) var(--ui-radius-small) 0 0; }
+.ov-ord > b { font-weight: 700; }
+.ov-hand > .ov-ord { background: var(--ui-slide-hand); padding-left: 1px; }
+.ov-ord.in { top: -1.5px; border-radius: 0 0 var(--ui-radius-small) 0; }
+.ov-pin { display: grid; place-items: center; width: 11px; height: 14px; }
+/* An empty area between others has no height of its own in a flow layout: a strip where its first thing would come. */
+.ov-slot.strip { background: color-mix(in srgb, var(--ui-slide-area) 8%, transparent); }
+/* The area a thing dragged among the layout's places lands in if let go now. */
+.ov-target { z-index: 2; border: 2px solid var(--ui-slide-area); background: color-mix(in srgb, var(--ui-slide-area) 12%, transparent); }
+.ov-target > span { top: 2px; left: 2px; padding: 1px var(--ui-space-1); font: 700 var(--ui-size-caption)/14px var(--ui-font); background: var(--ui-slide-area); border-radius: var(--ui-radius-small); }
 /* The thing pointed at (or selected): its margin outside and its padding inside as bands, and its sizes in a label. */
 .ov-mar { border: 0 solid color-mix(in srgb, var(--ui-slide-area) 28%, transparent); }
 .ov-pad { border: 0 solid color-mix(in srgb, var(--ui-slide-auto) 26%, transparent); }
-.ov-size > span { top: -18px; left: 16px; padding: 1px var(--ui-space-1); font: 700 var(--ui-size-caption)/14px var(--ui-font); background: var(--ui-slide-auto); border-radius: var(--ui-radius-small); box-shadow: 0 0 0 1px var(--ui-slide-edge); }
+.ov-size { z-index: 3; }
+.ov-size > span { top: -18px; left: -1.5px; padding: 1px var(--ui-space-1); font: 700 var(--ui-size-caption)/14px var(--ui-font); background: var(--ui-slide-auto); border-radius: var(--ui-radius-small); box-shadow: 0 0 0 1px var(--ui-slide-edge); }
 .ov-size.ov-hand > span { background: var(--ui-slide-hand); }
 .ov-size > span.at-in { top: 2px; left: 2px; }
 .ov-size > span.at-below { top: calc(100% + 3px); }

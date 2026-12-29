@@ -2,10 +2,13 @@
 // a developer's view, and the Layout panel's outlines made one thing with one on and off).
 //
 // What it draws: every thing on the slide outlined in one of two looks, placed by the layout (a solid line) or
-// placed by hand (a dashed line in another colour, a pin in its corner); the layout's areas with their numbers
-// (dashed, a third colour); the slide's margins as a faint band, with the margin and gap sizes said in a corner; and
+// placed by hand (a dashed line in another colour, a pin in its corner), each with its number in the drawing order
+// (1 at the back, the highest on top: one sequence for both kinds); the layout's areas named "Area 1", "Area 2"
+// (dashed, a third colour), where they really are on this slide (placement.js areasNow, never the layout's own
+// numbers); the slide's margins as measured, a faint band, with the margin and gap sizes said in a corner; and
 // for the thing under the pointer, or else the one selected, its padding as an inner band and its margin as an outer
-// one, with its size and theirs in a small label. With Details on (the preference editor.outlines.details, off at
+// one, with its number, its size and theirs in a small label. While a thing is dragged among the layout's places the
+// area it would land in is filled and named. With Details on (the preference editor.outlines.details, off at
 // first) also what the developer's view drew: every element's box named by its tag, the elements inside a thing,
 // and the text's line boxes.
 //
@@ -36,7 +39,6 @@
   let own = false;     // on or off as the person left it with the Layout panel closed (the preference KEY)
   let inPanel = false; // the Layout panel is open: `on` is its own until it closes, then `own` again
   let pointed = null;  // the thing under the pointer (an element of the slide's file)
-  const slots = {}; // layout name -> its places (x, y, w, h in slide px), fetched once
 
   const remembered = () => core.pref(KEY, false) === true;
   const editor = () => (window.SlideEditor && window.SlideEditor.internal) || null;
@@ -71,19 +73,10 @@
     return b;
   }
 
-  async function slotsOf(name) {
-    if (slots[name] === undefined) {
-      slots[name] = null;
-      try { slots[name] = ((await core.get(`/api/look?kind=layout&name=${encodeURIComponent(name)}`)).data || {}).slots || []; } catch (error) { slots[name] = []; }
-      schedule();
-    }
-    return slots[name] || [];
-  }
-
   // Labels never overlap: each tries its usual place, then the others its kind has, and is left
   // out when none is free (the box itself stays). Earlier labels win: the places first, then the
   // elements in the slide's order.
-  const PLACES = { "ov-slot": ["", "at-bottom"], "ov-el": ["", "at-in", "at-below"] };
+  const PLACES = { "ov-slot": ["", "at-bottom"], "ov-el": ["", "at-in", "at-below"], "ov-size": null, "ov-target": null };
   function placeLabels() {
     const taken = [], bounds = layer.getBoundingClientRect();
     const legend = layer.querySelector(".ov-legend");
@@ -91,6 +84,8 @@
     const hits = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
     for (const label of layer.querySelectorAll(".ov-box > span")) {
       const kind = Object.keys(PLACES).find((c) => label.parentElement.classList.contains(c));
+      // (the label of the thing pointed at and of the area a drag lands in stay where they were put)
+      if (kind && PLACES[kind] === null) { taken.push(label.getBoundingClientRect()); continue; }
       let free = null;
       for (const place of PLACES[kind] || [""]) {
         label.className = place;
@@ -157,20 +152,24 @@
     // The layout: the slide's class that names one (the editor's own rule), else plain.
     const names = ((window.SLIDE_LOOKS && window.SLIDE_LOOKS.layouts) || []).map((l) => l.name);
     const layout = names.find((name) => section.classList.contains(name)) || "plain";
-    const places = (slots[layout] === undefined ? (slotsOf(layout), []) : slots[layout] || []).filter((s) => [s.x, s.y, s.w, s.h].every((v) => typeof v === "number"));
-    // The margins: what the layout's places leave free at the slide's edges (else the slide's own
-    // padding), as a band inside its edge.
-    const W = rect.width / k, H = rect.height / k, style = getComputedStyle(section);
-    const pad = places.length
-      ? [Math.min(...places.map((s) => s.y)), W - Math.max(...places.map((s) => s.x + s.w)), H - Math.max(...places.map((s) => s.y + s.h)), Math.min(...places.map((s) => s.x))].map((p) => Math.max(0, p))
-      : ["Top", "Right", "Bottom", "Left"].map((side) => parseFloat(style["padding" + side]) || 0);
+    // The layout's areas where they really are on this slide (placement.js areasNow, the one answer: under a theme
+    // with other margins the layout's own numbers are not where its things stand; Benjamin, 2026-12-29).
+    let areas = [];
+    try { areas = (ed && ed.areasNow && ed.slideShown() === section && ed.areasNow()) || []; } catch (error) { areas = []; }
+    // The margins: the slide body's own padding as it is drawn (the theme's, with its header's and footer's rows),
+    // as a band inside the slide's edge.
+    const body = section.querySelector(":scope > .slide-body"), style = getComputedStyle(body || section);
+    const pad = ["Top", "Right", "Bottom", "Left"].map((side) => Math.max(0, parseFloat(style["padding" + side]) || 0));
     if (pad.some(Boolean) && (on || byLayout)) {
       const m = box("ov-margin", 0, 0, rect.width, rect.height);
       m.style.borderWidth = pad.map((p) => p * k + "px").join(" ");
     }
-    // The layout's places, with their numbers. (With the Layout panel open the slide's own areas are drawn by
-    // layout-edit.js, as this slide has them, an empty one saying so: not twice.)
-    if ((on && !panelOpen()) || byLayout) for (const s of places) box("ov-slot", s.x * k, s.y * k, s.w * k, s.h * k, faint ? "" : String(s.name));
+    // The areas, each named. (With the Layout panel open and Outlines on they are drawn by layout-edit.js, from the
+    // same answer, an empty one saying so: not twice.)
+    if (on ? !panelOpen() : byLayout) for (const a of areas) box("ov-slot" + (a.strip ? " strip" : ""), a.x * k, a.y * k, a.w * k, a.h * k, faint ? "" : `Area ${a.name}`);
+    // A thing dragged among the layout's places: the area it lands in if let go now, filled and named.
+    const landing = byLayout && ed.dropArea ? areas.find((a) => a.name === ed.dropArea) : null;
+    if (landing) box("ov-target", landing.x * k, landing.y * k, landing.w * k, landing.h * k, on && panelOpen() ? "" : `Area ${landing.name}`).dataset.area = landing.name; // (the panel's own tag names it there)
     // Smart guides (editor/areas.js) draw while a thing is dragged, with the full outlines on too: each drawer gets the layer, the slide's box and its scale.
     if (document.documentElement.classList.contains("edit-dragging")) for (const fn of dragDrawers) { try { fn({ layer, rect, k, section }); } catch (error) { /* a guide not drawn */ } }
     if (faint) return;
@@ -181,7 +180,6 @@
     layer.append(core.h("div", { className: "ov-legend" }, `${layout} · margins ${pad.map(Math.round).join(" ")}` + (gaps.length ? ` · gap ${gaps.join(" ")}` : "") + " (slide px)"));
     if (!details()) { placeLabels(); return; }
     // Details: every element's box: the slide's own children and those of its body, one level deeper for a group.
-    const body = section.querySelector(":scope > .slide-body");
     const elements = [...section.children, ...(body ? body.children : [])].filter((el) => el !== body && !el.matches(SKIP));
     for (const el of elements) {
       const r = el.getBoundingClientRect();
@@ -205,12 +203,18 @@
   function drawView(section, rect, k) {
     const ed = window.SlideEditor.host, all = kinds();
     const at = (r) => [r.left - rect.left, r.top - rect.top, r.width, r.height];
-    for (const one of all) {
+    // Each thing's number in its corner: the order the slide's things are drawn in, 1 first (at the back), the highest
+    // on top; one sequence for what the layout places and what is placed by hand (the file's order, which is the
+    // drawing order: editor.js layers, and the Layers panel shows the same from the front down). An area has no number
+    // of its own: it is not drawn, its things are. A thing by hand has its pin before the number.
+    const PIN = '<i class="ov-pin"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M6 1.2a2.6 2.6 0 0 1 2.6 2.6C8.600 5.800 6 10.800 6 10.800S3.400 5.800 3.400 3.800A2.600 2.600 0 0 1 6 1.200z" fill="currentColor"/></svg></i>';
+    all.forEach((one, n) => {
       const r = one.shown.getBoundingClientRect();
-      if (!r.width && !r.height) continue;
+      if (!r.width && !r.height) return;
       const b = box("ov-thing " + (one.hand ? "ov-hand" : "ov-auto"), ...at(r));
-      if (one.hand) b.insertAdjacentHTML("beforeend", `<i class="ov-pin${r.top - rect.top < 15 ? " in" : ""}"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M6 1.2a2.6 2.6 0 0 1 2.6 2.6C8.600 5.800 6 10.800 6 10.800S3.400 5.800 3.400 3.800A2.600 2.600 0 0 1 6 1.200z" fill="currentColor"/></svg></i>`);
-    }
+      b.dataset.order = String(n + 1);
+      b.insertAdjacentHTML("beforeend", `<i class="ov-ord${r.top - rect.top < 15 ? " in" : ""}">${one.hand ? PIN : ""}<b>${n + 1}</b></i>`);
+    });
     const chosen = ed.selected && all.find((one) => one.el === ed.selected || one.el.contains(ed.selected));
     const focus = (pointed && all.find((one) => one.el === pointed)) || (ed.dragging ? null : chosen);
     if (!focus) return;
@@ -232,7 +236,7 @@
     }
     // (as CSS writes them: one number when all four are the same, two for top and bottom, then left and right; else top, right, bottom, left)
     const said = (list) => { const n = list.map((v) => Math.round(v)); return n.every((v) => v === n[0]) ? String(n[0]) : n[0] === n[2] && n[1] === n[3] ? `${n[0]} ${n[1]}` : n.join(" "); };
-    const words = `${Math.round(r.width / k)} × ${Math.round(r.height / k)}` + (padding.some(Boolean) ? ` · padding ${said(padding)}` : " · no padding") + (margin.some(Boolean) ? ` · margin ${said(margin)}` : "");
+    const words = `${all.indexOf(focus) + 1} · ${Math.round(r.width / k)} × ${Math.round(r.height / k)}` + (padding.some(Boolean) ? ` · padding ${said(padding)}` : " · no padding") + (margin.some(Boolean) ? ` · margin ${said(margin)}` : "");
     const tag = box("ov-size " + (focus.hand ? "ov-hand" : "ov-auto"), ...at(r), words).firstChild;
     // (above the thing; inside its top where there is no room above, or under it for a thing at the slide's top edge)
     const t = tag.getBoundingClientRect(), bounds = layer.getBoundingClientRect();

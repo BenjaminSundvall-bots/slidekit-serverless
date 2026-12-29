@@ -570,10 +570,17 @@ window.SlideLayoutEdit = (() => {
     const rect = section.getBoundingClientRect(), k = rect.width / W();
     Object.assign(layer.style, { left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px" });
     const R = room(section), boxes = drag ? drag.boxes : fractions(slide);
+    // To look at: each area where it really is on this slide (placement.js areasNow: a flow layout's areas are where
+    // its things stand under this theme, not where the layout's numbers say; Benjamin, 2026-12-29). While the layout
+    // is edited the draft's own boxes are drawn: they are what is being changed.
+    let real = null;
+    if (viewing) { try { real = host().areasNow(); } catch (error) { real = null; } }
+    const boxOf = (a, i) => (real && real.find((r) => r.name === a.name)) || toPx(boxes[i], R);
     // Which areas run over (as the editor's own overflow mark, editor.js overflowing(): what runs past its area's bottom)
     const over = new Set();
     slide.areas.forEach((a, i) => {
-      const p = toPx(boxes[i], R), limit = rect.top + (p.y + p.h) * k + 2;
+      const p = boxOf(a, i), limit = rect.top + (p.y + p.h) * k + 2;
+      if (p.strip) return; // (an empty area's strip holds nothing that could run over)
       const slot = section.querySelector(`.deck-slot[data-in-area="${a.name}"]`), many = section.querySelector(`.deck-area[data-area="${a.name}"]`);
       // (its text's own extent: a heading's underline drawn below it by the theme is not running over)
       const bottomOf = (el) => {
@@ -586,11 +593,12 @@ window.SlideLayoutEdit = (() => {
       if (bottom > limit) over.add(a.name);
     });
     const parts = slide.areas.map((a, i) => {
-      const p = toPx(boxes[i], R);
-      const box = h("div", { className: "lp-box" + (!viewing && chosen === a.name ? " on" : "") + (drag && drag.moving.has(i) ? " moving" : "") + (over.has(a.name) ? " over" : "") });
+      const p = boxOf(a, i);
+      const box = h("div", { className: "lp-box" + (!viewing && chosen === a.name ? " on" : "") + (drag && drag.moving.has(i) ? " moving" : "") + (over.has(a.name) ? " over" : "") + (p.strip ? " strip" : "") });
       box.dataset.area = a.name;
       Object.assign(box.style, { left: p.x * k + "px", top: p.y * k + "px", width: p.w * k + "px", height: p.h * k + "px" });
-      box.append(h("span", { className: "lp-tag" }, a.name));
+      // (to look at, beside the things' order numbers: "Area 2", so that the two numberings are not taken for one)
+      box.append(h("span", { className: "lp-tag" }, viewing ? `Area ${a.name}` : a.name));
       // (to look at: an area that holds nothing says so, faintly)
       if (viewing && !host().things().some((one) => !host().lifted(one) && one.getAttribute("data-in-area") === a.name)) { box.classList.add("empty"); box.append(h("span", { className: "lp-empty" }, "empty")); }
       if (viewing) return box;
