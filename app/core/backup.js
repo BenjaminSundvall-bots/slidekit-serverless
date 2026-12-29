@@ -203,7 +203,7 @@ window.SlideBackup = (() => {
       if (s.stage === "choose") {
         const go = () => picked(s.pick.value());
         s.pick = chooser({ repos: s.list, more: s.more, prefer: repo, want: "empty", enter: go, typed: !(s.app && s.list),
-          other: s.app && signin ? { label: "Missing a repository? Manage access on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) } : null });
+          other: s.app && signin ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) } : null });
         return [h("p", {}, s.list ? "Choose a repository:" : `GitHub does not let ${s.app ? "the tool" : "this key"} list its repositories. Type the address of the one you made (owner/repository):`),
           s.said ? bad(s.said) : null, s.pick.el,
           h("div", { className: "bk-row" }, button("Back up", `Send ${called} to the chosen repository and keep the two in step`, go, "button primary"),

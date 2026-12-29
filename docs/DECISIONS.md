@@ -3821,7 +3821,7 @@ Deliberately not renamed, because each is stored or wired and a rename would los
 ## 2026-12-29: The backup dialog's words; library tabs keep their order and switch in place
 
 Benjamin, on the backup dialog: the signed-in name is a link to the account on GitHub; the words are the ones
-people know ("Back up", "New repository", "Refresh", "Missing a repository? Manage access on GitHub", "Choose a
+people know ("Back up", "New repository", "Refresh", "Not listed? Choose repositories on GitHub", "Choose a
 repository:"); closing is a cross in the corner, and the dialog's own button shows only as "Done".
 
 On the library tabs: a tab stays where it is when another library is opened (the open one used to come first).

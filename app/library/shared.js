@@ -81,7 +81,7 @@
           const r = await get("/api/github/repos").catch((error) => ({ fatal: true, problem: error.message }));
           if (r.fatal && r.refused === 401) { said.textContent = "GitHub did not accept the key: it is wrong, or it has expired. Paste another."; tokenRow.hidden = false; token.focus(); return; }
           const repos = r.fatal ? null : r.repos, app = r.kind === "app" && signin;
-          const onGitHub = app ? { label: "Missing a repository? Manage access on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => kit.choose(signin, follow) } : null;
+          const onGitHub = app ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => kit.choose(signin, follow) } : null;
           if (app && repos && !repos.length) {  // (signed in, and the tool may use nothing yet)
             pick = null;
             said.textContent = `Signed in as ${r.user}. You have not let the tool use a repository yet:`;
