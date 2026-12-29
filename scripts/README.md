@@ -15,6 +15,7 @@ in `tests/` (its README).
 - `release-notes.py`: a release's notes from CHANGELOG.md, with the bench's short table (CI's release job).
 - `find-break.py GOOD CHECK`: the commit that broke a check, by git bisect in a throw-away clone (`tests/README.md`).
 - `docs-dump.py`, `docs-site.py`: the docs site, made from the running tool (CI, `docs-check`).
+- `emoji-names.mjs FILE COMMIT`: the emoji names the editor's `:name` list reads (`app/editor/emoji-names.json`), from a downloaded copy of gemoji's `db/emoji.json`; it fetches nothing itself.
 - `google-fonts-list.py`: Google Fonts' family list that comes with the tool, made again at a release.
 - `icons.py`: the tabs' icons as files (`app/core/icons/`), from core.js.
 - `compare-shots.py`: our slides beside their PowerPoint and Beamer exports, to look at.

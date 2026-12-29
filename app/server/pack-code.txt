@@ -814,6 +814,10 @@ window.SlideBackup = (() => {
   /* On the slide, in every scheme and mode: the frame, handles and the Manual/Auto pill, and the alignment guides;
      no white edge. They sit on slide content, so no scheme changes them. */
   --ui-slide-frame: #3b82f6; --ui-slide-guide: #f0445a;
+  /* The layout view's outlines (editor/overlay.js): a thing the layout places, a thing placed by hand, a layout's
+     area. Told apart without colour too (a solid line, a dashed one with a pin, a dashed one with a number); each is
+     drawn on a thin light edge, so it reads on a dark slide as on a light one. */
+  --ui-slide-auto: #00856a; --ui-slide-hand: #b5309a; --ui-slide-area: #ea7814; --ui-slide-edge: rgba(255, 255, 255, 0.7);
   /* White writing: on danger-strong (roles.json holds it to 4.5:1 in every scheme), and on the frame's colour (the
      pill's word, the angle, a guide's number). */
   --ui-danger-ink: #ffffff; --ui-slide-ink: #ffffff;
@@ -853,7 +857,7 @@ body { font-family: var(--ui-font); }
    placed from script goes through SlideCore.put and sizeOf (a zoomed box's left and top are multiplied by its zoom). */
 html.workspace { --menu-zoom: var(--ui-scale, 1); }
 html.workspace :is(.sd-menu, .mb-search, .tb-menu, .us-pop, .edit-save-pop, .edit-gallery, .edit-overflow-menu, .cp-picker,
-  .edit-dialog > .edit-sheet, .ask-grid, .ft-pop, .cite-card, .qi-pop, dialog.core-ask, .prefs-pop, .sp-panel, .edit-history, .ws-chat, dialog.fonts-window) { zoom: var(--menu-zoom); }
+  .edit-dialog > .edit-sheet, .ask-grid, .ft-pop, .cite-card, .qi-pop, .em-pop, dialog.core-ask, .prefs-pop, .sp-panel, .edit-history, .ws-chat, dialog.fonts-window) { zoom: var(--menu-zoom); }
 
 /* The handout (the handout page, and the editor's Handout focus) is always paper: a light page
    with dark ink, whatever the pages' mode or the talk's theme, on screen as in print. Its
@@ -6681,7 +6685,8 @@ window.SlideOtherDevice = (() => {
       row(["editor.show-distances"], "Show distances while dragging", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.show-distances"] === true }); box.addEventListener("change", () => set("editor.show-distances", box.checked)); return box; })(), "The distances to its neighbours during every drag. Off: only while Alt is held, as in Figma."),
       row(["editor.snap"], "Snap to guides", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.snap"] !== false }); box.addEventListener("change", () => set("editor.snap", box.checked)); return box; })(), "While dragging or resizing, edges and middles snap to other things and to the slide (also in View → Snap to guides)."),
       row(["editor.soon"], "Coming soon", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.soon"] !== false }); box.addEventListener("change", () => set("editor.soon", box.checked)); return box; })(), "Show what is planned but not built yet, stamped SOON in the menus, the row of tools and the side panel."),
-      row(["editor.paste.smart"], "Smart paste", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.paste.smart"] !== false }); box.addEventListener("change", () => set("editor.paste.smart", box.checked)); return box; })(), "A pasted YouTube address becomes the video, a picture's address the picture, a DOI a citation, #quiet-otter a link to that slide. Ctrl+Z or \"Keep as link\" undoes it; Ctrl+Shift+V always pastes plain text."),
+      row(["editor.paste.smart"], "Smart paste", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.paste.smart"] !== false }); box.addEventListener("change", () => set("editor.paste.smart", box.checked)); return box; })(), "A pasted YouTube address becomes the video, a picture's address the picture, a DOI a citation, #quiet-otter a link to that slide, any other address a link. Ctrl+Z or \"Keep as link\" undoes it; Ctrl+Shift+V always pastes plain text."),
+      row(["editor.emoji.names"], "Emoji names while typing (:tada:)", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.emoji.names"] !== false }); box.addEventListener("change", () => set("editor.emoji.names", box.checked)); return box; })(), "A colon and two letters open a list of emojis by name at the text cursor; Enter or Tab inserts the chosen one, Esc closes the list."),
       row(["editor.new-things"], "New things are", newThings, "Inserted or pasted. A drag keeps a thing's mode (by hand, or among the layout's places) unless Tab is pressed while dragging; the Manual and Auto buttons under it switch it."),
       h("h4", {}, "Presenter view"),
       row(["presenter.notes.size"], "Notes size (px)", numberPref("presenter.notes.size", 14, 36, 1), label("presenter.notes.size")),
@@ -8059,17 +8064,29 @@ window.SlideSanitize = (() => {
   "editor.maths.inline-source": false,
   // Smart paste: an address pasted on its own becomes what it points at: a YouTube address the
   // video, a picture's address the picture (fetched into the slide's folder), a DOI a citation, a
-  // slide's id (#quiet-otter) a link to that slide. Ctrl+Z, or the chip's "Keep as link", leaves the
+  // slide's id (#quiet-otter) a link to that slide; any other web or e-mail address a link (on the
+  // words selected while typing, else the address itself). Ctrl+Z, or the chip's "Keep as link", leaves the
   // address as pasted, and Ctrl+Shift+V always pastes plain text. false: a paste is always plain.
   "editor.paste.smart": true,
+  // Emoji names while typing: a colon and two letters (":ta") open a short list of the emojis so named at the
+  // text cursor, in a slide's text, the speaker notes, the slide notes and a comment; Enter or Tab inserts the
+  // chosen one, and a whole name with its closing colon (":tada:") becomes the emoji at once. The emoji is a
+  // character in the text, drawn by the device's own emoji font. false: a colon is only a colon.
+  "editor.emoji.names": true,
   // What the editor was left showing, kept as it is switched on and off there (no row in Preferences): the Chat
-  // panel, the Code panel, the Comments panel, the layout overlay (View → Layout outlines), the slide notes folded
+  // panel, the Code panel, the Comments panel, Outlines (View → Outlines), the slide notes folded
   // to their head, each slide's speaker notes shown in the slide-notes document, and Advanced open in the Themes
   // panel. A panel's dragged width or height is not here: it depends on the screen and stays in that browser.
   "editor.chat.open": false,
   "editor.code.open": false,
   "editor.comments.open": false,
   "editor.overlay": false,
+  // Outlines (Shift+F9, View → Outlines, the bar's button): "editor.overlay" is on or off as it was left with the
+  // Layout panel closed (above). The Layout panel turns Outlines on while it is open, and puts them back as they were
+  // when it closes; its Show outlines switched off there makes this false, and the panel then leaves them alone.
+  "editor.layout.outlines": true,
+  // Outlines' Details: also every element's box with its name, the elements inside a thing and the text's lines.
+  "editor.outlines.details": false,
   "editor.notes.folded": false,
   "editor.notes.speaker": false,
   "editor.theme.advanced": false,
@@ -8347,8 +8364,8 @@ window.SlideSanitize = (() => {
   "keys.menu.arrange": ["Alt+A"],
   "keys.menu.tools": ["Alt+T"],
   "keys.menu.help": ["Alt+H"],
-  // The layout overlay: every element's box, the text's lines, the layout's places, margins and gaps,
-  // outlined over the slide in the editor only (PowerPoint's gridlines are Shift+F9).
+  // Outlines: what the layout places and what is placed by hand, the layout's areas, margins and gaps, drawn
+  // over the slide in the editor only (PowerPoint's gridlines are Shift+F9).
   "keys.editor.layout-overlay": ["Shift+F9"],
   // Zoom the slide in the editor (Google Slides' keys; Ctrl and the scroll wheel, or a pinch, go through the
   // status bar's stops about the pointer). Fit: the whole slide in the window again, as it opens; Ctrl+0 too
@@ -19131,6 +19148,17 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
       if (clip && (clip.text === text || (!text && clip.html))) { event.preventDefault(); clipIn(); return; }
       if (window.SlideSmartPaste && window.SlideSmartPaste.paste(event, text, host)) return; // (an address that becomes a video, a picture… editor/smartpaste.js)
       // From Word, Docs, a page or an email: paragraphs, lists and tables as things of their own, their bold, links… kept (review item 7).
+      // One address and nothing else: a new text box holding it as a link (editor/smartpaste.js, linkOf), placed as pasted text is.
+      const href = !plainPaste && window.SlideSmartPaste && window.SlideSmartPaste.linkOf(text);
+      if (href) {
+        event.preventDefault();
+        const p = document.createElement("p"), a = document.createElement("a");
+        a.setAttribute("href", href);
+        a.textContent = text.trim();
+        p.append(a);
+        if (insert(p)) toast(`Pasted as a link. ${window.SlideCore.keys.label("editor.paste-plain")} pastes it as plain text.`);
+        return;
+      }
       const rich = richOf(event);
       if (rich) { event.preventDefault(); insert(together(window.SlideRichPaste.elements(rich)), true); return; }
       if (text.trim()) {
@@ -19166,7 +19194,15 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
     if (range) { window.SlideTables.fill(range); return; }
     if (rich && rich.some((b) => b.tag === "table")) { insert(together(window.SlideRichPaste.elements(rich)), true); return; }
     // Pasted over a placeholder ("Click to add text"), as a key typed over it: its words replaced whole, its grey and italic gone.
+    const marked = () => (editing.live.hasAttribute("data-placeholder") ? 1 : 0) + editing.live.querySelectorAll("[data-placeholder]").length, was = marked();
     if (rich || text) overPlaceholder();
+    // One address and nothing else: a link, on the words selected or else the address itself (editor/smartpaste.js), as one
+    // step: what was typed before it is taken first, so Ctrl+Z comes back to the text before the paste.
+    const href = !plainPaste && window.SlideSmartPaste && window.SlideSmartPaste.linkOf(text);
+    if (href && editing.live.contains(event.target)) {
+      takeNow();
+      if (window.SlideSmartPaste.putLink(href, text.trim(), marked() < was)) { takeNow(); return; }
+    }
     if (rich) {
       const said = window.SlideRichPaste.lines(rich);
       if (said.length > 1 && editing.box) { pasteBox(said, true); return; }
@@ -19935,6 +19971,2257 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
       selected: selected ? tagOf(selected) : null, thing: selected ? typeOf(selected) : null, wrapped: !!selected && isThing(selected), also: also.length, chosen: [selected, ...also].filter(Boolean).map((one) => one.outerHTML), typing: !!editing, focus: focusNow, asking: !!ui.answer, viewing: viewing ? viewing.id : null, coding, scripting: focusNow === "handout",
       shared: on && index >= 0 ? others().length : 0 }),
   };
+})();
+Copyright (c) 2019 GitHub, Inc.
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+{"source":"https://raw.githubusercontent.com/github/gemoji/master/db/emoji.json","commit":"fadaeaf1f1a9be82b321316a6c5502e43138b2f6","sha256":"b174ae2aeb321b52f64adb9ff412f966a7f338839d780784dd15dcad702c2dd6","licence":"MIT, Copyright (c) 2019 GitHub, Inc. (emoji-names.LICENSE.txt)","made":"2026-12-29","newest":"Emoji 14.0","fields":["the emoji","its names, parted by spaces","keywords, parted by spaces (may be missing)"],"list":[
+["😀","grinning","face smile happy"],
+["😃","smiley","grinning face big eyes happy joy haha"],
+["😄","smile","grinning face smiling eyes happy joy laugh pleased"],
+["😁","grin","beaming face smiling eyes"],
+["😆","laughing satisfied","grinning squinting face happy haha"],
+["😅","sweat_smile","grinning face hot"],
+["🤣","rofl","rolling floor laughing lol"],
+["😂","joy","face tears"],
+["🙂","slightly_smiling_face"],
+["🙃","upside_down_face"],
+["🫠","melting_face","sarcasm dread"],
+["😉","wink","winking face flirt"],
+["😊","blush","smiling face eyes proud"],
+["😇","innocent","smiling face halo angel"],
+["🥰","smiling_face_with_three_hearts","love"],
+["😍","heart_eyes","smiling face love crush"],
+["🤩","star_struck","eyes"],
+["😘","kissing_heart","face blowing kiss flirt"],
+["😗","kissing","face"],
+["☺️","relaxed","smiling face blush pleased"],
+["😚","kissing_closed_eyes","face"],
+["😙","kissing_smiling_eyes","face"],
+["🥲","smiling_face_with_tear"],
+["😋","yum","face savoring food tongue lick"],
+["😛","stuck_out_tongue","face"],
+["😜","stuck_out_tongue_winking_eye","face prank silly"],
+["🤪","zany_face","goofy wacky"],
+["😝","stuck_out_tongue_closed_eyes","squinting face prank"],
+["🤑","money_mouth_face","rich"],
+["🤗","hugs","smiling face open hands"],
+["🤭","hand_over_mouth","face quiet whoops"],
+["🫢","face_with_open_eyes_and_hand_over_mouth","gasp shock"],
+["🫣","face_with_peeking_eye"],
+["🤫","shushing_face","silence quiet"],
+["🤔","thinking","face"],
+["🫡","saluting_face","respect"],
+["🤐","zipper_mouth_face","silence hush"],
+["🤨","raised_eyebrow","face suspicious"],
+["😐","neutral_face","meh"],
+["😑","expressionless","face"],
+["😶","no_mouth","face without mute silence"],
+["🫥","dotted_line_face","invisible"],
+["😶‍🌫️","face_in_clouds"],
+["😏","smirk","smirking face smug"],
+["😒","unamused","face meh"],
+["🙄","roll_eyes","face rolling"],
+["😬","grimacing","face"],
+["😮‍💨","face_exhaling"],
+["🤥","lying_face","liar"],
+["😌","relieved","face whew"],
+["😔","pensive","face"],
+["😪","sleepy","face tired"],
+["🤤","drooling_face"],
+["😴","sleeping","face zzz"],
+["😷","mask","face medical sick ill"],
+["🤒","face_with_thermometer","sick"],
+["🤕","face_with_head_bandage","hurt"],
+["🤢","nauseated_face","sick barf disgusted"],
+["🤮","vomiting_face","barf sick"],
+["🤧","sneezing_face","achoo sick"],
+["🥵","hot_face","heat sweating"],
+["🥶","cold_face","freezing ice"],
+["🥴","woozy_face","groggy"],
+["😵","dizzy_face","crossed out eyes"],
+["😵‍💫","face_with_spiral_eyes"],
+["🤯","exploding_head","mind blown"],
+["🤠","cowboy_hat_face"],
+["🥳","partying_face","celebration birthday"],
+["🥸","disguised_face"],
+["😎","sunglasses","smiling face cool"],
+["🤓","nerd_face","geek glasses"],
+["🧐","monocle_face"],
+["😕","confused","face"],
+["🫤","face_with_diagonal_mouth","confused"],
+["😟","worried","face nervous"],
+["🙁","slightly_frowning_face"],
+["☹️","frowning_face"],
+["😮","open_mouth","face surprise impressed wow"],
+["😯","hushed","face silence speechless"],
+["😲","astonished","face amazed gasp"],
+["😳","flushed","face"],
+["🥺","pleading_face","puppy eyes"],
+["🥹","face_holding_back_tears","gratitude"],
+["😦","frowning","face open mouth"],
+["😧","anguished","face stunned"],
+["😨","fearful","face scared shocked oops"],
+["😰","cold_sweat","anxious face nervous"],
+["😥","disappointed_relieved","sad but face phew sweat nervous"],
+["😢","cry","crying face sad tear"],
+["😭","sob","loudly crying face sad cry bawling"],
+["😱","scream","face screaming fear horror shocked"],
+["😖","confounded","face"],
+["😣","persevere","persevering face struggling"],
+["😞","disappointed","face sad"],
+["😓","sweat","downcast face"],
+["😩","weary","face tired"],
+["😫","tired_face","upset whine"],
+["🥱","yawning_face"],
+["😤","triumph","face steam nose smug"],
+["😡","rage pout","enraged face angry"],
+["😠","angry","face mad annoyed"],
+["🤬","cursing_face","symbols mouth foul"],
+["😈","smiling_imp","face horns devil evil"],
+["👿","imp","angry face horns devil evil"],
+["💀","skull","dead danger poison"],
+["☠️","skull_and_crossbones","danger pirate"],
+["💩","hankey poop shit","pile poo crap"],
+["🤡","clown_face"],
+["👹","japanese_ogre","monster"],
+["👺","japanese_goblin"],
+["👻","ghost","halloween"],
+["👽","alien","ufo"],
+["👾","space_invader","alien monster game retro"],
+["🤖","robot"],
+["😺","smiley_cat","grinning"],
+["😸","smile_cat","grinning smiling eyes"],
+["😹","joy_cat","tears"],
+["😻","heart_eyes_cat","smiling"],
+["😼","smirk_cat","wry smile"],
+["😽","kissing_cat"],
+["🙀","scream_cat","weary horror"],
+["😿","crying_cat_face","sad tear"],
+["😾","pouting_cat"],
+["🙈","see_no_evil","monkey blind ignore"],
+["🙉","hear_no_evil","monkey deaf"],
+["🙊","speak_no_evil","monkey mute hush"],
+["💌","love_letter","email envelope"],
+["💘","cupid","heart arrow love"],
+["💝","gift_heart","ribbon chocolates"],
+["💖","sparkling_heart"],
+["💗","heartpulse","growing heart"],
+["💓","heartbeat","beating heart"],
+["💞","revolving_hearts"],
+["💕","two_hearts"],
+["💟","heart_decoration"],
+["❣️","heavy_heart_exclamation"],
+["💔","broken_heart"],
+["❤️‍🔥","heart_on_fire"],
+["❤️‍🩹","mending_heart"],
+["❤️","heart","red love"],
+["🧡","orange_heart"],
+["💛","yellow_heart"],
+["💚","green_heart"],
+["💙","blue_heart"],
+["💜","purple_heart"],
+["🤎","brown_heart"],
+["🖤","black_heart"],
+["🤍","white_heart"],
+["💋","kiss","mark lipstick"],
+["💯","100","hundred points score perfect"],
+["💢","anger","symbol angry"],
+["💥","boom collision","explode"],
+["💫","dizzy","star"],
+["💦","sweat_drops","droplets water workout"],
+["💨","dash","dashing away wind blow fast"],
+["🕳️","hole"],
+["💬","speech_balloon","comment"],
+["👁️‍🗨️","eye_speech_bubble"],
+["🗨️","left_speech_bubble"],
+["🗯️","right_anger_bubble"],
+["💭","thought_balloon","thinking"],
+["💤","zzz","sleeping"],
+["👋","wave","waving hand goodbye"],
+["🤚","raised_back_of_hand"],
+["🖐️","raised_hand_with_fingers_splayed"],
+["✋","hand raised_hand","highfive stop"],
+["🖖","vulcan_salute","prosper spock"],
+["🫱","rightwards_hand"],
+["🫲","leftwards_hand"],
+["🫳","palm_down_hand"],
+["🫴","palm_up_hand"],
+["👌","ok_hand"],
+["🤌","pinched_fingers"],
+["🤏","pinching_hand"],
+["✌️","v","victory hand peace"],
+["🤞","crossed_fingers","luck hopeful"],
+["🫰","hand_with_index_finger_and_thumb_crossed"],
+["🤟","love_you_gesture"],
+["🤘","metal","sign horns"],
+["🤙","call_me_hand"],
+["👈","point_left","backhand index pointing"],
+["👉","point_right","backhand index pointing"],
+["👆","point_up_2","backhand index pointing"],
+["🖕","middle_finger fu"],
+["👇","point_down","backhand index pointing"],
+["☝️","point_up","index pointing"],
+["🫵","index_pointing_at_the_viewer"],
+["👍","+1 thumbsup","thumbs up approve ok"],
+["👎","-1 thumbsdown","thumbs down disapprove bury"],
+["✊","fist_raised fist","power"],
+["👊","fist_oncoming facepunch punch","attack"],
+["🤛","fist_left","facing"],
+["🤜","fist_right","facing"],
+["👏","clap","clapping hands praise applause"],
+["🙌","raised_hands","raising hooray"],
+["🫶","heart_hands","love"],
+["👐","open_hands"],
+["🤲","palms_up_together"],
+["🤝","handshake","deal"],
+["🙏","pray","folded hands please hope wish"],
+["✍️","writing_hand"],
+["💅","nail_care","polish beauty manicure"],
+["🤳","selfie"],
+["💪","muscle","flexed biceps flex bicep strong workout"],
+["🦾","mechanical_arm"],
+["🦿","mechanical_leg"],
+["🦵","leg"],
+["🦶","foot"],
+["👂","ear","hear sound listen"],
+["🦻","ear_with_hearing_aid"],
+["👃","nose","smell"],
+["🧠","brain"],
+["🫀","anatomical_heart"],
+["🫁","lungs"],
+["🦷","tooth"],
+["🦴","bone"],
+["👀","eyes","look see watch"],
+["👁️","eye"],
+["👅","tongue","taste"],
+["👄","lips","mouth kiss"],
+["🫦","biting_lip"],
+["👶","baby","child newborn"],
+["🧒","child"],
+["👦","boy","child"],
+["👧","girl","child"],
+["🧑","adult","person"],
+["👱","blond_haired_person","hair"],
+["👨","man","mustache father dad"],
+["🧔","bearded_person","beard"],
+["🧔‍♂️","man_beard"],
+["🧔‍♀️","woman_beard"],
+["👨‍🦰","red_haired_man","hair"],
+["👨‍🦱","curly_haired_man","hair"],
+["👨‍🦳","white_haired_man","hair"],
+["👨‍🦲","bald_man"],
+["👩","woman","girls"],
+["👩‍🦰","red_haired_woman","hair"],
+["🧑‍🦰","person_red_hair"],
+["👩‍🦱","curly_haired_woman","hair"],
+["🧑‍🦱","person_curly_hair"],
+["👩‍🦳","white_haired_woman","hair"],
+["🧑‍🦳","person_white_hair"],
+["👩‍🦲","bald_woman"],
+["🧑‍🦲","person_bald"],
+["👱‍♀️","blond_haired_woman blonde_woman","hair"],
+["👱‍♂️","blond_haired_man","hair"],
+["🧓","older_adult","person"],
+["👴","older_man","old"],
+["👵","older_woman","old"],
+["🙍","frowning_person"],
+["🙍‍♂️","frowning_man"],
+["🙍‍♀️","frowning_woman"],
+["🙎","pouting_face","person"],
+["🙎‍♂️","pouting_man"],
+["🙎‍♀️","pouting_woman"],
+["🙅","no_good","person gesturing stop halt denied"],
+["🙅‍♂️","no_good_man ng_man","gesturing stop halt denied"],
+["🙅‍♀️","no_good_woman ng_woman","gesturing stop halt denied"],
+["🙆","ok_person","gesturing"],
+["🙆‍♂️","ok_man","gesturing"],
+["🙆‍♀️","ok_woman","gesturing"],
+["💁","tipping_hand_person information_desk_person"],
+["💁‍♂️","tipping_hand_man sassy_man","information"],
+["💁‍♀️","tipping_hand_woman sassy_woman","information"],
+["🙋","raising_hand","person"],
+["🙋‍♂️","raising_hand_man"],
+["🙋‍♀️","raising_hand_woman"],
+["🧏","deaf_person"],
+["🧏‍♂️","deaf_man"],
+["🧏‍♀️","deaf_woman"],
+["🙇","bow","person bowing respect thanks"],
+["🙇‍♂️","bowing_man","respect thanks"],
+["🙇‍♀️","bowing_woman","respect thanks"],
+["🤦","facepalm","person facepalming"],
+["🤦‍♂️","man_facepalming"],
+["🤦‍♀️","woman_facepalming"],
+["🤷","shrug","person shrugging"],
+["🤷‍♂️","man_shrugging"],
+["🤷‍♀️","woman_shrugging"],
+["🧑‍⚕️","health_worker"],
+["👨‍⚕️","man_health_worker","doctor nurse"],
+["👩‍⚕️","woman_health_worker","doctor nurse"],
+["🧑‍🎓","student"],
+["👨‍🎓","man_student","graduation"],
+["👩‍🎓","woman_student","graduation"],
+["🧑‍🏫","teacher"],
+["👨‍🏫","man_teacher","school professor"],
+["👩‍🏫","woman_teacher","school professor"],
+["🧑‍⚖️","judge"],
+["👨‍⚖️","man_judge","justice"],
+["👩‍⚖️","woman_judge","justice"],
+["🧑‍🌾","farmer"],
+["👨‍🌾","man_farmer"],
+["👩‍🌾","woman_farmer"],
+["🧑‍🍳","cook"],
+["👨‍🍳","man_cook","chef"],
+["👩‍🍳","woman_cook","chef"],
+["🧑‍🔧","mechanic"],
+["👨‍🔧","man_mechanic"],
+["👩‍🔧","woman_mechanic"],
+["🧑‍🏭","factory_worker"],
+["👨‍🏭","man_factory_worker"],
+["👩‍🏭","woman_factory_worker"],
+["🧑‍💼","office_worker"],
+["👨‍💼","man_office_worker","business"],
+["👩‍💼","woman_office_worker","business"],
+["🧑‍🔬","scientist"],
+["👨‍🔬","man_scientist","research"],
+["👩‍🔬","woman_scientist","research"],
+["🧑‍💻","technologist"],
+["👨‍💻","man_technologist","coder"],
+["👩‍💻","woman_technologist","coder"],
+["🧑‍🎤","singer"],
+["👨‍🎤","man_singer","rockstar"],
+["👩‍🎤","woman_singer","rockstar"],
+["🧑‍🎨","artist"],
+["👨‍🎨","man_artist","painter"],
+["👩‍🎨","woman_artist","painter"],
+["🧑‍✈️","pilot"],
+["👨‍✈️","man_pilot"],
+["👩‍✈️","woman_pilot"],
+["🧑‍🚀","astronaut"],
+["👨‍🚀","man_astronaut","space"],
+["👩‍🚀","woman_astronaut","space"],
+["🧑‍🚒","firefighter"],
+["👨‍🚒","man_firefighter"],
+["👩‍🚒","woman_firefighter"],
+["👮","police_officer cop","law"],
+["👮‍♂️","policeman","man police officer law cop"],
+["👮‍♀️","policewoman","woman police officer law cop"],
+["🕵️","detective","sleuth"],
+["🕵️‍♂️","male_detective","man sleuth"],
+["🕵️‍♀️","female_detective","woman sleuth"],
+["💂","guard"],
+["💂‍♂️","guardsman","man guard"],
+["💂‍♀️","guardswoman","woman guard"],
+["🥷","ninja"],
+["👷","construction_worker","helmet"],
+["👷‍♂️","construction_worker_man","helmet"],
+["👷‍♀️","construction_worker_woman","helmet"],
+["🫅","person_with_crown"],
+["🤴","prince","crown royal"],
+["👸","princess","crown royal"],
+["👳","person_with_turban","wearing"],
+["👳‍♂️","man_with_turban","wearing"],
+["👳‍♀️","woman_with_turban","wearing"],
+["👲","man_with_gua_pi_mao","person skullcap"],
+["🧕","woman_with_headscarf","hijab"],
+["🤵","person_in_tuxedo","groom marriage wedding"],
+["🤵‍♂️","man_in_tuxedo"],
+["🤵‍♀️","woman_in_tuxedo"],
+["👰","person_with_veil","marriage wedding"],
+["👰‍♂️","man_with_veil"],
+["👰‍♀️","woman_with_veil bride_with_veil"],
+["🤰","pregnant_woman"],
+["🫃","pregnant_man"],
+["🫄","pregnant_person"],
+["🤱","breast_feeding","nursing"],
+["👩‍🍼","woman_feeding_baby"],
+["👨‍🍼","man_feeding_baby"],
+["🧑‍🍼","person_feeding_baby"],
+["👼","angel","baby"],
+["🎅","santa","claus christmas"],
+["🤶","mrs_claus","santa"],
+["🧑‍🎄","mx_claus"],
+["🦸","superhero"],
+["🦸‍♂️","superhero_man"],
+["🦸‍♀️","superhero_woman"],
+["🦹","supervillain"],
+["🦹‍♂️","supervillain_man"],
+["🦹‍♀️","supervillain_woman"],
+["🧙","mage","wizard"],
+["🧙‍♂️","mage_man","wizard"],
+["🧙‍♀️","mage_woman","wizard"],
+["🧚","fairy"],
+["🧚‍♂️","fairy_man"],
+["🧚‍♀️","fairy_woman"],
+["🧛","vampire"],
+["🧛‍♂️","vampire_man"],
+["🧛‍♀️","vampire_woman"],
+["🧜","merperson"],
+["🧜‍♂️","merman"],
+["🧜‍♀️","mermaid"],
+["🧝","elf"],
+["🧝‍♂️","elf_man"],
+["🧝‍♀️","elf_woman"],
+["🧞","genie"],
+["🧞‍♂️","genie_man"],
+["🧞‍♀️","genie_woman"],
+["🧟","zombie"],
+["🧟‍♂️","zombie_man"],
+["🧟‍♀️","zombie_woman"],
+["🧌","troll"],
+["💆","massage","person getting spa"],
+["💆‍♂️","massage_man","getting spa"],
+["💆‍♀️","massage_woman","getting spa"],
+["💇","haircut","person getting beauty"],
+["💇‍♂️","haircut_man","getting"],
+["💇‍♀️","haircut_woman","getting"],
+["🚶","walking","person"],
+["🚶‍♂️","walking_man"],
+["🚶‍♀️","walking_woman"],
+["🧍","standing_person"],
+["🧍‍♂️","standing_man"],
+["🧍‍♀️","standing_woman"],
+["🧎","kneeling_person"],
+["🧎‍♂️","kneeling_man"],
+["🧎‍♀️","kneeling_woman"],
+["🧑‍🦯","person_with_probing_cane","white"],
+["👨‍🦯","man_with_probing_cane","white"],
+["👩‍🦯","woman_with_probing_cane","white"],
+["🧑‍🦼","person_in_motorized_wheelchair"],
+["👨‍🦼","man_in_motorized_wheelchair"],
+["👩‍🦼","woman_in_motorized_wheelchair"],
+["🧑‍🦽","person_in_manual_wheelchair"],
+["👨‍🦽","man_in_manual_wheelchair"],
+["👩‍🦽","woman_in_manual_wheelchair"],
+["🏃","runner running","person exercise workout marathon"],
+["🏃‍♂️","running_man","exercise workout marathon"],
+["🏃‍♀️","running_woman","exercise workout marathon"],
+["💃","woman_dancing dancer","dress"],
+["🕺","man_dancing","dancer"],
+["🕴️","business_suit_levitating","person"],
+["👯","dancers","people bunny ears"],
+["👯‍♂️","dancing_men","bunny ears"],
+["👯‍♀️","dancing_women","bunny ears"],
+["🧖","sauna_person","steamy room"],
+["🧖‍♂️","sauna_man","steamy room"],
+["🧖‍♀️","sauna_woman","steamy room"],
+["🧗","climbing","person bouldering"],
+["🧗‍♂️","climbing_man","bouldering"],
+["🧗‍♀️","climbing_woman","bouldering"],
+["🤺","person_fencing"],
+["🏇","horse_racing"],
+["⛷️","skier"],
+["🏂","snowboarder"],
+["🏌️","golfing","person"],
+["🏌️‍♂️","golfing_man"],
+["🏌️‍♀️","golfing_woman"],
+["🏄","surfer","person surfing"],
+["🏄‍♂️","surfing_man"],
+["🏄‍♀️","surfing_woman"],
+["🚣","rowboat","person rowing boat"],
+["🚣‍♂️","rowing_man","boat"],
+["🚣‍♀️","rowing_woman","boat"],
+["🏊","swimmer","person swimming"],
+["🏊‍♂️","swimming_man"],
+["🏊‍♀️","swimming_woman"],
+["⛹️","bouncing_ball_person","basketball"],
+["⛹️‍♂️","bouncing_ball_man basketball_man"],
+["⛹️‍♀️","bouncing_ball_woman basketball_woman"],
+["🏋️","weight_lifting","person weights gym workout"],
+["🏋️‍♂️","weight_lifting_man","weights gym workout"],
+["🏋️‍♀️","weight_lifting_woman","weights gym workout"],
+["🚴","bicyclist","person biking"],
+["🚴‍♂️","biking_man"],
+["🚴‍♀️","biking_woman"],
+["🚵","mountain_bicyclist","person biking"],
+["🚵‍♂️","mountain_biking_man"],
+["🚵‍♀️","mountain_biking_woman"],
+["🤸","cartwheeling","person"],
+["🤸‍♂️","man_cartwheeling"],
+["🤸‍♀️","woman_cartwheeling"],
+["🤼","wrestling","people"],
+["🤼‍♂️","men_wrestling"],
+["🤼‍♀️","women_wrestling"],
+["🤽","water_polo","person playing"],
+["🤽‍♂️","man_playing_water_polo"],
+["🤽‍♀️","woman_playing_water_polo"],
+["🤾","handball_person","playing"],
+["🤾‍♂️","man_playing_handball"],
+["🤾‍♀️","woman_playing_handball"],
+["🤹","juggling_person"],
+["🤹‍♂️","man_juggling"],
+["🤹‍♀️","woman_juggling"],
+["🧘","lotus_position","person meditation"],
+["🧘‍♂️","lotus_position_man","meditation"],
+["🧘‍♀️","lotus_position_woman","meditation"],
+["🛀","bath","person taking shower"],
+["🛌","sleeping_bed","person"],
+["🧑‍🤝‍🧑","people_holding_hands","couple date"],
+["👭","two_women_holding_hands","couple date"],
+["👫","couple","woman man holding hands date"],
+["👬","two_men_holding_hands","couple date"],
+["💏","couplekiss","kiss"],
+["👩‍❤️‍💋‍👨","couplekiss_man_woman","kiss"],
+["👨‍❤️‍💋‍👨","couplekiss_man_man","kiss"],
+["👩‍❤️‍💋‍👩","couplekiss_woman_woman","kiss"],
+["💑","couple_with_heart"],
+["👩‍❤️‍👨","couple_with_heart_woman_man"],
+["👨‍❤️‍👨","couple_with_heart_man_man"],
+["👩‍❤️‍👩","couple_with_heart_woman_woman"],
+["👪","family","home parents child"],
+["👨‍👩‍👦","family_man_woman_boy"],
+["👨‍👩‍👧","family_man_woman_girl"],
+["👨‍👩‍👧‍👦","family_man_woman_girl_boy"],
+["👨‍👩‍👦‍👦","family_man_woman_boy_boy"],
+["👨‍👩‍👧‍👧","family_man_woman_girl_girl"],
+["👨‍👨‍👦","family_man_man_boy"],
+["👨‍👨‍👧","family_man_man_girl"],
+["👨‍👨‍👧‍👦","family_man_man_girl_boy"],
+["👨‍👨‍👦‍👦","family_man_man_boy_boy"],
+["👨‍👨‍👧‍👧","family_man_man_girl_girl"],
+["👩‍👩‍👦","family_woman_woman_boy"],
+["👩‍👩‍👧","family_woman_woman_girl"],
+["👩‍👩‍👧‍👦","family_woman_woman_girl_boy"],
+["👩‍👩‍👦‍👦","family_woman_woman_boy_boy"],
+["👩‍👩‍👧‍👧","family_woman_woman_girl_girl"],
+["👨‍👦","family_man_boy"],
+["👨‍👦‍👦","family_man_boy_boy"],
+["👨‍👧","family_man_girl"],
+["👨‍👧‍👦","family_man_girl_boy"],
+["👨‍👧‍👧","family_man_girl_girl"],
+["👩‍👦","family_woman_boy"],
+["👩‍👦‍👦","family_woman_boy_boy"],
+["👩‍👧","family_woman_girl"],
+["👩‍👧‍👦","family_woman_girl_boy"],
+["👩‍👧‍👧","family_woman_girl_girl"],
+["🗣️","speaking_head"],
+["👤","bust_in_silhouette","user"],
+["👥","busts_in_silhouette","users group team"],
+["🫂","people_hugging"],
+["👣","footprints","feet tracks"],
+["🐵","monkey_face"],
+["🐒","monkey"],
+["🦍","gorilla"],
+["🦧","orangutan"],
+["🐶","dog","face pet"],
+["🐕","dog2","dog"],
+["🦮","guide_dog"],
+["🐕‍🦺","service_dog"],
+["🐩","poodle","dog"],
+["🐺","wolf"],
+["🦊","fox_face"],
+["🦝","raccoon"],
+["🐱","cat","face pet"],
+["🐈","cat2","cat"],
+["🐈‍⬛","black_cat"],
+["🦁","lion"],
+["🐯","tiger","face"],
+["🐅","tiger2","tiger"],
+["🐆","leopard"],
+["🐴","horse","face"],
+["🐎","racehorse","horse speed"],
+["🦄","unicorn"],
+["🦓","zebra"],
+["🦌","deer"],
+["🦬","bison"],
+["🐮","cow","face"],
+["🐂","ox"],
+["🐃","water_buffalo"],
+["🐄","cow2","cow"],
+["🐷","pig","face"],
+["🐖","pig2","pig"],
+["🐗","boar"],
+["🐽","pig_nose"],
+["🐏","ram"],
+["🐑","sheep","ewe"],
+["🐐","goat"],
+["🐪","dromedary_camel","desert"],
+["🐫","camel","two hump"],
+["🦙","llama"],
+["🦒","giraffe"],
+["🐘","elephant"],
+["🦣","mammoth"],
+["🦏","rhinoceros"],
+["🦛","hippopotamus"],
+["🐭","mouse","face"],
+["🐁","mouse2","mouse"],
+["🐀","rat"],
+["🐹","hamster","pet"],
+["🐰","rabbit","face bunny"],
+["🐇","rabbit2","rabbit"],
+["🐿️","chipmunk"],
+["🦫","beaver"],
+["🦔","hedgehog"],
+["🦇","bat"],
+["🐻","bear"],
+["🐻‍❄️","polar_bear"],
+["🐨","koala"],
+["🐼","panda_face"],
+["🦥","sloth"],
+["🦦","otter"],
+["🦨","skunk"],
+["🦘","kangaroo"],
+["🦡","badger"],
+["🐾","feet paw_prints"],
+["🦃","turkey","thanksgiving"],
+["🐔","chicken"],
+["🐓","rooster"],
+["🐣","hatching_chick"],
+["🐤","baby_chick"],
+["🐥","hatched_chick","front facing baby"],
+["🐦","bird"],
+["🐧","penguin"],
+["🕊️","dove","peace"],
+["🦅","eagle"],
+["🦆","duck"],
+["🦢","swan"],
+["🦉","owl"],
+["🦤","dodo"],
+["🪶","feather"],
+["🦩","flamingo"],
+["🦚","peacock"],
+["🦜","parrot"],
+["🐸","frog"],
+["🐊","crocodile"],
+["🐢","turtle","slow"],
+["🦎","lizard"],
+["🐍","snake"],
+["🐲","dragon_face"],
+["🐉","dragon"],
+["🦕","sauropod","dinosaur"],
+["🦖","t-rex","dinosaur"],
+["🐳","whale","spouting sea"],
+["🐋","whale2","whale"],
+["🐬","dolphin flipper"],
+["🦭","seal"],
+["🐟","fish"],
+["🐠","tropical_fish"],
+["🐡","blowfish"],
+["🦈","shark"],
+["🐙","octopus"],
+["🐚","shell","spiral sea beach"],
+["🪸","coral"],
+["🐌","snail","slow"],
+["🦋","butterfly"],
+["🐛","bug"],
+["🐜","ant"],
+["🐝","bee honeybee"],
+["🪲","beetle"],
+["🐞","lady_beetle","bug"],
+["🦗","cricket"],
+["🪳","cockroach"],
+["🕷️","spider"],
+["🕸️","spider_web"],
+["🦂","scorpion"],
+["🦟","mosquito"],
+["🪰","fly"],
+["🪱","worm"],
+["🦠","microbe","germ"],
+["💐","bouquet","flowers"],
+["🌸","cherry_blossom","flower spring"],
+["💮","white_flower"],
+["🪷","lotus"],
+["🏵️","rosette"],
+["🌹","rose","flower"],
+["🥀","wilted_flower"],
+["🌺","hibiscus"],
+["🌻","sunflower"],
+["🌼","blossom"],
+["🌷","tulip","flower"],
+["🌱","seedling","plant"],
+["🪴","potted_plant"],
+["🌲","evergreen_tree","wood"],
+["🌳","deciduous_tree","wood"],
+["🌴","palm_tree"],
+["🌵","cactus"],
+["🌾","ear_of_rice","sheaf"],
+["🌿","herb"],
+["☘️","shamrock"],
+["🍀","four_leaf_clover","luck"],
+["🍁","maple_leaf","canada"],
+["🍂","fallen_leaf","autumn"],
+["🍃","leaves","leaf fluttering wind"],
+["🪹","empty_nest"],
+["🪺","nest_with_eggs"],
+["🍄","mushroom","fungus"],
+["🍇","grapes"],
+["🍈","melon"],
+["🍉","watermelon"],
+["🍊","tangerine orange mandarin"],
+["🍋","lemon"],
+["🍌","banana","fruit"],
+["🍍","pineapple"],
+["🥭","mango"],
+["🍎","apple","red"],
+["🍏","green_apple","fruit"],
+["🍐","pear"],
+["🍑","peach"],
+["🍒","cherries","fruit"],
+["🍓","strawberry","fruit"],
+["🫐","blueberries"],
+["🥝","kiwi_fruit"],
+["🍅","tomato"],
+["🫒","olive"],
+["🥥","coconut"],
+["🥑","avocado"],
+["🍆","eggplant","aubergine"],
+["🥔","potato"],
+["🥕","carrot"],
+["🌽","corn","ear"],
+["🌶️","hot_pepper","spicy"],
+["🫑","bell_pepper"],
+["🥒","cucumber"],
+["🥬","leafy_green"],
+["🥦","broccoli"],
+["🧄","garlic"],
+["🧅","onion"],
+["🥜","peanuts"],
+["🫘","beans"],
+["🌰","chestnut"],
+["🍞","bread","toast"],
+["🥐","croissant"],
+["🥖","baguette_bread"],
+["🫓","flatbread"],
+["🥨","pretzel"],
+["🥯","bagel"],
+["🥞","pancakes"],
+["🧇","waffle"],
+["🧀","cheese","wedge"],
+["🍖","meat_on_bone"],
+["🍗","poultry_leg","meat chicken"],
+["🥩","cut_of_meat"],
+["🥓","bacon"],
+["🍔","hamburger","burger"],
+["🍟","fries","french"],
+["🍕","pizza"],
+["🌭","hotdog","hot dog"],
+["🥪","sandwich"],
+["🌮","taco"],
+["🌯","burrito"],
+["🫔","tamale"],
+["🥙","stuffed_flatbread"],
+["🧆","falafel"],
+["🥚","egg"],
+["🍳","fried_egg","cooking breakfast"],
+["🥘","shallow_pan_of_food","paella curry"],
+["🍲","stew","pot food"],
+["🫕","fondue"],
+["🥣","bowl_with_spoon"],
+["🥗","green_salad"],
+["🍿","popcorn"],
+["🧈","butter"],
+["🧂","salt"],
+["🥫","canned_food"],
+["🍱","bento","box"],
+["🍘","rice_cracker"],
+["🍙","rice_ball"],
+["🍚","rice","cooked"],
+["🍛","curry","rice"],
+["🍜","ramen","steaming bowl noodle"],
+["🍝","spaghetti","pasta"],
+["🍠","sweet_potato","roasted"],
+["🍢","oden"],
+["🍣","sushi"],
+["🍤","fried_shrimp","tempura"],
+["🍥","fish_cake","swirl"],
+["🥮","moon_cake"],
+["🍡","dango"],
+["🥟","dumpling"],
+["🥠","fortune_cookie"],
+["🥡","takeout_box"],
+["🦀","crab"],
+["🦞","lobster"],
+["🦐","shrimp"],
+["🦑","squid"],
+["🦪","oyster"],
+["🍦","icecream","soft ice cream"],
+["🍧","shaved_ice"],
+["🍨","ice_cream"],
+["🍩","doughnut"],
+["🍪","cookie"],
+["🎂","birthday","cake party"],
+["🍰","cake","shortcake dessert"],
+["🧁","cupcake"],
+["🥧","pie"],
+["🍫","chocolate_bar"],
+["🍬","candy","sweet"],
+["🍭","lollipop"],
+["🍮","custard"],
+["🍯","honey_pot"],
+["🍼","baby_bottle","milk"],
+["🥛","milk_glass"],
+["☕","coffee","hot beverage cafe espresso"],
+["🫖","teapot"],
+["🍵","tea","teacup without handle green breakfast"],
+["🍶","sake"],
+["🍾","champagne","bottle popping cork bubbly celebration"],
+["🍷","wine_glass"],
+["🍸","cocktail","glass drink"],
+["🍹","tropical_drink","summer vacation"],
+["🍺","beer","mug drink"],
+["🍻","beers","clinking beer mugs drinks"],
+["🥂","clinking_glasses","cheers toast"],
+["🥃","tumbler_glass","whisky"],
+["🫗","pouring_liquid"],
+["🥤","cup_with_straw"],
+["🧋","bubble_tea"],
+["🧃","beverage_box"],
+["🧉","mate"],
+["🧊","ice_cube"],
+["🥢","chopsticks"],
+["🍽️","plate_with_cutlery","fork knife dining dinner"],
+["🍴","fork_and_knife","cutlery"],
+["🥄","spoon"],
+["🔪","hocho knife","kitchen cut chop"],
+["🫙","jar"],
+["🏺","amphora"],
+["🌍","earth_africa","globe showing europe world international"],
+["🌎","earth_americas","globe showing world international"],
+["🌏","earth_asia","globe showing australia world international"],
+["🌐","globe_with_meridians","world global international"],
+["🗺️","world_map","travel"],
+["🗾","japan","map"],
+["🧭","compass"],
+["🏔️","mountain_snow","capped"],
+["⛰️","mountain"],
+["🌋","volcano"],
+["🗻","mount_fuji"],
+["🏕️","camping"],
+["🏖️","beach_umbrella"],
+["🏜️","desert"],
+["🏝️","desert_island"],
+["🏞️","national_park"],
+["🏟️","stadium"],
+["🏛️","classical_building"],
+["🏗️","building_construction"],
+["🧱","bricks","brick"],
+["🪨","rock"],
+["🪵","wood"],
+["🛖","hut"],
+["🏘️","houses"],
+["🏚️","derelict_house"],
+["🏠","house"],
+["🏡","house_with_garden"],
+["🏢","office","building"],
+["🏣","post_office","japanese"],
+["🏤","european_post_office"],
+["🏥","hospital"],
+["🏦","bank"],
+["🏨","hotel"],
+["🏩","love_hotel"],
+["🏪","convenience_store"],
+["🏫","school"],
+["🏬","department_store"],
+["🏭","factory"],
+["🏯","japanese_castle"],
+["🏰","european_castle"],
+["💒","wedding","marriage"],
+["🗼","tokyo_tower"],
+["🗽","statue_of_liberty"],
+["⛪","church"],
+["🕌","mosque"],
+["🛕","hindu_temple"],
+["🕍","synagogue"],
+["⛩️","shinto_shrine"],
+["🕋","kaaba"],
+["⛲","fountain"],
+["⛺","tent","camping"],
+["🌁","foggy","karl"],
+["🌃","night_with_stars"],
+["🏙️","cityscape","skyline"],
+["🌄","sunrise_over_mountains"],
+["🌅","sunrise"],
+["🌆","city_sunset","cityscape dusk"],
+["🌇","city_sunrise","sunset"],
+["🌉","bridge_at_night"],
+["♨️","hotsprings","hot springs"],
+["🎠","carousel_horse"],
+["🛝","playground_slide"],
+["🎡","ferris_wheel"],
+["🎢","roller_coaster"],
+["💈","barber","pole"],
+["🎪","circus_tent"],
+["🚂","steam_locomotive","train"],
+["🚃","railway_car"],
+["🚄","bullettrain_side","high speed train"],
+["🚅","bullettrain_front","bullet train"],
+["🚆","train2","train"],
+["🚇","metro"],
+["🚈","light_rail"],
+["🚉","station"],
+["🚊","tram"],
+["🚝","monorail"],
+["🚞","mountain_railway"],
+["🚋","train","tram car"],
+["🚌","bus"],
+["🚍","oncoming_bus"],
+["🚎","trolleybus"],
+["🚐","minibus"],
+["🚑","ambulance"],
+["🚒","fire_engine"],
+["🚓","police_car"],
+["🚔","oncoming_police_car"],
+["🚕","taxi"],
+["🚖","oncoming_taxi"],
+["🚗","car red_car","automobile"],
+["🚘","oncoming_automobile"],
+["🚙","blue_car","sport utility vehicle"],
+["🛻","pickup_truck"],
+["🚚","truck","delivery"],
+["🚛","articulated_lorry"],
+["🚜","tractor"],
+["🏎️","racing_car"],
+["🏍️","motorcycle"],
+["🛵","motor_scooter"],
+["🦽","manual_wheelchair"],
+["🦼","motorized_wheelchair"],
+["🛺","auto_rickshaw"],
+["🚲","bike","bicycle"],
+["🛴","kick_scooter"],
+["🛹","skateboard"],
+["🛼","roller_skate"],
+["🚏","busstop","bus stop"],
+["🛣️","motorway"],
+["🛤️","railway_track"],
+["🛢️","oil_drum"],
+["⛽","fuelpump","fuel pump"],
+["🛞","wheel"],
+["🚨","rotating_light","police car 911 emergency"],
+["🚥","traffic_light","horizontal"],
+["🚦","vertical_traffic_light","semaphore"],
+["🛑","stop_sign"],
+["🚧","construction","wip"],
+["⚓","anchor","ship"],
+["🛟","ring_buoy","life preserver"],
+["⛵","boat sailboat"],
+["🛶","canoe"],
+["🚤","speedboat","ship"],
+["🛳️","passenger_ship","cruise"],
+["⛴️","ferry"],
+["🛥️","motor_boat"],
+["🚢","ship"],
+["✈️","airplane","flight"],
+["🛩️","small_airplane","flight"],
+["🛫","flight_departure","airplane"],
+["🛬","flight_arrival","airplane"],
+["🪂","parachute"],
+["💺","seat"],
+["🚁","helicopter"],
+["🚟","suspension_railway"],
+["🚠","mountain_cableway"],
+["🚡","aerial_tramway"],
+["🛰️","artificial_satellite","orbit space"],
+["🚀","rocket","ship launch"],
+["🛸","flying_saucer","ufo"],
+["🛎️","bellhop_bell"],
+["🧳","luggage"],
+["⌛","hourglass","done time"],
+["⏳","hourglass_flowing_sand","not done time"],
+["⌚","watch","time"],
+["⏰","alarm_clock","morning"],
+["⏱️","stopwatch"],
+["⏲️","timer_clock"],
+["🕰️","mantelpiece_clock"],
+["🕛","clock12","twelve clock"],
+["🕧","clock1230","twelve thirty"],
+["🕐","clock1","one clock"],
+["🕜","clock130","one thirty"],
+["🕑","clock2","two clock"],
+["🕝","clock230","two thirty"],
+["🕒","clock3","three clock"],
+["🕞","clock330","three thirty"],
+["🕓","clock4","four clock"],
+["🕟","clock430","four thirty"],
+["🕔","clock5","five clock"],
+["🕠","clock530","five thirty"],
+["🕕","clock6","six clock"],
+["🕡","clock630","six thirty"],
+["🕖","clock7","seven clock"],
+["🕢","clock730","seven thirty"],
+["🕗","clock8","eight clock"],
+["🕣","clock830","eight thirty"],
+["🕘","clock9","nine clock"],
+["🕤","clock930","nine thirty"],
+["🕙","clock10","ten clock"],
+["🕥","clock1030","ten thirty"],
+["🕚","clock11","eleven clock"],
+["🕦","clock1130","eleven thirty"],
+["🌑","new_moon"],
+["🌒","waxing_crescent_moon"],
+["🌓","first_quarter_moon"],
+["🌔","moon waxing_gibbous_moon"],
+["🌕","full_moon"],
+["🌖","waning_gibbous_moon"],
+["🌗","last_quarter_moon"],
+["🌘","waning_crescent_moon"],
+["🌙","crescent_moon","night"],
+["🌚","new_moon_with_face"],
+["🌛","first_quarter_moon_with_face"],
+["🌜","last_quarter_moon_with_face"],
+["🌡️","thermometer"],
+["☀️","sunny","sun weather"],
+["🌝","full_moon_with_face"],
+["🌞","sun_with_face","summer"],
+["🪐","ringed_planet"],
+["⭐","star"],
+["🌟","star2","glowing star"],
+["🌠","stars","shooting star"],
+["🌌","milky_way"],
+["☁️","cloud"],
+["⛅","partly_sunny","sun behind cloud weather"],
+["⛈️","cloud_with_lightning_and_rain"],
+["🌤️","sun_behind_small_cloud"],
+["🌥️","sun_behind_large_cloud"],
+["🌦️","sun_behind_rain_cloud"],
+["🌧️","cloud_with_rain"],
+["🌨️","cloud_with_snow"],
+["🌩️","cloud_with_lightning"],
+["🌪️","tornado"],
+["🌫️","fog"],
+["🌬️","wind_face"],
+["🌀","cyclone","swirl"],
+["🌈","rainbow"],
+["🌂","closed_umbrella","weather rain"],
+["☂️","open_umbrella"],
+["☔","umbrella","rain drops weather"],
+["⛱️","parasol_on_ground","umbrella beach"],
+["⚡","zap","high voltage lightning thunder"],
+["❄️","snowflake","winter cold weather"],
+["☃️","snowman_with_snow","winter christmas"],
+["⛄","snowman","without snow winter"],
+["☄️","comet"],
+["🔥","fire","burn"],
+["💧","droplet","water"],
+["🌊","ocean","water wave sea"],
+["🎃","jack_o_lantern","halloween"],
+["🎄","christmas_tree"],
+["🎆","fireworks","festival celebration"],
+["🎇","sparkler"],
+["🧨","firecracker"],
+["✨","sparkles","shiny"],
+["🎈","balloon","party birthday"],
+["🎉","tada","party popper hooray"],
+["🎊","confetti_ball"],
+["🎋","tanabata_tree"],
+["🎍","bamboo","pine decoration"],
+["🎎","dolls","japanese"],
+["🎏","flags","carp streamer"],
+["🎐","wind_chime"],
+["🎑","rice_scene","moon viewing ceremony"],
+["🧧","red_envelope"],
+["🎀","ribbon"],
+["🎁","gift","wrapped present birthday christmas"],
+["🎗️","reminder_ribbon"],
+["🎟️","tickets","admission"],
+["🎫","ticket"],
+["🎖️","medal_military"],
+["🏆","trophy","award contest winner"],
+["🏅","medal_sports","gold winner"],
+["🥇","1st_place_medal","gold"],
+["🥈","2nd_place_medal","silver"],
+["🥉","3rd_place_medal","bronze"],
+["⚽","soccer","ball sports"],
+["⚾","baseball","sports"],
+["🥎","softball"],
+["🏀","basketball","sports"],
+["🏐","volleyball"],
+["🏈","football","american sports"],
+["🏉","rugby_football"],
+["🎾","tennis","sports"],
+["🥏","flying_disc"],
+["🎳","bowling"],
+["🏏","cricket_game"],
+["🏑","field_hockey"],
+["🏒","ice_hockey"],
+["🥍","lacrosse"],
+["🏓","ping_pong"],
+["🏸","badminton"],
+["🥊","boxing_glove"],
+["🥋","martial_arts_uniform"],
+["🥅","goal_net"],
+["⛳","golf","flag hole"],
+["⛸️","ice_skate","skating"],
+["🎣","fishing_pole_and_fish"],
+["🤿","diving_mask"],
+["🎽","running_shirt_with_sash","marathon"],
+["🎿","ski","skis"],
+["🛷","sled"],
+["🥌","curling_stone"],
+["🎯","dart","bullseye target"],
+["🪀","yo_yo"],
+["🪁","kite"],
+["🔫","gun","water pistol shoot weapon"],
+["🎱","8ball","pool ball billiards"],
+["🔮","crystal_ball","fortune"],
+["🪄","magic_wand"],
+["🎮","video_game","play controller console"],
+["🕹️","joystick"],
+["🎰","slot_machine"],
+["🎲","game_die","dice gambling"],
+["🧩","jigsaw","puzzle piece"],
+["🧸","teddy_bear"],
+["🪅","pinata","pi ata"],
+["🪩","mirror_ball","disco party"],
+["🪆","nesting_dolls"],
+["♠️","spades","spade suit"],
+["♥️","hearts","heart suit"],
+["♦️","diamonds","diamond suit"],
+["♣️","clubs","club suit"],
+["♟️","chess_pawn"],
+["🃏","black_joker"],
+["🀄","mahjong","red dragon"],
+["🎴","flower_playing_cards"],
+["🎭","performing_arts","theater drama"],
+["🖼️","framed_picture"],
+["🎨","art","artist palette design paint"],
+["🧵","thread"],
+["🪡","sewing_needle"],
+["🧶","yarn"],
+["🪢","knot"],
+["👓","eyeglasses","glasses"],
+["🕶️","dark_sunglasses"],
+["🥽","goggles"],
+["🥼","lab_coat"],
+["🦺","safety_vest"],
+["👔","necktie","shirt formal"],
+["👕","shirt tshirt"],
+["👖","jeans","pants"],
+["🧣","scarf"],
+["🧤","gloves"],
+["🧥","coat"],
+["🧦","socks"],
+["👗","dress"],
+["👘","kimono"],
+["🥻","sari"],
+["🩱","one_piece_swimsuit"],
+["🩲","swim_brief","briefs"],
+["🩳","shorts"],
+["👙","bikini","beach"],
+["👚","womans_clothes","woman"],
+["👛","purse"],
+["👜","handbag","bag"],
+["👝","pouch","clutch bag"],
+["🛍️","shopping","bags"],
+["🎒","school_satchel","backpack"],
+["🩴","thong_sandal"],
+["👞","mans_shoe shoe","man"],
+["👟","athletic_shoe","running sneaker sport"],
+["🥾","hiking_boot"],
+["🥿","flat_shoe"],
+["👠","high_heel","heeled shoe"],
+["👡","sandal","woman shoe"],
+["🩰","ballet_shoes"],
+["👢","boot","woman"],
+["👑","crown","king queen royal"],
+["👒","womans_hat","woman"],
+["🎩","tophat","top hat classy"],
+["🎓","mortar_board","graduation cap education college university"],
+["🧢","billed_cap"],
+["🪖","military_helmet"],
+["⛑️","rescue_worker_helmet"],
+["📿","prayer_beads"],
+["💄","lipstick","makeup"],
+["💍","ring","wedding marriage engaged"],
+["💎","gem","stone diamond"],
+["🔇","mute","muted speaker sound volume"],
+["🔈","speaker","low volume"],
+["🔉","sound","speaker medium volume"],
+["🔊","loud_sound","speaker high volume"],
+["📢","loudspeaker","announcement"],
+["📣","mega","megaphone"],
+["📯","postal_horn"],
+["🔔","bell","sound notification"],
+["🔕","no_bell","slash volume off"],
+["🎼","musical_score"],
+["🎵","musical_note"],
+["🎶","notes","musical music"],
+["🎙️","studio_microphone","podcast"],
+["🎚️","level_slider"],
+["🎛️","control_knobs"],
+["🎤","microphone","sing"],
+["🎧","headphones","headphone music earphones"],
+["📻","radio","podcast"],
+["🎷","saxophone"],
+["🪗","accordion"],
+["🎸","guitar","rock"],
+["🎹","musical_keyboard","piano"],
+["🎺","trumpet"],
+["🎻","violin"],
+["🪕","banjo"],
+["🥁","drum"],
+["🪘","long_drum"],
+["📱","iphone","mobile phone smartphone"],
+["📲","calling","mobile phone arrow call incoming"],
+["☎️","phone telephone"],
+["📞","telephone_receiver","phone call"],
+["📟","pager"],
+["📠","fax","machine"],
+["🔋","battery","power"],
+["🪫","low_battery"],
+["🔌","electric_plug"],
+["💻","computer","laptop desktop screen"],
+["🖥️","desktop_computer"],
+["🖨️","printer"],
+["⌨️","keyboard"],
+["🖱️","computer_mouse"],
+["🖲️","trackball"],
+["💽","minidisc","computer disk"],
+["💾","floppy_disk","save"],
+["💿","cd","optical disk"],
+["📀","dvd"],
+["🧮","abacus"],
+["🎥","movie_camera","film video"],
+["🎞️","film_strip","frames"],
+["📽️","film_projector"],
+["🎬","clapper","board film"],
+["📺","tv","television"],
+["📷","camera","photo"],
+["📸","camera_flash","photo"],
+["📹","video_camera"],
+["📼","vhs","videocassette"],
+["🔍","mag","magnifying glass tilted left search zoom"],
+["🔎","mag_right","magnifying glass tilted"],
+["🕯️","candle"],
+["💡","bulb","light idea"],
+["🔦","flashlight"],
+["🏮","izakaya_lantern lantern","red paper"],
+["🪔","diya_lamp"],
+["📔","notebook_with_decorative_cover"],
+["📕","closed_book"],
+["📖","book open_book"],
+["📗","green_book"],
+["📘","blue_book"],
+["📙","orange_book"],
+["📚","books","library"],
+["📓","notebook"],
+["📒","ledger"],
+["📃","page_with_curl"],
+["📜","scroll","document"],
+["📄","page_facing_up","document"],
+["📰","newspaper","press"],
+["🗞️","newspaper_roll","rolled up press"],
+["📑","bookmark_tabs"],
+["🔖","bookmark"],
+["🏷️","label","tag"],
+["💰","moneybag","money bag dollar cream"],
+["🪙","coin"],
+["💴","yen","banknote"],
+["💵","dollar","banknote money"],
+["💶","euro","banknote"],
+["💷","pound","banknote"],
+["💸","money_with_wings","dollar"],
+["💳","credit_card","subscription"],
+["🧾","receipt"],
+["💹","chart","increasing yen"],
+["✉️","envelope","letter email"],
+["📧","email e-mail"],
+["📨","incoming_envelope"],
+["📩","envelope_with_arrow"],
+["📤","outbox_tray"],
+["📥","inbox_tray"],
+["📦","package","shipping"],
+["📫","mailbox","closed raised flag"],
+["📪","mailbox_closed","lowered flag"],
+["📬","mailbox_with_mail","open raised flag"],
+["📭","mailbox_with_no_mail","open lowered flag"],
+["📮","postbox"],
+["🗳️","ballot_box"],
+["✏️","pencil2","pencil"],
+["✒️","black_nib"],
+["🖋️","fountain_pen"],
+["🖊️","pen"],
+["🖌️","paintbrush"],
+["🖍️","crayon"],
+["📝","memo pencil","document note"],
+["💼","briefcase","business"],
+["📁","file_folder","directory"],
+["📂","open_file_folder"],
+["🗂️","card_index_dividers"],
+["📅","date","calendar schedule"],
+["📆","calendar","tear off schedule"],
+["🗒️","spiral_notepad"],
+["🗓️","spiral_calendar"],
+["📇","card_index"],
+["📈","chart_with_upwards_trend","increasing graph metrics"],
+["📉","chart_with_downwards_trend","decreasing graph metrics"],
+["📊","bar_chart","stats metrics"],
+["📋","clipboard"],
+["📌","pushpin","location"],
+["📍","round_pushpin","location"],
+["📎","paperclip"],
+["🖇️","paperclips","linked"],
+["📏","straight_ruler"],
+["📐","triangular_ruler"],
+["✂️","scissors","cut"],
+["🗃️","card_file_box"],
+["🗄️","file_cabinet"],
+["🗑️","wastebasket","trash"],
+["🔒","lock","locked security private"],
+["🔓","unlock","unlocked security"],
+["🔏","lock_with_ink_pen","locked"],
+["🔐","closed_lock_with_key","locked security"],
+["🔑","key","lock password"],
+["🗝️","old_key"],
+["🔨","hammer","tool"],
+["🪓","axe"],
+["⛏️","pick"],
+["⚒️","hammer_and_pick"],
+["🛠️","hammer_and_wrench"],
+["🗡️","dagger"],
+["⚔️","crossed_swords"],
+["💣","bomb","boom"],
+["🪃","boomerang"],
+["🏹","bow_and_arrow","archery"],
+["🛡️","shield"],
+["🪚","carpentry_saw"],
+["🔧","wrench","tool"],
+["🪛","screwdriver"],
+["🔩","nut_and_bolt"],
+["⚙️","gear"],
+["🗜️","clamp"],
+["⚖️","balance_scale"],
+["🦯","probing_cane","white"],
+["🔗","link"],
+["⛓️","chains"],
+["🪝","hook"],
+["🧰","toolbox"],
+["🧲","magnet"],
+["🪜","ladder"],
+["⚗️","alembic"],
+["🧪","test_tube"],
+["🧫","petri_dish"],
+["🧬","dna"],
+["🔬","microscope","science laboratory investigate"],
+["🔭","telescope"],
+["📡","satellite","antenna signal"],
+["💉","syringe","health hospital needle"],
+["🩸","drop_of_blood"],
+["💊","pill","health medicine"],
+["🩹","adhesive_bandage"],
+["🩼","crutch"],
+["🩺","stethoscope"],
+["🩻","x_ray"],
+["🚪","door"],
+["🛗","elevator"],
+["🪞","mirror"],
+["🪟","window"],
+["🛏️","bed"],
+["🛋️","couch_and_lamp"],
+["🪑","chair"],
+["🚽","toilet","wc"],
+["🪠","plunger"],
+["🚿","shower","bath"],
+["🛁","bathtub"],
+["🪤","mouse_trap"],
+["🪒","razor"],
+["🧴","lotion_bottle"],
+["🧷","safety_pin"],
+["🧹","broom"],
+["🧺","basket"],
+["🧻","roll_of_paper","toilet"],
+["🪣","bucket"],
+["🧼","soap"],
+["🫧","bubbles"],
+["🪥","toothbrush"],
+["🧽","sponge"],
+["🧯","fire_extinguisher"],
+["🛒","shopping_cart"],
+["🚬","smoking","cigarette"],
+["⚰️","coffin","funeral"],
+["🪦","headstone"],
+["⚱️","funeral_urn"],
+["🧿","nazar_amulet"],
+["🪬","hamsa"],
+["🗿","moyai","moai stone"],
+["🪧","placard"],
+["🪪","identification_card"],
+["🏧","atm","sign"],
+["🚮","put_litter_in_its_place","bin sign"],
+["🚰","potable_water"],
+["♿","wheelchair","symbol accessibility"],
+["🚹","mens","men room"],
+["🚺","womens","women room"],
+["🚻","restroom","toilet"],
+["🚼","baby_symbol"],
+["🚾","wc","water closet toilet restroom"],
+["🛂","passport_control"],
+["🛃","customs"],
+["🛄","baggage_claim","airport"],
+["🛅","left_luggage"],
+["⚠️","warning","wip"],
+["🚸","children_crossing"],
+["⛔","no_entry","limit"],
+["🚫","no_entry_sign","prohibited block forbidden"],
+["🚳","no_bicycles"],
+["🚭","no_smoking"],
+["🚯","do_not_litter","no littering"],
+["🚱","non-potable_water"],
+["🚷","no_pedestrians"],
+["📵","no_mobile_phones"],
+["🔞","underage","no one under eighteen"],
+["☢️","radioactive"],
+["☣️","biohazard"],
+["⬆️","arrow_up"],
+["↗️","arrow_upper_right","up"],
+["➡️","arrow_right"],
+["↘️","arrow_lower_right","down"],
+["⬇️","arrow_down"],
+["↙️","arrow_lower_left","down"],
+["⬅️","arrow_left"],
+["↖️","arrow_upper_left","up"],
+["↕️","arrow_up_down"],
+["↔️","left_right_arrow"],
+["↩️","leftwards_arrow_with_hook","right curving left return"],
+["↪️","arrow_right_hook","left curving"],
+["⤴️","arrow_heading_up","right curving"],
+["⤵️","arrow_heading_down","right curving"],
+["🔃","arrows_clockwise","vertical"],
+["🔄","arrows_counterclockwise","button sync"],
+["🔙","back","arrow"],
+["🔚","end","arrow"],
+["🔛","on","arrow"],
+["🔜","soon","arrow"],
+["🔝","top","arrow"],
+["🛐","place_of_worship"],
+["⚛️","atom_symbol"],
+["🕉️","om"],
+["✡️","star_of_david"],
+["☸️","wheel_of_dharma"],
+["☯️","yin_yang"],
+["✝️","latin_cross"],
+["☦️","orthodox_cross"],
+["☪️","star_and_crescent"],
+["☮️","peace_symbol"],
+["🕎","menorah"],
+["🔯","six_pointed_star","dotted"],
+["♈","aries"],
+["♉","taurus"],
+["♊","gemini"],
+["♋","cancer"],
+["♌","leo"],
+["♍","virgo"],
+["♎","libra"],
+["♏","scorpius","scorpio"],
+["♐","sagittarius"],
+["♑","capricorn"],
+["♒","aquarius"],
+["♓","pisces"],
+["⛎","ophiuchus"],
+["🔀","twisted_rightwards_arrows","shuffle tracks button"],
+["🔁","repeat","button loop"],
+["🔂","repeat_one","single button"],
+["▶️","arrow_forward","play button"],
+["⏩","fast_forward","button"],
+["⏭️","next_track_button"],
+["⏯️","play_or_pause_button"],
+["◀️","arrow_backward","reverse button"],
+["⏪","rewind","fast reverse button"],
+["⏮️","previous_track_button","last"],
+["🔼","arrow_up_small","upwards button"],
+["⏫","arrow_double_up","fast button"],
+["🔽","arrow_down_small","downwards button"],
+["⏬","arrow_double_down","fast button"],
+["⏸️","pause_button"],
+["⏹️","stop_button"],
+["⏺️","record_button"],
+["⏏️","eject_button"],
+["🎦","cinema","film movie"],
+["🔅","low_brightness","dim button"],
+["🔆","high_brightness","bright button"],
+["📶","signal_strength","antenna bars wifi"],
+["📳","vibration_mode"],
+["📴","mobile_phone_off","mute"],
+["♀️","female_sign"],
+["♂️","male_sign"],
+["⚧️","transgender_symbol"],
+["✖️","heavy_multiplication_x","multiply"],
+["➕","heavy_plus_sign"],
+["➖","heavy_minus_sign"],
+["➗","heavy_division_sign","divide"],
+["🟰","heavy_equals_sign"],
+["♾️","infinity"],
+["‼️","bangbang","double exclamation mark"],
+["⁉️","interrobang","exclamation question mark"],
+["❓","question","red mark confused"],
+["❔","grey_question","white mark"],
+["❕","grey_exclamation","white mark"],
+["❗","exclamation heavy_exclamation_mark","red bang"],
+["〰️","wavy_dash"],
+["💱","currency_exchange"],
+["💲","heavy_dollar_sign"],
+["⚕️","medical_symbol"],
+["♻️","recycle","recycling symbol environment green"],
+["⚜️","fleur_de_lis"],
+["🔱","trident","emblem"],
+["📛","name_badge"],
+["🔰","beginner","japanese symbol"],
+["⭕","o","hollow red circle"],
+["✅","white_check_mark","button"],
+["☑️","ballot_box_with_check"],
+["✔️","heavy_check_mark"],
+["❌","x","cross mark"],
+["❎","negative_squared_cross_mark","button"],
+["➰","curly_loop"],
+["➿","loop","double curly"],
+["〽️","part_alternation_mark"],
+["✳️","eight_spoked_asterisk"],
+["✴️","eight_pointed_black_star"],
+["❇️","sparkle"],
+["©️","copyright"],
+["®️","registered"],
+["™️","tm","trade mark trademark"],
+["#️⃣","hash","keycap number"],
+["*️⃣","asterisk","keycap"],
+["0️⃣","zero","keycap"],
+["1️⃣","one","keycap"],
+["2️⃣","two","keycap"],
+["3️⃣","three","keycap"],
+["4️⃣","four","keycap"],
+["5️⃣","five","keycap"],
+["6️⃣","six","keycap"],
+["7️⃣","seven","keycap"],
+["8️⃣","eight","keycap"],
+["9️⃣","nine","keycap"],
+["🔟","keycap_ten","10"],
+["🔠","capital_abcd","input latin uppercase letters"],
+["🔡","abcd","input latin lowercase"],
+["🔢","1234","input numbers"],
+["🔣","symbols","input"],
+["🔤","abc","input latin letters alphabet"],
+["🅰️","a","button blood type"],
+["🆎","ab","button blood type"],
+["🅱️","b","button blood type"],
+["🆑","cl","button"],
+["🆒","cool","button"],
+["🆓","free","button"],
+["ℹ️","information_source"],
+["🆔","id","button"],
+["Ⓜ️","m","circled"],
+["🆕","new","button fresh"],
+["🆖","ng","button"],
+["🅾️","o2","button blood type"],
+["🆗","ok","button yes"],
+["🅿️","parking","button"],
+["🆘","sos","button help emergency"],
+["🆙","up","button"],
+["🆚","vs","button"],
+["🈁","koko","japanese here button"],
+["🈂️","sa","japanese service charge button"],
+["🈷️","u6708","japanese monthly amount button"],
+["🈶","u6709","japanese not free charge button"],
+["🈯","u6307","japanese reserved button"],
+["🉐","ideograph_advantage","japanese bargain button"],
+["🈹","u5272","japanese discount button"],
+["🈚","u7121","japanese free charge button"],
+["🈲","u7981","japanese prohibited button"],
+["🉑","accept","japanese acceptable button"],
+["🈸","u7533","japanese application button"],
+["🈴","u5408","japanese passing grade button"],
+["🈳","u7a7a","japanese vacancy button"],
+["㊗️","congratulations","japanese button"],
+["㊙️","secret","japanese button"],
+["🈺","u55b6","japanese open business button"],
+["🈵","u6e80","japanese no vacancy button"],
+["🔴","red_circle"],
+["🟠","orange_circle"],
+["🟡","yellow_circle"],
+["🟢","green_circle"],
+["🔵","large_blue_circle"],
+["🟣","purple_circle"],
+["🟤","brown_circle"],
+["⚫","black_circle"],
+["⚪","white_circle"],
+["🟥","red_square"],
+["🟧","orange_square"],
+["🟨","yellow_square"],
+["🟩","green_square"],
+["🟦","blue_square"],
+["🟪","purple_square"],
+["🟫","brown_square"],
+["⬛","black_large_square"],
+["⬜","white_large_square"],
+["◼️","black_medium_square"],
+["◻️","white_medium_square"],
+["◾","black_medium_small_square"],
+["◽","white_medium_small_square"],
+["▪️","black_small_square"],
+["▫️","white_small_square"],
+["🔶","large_orange_diamond"],
+["🔷","large_blue_diamond"],
+["🔸","small_orange_diamond"],
+["🔹","small_blue_diamond"],
+["🔺","small_red_triangle","pointed up"],
+["🔻","small_red_triangle_down","pointed"],
+["💠","diamond_shape_with_a_dot_inside"],
+["🔘","radio_button"],
+["🔳","white_square_button"],
+["🔲","black_square_button"],
+["🏁","checkered_flag","chequered milestone finish"],
+["🚩","triangular_flag_on_post"],
+["🎌","crossed_flags"],
+["🏴","black_flag"],
+["🏳️","white_flag"],
+["🏳️‍🌈","rainbow_flag","pride"],
+["🏳️‍⚧️","transgender_flag"],
+["🏴‍☠️","pirate_flag"],
+["🇦🇨","ascension_island","flag"],
+["🇦🇩","andorra","flag"],
+["🇦🇪","united_arab_emirates","flag"],
+["🇦🇫","afghanistan","flag"],
+["🇦🇬","antigua_barbuda","flag"],
+["🇦🇮","anguilla","flag"],
+["🇦🇱","albania","flag"],
+["🇦🇲","armenia","flag"],
+["🇦🇴","angola","flag"],
+["🇦🇶","antarctica","flag"],
+["🇦🇷","argentina","flag"],
+["🇦🇸","american_samoa","flag"],
+["🇦🇹","austria","flag"],
+["🇦🇺","australia","flag"],
+["🇦🇼","aruba","flag"],
+["🇦🇽","aland_islands","flag land"],
+["🇦🇿","azerbaijan","flag"],
+["🇧🇦","bosnia_herzegovina","flag"],
+["🇧🇧","barbados","flag"],
+["🇧🇩","bangladesh","flag"],
+["🇧🇪","belgium","flag"],
+["🇧🇫","burkina_faso","flag"],
+["🇧🇬","bulgaria","flag"],
+["🇧🇭","bahrain","flag"],
+["🇧🇮","burundi","flag"],
+["🇧🇯","benin","flag"],
+["🇧🇱","st_barthelemy","flag barth lemy"],
+["🇧🇲","bermuda","flag"],
+["🇧🇳","brunei","flag"],
+["🇧🇴","bolivia","flag"],
+["🇧🇶","caribbean_netherlands","flag"],
+["🇧🇷","brazil","flag"],
+["🇧🇸","bahamas","flag"],
+["🇧🇹","bhutan","flag"],
+["🇧🇻","bouvet_island","flag"],
+["🇧🇼","botswana","flag"],
+["🇧🇾","belarus","flag"],
+["🇧🇿","belize","flag"],
+["🇨🇦","canada","flag"],
+["🇨🇨","cocos_islands","flag keeling"],
+["🇨🇩","congo_kinshasa","flag"],
+["🇨🇫","central_african_republic","flag"],
+["🇨🇬","congo_brazzaville","flag"],
+["🇨🇭","switzerland","flag"],
+["🇨🇮","cote_divoire","flag te ivoire ivory"],
+["🇨🇰","cook_islands","flag"],
+["🇨🇱","chile","flag"],
+["🇨🇲","cameroon","flag"],
+["🇨🇳","cn","flag china"],
+["🇨🇴","colombia","flag"],
+["🇨🇵","clipperton_island","flag"],
+["🇨🇷","costa_rica","flag"],
+["🇨🇺","cuba","flag"],
+["🇨🇻","cape_verde","flag"],
+["🇨🇼","curacao","flag cura ao"],
+["🇨🇽","christmas_island","flag"],
+["🇨🇾","cyprus","flag"],
+["🇨🇿","czech_republic","flag czechia"],
+["🇩🇪","de","flag germany"],
+["🇩🇬","diego_garcia","flag"],
+["🇩🇯","djibouti","flag"],
+["🇩🇰","denmark","flag"],
+["🇩🇲","dominica","flag"],
+["🇩🇴","dominican_republic","flag"],
+["🇩🇿","algeria","flag"],
+["🇪🇦","ceuta_melilla","flag"],
+["🇪🇨","ecuador","flag"],
+["🇪🇪","estonia","flag"],
+["🇪🇬","egypt","flag"],
+["🇪🇭","western_sahara","flag"],
+["🇪🇷","eritrea","flag"],
+["🇪🇸","es","flag spain"],
+["🇪🇹","ethiopia","flag"],
+["🇪🇺","eu european_union","flag"],
+["🇫🇮","finland","flag"],
+["🇫🇯","fiji","flag"],
+["🇫🇰","falkland_islands","flag"],
+["🇫🇲","micronesia","flag"],
+["🇫🇴","faroe_islands","flag"],
+["🇫🇷","fr","flag france french"],
+["🇬🇦","gabon","flag"],
+["🇬🇧","gb uk","flag united kingdom british"],
+["🇬🇩","grenada","flag"],
+["🇬🇪","georgia","flag"],
+["🇬🇫","french_guiana","flag"],
+["🇬🇬","guernsey","flag"],
+["🇬🇭","ghana","flag"],
+["🇬🇮","gibraltar","flag"],
+["🇬🇱","greenland","flag"],
+["🇬🇲","gambia","flag"],
+["🇬🇳","guinea","flag"],
+["🇬🇵","guadeloupe","flag"],
+["🇬🇶","equatorial_guinea","flag"],
+["🇬🇷","greece","flag"],
+["🇬🇸","south_georgia_south_sandwich_islands","flag"],
+["🇬🇹","guatemala","flag"],
+["🇬🇺","guam","flag"],
+["🇬🇼","guinea_bissau","flag"],
+["🇬🇾","guyana","flag"],
+["🇭🇰","hong_kong","flag sar china"],
+["🇭🇲","heard_mcdonald_islands","flag"],
+["🇭🇳","honduras","flag"],
+["🇭🇷","croatia","flag"],
+["🇭🇹","haiti","flag"],
+["🇭🇺","hungary","flag"],
+["🇮🇨","canary_islands","flag"],
+["🇮🇩","indonesia","flag"],
+["🇮🇪","ireland","flag"],
+["🇮🇱","israel","flag"],
+["🇮🇲","isle_of_man","flag"],
+["🇮🇳","india","flag"],
+["🇮🇴","british_indian_ocean_territory","flag"],
+["🇮🇶","iraq","flag"],
+["🇮🇷","iran","flag"],
+["🇮🇸","iceland","flag"],
+["🇮🇹","it","flag italy"],
+["🇯🇪","jersey","flag"],
+["🇯🇲","jamaica","flag"],
+["🇯🇴","jordan","flag"],
+["🇯🇵","jp","flag japan"],
+["🇰🇪","kenya","flag"],
+["🇰🇬","kyrgyzstan","flag"],
+["🇰🇭","cambodia","flag"],
+["🇰🇮","kiribati","flag"],
+["🇰🇲","comoros","flag"],
+["🇰🇳","st_kitts_nevis","flag"],
+["🇰🇵","north_korea","flag"],
+["🇰🇷","kr","flag south korea"],
+["🇰🇼","kuwait","flag"],
+["🇰🇾","cayman_islands","flag"],
+["🇰🇿","kazakhstan","flag"],
+["🇱🇦","laos","flag"],
+["🇱🇧","lebanon","flag"],
+["🇱🇨","st_lucia","flag"],
+["🇱🇮","liechtenstein","flag"],
+["🇱🇰","sri_lanka","flag"],
+["🇱🇷","liberia","flag"],
+["🇱🇸","lesotho","flag"],
+["🇱🇹","lithuania","flag"],
+["🇱🇺","luxembourg","flag"],
+["🇱🇻","latvia","flag"],
+["🇱🇾","libya","flag"],
+["🇲🇦","morocco","flag"],
+["🇲🇨","monaco","flag"],
+["🇲🇩","moldova","flag"],
+["🇲🇪","montenegro","flag"],
+["🇲🇫","st_martin","flag"],
+["🇲🇬","madagascar","flag"],
+["🇲🇭","marshall_islands","flag"],
+["🇲🇰","macedonia","flag north"],
+["🇲🇱","mali","flag"],
+["🇲🇲","myanmar","flag burma"],
+["🇲🇳","mongolia","flag"],
+["🇲🇴","macau","flag macao sar china"],
+["🇲🇵","northern_mariana_islands","flag"],
+["🇲🇶","martinique","flag"],
+["🇲🇷","mauritania","flag"],
+["🇲🇸","montserrat","flag"],
+["🇲🇹","malta","flag"],
+["🇲🇺","mauritius","flag"],
+["🇲🇻","maldives","flag"],
+["🇲🇼","malawi","flag"],
+["🇲🇽","mexico","flag"],
+["🇲🇾","malaysia","flag"],
+["🇲🇿","mozambique","flag"],
+["🇳🇦","namibia","flag"],
+["🇳🇨","new_caledonia","flag"],
+["🇳🇪","niger","flag"],
+["🇳🇫","norfolk_island","flag"],
+["🇳🇬","nigeria","flag"],
+["🇳🇮","nicaragua","flag"],
+["🇳🇱","netherlands","flag"],
+["🇳🇴","norway","flag"],
+["🇳🇵","nepal","flag"],
+["🇳🇷","nauru","flag"],
+["🇳🇺","niue","flag"],
+["🇳🇿","new_zealand","flag"],
+["🇴🇲","oman","flag"],
+["🇵🇦","panama","flag"],
+["🇵🇪","peru","flag"],
+["🇵🇫","french_polynesia","flag"],
+["🇵🇬","papua_new_guinea","flag"],
+["🇵🇭","philippines","flag"],
+["🇵🇰","pakistan","flag"],
+["🇵🇱","poland","flag"],
+["🇵🇲","st_pierre_miquelon","flag"],
+["🇵🇳","pitcairn_islands","flag"],
+["🇵🇷","puerto_rico","flag"],
+["🇵🇸","palestinian_territories","flag"],
+["🇵🇹","portugal","flag"],
+["🇵🇼","palau","flag"],
+["🇵🇾","paraguay","flag"],
+["🇶🇦","qatar","flag"],
+["🇷🇪","reunion","flag union"],
+["🇷🇴","romania","flag"],
+["🇷🇸","serbia","flag"],
+["🇷🇺","ru","flag russia"],
+["🇷🇼","rwanda","flag"],
+["🇸🇦","saudi_arabia","flag"],
+["🇸🇧","solomon_islands","flag"],
+["🇸🇨","seychelles","flag"],
+["🇸🇩","sudan","flag"],
+["🇸🇪","sweden","flag"],
+["🇸🇬","singapore","flag"],
+["🇸🇭","st_helena","flag"],
+["🇸🇮","slovenia","flag"],
+["🇸🇯","svalbard_jan_mayen","flag"],
+["🇸🇰","slovakia","flag"],
+["🇸🇱","sierra_leone","flag"],
+["🇸🇲","san_marino","flag"],
+["🇸🇳","senegal","flag"],
+["🇸🇴","somalia","flag"],
+["🇸🇷","suriname","flag"],
+["🇸🇸","south_sudan","flag"],
+["🇸🇹","sao_tome_principe","flag tom pr ncipe"],
+["🇸🇻","el_salvador","flag"],
+["🇸🇽","sint_maarten","flag"],
+["🇸🇾","syria","flag"],
+["🇸🇿","swaziland","flag eswatini"],
+["🇹🇦","tristan_da_cunha","flag"],
+["🇹🇨","turks_caicos_islands","flag"],
+["🇹🇩","chad","flag"],
+["🇹🇫","french_southern_territories","flag"],
+["🇹🇬","togo","flag"],
+["🇹🇭","thailand","flag"],
+["🇹🇯","tajikistan","flag"],
+["🇹🇰","tokelau","flag"],
+["🇹🇱","timor_leste","flag"],
+["🇹🇲","turkmenistan","flag"],
+["🇹🇳","tunisia","flag"],
+["🇹🇴","tonga","flag"],
+["🇹🇷","tr","flag turkey"],
+["🇹🇹","trinidad_tobago","flag"],
+["🇹🇻","tuvalu","flag"],
+["🇹🇼","taiwan","flag"],
+["🇹🇿","tanzania","flag"],
+["🇺🇦","ukraine","flag"],
+["🇺🇬","uganda","flag"],
+["🇺🇲","us_outlying_islands","flag"],
+["🇺🇳","united_nations","flag"],
+["🇺🇸","us","flag united states america"],
+["🇺🇾","uruguay","flag"],
+["🇺🇿","uzbekistan","flag"],
+["🇻🇦","vatican_city","flag"],
+["🇻🇨","st_vincent_grenadines","flag"],
+["🇻🇪","venezuela","flag"],
+["🇻🇬","british_virgin_islands","flag"],
+["🇻🇮","us_virgin_islands","flag"],
+["🇻🇳","vietnam","flag"],
+["🇻🇺","vanuatu","flag"],
+["🇼🇫","wallis_futuna","flag"],
+["🇼🇸","samoa","flag"],
+["🇽🇰","kosovo","flag"],
+["🇾🇪","yemen","flag"],
+["🇾🇹","mayotte","flag"],
+["🇿🇦","south_africa","flag"],
+["🇿🇲","zambia","flag"],
+["🇿🇼","zimbabwe","flag"],
+["🏴󠁧󠁢󠁥󠁮󠁧󠁿","england","flag"],
+["🏴󠁧󠁢󠁳󠁣󠁴󠁿","scotland","flag"],
+["🏴󠁧󠁢󠁷󠁬󠁳󠁿","wales","flag"]
+]}
+/* Emoji names while typing (emoji.js): a short list at the text cursor, drawn as the other cursor popups are. The
+   emoji is the device's own (no font comes with the tool), named first so that it is in colour where it can be. */
+.em-pop {
+  position: fixed; z-index: 215; left: 0; top: 0; width: 240px; max-width: calc(100vw - 2 * var(--ui-space-2)); box-sizing: border-box; padding: var(--menu-pad);
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+  font: var(--ui-size-body)/1.3 var(--ui-font); color: var(--ui-text);
+}
+.em-list { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.em-row { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 32px; padding: 0 var(--ui-space-2); border-radius: var(--menu-row-radius); cursor: default; user-select: none; }
+.em-row:hover { background: var(--menu-row-hover); }
+.em-row.at { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.em-char { flex: none; width: 1.4em; text-align: center; font-size: calc(var(--ui-size-body) * 1.5); line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", emoji, sans-serif; }
+.em-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (said to a screen reader, not shown: the text keeps the focus) */
+.em-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (any-pointer: coarse) { .em-row { min-height: 44px; } }
+@media (prefers-reduced-motion: no-preference) { .em-pop { animation: em-in 120ms ease-out; } }
+@keyframes em-in { from { opacity: 0; } }
+// emoji.js: emoji names while typing (Benjamin, 2026-12-29). A ":" followed by two letters or more opens a small list
+// of the emojis whose short name matches (":ta" → 🎉 :tada:), at the text cursor, as in Discord, Slack and GitHub.
+// ↓ ↑ choose, Enter or Tab inserts, Esc closes it and leaves what was typed; a click on a row inserts it; the closing
+// colon of a whole name (":tada:") inserts it at once. What goes into the text is the character itself, drawn by the
+// device's own emoji font (none comes with the tool), so the slide's file simply holds it.
+//
+// The names are GitHub's (github/gemoji, MIT): emoji-names.json, made by scripts/emoji-names.mjs, fetched when a
+// ":" and a letter are first typed, never when the editor starts. The preference editor.emoji.names turns it off.
+//
+// One undo step: on the slide what was typed so far is taken as a step, then the emoji as the next (host.takeNow),
+// so Ctrl+Z brings ":ta" back; in the notes and in a comment the browser's own undo does the same (the text is
+// replaced through execCommand). Right after an insert made by the closing colon, Backspace once puts ":tada:" back.
+//
+// Its hooks: one listener each on the window (keys, before every other) and the document (input, the cursor moving,
+// a click elsewhere, the focus leaving); nothing in editor.js or manuscript.js knows of it.
+window.SlideEmoji = (() => {
+  const core = window.SlideCore;
+  const h = core.h;
+  const FILE = "/editor/emoji-names.json";
+  const ROWS = 8, RECENT = "slide-deck-emoji-recent", RECENT_MOST = 24;
+  // Ranked up among equal matches, after one's own recent ones: the names most people reach for (a short list by
+  // hand; the data's own order, faces first and flags last, decides the rest).
+  const COMMON = ["+1", "heart", "tada", "joy", "fire", "smile", "thinking", "rocket", "white_check_mark", "eyes", "pray", "100", "sparkles", "wave",
+    "clap", "ok_hand", "star", "warning", "x", "bulb", "sob", "grin", "wink", "sunglasses", "muscle", "raised_hands", "-1", "point_right", "question", "heart_eyes",
+    "heavy_check_mark", "zap", "boom", "bug", "memo", "book", "calendar", "clock1", "hourglass", "lock", "key", "mag", "link", "chart_with_upwards_trend",
+    "rainbow", "sunny", "coffee", "beer", "cake", "gift", "trophy", "medal_sports", "dart", "moneybag", "email", "phone", "computer", "robot", "skull", "ghost", "rock"];
+  let data = null, loading = null;      // [{ e, names: [...], words: [...], i, common }] once fetched
+  let open = null;                      // { field, at: { node, start, end } | { start, end }, query, found, k, box, list, said }
+  let own = false;                      // an input event of this file's own making
+  let armed = null;                     // { field, emoji, typed }: the insert a closing colon just made, for Backspace
+  const enabled = () => core.pref("editor.emoji.names", true) !== false;
+
+  // ------------------------------------------------------------------ where
+  // The text field emoji names work in, or null. A list of the places it is wanted, not of the places it is not:
+  //   - a slide's text being typed in (titles, text boxes, lists, cells, captions), never its code (a ":" there is
+  //     the language's own, and the block is drawn anew at every key);
+  //   - the speaker notes and the slide notes (manuscript.js);
+  //   - a comment's text (comments.js, a <textarea>).
+  // Everything else is left alone because a ":name" there is meant as typed: the Code panel, a theme's CSS, an
+  // equation's TeX, an entry's BibTeX, search, name and address fields, keys and passwords, the chat with Claude.
+  function fieldOf(target) {
+    if (!target || !target.closest) return null;
+    if (target.matches("textarea.cm-box")) return target;
+    const host = window.SlideEditor && window.SlideEditor.host, editing = host && host.editing;
+    if (editing && editing.live.contains(target)) return editing.code ? null : editing.live;
+    return target.closest(".notes-area[contenteditable=true], .hd-text[contenteditable=true]");
+  }
+  // Inside the field, not in inline code, drawn maths or anything else not typed in as words.
+  const wordsAt = (node, field) => {
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return !!el && field.contains(el) && !el.closest("code, pre, kbd, samp, .katex, .katex-display, [contenteditable=false]");
+  };
+
+  // ------------------------------------------------------------------ the names
+  function load() {
+    if (data) return Promise.resolve(data);
+    if (!loading) {
+      loading = core.get(FILE).then((file) => {
+        const common = new Map(COMMON.map((name, n) => [name, n]));
+        data = (file.list || []).map(([e, names, words], i) => {
+          const all = names.split(" ");
+          return { e, names: all, words: words ? words.split(" ") : [], i, common: Math.min(...all.map((name) => (common.has(name) ? common.get(name) : Infinity))) };
+        });
+        data.byName = new Map(data.flatMap((one) => one.names.map((name) => [name, one])));
+        return data;
+      }).catch(() => { loading = null; return null; }); // (offline before it was ever fetched: tried again at the next ":x")
+    }
+    return loading;
+  }
+  const recent = () => { const kept = core.local.get(RECENT, []); return Array.isArray(kept) ? kept : []; };
+  function used(one) {
+    const name = one.names[0];
+    core.local.set(RECENT, [name, ...recent().filter((n) => n !== name)].slice(0, RECENT_MOST));
+  }
+  // The emojis for what was typed, best first: a name that is the query, then names that start with it, names with a
+  // word that starts with it ("heart" in :broken_heart:), names that hold it anywhere, and keywords that start with
+  // it. Among equals: one's own recent ones, the common ones, then the data's order.
+  function match(query) {
+    const lately = new Map(recent().map((name, n) => [name, n]));
+    const out = [];
+    for (const one of data) {
+      let tier = 9, shown = one.names[0];
+      for (const name of one.names) {
+        const at = name.indexOf(query);
+        if (at < 0) continue;
+        const t = name === query ? 0 : at === 0 ? 1 : /[_-]/.test(name[at - 1]) || name.includes("_" + query) || name.includes("-" + query) ? 2 : 3;
+        if (t < tier) { tier = t; shown = name; }
+      }
+      if (tier === 9 && one.words.some((word) => word.startsWith(query))) tier = 4;
+      if (tier === 9) continue;
+      const late = Math.min(...one.names.map((name) => (lately.has(name) ? lately.get(name) : Infinity)));
+      out.push({ one, shown, tier, late });
+    }
+    out.sort((a, b) => a.tier - b.tier || a.late - b.late || a.one.common - b.one.common || a.one.i - b.one.i);
+    return out.slice(0, ROWS);
+  }
+
+  // ------------------------------------------------------------------ what is typed at the cursor
+  const INLINE = /^(a|b|i|u|s|em|strong|span|sub|sup|mark|small|font|cite|q|abbr|del|ins)$/;
+  // The character before a place in the field's text, "" at the start of a line or paragraph.
+  function charBefore(node, field) {
+    let at = node;
+    for (;;) {
+      let prev = at.previousSibling;
+      while (!prev) {
+        at = at.parentNode;
+        if (!at || at === field || at.nodeType !== 1 || !INLINE.test(at.localName)) return "";
+        prev = at.previousSibling;
+      }
+      if (prev.nodeType === 3) { if (prev.data) return prev.data.slice(-1); at = prev; continue; }
+      if (prev.nodeType !== 1 || !INLINE.test(prev.localName)) return ""; // (a line break, a paragraph, a picture)
+      const text = prev.textContent;
+      if (text) return text.slice(-1);
+      at = prev;
+    }
+  }
+  // A colon opens a name where a word could begin: at the start, after a space, an opening bracket or quote, or
+  // straight after another emoji; never after a letter, a digit or other punctuation ("10:30", "Note:the", "http://").
+  const opens = (before) => !before || /[\s\u00a0([{"'“‘«„¿¡\ufe0f\u200d]|\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(before);
+  const TYPED = /:([A-Za-z0-9_+-]{1,40})(:?)$/;
+  // What stands before the cursor: { field, at, query, closed } when it is ":name" or ":name:", else null.
+  function read() {
+    const target = document.activeElement, field = fieldOf(target);
+    if (!field) return null;
+    if (field.localName === "textarea") {
+      if (field.selectionStart !== field.selectionEnd) return null;
+      const end = field.selectionStart, text = field.value.slice(Math.max(0, end - 48), end), m = TYPED.exec(text);
+      if (!m) return null;
+      const start = end - m[0].length;
+      const before = field.value.slice(Math.max(0, start - 2), start);
+      if (!opens(/[\udc00-\udfff]$/.test(before) ? before.slice(-2) : before.slice(-1))) return null;
+      return { field, at: { start, end }, query: m[1].toLowerCase(), closed: !!m[2] };
+    }
+    const sel = getSelection();
+    if (!sel.rangeCount || !sel.isCollapsed) return null;
+    const node = sel.focusNode, end = sel.focusOffset;
+    if (!node || node.nodeType !== 3 || !wordsAt(node, field)) return null;
+    const m = TYPED.exec(node.data.slice(Math.max(0, end - 48), end));
+    if (!m) return null;
+    const start = end - m[0].length;
+    // (an emoji is two code units, or ends in a variation selector: both halves are handed to the test)
+    const before = start > 0 ? node.data.slice(Math.max(0, start - 2), start) : charBefore(node, field);
+    const last = /[\udc00-\udfff]$/.test(before) ? before.slice(-2) : before.slice(-1);
+    if (!opens(last)) return null;
+    return { field, at: { node, start, end }, query: m[1].toLowerCase(), closed: !!m[2] };
+  }
+
+  // ------------------------------------------------------------------ the popup
+  function draw() {
+    const { list, found, query } = open;
+    list.replaceChildren(...found.map((hit, n) => {
+      const row = h("div", { className: "em-row" + (n === open.k ? " at" : ""), id: "em-row-" + n },
+        h("span", { className: "em-char", "aria-hidden": "true" }, hit.one.e), h("span", { className: "em-name" }, ":" + hit.shown + ":"));
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", n === open.k ? "true" : "false");
+      row.setAttribute("aria-label", hit.shown.replace(/[_-]/g, " "));
+      return row;
+    }));
+    list.setAttribute("aria-label", `Emojis for ${query}`);
+    say();
+  }
+  // (The text keeps the focus, and a text being typed in cannot point at a row of a list elsewhere on the page in a
+  // way screen readers follow; a polite line says what the list holds and which row is chosen.)
+  function say() {
+    const { found, k, said } = open, name = found[k] ? found[k].shown.replace(/[_-]/g, " ") : "";
+    said.textContent = `${found.length} ${found.length === 1 ? "emoji" : "emojis"}, ${name} chosen`;
+  }
+  function mark() {
+    open.list.querySelectorAll(".em-row").forEach((row, n) => { row.classList.toggle("at", n === open.k); row.setAttribute("aria-selected", n === open.k ? "true" : "false"); if (n === open.k) row.scrollIntoView({ block: "nearest" }); });
+    say();
+  }
+  // The line the cursor is on, in the window: under it, or above it where there is no room below; inside the part of
+  // the window seen (a phone's keyboard covers the rest), and never over the line itself.
+  function lineOf() {
+    const { field, at } = open;
+    if (!at.node) { const r = field.getBoundingClientRect(); return { left: r.left, top: r.top, bottom: r.bottom }; } // (a comment's box: under the whole field)
+    const range = document.createRange();
+    range.setStart(at.node, at.start);
+    range.setEnd(at.node, Math.min(at.end, at.node.data.length));
+    const rects = [...range.getClientRects()].filter((r) => r.height);
+    if (!rects.length) { const r = field.getBoundingClientRect(); return { left: r.left, top: r.top, bottom: r.bottom }; }
+    const line = rects[rects.length - 1]; // (the cursor's own line, when the name wrapped)
+    return { left: rects.length > 1 ? line.left : rects[0].left, top: line.top, bottom: line.bottom };
+  }
+  function place() {
+    if (!open) return;
+    const { box, list } = open, vv = window.visualViewport, GAP = 6, EDGE = 8;
+    const seen = vv && Math.abs(vv.scale - 1) < 0.01 ? { left: vv.offsetLeft, top: vv.offsetTop, right: vv.offsetLeft + vv.width, bottom: vv.offsetTop + vv.height } : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    const line = lineOf();
+    list.style.maxHeight = "";
+    let { w, h: tall } = core.sizeOf(box);
+    const below = seen.bottom - EDGE - (line.bottom + GAP), above = line.top - GAP - (seen.top + EDGE);
+    const under = tall <= below || below >= above;
+    const room = under ? below : above;
+    if (tall > room) {
+      // (neither side holds the whole list: the roomier one, its rows scrolling)
+      const z = tall / (box.offsetHeight || 1);
+      list.style.maxHeight = Math.max(44, (room - (tall - list.offsetHeight * z)) / z) + "px";
+      ({ w, h: tall } = core.sizeOf(box));
+    }
+    box.classList.toggle("above", !under);
+    core.put(box, Math.max(seen.left + EDGE, Math.min(seen.right - w - EDGE, line.left)), under ? line.bottom + GAP : line.top - GAP - tall);
+  }
+  function show(state, found) {
+    if (!open) {
+      const list = h("div", { className: "em-list", id: "em-list" }), said = h("div", { className: "em-said" });
+      list.setAttribute("role", "listbox");
+      said.setAttribute("aria-live", "polite");
+      const box = h("div", { className: "edit-ui em-pop" }, list, said);
+      // A click or a tap on a row inserts it; the text keeps its focus and its cursor.
+      box.addEventListener("pointerdown", (event) => event.preventDefault());
+      box.addEventListener("mousedown", (event) => event.preventDefault());
+      box.addEventListener("click", (event) => {
+        const row = event.target.closest(".em-row");
+        if (!row || !open) return;
+        open.k = [...open.list.children].indexOf(row);
+        choose();
+      });
+      document.body.append(box);
+      open = { box, list, said, k: 0 };
+    }
+    const same = open.query === state.query;
+    Object.assign(open, { field: state.field, at: state.at, query: state.query, found, k: same ? Math.min(open.k, found.length - 1) : 0 });
+    draw();
+    place();
+  }
+  function close() {
+    if (!open) return;
+    open.box.remove();
+    open = null;
+  }
+
+  // ------------------------------------------------------------------ inserting
+  // The typed ":name" (and its closing colon) replaced by `text`, the cursor after it, as one step to undo.
+  function replace(field, at, text) {
+    const host = window.SlideEditor && window.SlideEditor.host;
+    const onSlide = host && host.editing && host.editing.live === field;
+    if (onSlide) host.takeNow(); // (what was typed so far is a step of its own: Ctrl+Z comes back to it)
+    own = true;
+    try {
+      if (at.node) {
+        const range = document.createRange();
+        range.setStart(at.node, at.start);
+        range.setEnd(at.node, Math.min(at.end, at.node.data.length));
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        if (!document.execCommand("insertText", false, text)) { range.deleteContents(); range.insertNode(document.createTextNode(text)); sel.collapseToEnd(); field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText" })); }
+      } else {
+        field.setSelectionRange(at.start, at.end);
+        if (!document.execCommand("insertText", false, text)) { field.setRangeText(text, at.start, at.end, "end"); field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText" })); }
+      }
+    } finally { own = false; }
+    if (onSlide && host.editing && host.editing.live === field) host.takeNow();
+  }
+  function insert(state, one, typed) {
+    close();
+    replace(state.field, state.at, one.e);
+    used(one);
+    armed = typed ? { field: state.field, emoji: one.e, typed } : null;
+  }
+  function choose() {
+    const hit = open && open.found[open.k];
+    if (!hit) return;
+    insert({ field: open.field, at: open.at }, hit.one, null);
+  }
+  // Backspace straight after an emoji the closing colon made: the name as it was typed comes back.
+  function unmake() {
+    const made = armed, field = fieldOf(document.activeElement);
+    armed = null;
+    if (!made || field !== made.field) return false;
+    const n = made.emoji.length;
+    if (field.localName === "textarea") {
+      const end = field.selectionStart;
+      if (end !== field.selectionEnd || field.value.slice(end - n, end) !== made.emoji) return false;
+      replace(field, { start: end - n, end }, made.typed);
+      return true;
+    }
+    const sel = getSelection(), node = sel.focusNode, end = sel.focusOffset;
+    if (!sel.isCollapsed || !node || node.nodeType !== 3 || node.data.slice(end - n, end) !== made.emoji) return false;
+    replace(field, { node, start: end - n, end }, made.typed);
+    return true;
+  }
+
+  // ------------------------------------------------------------------ typing
+  // Only typing opens it: a letter typed or taken back, never a paste, a drop, an undo or a change made by a tool. An
+  // input method composing a word in another script, or a dead key waiting for its letter, is left alone; a phone's
+  // keyboard that composes plain letters (most do, for their suggestions) counts as typing.
+  const typing = (event) => {
+    if (own || !(event instanceof InputEvent)) return false;
+    if (event.inputType === "deleteContentBackward") return !event.isComposing;
+    if (event.inputType !== "insertText" && event.inputType !== "insertCompositionText") return false;
+    return !event.isComposing || /^[A-Za-z0-9_+:-]*$/.test(event.data || "");
+  };
+  function typed(event) {
+    if (own) return;
+    armed = null;
+    if (!enabled() || !typing(event)) { close(); return; }
+    const state = read();
+    if (!state) { close(); return; }
+    if (!data) { load().then((got) => { if (got && !open) again(state); }); close(); return; }
+    act(state, event.inputType !== "deleteContentBackward");
+  }
+  // (the names arrived after the keys: what stands at the cursor now, if it is still what was being typed)
+  function again(before) {
+    const state = read();
+    if (state && state.field === before.field && state.query.startsWith(before.query.slice(0, 1))) act(state, true);
+  }
+  function act(state, forward) {
+    if (state.closed) {
+      // The closing colon: a whole name becomes its emoji; anything else stays as typed.
+      const one = forward && data.byName.get(state.query);
+      close();
+      if (one) insert(state, one, ":" + state.query + ":");
+      return;
+    }
+    if (state.query.length < 2) { close(); return; }
+    const found = match(state.query);
+    if (!found.length) { close(); return; }
+    show(state, found);
+  }
+
+  function keys(event) {
+    if (event.isComposing || event.keyCode === 229) return;
+    const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (!open) {
+      if (armed && event.key === "Backspace" && plain && !event.shiftKey) { if (unmake()) { event.preventDefault(); event.stopImmediatePropagation(); } }
+      else if (armed && !/^(Shift|Control|Alt|Meta)$/.test(event.key)) armed = null;
+      return;
+    }
+    const taken = () => { event.preventDefault(); event.stopImmediatePropagation(); };
+    if (!plain) { if (!/^(Shift|Control|Alt|Meta)$/.test(event.key)) close(); return; }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") { taken(); open.k = (open.k + (event.key === "ArrowDown" ? 1 : -1) + open.found.length) % open.found.length; mark(); }
+    else if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey) { taken(); choose(); }
+    else if (event.key === "Escape") { taken(); close(); } // (this layer only: the text is still being typed in)
+    else if (/^(ArrowLeft|ArrowRight|Home|End|PageUp|PageDown|Enter|Tab)$/.test(event.key)) close(); // (and the key does what it does)
+  }
+
+  window.addEventListener("keydown", keys, true);
+  document.addEventListener("input", typed, true);
+  // The cursor moved away from the name (a click in the text, a tool): closed.
+  let tick = 0;
+  document.addEventListener("selectionchange", () => {
+    if (!open || tick) return;
+    tick = requestAnimationFrame(() => {
+      tick = 0;
+      if (!open) return;
+      const state = read();
+      if (!state || state.closed || state.field !== open.field || state.query !== open.query) close();
+    });
+  });
+  document.addEventListener("pointerdown", (event) => { armed = null; if (open && !open.box.contains(event.target)) close(); }, true);
+  document.addEventListener("focusout", (event) => { if (open && event.target === open.field) close(); }, true);
+  window.addEventListener("resize", place);
+  document.addEventListener("scroll", () => { if (open) place(); }, true);
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", place); window.visualViewport.addEventListener("scroll", place); }
+  core.load("/editor/emoji.css");
+
+  return { isOpen: () => !!open, close, fieldOf, match: (query) => (data ? match(query).map((hit) => [hit.one.e, hit.shown]) : null), load };
 })();
 /* first.css: the picture of the editor's frame that first.js draws before the editor's own scripts have run: the
    bands where the bar, the list, the rail and the notes will be, the slide's place with its picture, the
@@ -21935,7 +24222,9 @@ window.SlideLayoutEdit = (() => {
     if (!open && draft) { if (touched()) toast("Left the layout editor: its changes were not saved."); drop(); return; }
     // (the panel open on its picker: the slide's own layout's areas, only to look at, Benjamin 2026-12-23; not while a
     // card under the pointer shows another layout on the slide)
-    const viewing = open && !draft && !root.classList.contains("sp-looking");
+    // (and only with Outlines on: overlay.js, which draws the things and the margins; opening this panel turns them on)
+    if (window.SlideOverlay) window.SlideOverlay.redraw();
+    const viewing = open && !draft && !root.classList.contains("sp-looking") && (!window.SlideOverlay || window.SlideOverlay.on());
     layer.hidden = !draft && !viewing;
     layer.classList.toggle("lp-viewing", viewing);
     window.SlidePanel.markLayout(); // (the rail's dot: panel.js)
@@ -21967,6 +24256,8 @@ window.SlideLayoutEdit = (() => {
       box.dataset.area = a.name;
       Object.assign(box.style, { left: p.x * k + "px", top: p.y * k + "px", width: p.w * k + "px", height: p.h * k + "px" });
       box.append(h("span", { className: "lp-tag" }, a.name));
+      // (to look at: an area that holds nothing says so, faintly)
+      if (viewing && !host().things().some((one) => !host().lifted(one) && one.getAttribute("data-in-area") === a.name)) { box.classList.add("empty"); box.append(h("span", { className: "lp-empty" }, "empty")); }
       if (viewing) return box;
       // (the whole area chooses it: the slide underneath is not edited meanwhile; chosen again, let go of)
       box.addEventListener("pointerdown", (event) => { if (event.button === 0) { event.preventDefault(); chosen = chosen === a.name ? "" : a.name; draw(); later(); } });
@@ -22121,6 +24412,18 @@ window.SlideLayoutEdit = (() => {
 .lp-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 2px 6px; }
 .edit-ui .lp-end button.lp-edit { width: auto; }
 .edit-ui .lp-end button.lp-all { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; font-size: var(--ui-size-label); text-decoration: underline; cursor: pointer; }
+/* The layout view's legend: the switch, then a line for each look on the slide with its count. */
+.lp-legend { margin: 14px 2px 0; padding-top: var(--ui-space-3); border-top: var(--ui-line-width) solid var(--ui-line); font-size: var(--ui-size-label); }
+.lp-legend > .lp-tick { display: flex; margin-bottom: var(--ui-space-1); }
+.lp-legend ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lp-legend li { display: flex; align-items: center; gap: var(--ui-space-2); }
+.lp-legend li span { flex: 1; min-width: 0; }
+.lp-legend li b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.lp-legend.off ul { opacity: 0.45; }
+.lp-key { flex: none; box-sizing: border-box; width: 22px; height: 14px; border: 1.5px solid var(--ui-slide-auto); background: var(--ui-raised); }
+.lp-key.hand { border: 1.5px dashed var(--ui-slide-hand); background: linear-gradient(var(--ui-slide-hand), var(--ui-slide-hand)) left top / 6px 6px no-repeat var(--ui-raised); }
+.lp-key.area { border: 1.5px dashed var(--ui-slide-area); }
+.edit-ui .lp-legend li button.sp-reset { flex: none; }
 /* Editing: the head with its back arrow and Done; the chosen area's rows, a name on the left and the control on the right. */
 .lp-head { gap: var(--ui-space-2); }
 .lp-head h3 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -22188,6 +24491,10 @@ html.lp-editing .lp-box { cursor: pointer; }
 html.lp-editing :is(.edit-name-bar, .ft-edge, .ft-place, .edit-overflow, .edit-overflow-button) { visibility: hidden; }
 .sp-changed-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); margin: 12px 4px 0; font-size: var(--ui-size-label); color: var(--ui-muted); }
 .edit-ui .sp-changed-note button.sp-reset { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
+/* To look at (the panel's first view): the areas quieter than while they are edited; an empty one says so. */
+.lp-viewing .lp-box { border-color: color-mix(in srgb, var(--ui-slide-area) 70%, transparent); background: none; }
+.lp-viewing .lp-tag { background: color-mix(in srgb, var(--ui-slide-area) 85%, transparent); }
+.lp-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 var(--ui-space-1); font: var(--ui-size-caption)/16px var(--ui-font); color: var(--ui-slide-area); background: var(--ui-slide-edge); border-radius: var(--ui-radius-small); pointer-events: none; }
 // layout-panel.js: the Layout panel (the rail's Layout button). It has two views, one job at a time (Benjamin, 2026-12-22).
 // This file is the first, choosing a layout: the tiles (core/picker.js, as the Themes panel and the library page: a look on
 // hover, a click takes it, Rename… and Delete… on a tile of one's own), the switches of the slide's layout, one line when the
@@ -22458,8 +24765,27 @@ html.lp-editing :is(.edit-name-bar, .ft-edge, .ft-place, .edit-overflow, .edit-o
     const note = old ? h("p", { className: "sp-changed-note" }, h("span", {}, "The layout has changed since this slide took it."), link("Apply", "This slide takes the layout as it is now", resetToLayout),
       users > 1 && looks().editable !== false ? link("Apply to all…", "Every slide with an older copy, listed first", applyToAll) : null)
       : own ? h("p", { className: "sp-changed-note" }, h("span", {}, "This slide differs from the layout."), link("Reset", "The areas as the layout has them", resetToLayout)) : null;
+    // The legend of Outlines (overlay.js draws them on the slide; the same on and off as Shift+F9 and the bar's button):
+    // the switch, Details, what the three looks mean and how many things are placed each way.
+    if (window.SlideOverlay) window.SlideOverlay.redraw(); // (it learns here that this panel is open, and turns on)
+    const kinds = window.SlideOverlay ? window.SlideOverlay.kinds() : [], hand = kinds.filter((one) => one.hand);
+    const held = new Set(kinds.filter((one) => !one.hand).map((one) => one.el.getAttribute("data-in-area")));
+    const empty = slide.areas.filter((a) => !held.has(a.name)).length;
+    const show = h("input", { type: "checkbox", checked: !!window.SlideOverlay && window.SlideOverlay.on() });
+    show.dataset.tool = "layout-overlay";
+    show.addEventListener("change", () => { if (window.SlideOverlay) window.SlideOverlay.setOutlines(show.checked); });
+    const more = h("input", { type: "checkbox", checked: !!window.SlideOverlay && window.SlideOverlay.details(), disabled: !show.checked });
+    more.dataset.tool = "outline-details";
+    more.addEventListener("change", () => { if (window.SlideOverlay) window.SlideOverlay.setDetails(more.checked); });
+    const key = (cls, words, count, extra) => h("li", {}, h("i", { className: "lp-key " + cls, "aria-hidden": "true" }), h("span", {}, words), h("b", {}, count), extra || null);
+    const pick = hand.length ? link("Select", "Select the things placed by hand: the Auto button under them puts them back in the layout", () => host().selectThese(hand.map((one) => one.el))) : null;
+    const legend = h("div", { className: "lp-legend" + (show.checked ? "" : " off") },
+      h("label", { className: "lp-tick", title: `Outlines on the slide: what the layout places, what is placed by hand, the layout's areas, and the padding of the thing pointed at. On while this panel is open; ${core.keys.label("editor.layout-overlay")} turns them on and off anywhere. Only in the editor, never when presenting.` }, show, " Show outlines"),
+      h("label", { className: "lp-tick", title: "Also every element's box with its name, the elements inside a thing, and the lines of the text" }, more, " Details: element names and text lines"),
+      h("ul", {}, key("auto", "Placed by the layout", String(kinds.length - hand.length)), key("hand", "Placed by hand", String(hand.length), pick),
+        key("area", "Layout areas", String(slide.areas.length) + (empty ? ` (${empty} empty)` : ""))));
     const all = link("All layouts…", "The library page's Layouts", () => { location.href = core.urls.library("layouts"); }, "sp-reset lp-all");
-    body.replaceChildren(...[top, h("div", { className: "lp-switches" }, ...switches, edit.ticks(slide, "on this slide")), note,
+    body.replaceChildren(...[top, h("div", { className: "lp-switches" }, ...switches, edit.ticks(slide, "on this slide")), note, legend,
       h("div", { className: "lp-end" }, link("Edit layout…", "Its areas, on the slide", () => edit.start(), "lp-btn lp-edit"), all)].filter(Boolean));
   }
 
@@ -22479,7 +24805,7 @@ html.lp-editing :is(.edit-name-bar, .ft-edge, .ft-place, .edit-overflow, .edit-o
   }
   start();
 
-  window.SlideLayoutPanel = { setContinues: edit.setContinues, open: () => window.SlidePanel.open("layout"), draw: () => draw(), outdated: () => !!(read() || {}).outdated, own: () => ownCopy(read()),
+  window.SlideLayoutPanel = { setContinues: edit.setContinues, open: () => window.SlidePanel.open("layout"), draw: () => { draw(); edit.later(); }, outdated: () => !!(read() || {}).outdated, own: () => ownCopy(read()),
     // The Layout menu's (editor.js openGallery), and View → Edit this slide's layout; the library's Layouts tab (&look=layout:name).
     rename: renameLayout, remove: deleteLayout, saveAsNew: () => saveAsNew(),
     edit: (name) => { window.SlidePanel.open("layout"); edit.start(name); },
@@ -22910,7 +25236,8 @@ window.SlideLive = (() => {
   // helpers they use (toolbar.js, menubar.js); each registers its own (tools.js).
   const tools = ["file", "edit", "view", "insert", "slide", "text", "box", "shape", "picture", "media", "table", "chart", "equation", "code", "group", "arrange", "help", "notes"].map((name) => `tools/${name}.js`);
   // (core/colour.js first: the one colour picker, shared with Preferences.)
-  const FILES = ["/core/colour.js", "/core/picker.js", "/core/looks-forms.js", "/core/registry.js", "/core/icons.js", "/core/bar.js", "/core/menu.js", ...["ask.js", "tools.js", "toolbar.js","text.js", "fontpick.js", "draw.js", "tables.js", "painter.js", "maths.js", "slidetext.js", "placement.js", "overflow.js", "savestatus.js", "several.js", "editor.js", "manuscript.js", "outline.js", "cite.js", "menubar.js", "contextmenu.js", "customize.js", ...tools, "matching.js", "panel.js", "zoom.js", "workspace.js", "phone.js", "overlay.js", "edge.js","footer.js", "comments.js", "uses.js", "older.js", "smartpaste.js", "richpaste.js", "live.js", "builds.js", "areas.js", "crop.js", "quickinsert.js", "fittext.js", "looks-mode.js", ...(talk ? [] : ["alone.js"])].map((file) => "/editor/" + file)];
+  // (emoji.js before the rest of the editor: its keys, while its list is open, come before every other file's.)
+  const FILES = ["/core/colour.js", "/core/picker.js", "/core/looks-forms.js", "/core/registry.js", "/core/icons.js", "/core/bar.js", "/core/menu.js", ...["emoji.js", "ask.js", "tools.js", "toolbar.js","text.js", "fontpick.js", "draw.js", "tables.js", "painter.js", "maths.js", "slidetext.js", "placement.js", "overflow.js", "savestatus.js", "several.js", "editor.js", "manuscript.js", "outline.js", "cite.js", "menubar.js", "contextmenu.js", "customize.js", ...tools, "matching.js", "panel.js", "zoom.js", "workspace.js", "phone.js", "overlay.js", "edge.js","footer.js", "comments.js", "uses.js", "older.js", "smartpaste.js", "richpaste.js", "live.js", "builds.js", "areas.js", "crop.js", "quickinsert.js", "fittext.js", "looks-mode.js", ...(talk ? [] : ["alone.js"])].map((file) => "/editor/" + file)];
   // Fetched from now on (2026-12-29), while the presentation is asked for and drawn: they are there when start() runs them.
   for (const file of FILES) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: file }));
   window.SLIDE_HOST = {
@@ -23335,6 +25662,9 @@ window.SlideLive = (() => {
     const plain = event.clipboardData && event.clipboardData.getData("text/plain");
     if (!plain) return;
     event.preventDefault();
+    // (one address and nothing else: a link, on the words selected or else the address itself, as on the slide: smartpaste.js)
+    const smart = window.SlideSmartPaste, href = smart && !smart.plain() && smart.linkOf(plain);
+    if (href && smart.putLink(href, plain.trim())) return;
     document.execCommand("insertText", false, plain);
   };
   // (SlideAsk gives the focus and the selection back before it answers, so the link goes on the words chosen.)
@@ -25489,7 +27819,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         dots("preferences"), "all-presentations"] },
       { name: "Edit", letter: "E", items: ["undo", "redo", "undo-older", "-", "cut", "copy", "paste", "paste-in-place", "paste-plain", "duplicate", "painter", "paste-format", "delete", "select-all", "select-matching", "-", "find", "replace-text"] },
       { name: "View", letter: "V", items: ["present", "present-here", "present-single", "read", "rehearse", "whiteboard", "-",
-        "slide-notes", "speaker-notes", "side-panel", "layout-view", "layout-overlay", "code-view", "comments-view", "slide-sorter", "ruler", "-",
+        "slide-notes", "speaker-notes", "side-panel", "layout-view", "layout-overlay", "outline-details", "code-view", "comments-view", "slide-sorter", "ruler", "-",
         "edit-theme", "edit-layout", "customize-bars", "-", "smart-guides", "snap",
         // As the status bar's − 72% + Fit (zoom.js); the stops are data.
         group("Zoom", "find", () => ["zoom-in", "zoom-out", "zoom-fit", "-", ...window.SlideZoom.PRESETS.map((p) => ({ label: Math.round(p * 100) + "%",
@@ -26303,6 +28633,9 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     if (syncing) return syncing;
     syncing = (async () => {
       let fresh;
+      // (each slide's text as this page has it before asking: one that this page saved while the answer was on its way
+      // is not a change from outside, below)
+      const had = new Map(deck.slides.map((s) => [s.file, s.text]));
       try { fresh = await window.SlideCore.get(`/api/deck/${encodeURIComponent(deck.name)}?edit=1&editor=1`); } catch (error) { return false; }
       known = await stampNow();
       const editing = window.SlideEditor.state();
@@ -26316,7 +28649,12 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       }
       if (Object.keys(moves).length) window.SlideEditor.internal.follow(moves);
       const theirs = (slide) => (fresh.slides || []).find((s) => s.file === slide);
-      const textChanged = deck.slides.filter((s, i, all) => all.findIndex((o) => o.file === s.file) === i && theirs(s.file) && theirs(s.file).text !== s.text);
+      // A slide this page saved meanwhile (its own record of the text moved while the presentation was being read) is
+      // left out and looked at again on the next round: the answer may hold the text from before that save, and taking
+      // it for a change from outside put the older text back on the slide and made the next save ask about a conflict.
+      const mineMeanwhile = deck.slides.some((s) => had.has(s.file) && had.get(s.file) !== s.text);
+      if (mineMeanwhile) known = "";
+      const textChanged = deck.slides.filter((s, i, all) => all.findIndex((o) => o.file === s.file) === i && theirs(s.file) && theirs(s.file).text !== s.text && !(had.has(s.file) && had.get(s.file) !== s.text));
       const mineTouched = editing.dirty && textChanged.some((s) => s.file === editing.file);
       // The same presentation when what it shows is the same: its slides in order (hidden, in which
       // section) and its settings. (Not its file's stamp: this page's own changes move that too.)
@@ -26325,12 +28663,17 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       const sameOutline = shape(fresh) === shape(deck);
       if (sameOutline && fresh.stamp) deck.stamp = fresh.stamp; // (so an outline change from here is not taken for one made outside)
       if (sameOutline) {
+        // (The slide being typed in is left as it is: what is typed is saved in pauses, typing going on, and such a save
+        // landing while the presentation was being read here made the file's text look changed from outside, which ended
+        // the typing and showed the older text. It is looked at again on the next round; a change really made outside is
+        // met when the typing ends, by the save's own question.)
+        const typing = window.SlideEditor.host && window.SlideEditor.host.editing;
         for (const s of textChanged) {
-          if (editing.dirty && s.file === editing.file) continue;
+          if ((editing.dirty || typing) && s.file === editing.file) { if (typing && !editing.dirty) known = ""; continue; }
           window.SlideEditor.internal.fromDisk(s.file, theirs(s.file).text);
         }
         if (mineTouched) api.toast(`${editing.file} was changed on disk${by} while you are editing it: your changes are kept here, unsaved. Save to keep yours, or undo them to see theirs.`, true);
-        else if (textChanged.length && who) api.toast(`${textChanged.length === 1 ? textChanged[0].file : textChanged.length + " slides"} changed${by}.`);
+        else if (textChanged.some((s) => !(typing && s.file === editing.file)) && who) api.toast(`${textChanged.length === 1 ? textChanged[0].file : textChanged.length + " slides"} changed${by}.`);
         return textChanged.length > 0;
       }
       // The outline changed: drawn again in place, after one's own unsaved changes are saved (or asked about).
@@ -28004,7 +30347,7 @@ window.SlideOverflow = (ed) => {
   }
   return { show: showOverflow, closeMenu: closeOverflowMenu };
 };
-/* The layout overlay (overlay.js): thin outlines over the slide in the editor, never in the slide. */
+/* Outlines (overlay.js): thin outlines over the slide in the editor, never in the slide. */
 .ov-layer { position: fixed; z-index: 6; pointer-events: none; overflow: hidden; }
 .ov-layer[hidden] { display: none; }
 .ov-box { position: absolute; box-sizing: border-box; }
@@ -28017,8 +30360,8 @@ window.SlideOverflow = (ed) => {
 .ov-el > span.at-below { top: 100%; left: -1px; border-radius: 0 var(--ui-radius-small) var(--ui-radius-small) var(--ui-radius-small); }
 .ov-slot > span.at-bottom { top: auto; bottom: 1px; }
 .ov-margin { border: 0 solid rgba(236, 72, 153, 0.13); }
-.ov-slot { border: 1.5px dashed rgba(234, 120, 20, 0.9); background: rgba(234, 120, 20, 0.05); }
-.ov-slot > span { top: 1px; right: 1px; left: auto; background: rgba(234, 120, 20, 0.9); border-radius: var(--ui-radius-small); }
+.ov-slot { border: 1.5px dashed color-mix(in srgb, var(--ui-slide-area) 70%, transparent); }
+.ov-slot > span { top: 2px; right: 2px; left: auto; background: color-mix(in srgb, var(--ui-slide-area) 85%, transparent); border-radius: var(--ui-radius-small); }
 .ov-el { border: var(--ui-line-width) solid var(--ui-slide-frame); }
 .ov-el > span { background: var(--ui-slide-frame); }
 .ov-el.ov-inner { border-style: dotted; border-color: color-mix(in srgb, var(--ui-slide-frame) 60%, transparent); }
@@ -28031,16 +30374,45 @@ window.SlideOverflow = (ed) => {
 /* While dragging or resizing (not the overlay itself): the layout's places and margins, faintly. */
 .ov-layer.ov-faint .ov-slot { border: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-slide-frame) 45%, transparent); background: color-mix(in srgb, var(--ui-slide-frame) 4%, transparent); }
 .ov-layer.ov-faint .ov-margin { border-color: rgba(236, 72, 153, 0.07); }
-// overlay.js: the layout overlay, a debugging view as front-end developers use one (the Library
-// track's item 3 of 0.2). Thin coloured outlines over the slide in the editor: every element's
-// box (blue, named by its tag), the text's line boxes (green), the layout's places with their
-// names (orange, dashed), and the slide's margins (a pink band) with the margin and gap sizes said
-// in a corner. It is a layer of its own over the page, never in the slide: nothing of it is saved,
-// and Present, Read and exports never load this file. Shift+F9 (editor.layout-overlay, as
-// PowerPoint's gridlines) or the button in the bar turn it on and off, remembered in this browser.
+/* Each thing outlined by how it is placed. By the layout:
+   a solid line. By hand: a dashed line in another colour and a pin in its corner, so the two are told apart without
+   colour too. A light edge outside each line keeps it readable on a dark slide. */
+.ov-thing { z-index: 1; border: 1.5px solid var(--ui-slide-auto); box-shadow: 0 0 0 1px var(--ui-slide-edge); }
+.ov-thing.ov-hand { border: 1.5px dashed var(--ui-slide-hand); }
+/* (the pin sits on the corner from outside, so it covers none of the thing's own words; inside for a thing at the slide's top) */
+.ov-pin { position: absolute; left: -1.5px; top: -15px; display: grid; place-items: center; width: 14px; height: 14px; color: var(--ui-slide-ink); background: var(--ui-slide-hand); border-radius: var(--ui-radius-small) var(--ui-radius-small) 0 0; }
+.ov-pin.in { top: -1.5px; border-radius: 0 0 var(--ui-radius-small) 0; }
+/* The thing pointed at (or selected): its margin outside and its padding inside as bands, and its sizes in a label. */
+.ov-mar { border: 0 solid color-mix(in srgb, var(--ui-slide-area) 28%, transparent); }
+.ov-pad { border: 0 solid color-mix(in srgb, var(--ui-slide-auto) 26%, transparent); }
+.ov-size > span { top: -18px; left: 16px; padding: 1px var(--ui-space-1); font: 700 var(--ui-size-caption)/14px var(--ui-font); background: var(--ui-slide-auto); border-radius: var(--ui-radius-small); box-shadow: 0 0 0 1px var(--ui-slide-edge); }
+.ov-size.ov-hand > span { background: var(--ui-slide-hand); }
+.ov-size > span.at-in { top: 2px; left: 2px; }
+.ov-size > span.at-below { top: calc(100% + 3px); }
+// overlay.js: Outlines, one overlay over the slide in the editor (Benjamin, 2026-12-29: the layout overlay of 0.2,
+// a developer's view, and the Layout panel's outlines made one thing with one on and off).
+//
+// What it draws: every thing on the slide outlined in one of two looks, placed by the layout (a solid line) or
+// placed by hand (a dashed line in another colour, a pin in its corner); the layout's areas with their numbers
+// (dashed, a third colour); the slide's margins as a faint band, with the margin and gap sizes said in a corner; and
+// for the thing under the pointer, or else the one selected, its padding as an inner band and its margin as an outer
+// one, with its size and theirs in a small label. With Details on (the preference editor.outlines.details, off at
+// first) also what the developer's view drew: every element's box named by its tag, the elements inside a thing,
+// and the text's line boxes.
+//
+// It is a layer of its own over the page, never in the slide: nothing of it is saved, and Present, Read, exports and
+// slide pictures never load this file. One state, from three places that stay in step: Shift+F9
+// (editor.layout-overlay) and View → Outlines from anywhere, the button in the bar, and the Layout panel's legend
+// (Show outlines, Details). The rule of the panel: opening the Layout panel turns Outlines on while it is open
+// (unless its switch was turned off there: editor.layout.outlines), and closing it puts them back as they were
+// before. What is switched by the key, the menu or the bar's button with the panel closed is remembered
+// (editor.overlay, the preference the developer's view had).
 (() => {
   const core = window.SlideCore;
   const KEY = "editor.overlay"; // (on or off as it was left: a preference, kept by core.choose)
+  const VIEW = "editor.layout.outlines"; // (whether the Layout panel turns Outlines on while it is open: its legend's switch)
+  const DETAILS = "editor.outlines.details"; // (element names and text lines too, as the developer's view drew them)
+  const root = document.documentElement;
   // Not slide content: notes, and the editor's own helpers, which it puts inside the slide's
   // <section> (the selection frame and its handles, the marquee, snap guides, connector ports,
   // the places shown while dragging, the frames of things also chosen, line-up previews, drawing
@@ -28052,11 +30424,36 @@ window.SlideOverflow = (ed) => {
   const TEXT = "h1, h2, h3, h4, h5, h6, p, li, td, th, blockquote, figcaption, dt, dd";
   const MATHS = ".katex";
   let on = false, layer = null, button = null, frame = 0;
+  let own = false;     // on or off as the person left it with the Layout panel closed (the preference KEY)
+  let inPanel = false; // the Layout panel is open: `on` is its own until it closes, then `own` again
+  let pointed = null;  // the thing under the pointer (an element of the slide's file)
   const slots = {}; // layout name -> its places (x, y, w, h in slide px), fetched once
 
   const remembered = () => core.pref(KEY, false) === true;
-  const remember = () => core.choose(KEY, on);
   const editor = () => (window.SlideEditor && window.SlideEditor.internal) || null;
+  const details = () => core.pref(DETAILS, false) === true;
+  const panelOpen = () => !!window.SlidePanel && window.SlidePanel.now() === "layout" && root.classList.contains("editing");
+  // (the layout editor, the panel's second view, draws the areas being edited itself: nothing of this over it)
+  const editingLayout = () => !!(window.SlideLayoutPanel && window.SlideLayoutPanel.editing());
+  const mark = () => { if (button) { button.classList.toggle("on", on); button.setAttribute("aria-pressed", String(on)); } };
+  // The Layout panel opened or closed since last looked: on while it is open (unless its switch was turned off
+  // there), and as it was before once it closes.
+  function follow() {
+    const open = panelOpen();
+    if (open === inPanel) return;
+    inPanel = open;
+    on = open ? own || core.pref(VIEW, true) !== false : own;
+    mark();
+    if (!on && layer) { layer.hidden = true; layer.replaceChildren(); }
+  }
+  // The slide's things as the outlines tell them apart: { el, shown, hand } for each top-level thing (a group or
+  // a table is one thing; what is inside it is not outlined by itself), `hand` when it is placed by hand
+  // (position: absolute in its own style: the editor's `lifted`, the same answer the Manual and Auto buttons give).
+  function kinds() {
+    const ed = window.SlideEditor && window.SlideEditor.host;
+    if (!ed || !ed.things) return [];
+    return ed.things().map((el) => ({ el, shown: ed.liveOf(el), hand: !!ed.lifted(el) })).filter((one) => one.shown);
+  }
 
   function box(cls, x, y, w, h, label) {
     const b = core.h("div", { className: "ov-box " + cls }, label ? core.h("span", {}, label) : null);
@@ -28140,7 +30537,7 @@ window.SlideOverflow = (ed) => {
     const ed = window.SlideEditor && window.SlideEditor.host;
     const byLayout = dragging && !!ed && ed.dragging === "flow";
     const faint = !on && dragging;
-    layer.hidden = !(on || faint) || !section || document.documentElement.classList.contains("presenting");
+    layer.hidden = !(on || faint) || !section || document.documentElement.classList.contains("presenting") || editingLayout();
     layer.classList.toggle("ov-faint", faint);
     if (layer.hidden) return;
     const rect = section.getBoundingClientRect();
@@ -28162,12 +30559,19 @@ window.SlideOverflow = (ed) => {
       const m = box("ov-margin", 0, 0, rect.width, rect.height);
       m.style.borderWidth = pad.map((p) => p * k + "px").join(" ");
     }
-    // The layout's places, with their numbers.
-    if (on || byLayout) for (const s of places) box("ov-slot", s.x * k, s.y * k, s.w * k, s.h * k, faint ? "" : String(s.name));
+    // The layout's places, with their numbers. (With the Layout panel open the slide's own areas are drawn by
+    // layout-edit.js, as this slide has them, an empty one saying so: not twice.)
+    if ((on && !panelOpen()) || byLayout) for (const s of places) box("ov-slot", s.x * k, s.y * k, s.w * k, s.h * k, faint ? "" : String(s.name));
     // Smart guides (editor/areas.js) draw while a thing is dragged, with the full outlines on too: each drawer gets the layer, the slide's box and its scale.
     if (document.documentElement.classList.contains("edit-dragging")) for (const fn of dragDrawers) { try { fn({ layer, rect, k, section }); } catch (error) { /* a guide not drawn */ } }
     if (faint) return;
-    // Every element's box: the slide's own children and those of its body, one level deeper for a group.
+    drawView(section, rect, k);
+    // What the numbers are, in slide px (the theme's own units).
+    const gap = getComputedStyle(section.querySelector(":scope > .slide-body") || section);
+    const gaps = [...new Set([gap.rowGap, gap.columnGap].filter((g) => g && g !== "normal" && parseFloat(g)).map((g) => Math.round(parseFloat(g))))];
+    layer.append(core.h("div", { className: "ov-legend" }, `${layout} · margins ${pad.map(Math.round).join(" ")}` + (gaps.length ? ` · gap ${gaps.join(" ")}` : "") + " (slide px)"));
+    if (!details()) { placeLabels(); return; }
+    // Details: every element's box: the slide's own children and those of its body, one level deeper for a group.
     const body = section.querySelector(":scope > .slide-body");
     const elements = [...section.children, ...(body ? body.children : [])].filter((el) => el !== body && !el.matches(SKIP));
     for (const el of elements) {
@@ -28185,20 +30589,59 @@ window.SlideOverflow = (ed) => {
       if (el.closest(SKIP) || el.closest(MATHS) || lines > 400) continue;
       for (const r of lineBoxes(el)) { box("ov-line", r.left - rect.left, r.top - rect.top, r.right - r.left, r.bottom - r.top); lines += 1; }
     }
-    // What the numbers are, in slide px (the theme's own units).
-    const gap = getComputedStyle(body || section);
-    const gaps = [...new Set([gap.rowGap, gap.columnGap].filter((g) => g && g !== "normal" && parseFloat(g)).map((g) => Math.round(parseFloat(g))))];
-    layer.append(core.h("div", { className: "ov-legend" }, `${layout} · margins ${pad.map(Math.round).join(" ")}` + (gaps.length ? ` · gap ${gaps.join(" ")}` : "") + " (slide px)"));
     placeLabels();
   }
+  // Each thing by how it is placed: an outline for each thing, by its kind; then, for the thing pointed at (else the
+  // one selected), its margin and padding as bands and their sizes in slide px.
+  function drawView(section, rect, k) {
+    const ed = window.SlideEditor.host, all = kinds();
+    const at = (r) => [r.left - rect.left, r.top - rect.top, r.width, r.height];
+    for (const one of all) {
+      const r = one.shown.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      const b = box("ov-thing " + (one.hand ? "ov-hand" : "ov-auto"), ...at(r));
+      if (one.hand) b.insertAdjacentHTML("beforeend", `<i class="ov-pin${r.top - rect.top < 15 ? " in" : ""}"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M6 1.2a2.6 2.6 0 0 1 2.6 2.6C8.600 5.800 6 10.800 6 10.800S3.400 5.800 3.400 3.800A2.600 2.600 0 0 1 6 1.200z" fill="currentColor"/></svg></i>`);
+    }
+    const chosen = ed.selected && all.find((one) => one.el === ed.selected || one.el.contains(ed.selected));
+    const focus = (pointed && all.find((one) => one.el === pointed)) || (ed.dragging ? null : chosen);
+    if (!focus) return;
+    // (a thing is its wrapper; a text's own padding is on the one element the wrapper holds: whichever has any)
+    const spaced = (el) => { const c = getComputedStyle(el); return ["padding", "margin"].some((name) => ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(c[name + side]) > 0)); };
+    const only = focus.shown.children.length === 1 ? focus.shown.firstElementChild : null;
+    const subject = spaced(focus.shown) || !only || !spaced(only) ? focus.shown : only;
+    const r = focus.shown.getBoundingClientRect(), style = getComputedStyle(subject);
+    const sides = (name, tail = "") => ["Top", "Right", "Bottom", "Left"].map((side) => parseFloat(style[name + side + tail]) || 0);
+    const margin = sides("margin"), padding = sides("padding"), line = sides("border", "Width");
+    const [x, y, w, h] = at(subject.getBoundingClientRect());
+    if (margin.some((m) => m > 0)) {
+      const m = margin.map((v) => Math.max(0, v) * k);
+      box("ov-mar", x - m[3], y - m[0], w + m[1] + m[3], h + m[0] + m[2]).style.borderWidth = m.map((v) => v + "px").join(" ");
+    }
+    if (padding.some(Boolean)) {
+      const l = line.map((v) => v * k);
+      box("ov-pad", x + l[3], y + l[0], w - l[1] - l[3], h - l[0] - l[2]).style.borderWidth = padding.map((v) => v * k + "px").join(" ");
+    }
+    // (as CSS writes them: one number when all four are the same, two for top and bottom, then left and right; else top, right, bottom, left)
+    const said = (list) => { const n = list.map((v) => Math.round(v)); return n.every((v) => v === n[0]) ? String(n[0]) : n[0] === n[2] && n[1] === n[3] ? `${n[0]} ${n[1]}` : n.join(" "); };
+    const words = `${Math.round(r.width / k)} × ${Math.round(r.height / k)}` + (padding.some(Boolean) ? ` · padding ${said(padding)}` : " · no padding") + (margin.some(Boolean) ? ` · margin ${said(margin)}` : "");
+    const tag = box("ov-size " + (focus.hand ? "ov-hand" : "ov-auto"), ...at(r), words).firstChild;
+    // (above the thing; inside its top where there is no room above, or under it for a thing at the slide's top edge)
+    const t = tag.getBoundingClientRect(), bounds = layer.getBoundingClientRect();
+    if (t.top < bounds.top) tag.className = r.height > 3 * t.height ? "at-in" : "at-below";
+    if (t.right > bounds.right) tag.style.left = Math.min(0, bounds.right - t.right - 2) + "px";
+  }
   const dragDrawers = [];
-  const schedule = () => { if ((on || (layer && !layer.hidden) || document.documentElement.classList.contains("edit-dragging")) && !frame) frame = requestAnimationFrame(draw); };
+  const schedule = () => { follow(); if ((on || (layer && !layer.hidden) || document.documentElement.classList.contains("edit-dragging")) && !frame) frame = requestAnimationFrame(draw); };
 
+  // On or off, by the key, the menu, the bar's button or the Layout panel's switch. With the panel closed it is
+  // remembered; with it open it holds until the panel closes (the panel's own switch is remembered apart: setOutlines).
   function toggle(force) {
+    follow();
     on = force === undefined ? !on : Boolean(force);
-    remember();
-    if (button) { button.classList.toggle("on", on); button.setAttribute("aria-pressed", String(on)); }
+    if (!inPanel) { own = on; core.choose(KEY, own); }
+    mark();
     if (on) schedule(); else if (layer) { layer.hidden = true; layer.replaceChildren(); }
+    if (inPanel && window.SlideLayoutPanel) window.SlideLayoutPanel.draw(); // (its legend's switch says the same)
   }
 
   function start() {
@@ -28206,8 +30649,8 @@ window.SlideOverflow = (ed) => {
     document.body.append(layer);
     // The button, beside the bar's other views (before its free room).
     const bar = document.querySelector(".edit-bar");
-    button = core.h("button", { type: "button", className: "tb ov-button", "data-tool": "layout-overlay", "aria-label": "Layout outlines",
-      title: `Layout outlines: every element's box, the text's lines, the layout's places, margins and gaps; only here, never when presenting (${core.keys.label("editor.layout-overlay")})` });
+    button = core.h("button", { type: "button", className: "tb ov-button", "data-tool": "layout-overlay", "aria-label": "Outlines",
+      title: `Outlines: what the layout places and what is placed by hand, the layout's areas, margins and gaps, and the padding of the thing pointed at; only here, never when presenting (${core.keys.label("editor.layout-overlay")})` });
     button.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="1"/><rect x="5" y="6" width="5" height="8"/><rect x="12" y="6" width="3" height="4"/></svg>';
     button.addEventListener("mousedown", (event) => event.preventDefault());
     button.addEventListener("click", () => toggle());
@@ -28224,15 +30667,29 @@ window.SlideOverflow = (ed) => {
     // a frame, so the outlines move with it; and once more when it is let go.
     document.addEventListener("pointermove", () => { if (document.documentElement.classList.contains("edit-dragging")) schedule(); }, { capture: true, passive: true });
     document.addEventListener("pointerup", schedule, { capture: true, passive: true });
+    // The thing under the pointer (a mouse or a pen; a finger points at nothing until it selects).
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch" || !layer || !on) { if (pointed) { pointed = null; schedule(); } return; }
+      const hit = event.target && event.target.closest ? kinds().find((one) => one.shown.contains(event.target)) : null;
+      if ((hit ? hit.el : null) !== pointed) { pointed = hit ? hit.el : null; schedule(); }
+    }, { capture: true, passive: true });
     new MutationObserver(schedule).observe(document.querySelector(".reveal") || document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style", "class"] });
     new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
-    if (remembered()) toggle(true);
-    core.onPrefs(() => { if (remembered() !== on) toggle(remembered()); }); // (switched in another window, or in the file)
+    own = remembered();
+    if (own) { on = true; mark(); }
+    schedule();
+    // (switched in another window, or in the file; Details too)
+    core.onPrefs(() => { if (remembered() !== own) { own = remembered(); if (!inPanel) { on = own; mark(); if (!on && layer) { layer.hidden = true; layer.replaceChildren(); } } } schedule(); });
   }
 
   // onDrag(fn): smart guides (core 5) draw into the faint layer while a thing is dragged or resized.
   // redraw: after an animation (a glide changes no attribute, so the observers miss its end).
-  window.SlideOverlay = { start, toggle, on: () => on, onDrag: (fn) => dragDrawers.push(fn), redraw: () => schedule() };
+  window.SlideOverlay = { start, toggle, on: () => on, onDrag: (fn) => dragDrawers.push(fn), redraw: () => schedule(),
+    // Details (element names, the elements inside a thing, the text's lines), for the menu and the Layout panel's legend.
+    details, setDetails(show) { core.choose(DETAILS, !!show); schedule(); },
+    // The Layout panel's own switch: on or off now, and whether the panel turns Outlines on when it next opens.
+    setOutlines(show) { core.choose(VIEW, !!show); toggle(!!show); },
+    kinds };
 })();
 // painter.js: the format painter (review item 19), as PowerPoint's. The brush in the row's start (or Ctrl+Alt+C)
 // copies the format of what is selected and is armed for one click: the next thing clicked on the slide gets that
@@ -30456,6 +32913,11 @@ window.SlideSeveral = (kit) => {
 // slide, and the link names the presentation (data-presentation); the chip offers "Make it live"
 // (editor/live.js, theme/embed.js).
 //
+// Any other address pasted on its own (2026-12-29: linkOf, putLink) becomes a link, in one step and with no lookup:
+// while typing, on the words selected, or else the address itself as the link's words, the cursor after it; on the
+// slide, a new text box holding it. The speaker notes and the slide notes do the same (manuscript.js). An address
+// that is a video, a picture, a DOI or a slide's id keeps what it became before.
+//
 // It is never a surprise one cannot take back. The paste is two steps: first the address as plain text
 // (as a plain paste makes it), then what it became. Ctrl+Z takes the second back, so it leaves the
 // address as it was pasted; the chip "Pasted as a video · Keep as link" does the same with a click.
@@ -30488,6 +32950,54 @@ window.SlideSmartPaste = (() => {
     return null;
   }
   const smartOn = () => !core() || core().pref("editor.paste.smart", true) !== false;
+
+  // ------------------------------------------------------------------ an address pasted becomes a link (2026-12-29)
+  // The address a pasted text is, as a link's href, or null: the text, trimmed, is one address and nothing else. A web
+  // address (http:// or https://, or www.… without a scheme, read as https://), or an e-mail address (mailto:…, or
+  // bare, read as mailto:). Any other scheme (javascript:, data:, file:…) is never a link: it pastes as the text it is.
+  // What kindOf knows (a video, a picture, a DOI, a slide's id) is asked first by paste() and wins.
+  function linkOf(text) {
+    const t = String(text || "").trim();
+    if (!t || /\s/.test(t) || t.length > 2000 || !smartOn()) return null;
+    const mail = /^(mailto:)?([^\s@:/?#]+@[^\s@:/?#]+\.[a-z]{2,})(\?\S*)?$/i.exec(t);
+    if (mail) return mail[1] ? t : mail[3] ? null : "mailto:" + t;
+    const href = /^https?:\/\//i.test(t) ? t : /^www\.[^\s/.]+\.[^\s/]{2,}/i.test(t) ? "https://" + t : null;
+    if (!href) return null;
+    try { const url = new URL(href); return /^https?:$/.test(url.protocol) && url.hostname ? href : null; } catch (error) { return null; }
+  }
+  // The link put into the text being typed, where the selection is: on the words chosen, or else the address itself
+  // as the link's words. The markup is the Link tool's (Ctrl+K: a bare <a href>), so it is edited and removed as any
+  // link. The text cursor is left after the link and outside it. False where a link has no place (code, maths).
+  // `over`: what is chosen is replaced by the address (a placeholder's words), not linked.
+  function putLink(href, token, over) {
+    const sel = getSelection();
+    if (!sel.rangeCount) return false;
+    const at = sel.focusNode && (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement);
+    if (!at || !at.isContentEditable || at.closest("code, pre, kbd, samp, .katex, .katex-display")) return false;
+    const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    if (!over && !sel.isCollapsed && sel.toString().trim()) document.execCommand("createLink", false, href);
+    else document.execCommand("insertHTML", false, `<a href="${esc(href)}">${esc(token)}</a>`);
+    // After it, outside: in the text that follows, or after the link where it ends its line. (A space typed just
+    // before the paste is still the browser's hard space, which the next letter would have made a plain one: made
+    // plain here, as the link is that next letter.)
+    sel.collapseToEnd();
+    const node = sel.focusNode;
+    let link = node && (node.nodeType === 1 ? node : node.parentElement).closest("a[href]");
+    if (!link && node && node.nodeType === 1 && sel.focusOffset > 0 && node.childNodes[sel.focusOffset - 1].nodeType === 1 && node.childNodes[sel.focusOffset - 1].matches("a[href]")) link = node.childNodes[sel.focusOffset - 1];
+    if (link) {
+      const lead = link.previousSibling;
+      if (lead && lead.nodeType === 3 && /[^\s\u00a0]\u00a0$/.test(lead.data)) lead.data = lead.data.slice(0, -1) + " ";
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      range.collapse(false);
+      if (sel.getRangeAt(0).compareBoundaryPoints(Range.END_TO_END, range) >= 0) {
+        const next = link.nextSibling;
+        if (next && next.nodeType === 3) sel.collapse(next, 0);
+        else sel.collapse(link.parentNode, [...link.parentNode.childNodes].indexOf(link) + 1);
+      }
+    }
+    return true;
+  }
 
   // Ctrl+Shift+V: the paste that follows it is plain. (The browser fires the paste itself; where it
   // does not, the clipboard is read and pasted plain, as Edit → Paste as plain text does.)
@@ -30729,7 +33239,7 @@ window.SlideSmartPaste = (() => {
   // For editor/live.js: a slide's or a presentation's id ("quiet-otter") as a slide link to insert.
   const linkTo = (host, id) => build(host, "slide", "#" + id, false);
   // plain(): whether the paste now is a plain one (Ctrl+Shift+V or Edit → Paste as plain text); read before paste(), which clears it.
-  return { paste, pastePlain, kindOf, linkTo, shaped, shapedSaid, plain: () => Date.now() - plainAt < 1500 };
+  return { paste, pastePlain, kindOf, linkOf, putLink, linkTo, shaped, shapedSaid, plain: () => Date.now() - plainAt < 1500 };
 })();
 /* tables.css: a table's selected cells and a column's edge being dragged (editor/tables.js). In the page only. */
 /* A range of cells as a spreadsheet shows it: one outline around the whole range (the outer side of each cell at its
@@ -36135,7 +38645,11 @@ html.sp-looking .lp-layer { display: none; }
     T("speaker-notes", "Speaker notes", { icon: "notes", type: "toggle", ppt: "Notes", gs: "Show speaker notes", state: () => ({ on: !document.documentElement.classList.contains("notes-folded") }), run: (c) => c.ws.toggleNotes() }),
     T("side-panel", "Side panel", { type: "toggle", state: (c) => ({ on: c.ws.panelShown() }), run: (c) => c.ws.panel(c.ws.panelShown() ? null : "themes") }),
     T("layout-view", "Layout view", { icon: "layout", type: "toggle", state: (c) => ({ on: !!(c.ws.layoutViewOn && c.ws.layoutViewOn()), enabled: !!c.ws.layoutView }), run: (c) => c.ws.layoutView() }),
-    T("layout-overlay", "Layout outlines", { key: "editor.layout-overlay", icon: "layout", type: "toggle", ppt: "Gridlines", state: () => ({ on: !!(window.SlideOverlay && window.SlideOverlay.on()) }), run: () => window.SlideOverlay && window.SlideOverlay.toggle() }),
+    // Outlines (overlay.js): one overlay, the same on and off as the bar's button and the Layout panel's switch. (The id is the one saved toolbars have.)
+    T("layout-overlay", "Outlines", { key: "editor.layout-overlay", icon: "layout", type: "toggle", ppt: "Gridlines", tip: "Outlines: what the layout places and what is placed by hand, the layout's areas, margins, and the padding of the thing pointed at",
+      state: () => ({ on: !!(window.SlideOverlay && window.SlideOverlay.on()) }), run: () => window.SlideOverlay && window.SlideOverlay.toggle() }),
+    T("outline-details", "Outline details", { icon: "layout", type: "toggle", tip: "Outline details: with Outlines on, also every element's box with its name and the lines of the text",
+      state: () => ({ on: !!(window.SlideOverlay && window.SlideOverlay.details()) }), run: () => window.SlideOverlay && window.SlideOverlay.setDetails(!window.SlideOverlay.details()) }),
     T("code-view", "Code", { key: "editor.code", icon: "code", type: "toggle", tip: "Code: the slide's HTML beside or under the slide, both edited at once", gs: "HTML view", state: (c) => ({ on: !!c.host.coding }), run: (c) => c.host.toggleCode() }),
     T("comments-view", "Comments", { icon: "chat", type: "toggle", ppt: "Comments", gs: "Comments", state: () => ({ enabled: !!window.SlideComments, on: document.documentElement.classList.contains("commenting") }), run: () => window.SlideComments.toggle() }),
     soon("slide-sorter", "Slide sorter", "Every slide of the presentation as a grid, reordered by dragging, as the Presenter view's overview.", { ppt: "Slide Sorter", gs: "Grid view" }),

@@ -268,8 +268,27 @@
     const note = old ? h("p", { className: "sp-changed-note" }, h("span", {}, "The layout has changed since this slide took it."), link("Apply", "This slide takes the layout as it is now", resetToLayout),
       users > 1 && looks().editable !== false ? link("Apply to all…", "Every slide with an older copy, listed first", applyToAll) : null)
       : own ? h("p", { className: "sp-changed-note" }, h("span", {}, "This slide differs from the layout."), link("Reset", "The areas as the layout has them", resetToLayout)) : null;
+    // The legend of Outlines (overlay.js draws them on the slide; the same on and off as Shift+F9 and the bar's button):
+    // the switch, Details, what the three looks mean and how many things are placed each way.
+    if (window.SlideOverlay) window.SlideOverlay.redraw(); // (it learns here that this panel is open, and turns on)
+    const kinds = window.SlideOverlay ? window.SlideOverlay.kinds() : [], hand = kinds.filter((one) => one.hand);
+    const held = new Set(kinds.filter((one) => !one.hand).map((one) => one.el.getAttribute("data-in-area")));
+    const empty = slide.areas.filter((a) => !held.has(a.name)).length;
+    const show = h("input", { type: "checkbox", checked: !!window.SlideOverlay && window.SlideOverlay.on() });
+    show.dataset.tool = "layout-overlay";
+    show.addEventListener("change", () => { if (window.SlideOverlay) window.SlideOverlay.setOutlines(show.checked); });
+    const more = h("input", { type: "checkbox", checked: !!window.SlideOverlay && window.SlideOverlay.details(), disabled: !show.checked });
+    more.dataset.tool = "outline-details";
+    more.addEventListener("change", () => { if (window.SlideOverlay) window.SlideOverlay.setDetails(more.checked); });
+    const key = (cls, words, count, extra) => h("li", {}, h("i", { className: "lp-key " + cls, "aria-hidden": "true" }), h("span", {}, words), h("b", {}, count), extra || null);
+    const pick = hand.length ? link("Select", "Select the things placed by hand: the Auto button under them puts them back in the layout", () => host().selectThese(hand.map((one) => one.el))) : null;
+    const legend = h("div", { className: "lp-legend" + (show.checked ? "" : " off") },
+      h("label", { className: "lp-tick", title: `Outlines on the slide: what the layout places, what is placed by hand, the layout's areas, and the padding of the thing pointed at. On while this panel is open; ${core.keys.label("editor.layout-overlay")} turns them on and off anywhere. Only in the editor, never when presenting.` }, show, " Show outlines"),
+      h("label", { className: "lp-tick", title: "Also every element's box with its name, the elements inside a thing, and the lines of the text" }, more, " Details: element names and text lines"),
+      h("ul", {}, key("auto", "Placed by the layout", String(kinds.length - hand.length)), key("hand", "Placed by hand", String(hand.length), pick),
+        key("area", "Layout areas", String(slide.areas.length) + (empty ? ` (${empty} empty)` : ""))));
     const all = link("All layouts…", "The library page's Layouts", () => { location.href = core.urls.library("layouts"); }, "sp-reset lp-all");
-    body.replaceChildren(...[top, h("div", { className: "lp-switches" }, ...switches, edit.ticks(slide, "on this slide")), note,
+    body.replaceChildren(...[top, h("div", { className: "lp-switches" }, ...switches, edit.ticks(slide, "on this slide")), note, legend,
       h("div", { className: "lp-end" }, link("Edit layout…", "Its areas, on the slide", () => edit.start(), "lp-btn lp-edit"), all)].filter(Boolean));
   }
 
@@ -289,7 +308,7 @@
   }
   start();
 
-  window.SlideLayoutPanel = { setContinues: edit.setContinues, open: () => window.SlidePanel.open("layout"), draw: () => draw(), outdated: () => !!(read() || {}).outdated, own: () => ownCopy(read()),
+  window.SlideLayoutPanel = { setContinues: edit.setContinues, open: () => window.SlidePanel.open("layout"), draw: () => { draw(); edit.later(); }, outdated: () => !!(read() || {}).outdated, own: () => ownCopy(read()),
     // The Layout menu's (editor.js openGallery), and View → Edit this slide's layout; the library's Layouts tab (&look=layout:name).
     rename: renameLayout, remove: deleteLayout, saveAsNew: () => saveAsNew(),
     edit: (name) => { window.SlidePanel.open("layout"); edit.start(name); },

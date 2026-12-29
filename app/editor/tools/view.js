@@ -18,7 +18,11 @@
     T("speaker-notes", "Speaker notes", { icon: "notes", type: "toggle", ppt: "Notes", gs: "Show speaker notes", state: () => ({ on: !document.documentElement.classList.contains("notes-folded") }), run: (c) => c.ws.toggleNotes() }),
     T("side-panel", "Side panel", { type: "toggle", state: (c) => ({ on: c.ws.panelShown() }), run: (c) => c.ws.panel(c.ws.panelShown() ? null : "themes") }),
     T("layout-view", "Layout view", { icon: "layout", type: "toggle", state: (c) => ({ on: !!(c.ws.layoutViewOn && c.ws.layoutViewOn()), enabled: !!c.ws.layoutView }), run: (c) => c.ws.layoutView() }),
-    T("layout-overlay", "Layout outlines", { key: "editor.layout-overlay", icon: "layout", type: "toggle", ppt: "Gridlines", state: () => ({ on: !!(window.SlideOverlay && window.SlideOverlay.on()) }), run: () => window.SlideOverlay && window.SlideOverlay.toggle() }),
+    // Outlines (overlay.js): one overlay, the same on and off as the bar's button and the Layout panel's switch. (The id is the one saved toolbars have.)
+    T("layout-overlay", "Outlines", { key: "editor.layout-overlay", icon: "layout", type: "toggle", ppt: "Gridlines", tip: "Outlines: what the layout places and what is placed by hand, the layout's areas, margins, and the padding of the thing pointed at",
+      state: () => ({ on: !!(window.SlideOverlay && window.SlideOverlay.on()) }), run: () => window.SlideOverlay && window.SlideOverlay.toggle() }),
+    T("outline-details", "Outline details", { icon: "layout", type: "toggle", tip: "Outline details: with Outlines on, also every element's box with its name and the lines of the text",
+      state: () => ({ on: !!(window.SlideOverlay && window.SlideOverlay.details()) }), run: () => window.SlideOverlay && window.SlideOverlay.setDetails(!window.SlideOverlay.details()) }),
     T("code-view", "Code", { key: "editor.code", icon: "code", type: "toggle", tip: "Code: the slide's HTML beside or under the slide, both edited at once", gs: "HTML view", state: (c) => ({ on: !!c.host.coding }), run: (c) => c.host.toggleCode() }),
     T("comments-view", "Comments", { icon: "chat", type: "toggle", ppt: "Comments", gs: "Comments", state: () => ({ enabled: !!window.SlideComments, on: document.documentElement.classList.contains("commenting") }), run: () => window.SlideComments.toggle() }),
     soon("slide-sorter", "Slide sorter", "Every slide of the presentation as a grid, reordered by dragging, as the Presenter view's overview.", { ppt: "Slide Sorter", gs: "Grid view" }),

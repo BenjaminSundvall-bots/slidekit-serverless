@@ -1,4 +1,4 @@
-/* The layout overlay (overlay.js): thin outlines over the slide in the editor, never in the slide. */
+/* Outlines (overlay.js): thin outlines over the slide in the editor, never in the slide. */
 .ov-layer { position: fixed; z-index: 6; pointer-events: none; overflow: hidden; }
 .ov-layer[hidden] { display: none; }
 .ov-box { position: absolute; box-sizing: border-box; }
@@ -11,8 +11,8 @@
 .ov-el > span.at-below { top: 100%; left: -1px; border-radius: 0 var(--ui-radius-small) var(--ui-radius-small) var(--ui-radius-small); }
 .ov-slot > span.at-bottom { top: auto; bottom: 1px; }
 .ov-margin { border: 0 solid rgba(236, 72, 153, 0.13); }
-.ov-slot { border: 1.5px dashed rgba(234, 120, 20, 0.9); background: rgba(234, 120, 20, 0.05); }
-.ov-slot > span { top: 1px; right: 1px; left: auto; background: rgba(234, 120, 20, 0.9); border-radius: var(--ui-radius-small); }
+.ov-slot { border: 1.5px dashed color-mix(in srgb, var(--ui-slide-area) 70%, transparent); }
+.ov-slot > span { top: 2px; right: 2px; left: auto; background: color-mix(in srgb, var(--ui-slide-area) 85%, transparent); border-radius: var(--ui-radius-small); }
 .ov-el { border: var(--ui-line-width) solid var(--ui-slide-frame); }
 .ov-el > span { background: var(--ui-slide-frame); }
 .ov-el.ov-inner { border-style: dotted; border-color: color-mix(in srgb, var(--ui-slide-frame) 60%, transparent); }
@@ -25,3 +25,18 @@
 /* While dragging or resizing (not the overlay itself): the layout's places and margins, faintly. */
 .ov-layer.ov-faint .ov-slot { border: var(--ui-line-width) dashed color-mix(in srgb, var(--ui-slide-frame) 45%, transparent); background: color-mix(in srgb, var(--ui-slide-frame) 4%, transparent); }
 .ov-layer.ov-faint .ov-margin { border-color: rgba(236, 72, 153, 0.07); }
+/* Each thing outlined by how it is placed. By the layout:
+   a solid line. By hand: a dashed line in another colour and a pin in its corner, so the two are told apart without
+   colour too. A light edge outside each line keeps it readable on a dark slide. */
+.ov-thing { z-index: 1; border: 1.5px solid var(--ui-slide-auto); box-shadow: 0 0 0 1px var(--ui-slide-edge); }
+.ov-thing.ov-hand { border: 1.5px dashed var(--ui-slide-hand); }
+/* (the pin sits on the corner from outside, so it covers none of the thing's own words; inside for a thing at the slide's top) */
+.ov-pin { position: absolute; left: -1.5px; top: -15px; display: grid; place-items: center; width: 14px; height: 14px; color: var(--ui-slide-ink); background: var(--ui-slide-hand); border-radius: var(--ui-radius-small) var(--ui-radius-small) 0 0; }
+.ov-pin.in { top: -1.5px; border-radius: 0 0 var(--ui-radius-small) 0; }
+/* The thing pointed at (or selected): its margin outside and its padding inside as bands, and its sizes in a label. */
+.ov-mar { border: 0 solid color-mix(in srgb, var(--ui-slide-area) 28%, transparent); }
+.ov-pad { border: 0 solid color-mix(in srgb, var(--ui-slide-auto) 26%, transparent); }
+.ov-size > span { top: -18px; left: 16px; padding: 1px var(--ui-space-1); font: 700 var(--ui-size-caption)/14px var(--ui-font); background: var(--ui-slide-auto); border-radius: var(--ui-radius-small); box-shadow: 0 0 0 1px var(--ui-slide-edge); }
+.ov-size.ov-hand > span { background: var(--ui-slide-hand); }
+.ov-size > span.at-in { top: 2px; left: 2px; }
+.ov-size > span.at-below { top: calc(100% + 3px); }

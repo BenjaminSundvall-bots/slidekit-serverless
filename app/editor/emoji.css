@@ -1,0 +1,18 @@
+/* Emoji names while typing (emoji.js): a short list at the text cursor, drawn as the other cursor popups are. The
+   emoji is the device's own (no font comes with the tool), named first so that it is in colour where it can be. */
+.em-pop {
+  position: fixed; z-index: 215; left: 0; top: 0; width: 240px; max-width: calc(100vw - 2 * var(--ui-space-2)); box-sizing: border-box; padding: var(--menu-pad);
+  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
+  font: var(--ui-size-body)/1.3 var(--ui-font); color: var(--ui-text);
+}
+.em-list { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.em-row { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 32px; padding: 0 var(--ui-space-2); border-radius: var(--menu-row-radius); cursor: default; user-select: none; }
+.em-row:hover { background: var(--menu-row-hover); }
+.em-row.at { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.em-char { flex: none; width: 1.4em; text-align: center; font-size: calc(var(--ui-size-body) * 1.5); line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", emoji, sans-serif; }
+.em-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (said to a screen reader, not shown: the text keeps the focus) */
+.em-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (any-pointer: coarse) { .em-row { min-height: 44px; } }
+@media (prefers-reduced-motion: no-preference) { .em-pop { animation: em-in 120ms ease-out; } }
+@keyframes em-in { from { opacity: 0; } }

@@ -397,6 +397,9 @@
     const plain = event.clipboardData && event.clipboardData.getData("text/plain");
     if (!plain) return;
     event.preventDefault();
+    // (one address and nothing else: a link, on the words selected or else the address itself, as on the slide: smartpaste.js)
+    const smart = window.SlideSmartPaste, href = smart && !smart.plain() && smart.linkOf(plain);
+    if (href && smart.putLink(href, plain.trim())) return;
     document.execCommand("insertText", false, plain);
   };
   // (SlideAsk gives the focus and the selection back before it answers, so the link goes on the words chosen.)
