@@ -6695,6 +6695,7 @@ window.SlideOtherDevice = (() => {
         return pick;
       })(), "A quiet cue of where the pace says you are; off by default, so the talk stays yours."),
       row(["presenter.teleprompter.opacity"], "Teleprompter opacity", numberPref("presenter.teleprompter.opacity", 0.35, 1, 0.05), "Its panel floats over the presenter view; the slide shows through, blurred."),
+      row(["presenter.keep_ready"], "Keep the presentation ready", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.keep_ready"] === true }); box.disabled = innerWidth < 600 || innerHeight < 520; /* (a phone, as the editor's phone layout reckons it: nothing is kept there) */ box.addEventListener("change", () => set("presenter.keep_ready", box.checked)); return box; })(), "After you have presented on this screen only, the presentation stays loaded behind the editor and is made again after each save, so it starts at once. Uses more memory. Not on a phone."),
       row(["presenter.audience_window"], "Offer the audience's window", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.audience_window"] !== false }); box.addEventListener("change", () => set("presenter.audience_window", box.checked)); return box; })(), "When the presenter view opens without one. Off: present without an audience window (rehearsing, one screen); the Audience button opens one any time."),
       row(["presenter.strip"], "Filmstrip", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.strip"] !== false }); box.addEventListener("change", () => set("presenter.strip", box.checked)); return box; })(), "Slides before and after the one on show, by section, under it; off: the next slide's preview instead."),
       row(["presenter.strip.around"], "Filmstrip: slides each side", numberPref("presenter.strip.around", 0, 6, 1), "0 is by the window's width (2, or 3 on a wide screen)."),
@@ -8147,6 +8148,10 @@ window.SlideSanitize = (() => {
   // no presenter view) or "read" (Read; "study", its name before, is read the same). It never changes by itself to what was used last:
   // the ▾ beside it has the others.
   "presenter.default_mode": "cockpit",
+  // Keep the presentation ready (true): once "Present on this screen only" was used in the editor, the presentation
+  // stays loaded behind the editor, made again a second after each change is saved, so that it starts at once every
+  // time. It uses more memory. Never on a phone. false: it is loaded when the pointer rests on Present, or on the click.
+  "presenter.keep_ready": false,
   // The speaker notes' type size in px, 14 to 36 (A− and A+ change it in that browser).
   "presenter.notes.size": 19,
   // The width of the side with the next slide and the notes, in px, 260 or more.
@@ -13920,7 +13925,8 @@ html.editing body > .reveal { overflow: visible; }
    (A presentation that cannot start says so: deck-failed.) */
 html:not(.deck-ready):not(.deck-failed) body { background: var(--ui-desk); }
 /* (Opacity too: a slide's own parts say `visibility: visible`, which showed them through, at the wrong size, for a moment.) */
-html:not(.deck-ready):not(.deck-failed) body > * { visibility: hidden; opacity: 0; }
+/* (All but the picture of the frame that first.js draws meanwhile: first.css.) */
+html:not(.deck-ready):not(.deck-failed) body > :not(.ed-first) { visibility: hidden; opacity: 0; }
 
 .edit-ui { font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-text); z-index: 60; }
 .edit-ui[hidden] { display: none; }
@@ -19930,6 +19936,236 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
       shared: on && index >= 0 ? others().length : 0 }),
   };
 })();
+/* first.css: the picture of the editor's frame that first.js draws before the editor's own scripts have run: the
+   bands where the bar, the list, the rail and the notes will be, the slide's place with its picture, the
+   presentation's name. Shown only until theme/deck.js says deck-ready; the real parts then stand where these did. */
+.ed-first { position: fixed; inset: 0; z-index: 200; overflow: hidden; pointer-events: none; background: var(--ui-desk); font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-text); }
+html.deck-ready .ed-first, html.deck-failed .ed-first { display: none; }
+.ef-band { position: absolute; box-sizing: border-box; overflow: hidden; background: var(--ui-bar); border: 0 solid var(--ui-line); }
+.ef-b { border-bottom-width: var(--ui-line-width); }
+.ef-t { border-top-width: var(--ui-line-width); }
+.ef-l { border-left-width: var(--ui-line-width); }
+.ef-r { border-right-width: var(--ui-line-width); }
+/* The slide: its place on the desk, as workspace.css draws the stage; its picture inside, the size the slide is drawn at. */
+.ef-slide { position: absolute; overflow: hidden; background: var(--ui-bar); box-shadow: 0 0 0 var(--ui-line-width) var(--ui-line), 0 2px 16px var(--ui-shadow); }
+.ef-pic { position: absolute; }
+.ef-pic img, .ef-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* The presentation's name, where the bar has it (workspace.css .ws-talk). */
+.ef-title { position: absolute; box-sizing: border-box; padding: 2px var(--ui-space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; font: 700 var(--ui-size-heading)/1.2 var(--ui-font); color: var(--ui-text); }
+/* The list's first rows, with the measures of the list itself (workspace.css: .ws-scroll, .ws-gap, .ws-row, .ws-side,
+   .ws-thumb, .ws-group.chapter, .ws-chapter): what changes there changes here. */
+.ef-scroll { padding: 6px var(--ui-space-2) var(--ui-space-3); }
+.ef-gap { height: 11px; margin: -3px var(--ui-space-1); }
+.ef-row { display: flex; align-items: flex-start; gap: 6px; padding: 3px var(--ui-space-1) 3px 6px; border-radius: var(--ui-radius); }
+.ef-row.ef-current { background: var(--ui-picked); }
+.ef-side { flex: none; width: 22px; padding-top: 2px; text-align: center; font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
+.ef-thumb { flex: none; overflow: hidden; border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); }
+.ef-current .ef-thumb { box-shadow: var(--ui-picked-ring); }
+.ef-hidden .ef-thumb { opacity: 0.35; }
+.ef-group { margin: 0 0 var(--ui-space-2); padding: 0 0 var(--ui-space-1); background: var(--ui-bg); border-left: 3px solid var(--ui-accent); border-radius: var(--ui-radius); }
+.ef-group.ef-inner { margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) 6px; background: var(--ui-bar); border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
+.ef-chapter { display: flex; align-items: center; box-sizing: border-box; height: 26px; padding: 5px var(--ui-space-1) 3px var(--ui-space-2); }
+.ef-name { flex: 1 1 auto; min-width: 0; margin: 0 33px 0 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--ui-size-label); }
+.ef-name.ef-small { font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
+// first.js: the editor's frame, drawn at once (2026-12-29). The page's first script: before reveal.js, core.js and
+// the hundred files of the editor have run, it draws where the bar, the list of slides and the slide will be, in the
+// person's colours, so that opening a presentation shows its place straight away and not an empty desk. What it draws
+// (.ed-first, first.css) is a picture of the frame, nothing to use: no words for a screen reader, no focus. The real
+// page is built behind it, out of sight as before (editor.css), and takes its place in one frame when theme/deck.js
+// says deck-ready.
+//
+//   where things go   as this browser last saw the editor at this window's size (kept below, once it is drawn), so a
+//                     panel left open or a taller notes strip is where it was; else as workspace.js's fit() places
+//                     them the first time (the numbers below are its numbers).
+//   the slide         its picture (/thumbnails/…, as the library shows it), when the page before said which: the
+//                     library hands over the presentation's title, size, slide and list (library/warm.js), this page
+//                     itself the slide it was on when it is loaded again. With neither, slide 1's picture is asked
+//                     for by its address. A picture not drawn yet shows nothing: the empty slide.
+//   asked ahead       what the editor asks for first (the presentation, the looks, the fonts) is asked for now, so the
+//                     answers are being made while the scripts load (app/server/serve.js, X-Warm).
+(() => {
+  const root = document.documentElement, params = new URLSearchParams(location.search);
+  const talk = params.get("talk") || "", lone = talk ? "" : params.get("slide") || "";
+  const HAND = "slide-deck-handover", FRAMES = "slide-deck-editor-frames";
+  const read = (store, key) => { try { return JSON.parse(store.getItem(key)); } catch (error) { return null; } };
+  const q = encodeURIComponent;
+
+  // ---------------------------------------------------------------- asked ahead
+  const ahead = (path) => fetch(path, { cache: "no-store", headers: { "X-Warm": "1" } }).catch(() => {});
+  if (typeof window.SLIDE_BASE === "string") {  // (the browser's own server keeps such an answer; the Python one would work it out twice)
+    ahead(talk ? `/api/deck/${q(talk)}?edit=1&editor=1` : `/api/slide?slide=${q(lone)}`);
+    ahead("/api/looks");
+    ahead("/api/fonts");
+  }
+
+  // ---------------------------------------------------------------- the colours, as core.js sets them
+  const said = getComputedStyle(root);
+  const mode = said.getPropertyValue("--ui-mode").trim();
+  root.dataset.ui = ["dark", "light", "system"].includes(mode) ? mode : "light";
+
+  // ---------------------------------------------------------------- what the page before handed over
+  const nav = (performance.getEntriesByType("navigation")[0] || {}).type;
+  let over = read(sessionStorage, HAND);
+  try { sessionStorage.removeItem(HAND); } catch (error) { /* no storage */ }
+  const mine = over && (talk ? over.id === talk || over.name === talk : over.name === "/" + lone);
+  // (The library's is for the opening it was made for; this page's own for the same page loaded again.)
+  if (!mine || (over.from === "editor" ? nav !== "reload" : Date.now() - over.t > 30000 || params.has("slide"))) over = null;
+
+  // ---------------------------------------------------------------- where things go
+  const W = innerWidth, H = innerHeight, size = `${W}x${H}${talk ? "" : "L"}`;
+  const cw = (over && over.w) || 0, ch = (over && over.h) || 0;
+  const scale = Number(said.getPropertyValue("--ui-scale")) || 1, coarse = matchMedia("(any-pointer: coarse)").matches;
+  // As fit() in workspace.js places them when nothing was changed: the bar and the row of tools, the list, the rail, the
+  // status bar, the speaker notes; the slide as large as the room between them allows.
+  function reckoned(w, h) {
+    const phone = W < 600 || H < 520, upright = W < 600, bands = [];
+    let x = 0, top, room = W, tall, pad, low = 0;
+    if (phone && !upright) return null; // (a phone on its side: several arrangements; the desk alone until it is drawn)
+    if (phone) {
+      const bar = 52, tools = 48, strip = talk ? Math.round(72 * scale) : 0;
+      top = (bar + tools) * scale; pad = 4;
+      const k = (W - 8) / w, stacked = H - top - 8 - h * k >= 110 + strip;
+      tall = stacked ? Math.min(H - top - 2 * pad, Math.ceil(h * k)) + 2 * pad : H - top;
+      bands.push([0, 0, W, bar, "b"], [0, bar, W, top - bar, "b"]);
+      if (stacked) { bands.push([0, top + tall, W, H - top - tall - strip, "t"]); if (strip) bands.push([0, H - strip, W, strip, "t"]); }
+    } else {
+      const bar = (coarse ? 72 : 64) * scale, foot = (coarse ? 44 : 24) * scale, rail = 68 * scale;
+      top = (coarse ? 116 : 104) * scale;
+      x = W < 1000 * scale ? 0 : 200 * scale;
+      const notes = Math.round(Math.max(44, Math.min(Math.round((H - top) / 3), 76)));
+      room = W - x - rail; pad = 16; low = Math.round(14 * scale);
+      bands.push([0, 0, W, bar, "b"], [0, bar, W, top - bar, "b"], [W - rail, top, rail, H - top - foot, "l"], [0, H - foot, W, foot, "t"], [x, H - foot - notes, room, notes, "t"]);
+      if (x) bands.push([0, top, x, H - top - foot, "r", "list"]);
+      top += Math.round(20 * scale); // (the row over the slide: its name)
+      tall = H - top - notes - foot;
+    }
+    const rw = room - 2 * pad, rh = tall - 2 * pad - low, k = Math.max(0.1, Math.min(rw / w, rh / h));
+    const sw = Math.floor(w * k), sh = Math.floor(h * k);
+    // (The presentation's name where the bar has it on a wide page; elsewhere the bar's other parts decide its place.)
+    const title = !phone && !coarse && x && scale === 1 ? [70, 6.9, 0, 0, ""] : null;
+    return { bands, slide: [x + pad + (rw - sw) / 2, top + pad + (rh - sh) / 2, sw, sh], title };
+  }
+  const kept = (read(localStorage, FRAMES) || {})[size];
+  // (As it was last seen, when the slide has the proportions it had then; else as reckoned.)
+  const frame = kept && (!cw || Math.abs(cw / ch - kept.cw / kept.ch) < 0.001) ? kept : reckoned(cw || 1280, ch || 720);
+
+  // ---------------------------------------------------------------- drawn
+  const el = (className, style, text) => { const made = document.createElement("div"); made.className = className; if (style) Object.assign(made.style, style); if (text) made.textContent = text; return made; };
+  const px = ([left, top, width, height]) => ({ left: left + "px", top: top + "px", width: width + "px", height: height + "px" });
+  const picture = (src, into) => {
+    if (!src) return;
+    const image = new Image();
+    image.alt = ""; image.decoding = "async";
+    image.onerror = () => image.remove(); // (not drawn yet, or gone: the empty slide)
+    image.src = src;
+    into.append(image);
+  };
+  const first = el("ed-first");
+  first.setAttribute("aria-hidden", "true");
+  if (frame) {
+    const w = cw || frame.cw || 1280, h = ch || frame.ch || 720;
+    for (const band of frame.bands) {
+      const made = el("ef-band ef-" + band[4], px(band));
+      // The list's first slides, where the list will have them (the library's hand-over; a list as it opens, at its top).
+      if (band[5] === "list" && over && Array.isArray(over.list) && scale === 1 && !coarse) made.append(listOf(over, w, h));
+      first.append(made);
+    }
+    const slide = el("ef-slide", px(frame.slide));
+    const bg = (over && over.bg) || frame.bg;
+    if (bg) slide.style.background = bg;
+    // The slide's picture, the size reveal.js will draw the slide at: its scale is rounded to hundredths, centred.
+    const k = Math.round(Math.min(frame.slide[2] / w, frame.slide[3] / h) * 100) / 100;
+    const inner = el("ef-pic", { width: w * k + "px", height: h * k + "px", left: (frame.slide[2] - w * k) / 2 + "px", top: (frame.slide[3] - h * k) / 2 + "px" });
+    // (No hand-over: a presentation opens on its first slide, whose picture has this address.)
+    picture(over ? over.pic : talk && !params.has("slide") && nav !== "reload" && /^(#\/?0?)?$/.test(location.hash) ? `/thumbnails/${q(talk)}/1.png` : "", inner);
+    slide.append(inner);
+    first.append(slide);
+    if (frame.title && over && over.title) {
+      const t = frame.title, title = el("ef-title", { left: t[0] + "px", top: t[1] + "px" }, over.title);
+      if (t[4]) title.style.font = t[4];
+      if (t[2]) Object.assign(title.style, { width: t[2] + "px", height: t[3] + "px", whiteSpace: t[5] || "nowrap", maxWidth: "none" });
+      first.append(title);
+    }
+  }
+  document.body.prepend(first);
+
+  // The list's rows as outline.js lays them out (first.css has its measures): a gap, a row with its number and picture;
+  // a section as a band with its name, folded where this browser folded it.
+  function listOf(hand, w, h) {
+    const scroll = el("ef-scroll"), folded = new Set(read(localStorage, "slide-deck-folded:" + hand.name) || []);
+    let n = 0;
+    const level = (items, into, depth) => {
+      for (const item of items) {
+        into.append(el("ef-gap"));
+        if (item[0] === "c") {
+          const group = el("ef-group" + (depth ? " ef-inner" : "")), shut = folded.has(item[1]);
+          const head = el("ef-chapter");
+          head.append(el("ef-name" + (depth ? " ef-small" : ""), null, item[1]));
+          group.append(head);
+          if (shut) { const count = (list) => list.reduce((sum, i) => sum + (i[0] === "c" ? count(i[2]) : 1), 0); n += count(item[2]); } else level(item[2], group, depth + 1);
+          into.append(group);
+          continue;
+        }
+        n += 1;
+        const width = Math.max(96, 148 - 10 * depth), row = el("ef-row" + (n - 1 === (hand.at || 0) ? " ef-current" : "") + (item[2] ? " ef-hidden" : ""));
+        const pic = el("ef-thumb", { width: width + "px", height: width * h / w + "px" });
+        picture(item[1], pic);
+        row.append(el("ef-side", null, String(n)), pic);
+        into.append(row);
+      }
+      into.append(el("ef-gap"));
+    };
+    level(hand.list, scroll, 0);
+    return scroll;
+  }
+
+  // ---------------------------------------------------------------- once the editor is drawn
+  // The picture of the frame is gone with deck-ready (first.css); the node after it. Then, for the next opening: where
+  // things are at this window's size, and, when the page is left, the slide it was on (for the same page loaded again).
+  const box = (node) => { const b = node.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((v) => Math.round(v * 100) / 100); };
+  const seen = (node) => node && node.getClientRects().length && getComputedStyle(node).visibility !== "hidden";
+  function keepFrame() {
+    const stage = document.querySelector("body > .reveal"), view = window.SlideDeck;
+    if (!stage || !view || !root.classList.contains("deck-ready") || root.classList.contains("presenting") || stage.style.clipPath || innerWidth !== W || innerHeight !== H) return;
+    const bands = [];
+    for (const [selector, edge] of [[".edit-bar", "b"], [".edit-context", "b"], ["body > .ws-list", "r"], [".sp-rail", "l"], ["body > .sp-panel", "l"], [".ws-status", "t"], [".edit-notes", "t"], [".ph-strip", "t"]]) {
+      const node = document.querySelector(selector);
+      if (!seen(node)) continue;
+      const at = box(node);
+      if (at[0] < 0 || !at[2] || !at[3]) continue; // (the list as a drawer, put away)
+      if (selector === ".ph-strip") { at[2] += at[0]; at[0] = 0; } // (the button that opens the list stands before it)
+      bands.push(selector === "body > .ws-list" ? [...at, edge, "list"] : [...at, edge]);
+    }
+    const name = document.querySelector(".edit-bar .ws-talk"), style = seen(name) ? getComputedStyle(name) : null;
+    const all = read(localStorage, FRAMES) || {};
+    delete all[size];
+    for (const old of Object.keys(all).slice(0, -5)) delete all[old]; // (the last six sizes)
+    all[size] = { bands, slide: box(stage), cw: view.config.width, ch: view.config.height, bg: getComputedStyle(stage).backgroundColor,
+      title: style ? [...box(name), style.font, style.whiteSpace] : null };
+    try { localStorage.setItem(FRAMES, JSON.stringify(all)); } catch (error) { /* not remembered, then */ }
+  }
+  function handOver() {
+    const view = window.SlideDeck;
+    if (!view || !root.classList.contains("deck-ready")) return;
+    const deck = view.deck, at = view.here(), slide = deck.slides[at];
+    // (A picture's number is the slide's place among those shown. By its address alone: the server answers with the
+    // picture of the slide as it is now, or none.)
+    const n = deck.slides.slice(0, at + 1).filter((s) => !s.hidden).length;
+    const stage = document.querySelector("body > .reveal");
+    try {
+      sessionStorage.setItem(HAND, JSON.stringify({ from: "editor", t: Date.now(), name: deck.name || "/" + deck.lone, id: talk, title: (document.querySelector(".edit-bar .ws-talk") || {}).textContent || "",
+        w: view.config.width, h: view.config.height, at, bg: stage ? getComputedStyle(stage).backgroundColor : "", pic: deck.name && slide && !slide.hidden ? `/thumbnails/${q(deck.name)}/${n}.png` : "" }));
+    } catch (error) { /* no storage */ }
+  }
+  const watch = new MutationObserver(() => {
+    if (!root.classList.contains("deck-ready") && !root.classList.contains("deck-failed")) return;
+    watch.disconnect();
+    first.remove();
+    setTimeout(keepFrame, 1500);
+  });
+  watch.observe(root, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("pagehide", () => { keepFrame(); handOver(); });
+})();
 // fittext.js: Fit text, for a group (Benjamin, 2026-12-03). Resizing a group never changes its
 // type size by itself; this button does, when asked: every text in the group is made as large or as
 // small as lets all of it fit, each text in its own box and all of it inside the group, with their
@@ -20761,6 +20997,7 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
 <link rel="alternate icon" type="image/png" sizes="32x32" href="/core/icons/editor.png">
 <!-- deck.css first: its first line names the cascade's layers in their order; reveal.js's own CSS goes in the lowest.
      The editor's own CSS after it is in no layer: its marks on the slide win over everything the slide draws. -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/core/fonts/Cantarell-VF.woff2">
 <link rel="stylesheet" href="/theme/deck.css">
 <link rel="stylesheet" href="/vendor/reveal.js/dist/reset.css?layer=vendor">
 <link rel="stylesheet" href="/vendor/reveal.js/dist/reveal.css?layer=vendor">
@@ -20768,6 +21005,7 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
 <link rel="stylesheet" href="/core/chrome-user.css">
 <link rel="stylesheet" href="/core/picker.css">
 <link rel="stylesheet" href="/editor/editor.css">
+<link rel="stylesheet" href="/editor/first.css">
 <link rel="stylesheet" href="/editor/workspace.css">
 <link rel="stylesheet" href="/editor/layout.css">
 <link rel="stylesheet" href="/editor/text.css">
@@ -20791,6 +21029,8 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
 <!-- The editor page: /editor/?talk=<name>[&slide=<path>] works on a presentation, and
      /editor/?slide=<path> on one slide of the library by itself. Its files are in this folder;
      it shares core/core.js with the other pages and theme/deck.js, which draws the talk. -->
+<!-- (first.js: the frame drawn at once, before the scripts after it have run) -->
+<script src="/editor/first.js"></script>
 <script src="/vendor/reveal.js/dist/reveal.js"></script>
 <script src="/core/core.js"></script>
 <script src="/core/fuzzy.js"></script>
@@ -22665,6 +22905,14 @@ window.SlideLive = (() => {
 (() => {
   const params = new URLSearchParams(location.search);
   const talk = params.get("talk") || "", slide = params.get("slide") || "";
+  // The editor's own parts, in the order they run (start() below).
+  // The tools, a file per type of thing (tools/): after editor.js (the host they act through) and the surfaces whose
+  // helpers they use (toolbar.js, menubar.js); each registers its own (tools.js).
+  const tools = ["file", "edit", "view", "insert", "slide", "text", "box", "shape", "picture", "media", "table", "chart", "equation", "code", "group", "arrange", "help", "notes"].map((name) => `tools/${name}.js`);
+  // (core/colour.js first: the one colour picker, shared with Preferences.)
+  const FILES = ["/core/colour.js", "/core/picker.js", "/core/looks-forms.js", "/core/registry.js", "/core/icons.js", "/core/bar.js", "/core/menu.js", ...["ask.js", "tools.js", "toolbar.js","text.js", "fontpick.js", "draw.js", "tables.js", "painter.js", "maths.js", "slidetext.js", "placement.js", "overflow.js", "savestatus.js", "several.js", "editor.js", "manuscript.js", "outline.js", "cite.js", "menubar.js", "contextmenu.js", "customize.js", ...tools, "matching.js", "panel.js", "zoom.js", "workspace.js", "phone.js", "overlay.js", "edge.js","footer.js", "comments.js", "uses.js", "older.js", "smartpaste.js", "richpaste.js", "live.js", "builds.js", "areas.js", "crop.js", "quickinsert.js", "fittext.js", "looks-mode.js", ...(talk ? [] : ["alone.js"])].map((file) => "/editor/" + file)];
+  // Fetched from now on (2026-12-29), while the presentation is asked for and drawn: they are there when start() runs them.
+  for (const file of FILES) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: file }));
   window.SLIDE_HOST = {
     app: "editor",
     talk,
@@ -22683,11 +22931,7 @@ window.SlideLive = (() => {
       const ordered = (src) => core.load(src, true);
       // (chat.js's start opens it as it was left: the preference editor.chat.open.)
       const chatOpen = talk && core.pref("editor.chat.open", false) === true;
-      // The tools, a file per type of thing (tools/): after editor.js (the host they act through) and the surfaces whose
-      // helpers they use (toolbar.js, menubar.js); each registers its own (tools.js).
-      const tools = ["file", "edit", "view", "insert", "slide", "text", "box", "shape", "picture", "media", "table", "chart", "equation", "code", "group", "arrange", "help", "notes"].map((name) => `tools/${name}.js`);
-      // (core/colour.js first: the one colour picker, shared with Preferences.)
-      await Promise.all(["/core/colour.js", "/core/picker.js", "/core/looks-forms.js", "/core/registry.js", "/core/icons.js", "/core/bar.js", "/core/menu.js", ...["ask.js", "tools.js", "toolbar.js","text.js", "fontpick.js", "draw.js", "tables.js", "painter.js", "maths.js", "slidetext.js", "placement.js", "overflow.js", "savestatus.js", "several.js", "editor.js", "manuscript.js", "outline.js", ...(chatOpen ? ["chat.js"] : []), "cite.js", "menubar.js", "contextmenu.js", "customize.js", ...tools, "matching.js", "panel.js", "zoom.js", "workspace.js", "phone.js", "overlay.js", "edge.js","footer.js", "comments.js", "uses.js", "older.js", "smartpaste.js", "richpaste.js", "live.js", "builds.js", "areas.js", "crop.js", "quickinsert.js", "fittext.js", "looks-mode.js", ...(talk ? [] : ["alone.js"])].map((file) => "/editor/" + file)].map(ordered));
+      await Promise.all(FILES.flatMap((file) => (file === "/editor/cite.js" && chatOpen ? ["/editor/chat.js", file] : [file])).map(ordered));
       await window.SlideWorkspace.start();
     },
   };
@@ -36350,6 +36594,11 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .edit-ui button.ws-present { background-position: left top; }
 .edit-ui button.ws-present-more { background-position: right top; }
 .ws-single { background: #000; }
+/* Its box (what goes full screen), and the slide's picture over the viewer until the viewer has drawn the slide
+   (workspace.js, standIn). Made before the click it waits out of sight: nothing of it is seen or reached. */
+.ws-single-box { position: fixed; inset: 0; z-index: 90; background: #000; }
+.ws-single-box.ws-waiting { visibility: hidden; pointer-events: none; }
+.ws-single-pic { position: absolute; inset: 0; z-index: 91; background: #000; pointer-events: none; }
 
 /* While the talk is shown in its own window, the presenter page lies over this one in a frame. */
 .ws-presenter { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90; background: var(--ui-sunken); }
@@ -37210,6 +37459,124 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
   const askFirst = () => core.pref("editor.autosave", true) === false && window.SlideEditor.state().on;
   // The toast after presenting; `resume` starts it again at the slide, the clock going on.
   const ended = (n, seconds, resume) => api.toast(core.presented(n, seconds, () => { document.querySelector(".edit-toast").hidden = true; resume(); }), false, 8000);
+  // ---- Presenting starts at once (2026-12-29: docs/DECISIONS.md)
+  // Its first slide's picture is shown in the click's own instant, where the viewer will draw the slide (black around
+  // it, with reveal.js's margin; reveal.js rounds its scale to hundredths, so the slide may then be up to half a percent larger), until the viewer says it has drawn it. A slide
+  // whose picture is not drawn yet shows black. `n`: the slide's place among those shown, from 0.
+  const margin = () => {
+    if (getComputedStyle(document.documentElement).getPropertyValue("--deck-frame").trim() === "1") return 0; // (a theme with a frame fills the window: deck.js)
+    const m = deck.reveal && "margin" in deck.reveal ? Number(deck.reveal.margin) : 0.04;
+    return m >= 0 && m < 0.5 ? m : 0.04;
+  };
+  // (Fetched once and shown from memory: asked for when Present is about to be pressed (makeReady), so the click has
+  // it at hand, else in the click; kept for 20 seconds.)
+  const pictures = new Map();
+  function pictureOf(n) {
+    let kept = pictures.get(n);
+    if (!kept || Date.now() - kept.at > 20000) {
+      if (kept) kept.url.then((url) => url && URL.revokeObjectURL(url));
+      kept = { at: Date.now(), url: fetch(core.urls.thumb(deck.name, n + 1), { cache: "no-store" }).then((answer) => (answer.status === 200 ? answer.blob() : null))
+        .then((blob) => (blob && blob.size ? URL.createObjectURL(blob) : ""), () => "") };
+      pictures.set(n, kept);
+    }
+    return kept.url;
+  }
+  function standIn(n, into) {
+    const image = into.ownerDocument.createElement("img");
+    image.alt = "";
+    Object.assign(image.style, { position: "absolute", left: margin() * 50 + "%", top: margin() * 50 + "%", width: (1 - margin()) * 100 + "%", height: (1 - margin()) * 100 + "%", objectFit: "contain", visibility: "hidden" });
+    pictureOf(n).then((url) => { if (!url) { image.remove(); return; } image.onload = () => { image.style.visibility = ""; }; image.onerror = () => image.remove(); image.src = url; });
+    into.append(image);
+    return image;
+  }
+  // Made ready before the click. Where the browser's own server answers (hosted), what the viewer will ask for is asked
+  // for when the pointer rests on Present or a finger touches it, and kept there for five seconds (serve.js, X-Warm);
+  // and for "on this screen only" the viewer itself is loaded out of sight, at the slide it would start on, so the click
+  // only has to show it. One at most; it takes no keys and plays nothing (`&warm`: theme/deck.js). It is thrown away
+  // after 20 seconds, when this page is put away, and never shown when the slide is another one or the files have
+  // changed since it was made (X-Files, asked again before it is shown).
+  const hosted = typeof window.SLIDE_BASE === "string";
+  const KEEP = 20000;
+  let made = null; // {box, frame, from, files, ready, timer}
+  const filesNow = () => fetch("/api/server", { cache: "no-store" }).then((answer) => answer.headers.get("X-Files"), () => null);
+  const singleBox = () => {
+    const frame = el("iframe", { className: "edit-ui ws-ui ws-presenter ws-single", title: "The presentation, on this screen only" });
+    frame.allow = "fullscreen";
+    return el("div", { className: "edit-ui ws-ui ws-single-box" }, frame);
+  };
+  // (After 20 seconds unused it goes; with the preference to keep it ready, below, it stays while this page is in view.)
+  const expire = () => { if (made && keepReady && keepsReady() && !document.hidden) made.timer = setTimeout(expire, KEEP); else dropReady(); };
+  function dropReady() {
+    if (!made) return;
+    clearTimeout(made.timer);
+    made.box.remove();
+    made = null;
+  }
+  // The viewer made ahead for a start at `from`, taken out of waiting: the caller shows it. None when it is for another slide.
+  function takeReady(from) {
+    if (!made) return null;
+    const kept = made;
+    if (kept.from !== from) { dropReady(); return null; }
+    clearTimeout(kept.timer);
+    made = null;
+    return kept;
+  }
+  // (A slide with a film, a sound or a page in it is never made ahead: nothing may play out of sight.)
+  const quiet = (slide) => !!slide && !/<(video|audio|iframe|embed|object)\b|data-autoplay|data-events|youtu/i.test(slide.text || "");
+  const startOf = (fromStart) => { const shown = deck.slides.map((s, i) => i).filter((i) => !deck.slides[i].hidden); return { shown, from: fromStart ? 0 : Math.max(0, shown.findIndex((i) => i >= view.here())) }; };
+  const asks = (mode) => (mode === "single" ? [`/api/deck/${encodeURIComponent(deck.name)}`]
+    : [`/api/deck/${encodeURIComponent(deck.name)}`, `/api/deck/${encodeURIComponent(deck.name)}?edit=1`, `/api/talk/${encodeURIComponent(deck.name)}`, `/api/talk/${encodeURIComponent(deck.name)}?all=1`, "/api/presentations"]);
+  let warmedAt = 0;
+  // `mode`: "cockpit" or "single"; `fromStart` as the button would start it; `frame`: also load the viewer out of sight.
+  async function makeReady(mode, fromStart, frame) {
+    if (!hosted || lone || speaking || document.hidden || document.querySelector(".ws-single-box:not(.ws-waiting)") || (mode !== "single" && mode !== "cockpit")) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    const now = window.SlideEditor.state();
+    if (now.dirty || now.typing) return; // (it will be saved first, and what is made now would be of the files before)
+    const { shown, from } = startOf(fromStart);
+    if (!shown.length) return;
+    pictureOf(from);
+    if (Date.now() - warmedAt > 3000) { warmedAt = Date.now(); for (const path of asks(mode)) fetch(path, { cache: "no-store", headers: { "X-Warm": "1" } }).catch(() => {}); }
+    if (!frame || mode !== "single" || !quiet(deck.slides[shown[from]])) return;
+    if (made && made.from === from) {
+      // (The one there is kept longer, unless the files have changed since it was made.)
+      const kept = made;
+      clearTimeout(kept.timer);
+      kept.timer = setTimeout(expire, KEEP);
+      if (kept.files === await filesNow() || made !== kept) return;
+    }
+    dropReady();
+    const mine = made = { box: singleBox(), from, files: null, ready: false, timer: setTimeout(expire, KEEP) };
+    mine.frame = mine.box.firstChild;
+    mine.box.classList.add("ws-waiting");
+    mine.box.inert = true;
+    mine.files = await filesNow();
+    if (made !== mine) return;
+    if (mine.files === null) { dropReady(); return; }
+    mine.frame.src = core.urls.single(deck.name, from).replace("?single", "?single&warm");
+    document.body.append(mine.box);
+  }
+  window.addEventListener("message", (event) => {
+    if (!made || !window.SlideSanitize.fromOurs(event, [made.frame.contentWindow])) return;
+    try { const data = JSON.parse(event.data); if (data && data.namespace === "deck-single" && data.kind === "ready") made.ready = true; } catch (error) { /* not ours */ }
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) dropReady(); });
+  // The preference presenter.keep_ready (off unless chosen; never on a phone): once the presentation was shown on this
+  // screen, the viewer is made ready again a second after each change is saved, while this page is in view.
+  let keepReady = null, keeping = null;
+  const keepsReady = () => !phone() && core.pref("presenter.keep_ready", false) === true;
+  function keptReady(fromStart) {
+    if (!keepsReady() || !window.PerformanceObserver) return;
+    keepReady = { fromStart };
+    const again = () => { clearTimeout(keeping); keeping = setTimeout(async () => { if (!keepsReady() || document.hidden) return; if (made && made.files !== await filesNow()) dropReady(); if (!made) makeReady("single", keepReady.fromStart, true); }, 1000); };
+    if (!keepReady.watch) {
+      // (Whatever this page asks of the server may have been a save: looked at a second after the last of them.)
+      keepReady.watch = new PerformanceObserver((list) => { if (list.getEntries().some((entry) => /\/api\/(?!server|preferences\/version)/.test(entry.name))) again(); });
+      keepReady.watch.observe({ type: "resource" });
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) again(); });
+    }
+    again();
+  }
   // `again`: {at: the slide's place among all slides, clock: the seconds already run}, from Resume.
   function presentNow(fromStart, again) {
     if (lone) { api.toast("This slide is open by itself. Open a presentation that shows it to present."); return; }
@@ -37230,6 +37597,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     // Told apart in a meeting app's share list: this window is the presenter view's now, the other the audience's.
     const name = document.title;
     try { win.document.title = "Audience View: " + name; } catch (error) { /* its page sets it */ }
+    dropReady();
     document.title = "Presenter View: " + name;
     const pipe = core.channel(deck.name);
     function end(place) {
@@ -37261,7 +37629,9 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     saveFirst().then((saved) => {
       if (!speaking || speaking.win !== win) return;
       if (!saved) { end(-1); return; } // Cancel, or a save that failed (it said so): the editor stays where it is
-      win.location.replace(core.urls.audience(deck.name, from));
+      // (&pic: the window's own page shows the slide's picture, with this margin, until it has drawn the slide: viewer.js.
+      // An empty window is replaced by its page within a frame or two, too soon for a picture put into it here.)
+      win.location.replace(core.urls.audience(deck.name, from).replace("?audience", "?audience&pic=" + margin()));
       frame.src = core.urls.presenter(deck.name, from, true, more);
       document.body.append(frame);
       document.documentElement.classList.add("presenting");
@@ -37272,7 +37642,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
   // view and no second window. Leaving full screen (Esc), or Esc where full screen was refused,
   // brings the editor back on the slide where the talk stopped.
   function singleNow(fromStart, asked, again) {
-    if (lone || speaking || document.querySelector(".ws-single")) return;
+    if (lone || speaking || document.querySelector(".ws-single-box:not(.ws-waiting)")) return;
     // Saving by hand asks its question first, on the editor (full screen is then refused: the
     // presentation is shown over the page, Esc leaves); saving by itself saves while it opens.
     const now = window.SlideEditor.state();
@@ -37281,15 +37651,37 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     if (!shown.length) { api.toast("Every slide of this presentation is hidden: there is nothing to present.", true); return; }
     const from = again ? Math.max(0, shown.indexOf(again.at)) : fromStart ? 0 : Math.max(0, shown.findIndex((i) => i >= view.here()));
     const began = Date.now() - (again ? again.clock * 1000 : 0);
-    const frame = el("iframe", { className: "edit-ui ws-ui ws-presenter ws-single", title: "The presentation, on this screen only" });
-    saveFirst().then((saved) => { if (!frame.isConnected) return; if (saved) frame.src = core.urls.single(deck.name, from); else leave(); });
-    frame.allow = "fullscreen";
+    // The viewer in its box, the slide's picture over it until the viewer has drawn the slide. Made ahead for this
+    // slide (makeReady): that one, shown once the files are known to be as they were when it was made; else loaded now.
+    const kept = again ? (dropReady(), null) : takeReady(from);
+    const box = kept ? kept.box : singleBox(), frame = box.firstChild;
+    const picture = el("div", { className: "ws-single-pic" });
+    picture.setAttribute("aria-hidden", "true");
+    standIn(from, picture);
+    box.append(picture);
+    box.classList.remove("ws-waiting");
+    box.inert = false;
+    let drawn = !!(kept && kept.ready), cleared = false;
+    const show = () => { if (!drawn || !cleared || !picture.isConnected) return; picture.remove(); try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ } };
+    saveFirst().then(async (saved) => {
+      if (!frame.isConnected) return;
+      if (!saved) { leave(); return; }
+      if (kept && window.SlideEditor.state().dirty === false && kept.files !== null && kept.files === await filesNow()) {
+        if (!frame.isConnected) return;
+        cleared = true;
+        frame.contentWindow.postMessage(JSON.stringify({ namespace: "deck-single", kind: "go" }), location.origin);
+        show();
+        return;
+      }
+      drawn = false; cleared = true;
+      frame.src = core.urls.single(deck.name, from);
+    });
     let went = false;
     const leave = () => {
       if (!frame.isConnected) return;
       let at = -1;
       try { at = shown[frame.contentWindow.Reveal.getIndices().h]; } catch (error) { /* not drawn yet */ }
-      frame.remove();
+      box.remove();
       document.removeEventListener("fullscreenchange", changed);
       window.removeEventListener("message", heard);
       document.documentElement.classList.remove("presenting");
@@ -37298,6 +37690,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       ui.list.focus();
       const clock = Math.floor((Date.now() - began) / 1000);
       if (at >= 0) ended(shown.indexOf(at) + 1, clock, () => singleNow(false, false, { at, clock }));
+      keptReady(fromStart);
     };
     const changed = () => { if (document.fullscreenElement) went = true; else if (went) leave(); };
     const heard = (event) => {
@@ -37305,13 +37698,14 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       let data = null;
       try { data = JSON.parse(event.data); } catch (error) { return; }
       if (data && data.namespace === "deck-single" && data.kind === "leave") leave();
+      else if (data && data.namespace === "deck-single" && data.kind === "ready") { drawn = true; show(); }
     };
     document.addEventListener("fullscreenchange", changed);
     window.addEventListener("message", heard);
-    document.body.append(frame);
+    if (!box.isConnected) document.body.append(box); // (one made ahead is there already, unless the click came before it was)
     document.documentElement.classList.add("presenting");
     // Asked for in the same instant as the click or key, or the browser refuses it.
-    if (frame.requestFullscreen) frame.requestFullscreen().catch(() => { /* refused: shown over the page, Esc leaves */ });
+    if (box.requestFullscreen) box.requestFullscreen().catch(() => { /* refused: shown over the page, Esc leaves */ });
     frame.addEventListener("load", () => { try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ } });
   }
   // Study mode in a new tab, at the slide being worked on.
@@ -37393,6 +37787,24 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     ]), "ws-here ws-present-more");
     first.setAttribute("aria-label", "More ways to present");
     first.setAttribute("aria-haspopup", "menu");
+    // Before the click (makeReady above): the pointer resting on Present, the keys reaching it, a finger on it. Under
+    // the pointer or a finger the viewer itself is loaded too; ▾ and its entries ask only for what both ways need.
+    {
+      let resting = null;
+      const mode = () => (DEFAULT() === "single" ? "single" : "cockpit");
+      present.addEventListener("pointerenter", (event) => { if (event.pointerType !== "touch") resting = setTimeout(() => makeReady(mode(), true, true), 80); });
+      present.addEventListener("pointerleave", () => clearTimeout(resting));
+      present.addEventListener("touchstart", () => makeReady(mode(), true, true), { passive: true });
+      present.addEventListener("focus", () => makeReady(mode(), true, false));
+      for (const kind of ["pointerenter", "focus", "touchstart"]) first.addEventListener(kind, () => makeReady(mode(), true, false), { passive: true });
+      document.addEventListener("pointerover", (event) => {
+        const entry = event.target.closest && event.target.closest('[data-tool^="present"]');
+        if (entry && !/study|read|export/.test(entry.dataset.tool)) makeReady(/single/.test(entry.dataset.tool) ? "single" : "cockpit", false, false);
+      }, { passive: true });
+      // (For the keys, F5 with nothing under the pointer: the viewer's own files are in the browser's keeping a few
+      // seconds after the editor opened, when it has nothing else to do.)
+      if (hosted && navigator.serviceWorker && navigator.serviceWorker.controller) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage("slide-deck:warm")), 3000);
+    }
     // Present and its ▾ as one button: the accent's diagonal gradient laid across both (--ws-split, their width
     // together, workspace.css), not one on each; side by side only (a phone's bar may part them).
     const split = () => {
@@ -38102,6 +38514,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
 <script src="/library/tab.js"></script>
 <script src="/library/shared.js"></script>
 <script src="/library/library.js"></script>
+<script src="/library/warm.js"></script>
 </body>
 </html>
 (() => {
@@ -41496,6 +41909,94 @@ button.borrowed-update:hover { background: var(--panel); }
 
   window.SlideTab = { define, show, address, words, hooks, results, item, listed, paint, menu, more, menuOn, as, switcher, make: (id) => tabs.get(id || now).make, now: () => now, picked: (id) => tabs.get(id).picked, open: (id) => open(tabs.get(id)) };
 })();
+// warm.js: the editor made ready before the click (2026-12-29). When the pointer rests on a presentation, when one is
+// selected or reached with the keys, or a finger touches it, what the editor will ask for first is asked for now (the
+// presentation, the looks, the fonts: app/server/serve.js keeps such an answer for five seconds, X-Warm), and what
+// this page knows of the presentation is handed over for the editor's first frame (editor/first.js): its title, its
+// size, the picture of its first slide and the list's first rows. Nothing is written by any of it, and nothing is
+// asked for where the browser is told to save data. This file listens on the whole page; no other file knows of it.
+(() => {
+  if (typeof window.SLIDE_BASE !== "string") return; // (the answers are kept by the browser's own server)
+  if (navigator.connection && navigator.connection.saveData) return;
+  const HAND = "slide-deck-handover", REST = 80, AGAIN = 3000, ROWS = 12;
+  const q = encodeURIComponent;
+  const ask = (path) => fetch(path, { cache: "no-store", headers: { "X-Warm": "1" } });
+  const asked = new Map(); // a presentation's id or name → when it was asked for, and what the editor is handed
+  let code = 0;
+
+  // The editor's own files (the worker fetches what it has not yet), and what every opening asks for.
+  function warmCode() {
+    if (Date.now() - code < AGAIN) return;
+    code = Date.now();
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("slide-deck:warm");
+    ask("/api/looks").catch(() => {});
+    ask("/api/fonts").catch(() => {});
+  }
+  const hand = (talk) => {
+    const kept = asked.get(talk);
+    if (!kept || !kept.over) return;
+    try { sessionStorage.setItem(HAND, JSON.stringify({ ...kept.over, t: Date.now() })); } catch (error) { /* no storage: the editor draws its frame without */ }
+  };
+  // What the editor is handed: the list's first rows as its outline has them (a slide: its picture, hidden or not; a
+  // section: its name and what it holds). A picture's number is the slide's place among those shown.
+  function handOver(talk, deck) {
+    let i = 0, shown = 0;
+    const picture = (hidden) => (hidden ? "" : `/thumbnails/${q(deck.name)}/${shown}.png`);
+    const level = (items) => {
+      const out = [];
+      for (const item of items || []) {
+        if (i >= ROWS) break;
+        if (item && Array.isArray(item.items)) { out.push(["c", String(item.chapter || ""), level(item.items)]); continue; }
+        const hidden = !!((deck.slides[i] || {}).hidden || (item && item.hidden));
+        i += 1;
+        if (!hidden) shown += 1;
+        out.push(["s", picture(hidden), hidden ? 1 : 0]);
+      }
+      return out;
+    };
+    const list = level(deck.outline), size = deck.reveal || {}, first = deck.slides[0];
+    return { from: "library", id: talk, name: deck.name, title: deck.title || "", count: deck.slides.length, w: Number(size.width) || 1280, h: Number(size.height) || 720, at: 0,
+      pic: first && !first.hidden ? `/thumbnails/${q(deck.name)}/1.png` : "", list };
+  }
+  function warm(talk, plain) {
+    warmCode();
+    const kept = asked.get(talk);
+    if (kept && Date.now() - kept.at < AGAIN) { if (plain) hand(talk); return; }
+    const mine = { at: Date.now(), over: kept ? kept.over : null };
+    asked.set(talk, mine);
+    ask(`/api/deck/${q(talk)}?edit=1&editor=1`).then((answer) => (answer.ok ? answer.json() : null)).then((deck) => {
+      if (!deck || !Array.isArray(deck.slides)) return;
+      mine.over = handOver(talk, deck);
+      // (Handed over as soon as it is known: an opening from the ⋯ menu or with Enter finds it too. Only for an opening
+      // at the presentation's start: a link to one of its slides opens there.)
+      if (plain && asked.get(talk) === mine) hand(talk);
+    }).catch(() => {});
+  }
+
+  // What under the pointer, the focus or the finger opens the editor: a link to it, or the thing of the list that holds one.
+  function target(node) {
+    if (!node || !node.closest) return null;
+    if (node.closest("#new, #fab")) return { code: true };
+    const link = node.closest('a[href*="editor/?talk="]') || (node.closest(".pickable") || { querySelector: () => null }).querySelector('a[href*="editor/?talk="]');
+    if (!link) return null;
+    let params = null;
+    try { params = new URL(link.href).searchParams; } catch (error) { return null; }
+    return params.get("talk") ? { talk: params.get("talk"), plain: !params.has("slide"), key: link.getAttribute("href") } : null;
+  }
+  const go = (found) => { if (found.code) warmCode(); else warm(found.talk, found.plain); };
+  let resting = null, over = "";
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const found = target(event.target), key = found ? found.key || "new" : "";
+    if (key === over) return;
+    over = key;
+    clearTimeout(resting);
+    if (found) resting = setTimeout(() => go(found), REST);
+  }, { passive: true });
+  for (const kind of ["focusin", "pointerdown", "touchstart"]) {
+    document.addEventListener(kind, (event) => { const found = target(event.target); if (found) go(found); }, { passive: true, capture: true });
+  }
+})();
 // annotate.js: marking on the slides while presenting. A laser pointer, a pen, arrows,
 // rectangles and ellipses, numbered markers, an eraser, undo and clear, in six colours or one's own, any width from
 // thin to thick and three line types. deck.js fetches this file the first time a tool is asked for (its key, or the
@@ -44213,6 +44714,11 @@ window.SlideShapes = (() => {
     // A video or sound set to start with its slide (data-autoplay) starts only where the slide is shown to an audience or a
     // reader: never while it is edited (its second click plays it there), nor in a speaker view's preview.
     if (workspace || receiver) config.autoPlayMedia = false;
+    // Loaded out of sight before Present is pressed (viewer.js, &warm; the editor's makeReady): nothing starts by itself
+    // until the editor says go, which is when it is shown.
+    const waiting = !!(host && host.warm);
+    const autoPlay = config.autoPlayMedia;
+    if (waiting) config.autoPlayMedia = false;
     root.style.setProperty("--slide-width", config.width + "px");
     root.style.setProperty("--slide-height", config.height + "px");
     // The slide's size (the presentation's "size", format SPEC): its proportions for the pages' frames (Presenter,
@@ -45651,6 +46157,17 @@ window.SlideShapes = (() => {
         }
       }, true);
       if (host && host.single) root.classList.add("deck-single");
+    }
+    if (host && host.single && window.parent !== window) {
+      // The editor around this page: told when the slide is drawn (it shows the slide's picture until then), and
+      // heard when a presentation loaded ahead is shown.
+      if (waiting) window.addEventListener("message", (event) => {
+        const data = window.SlideSanitize.fromOurs(event, [window.parent]) && parsed(event);
+        if (!data || data.namespace !== "deck-single" || data.kind !== "go") return;
+        window.Reveal.configure({ autoPlayMedia: autoPlay === undefined ? null : autoPlay });
+        window.focus();
+      });
+      tell(window.parent, { namespace: "deck-single", kind: "ready" });
     }
     root.classList.add("deck-ready");
     window.deckReadyAt = performance.now();
@@ -53956,6 +54473,23 @@ html.st-full .st-slot .deck-controls { display: none; }
     need,
   };
 
+  // The audience's window opened by the editor (&pic=<reveal.js's margin there>): the picture of the slide it opens on,
+  // as the library has it, on black where the slide will be, until the slide is drawn. No picture yet: black.
+  if (live && params.has("audience") && params.has("pic")) {
+    const n = Number((/^#\/(\d+)/.exec(location.hash) || [])[1]) || 0, m = Math.min(0.4, Math.max(0, Number(params.get("pic")) || 0));
+    const box = document.createElement("div"), image = new Image();
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;inset:0;z-index:1000;background:#000";
+    image.alt = "";
+    image.style.cssText = `position:absolute;left:${m * 50}%;top:${m * 50}%;width:${(1 - m) * 100}%;height:${(1 - m) * 100}%;object-fit:contain`;
+    image.onerror = () => image.remove();
+    image.src = `/thumbnails/${q(talk)}/${n + 1}.png`;
+    box.append(image);
+    document.body.append(box);
+    const drawn = new MutationObserver(() => { if (/\bdeck-(ready|failed)\b/.test(root.className)) { drawn.disconnect(); box.remove(); } });
+    drawn.observe(root, { attributes: true, attributeFilter: ["class"] });
+  }
+
   // ---------------------------------------------------------------- start the mode
   if (mode === "present") {
     // The cockpit draws no talk itself (its previews and the audience's window do).
@@ -53971,7 +54505,8 @@ html.st-full .st-slot .deck-controls { display: none; }
     window.SLIDE_HOST = { app: "study", talk, reading: "student", api: live ? `/api/deck/${q(talk)}?read=1` : null,
       start: async (view) => { await loading; window.SlideReading.start(view); } };
   } else if (mode === "single") {
-    window.SLIDE_HOST = { app: "single", talk, single: true };
+    // (&warm: loaded out of sight by the editor before Present is pressed; theme/deck.js plays nothing until told to go.)
+    window.SLIDE_HOST = { app: "single", talk, single: true, warm: params.has("warm") && window.parent !== window };
   } else if (mode === "measure") {
     // The talk with every slide's things keyed (GET /api/measure), measured once drawn (window.SlideMeasure).
     window.SLIDE_HOST = { app: "measure", talk, api: `/api/measure?deck=${q(talk)}`,

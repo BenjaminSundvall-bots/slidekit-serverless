@@ -107,6 +107,23 @@
     need,
   };
 
+  // The audience's window opened by the editor (&pic=<reveal.js's margin there>): the picture of the slide it opens on,
+  // as the library has it, on black where the slide will be, until the slide is drawn. No picture yet: black.
+  if (live && params.has("audience") && params.has("pic")) {
+    const n = Number((/^#\/(\d+)/.exec(location.hash) || [])[1]) || 0, m = Math.min(0.4, Math.max(0, Number(params.get("pic")) || 0));
+    const box = document.createElement("div"), image = new Image();
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;inset:0;z-index:1000;background:#000";
+    image.alt = "";
+    image.style.cssText = `position:absolute;left:${m * 50}%;top:${m * 50}%;width:${(1 - m) * 100}%;height:${(1 - m) * 100}%;object-fit:contain`;
+    image.onerror = () => image.remove();
+    image.src = `/thumbnails/${q(talk)}/${n + 1}.png`;
+    box.append(image);
+    document.body.append(box);
+    const drawn = new MutationObserver(() => { if (/\bdeck-(ready|failed)\b/.test(root.className)) { drawn.disconnect(); box.remove(); } });
+    drawn.observe(root, { attributes: true, attributeFilter: ["class"] });
+  }
+
   // ---------------------------------------------------------------- start the mode
   if (mode === "present") {
     // The cockpit draws no talk itself (its previews and the audience's window do).
@@ -122,7 +139,8 @@
     window.SLIDE_HOST = { app: "study", talk, reading: "student", api: live ? `/api/deck/${q(talk)}?read=1` : null,
       start: async (view) => { await loading; window.SlideReading.start(view); } };
   } else if (mode === "single") {
-    window.SLIDE_HOST = { app: "single", talk, single: true };
+    // (&warm: loaded out of sight by the editor before Present is pressed; theme/deck.js plays nothing until told to go.)
+    window.SLIDE_HOST = { app: "single", talk, single: true, warm: params.has("warm") && window.parent !== window };
   } else if (mode === "measure") {
     // The talk with every slide's things keyed (GET /api/measure), measured once drawn (window.SlideMeasure).
     window.SLIDE_HOST = { app: "measure", talk, api: `/api/measure?deck=${q(talk)}`,

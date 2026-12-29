@@ -110,6 +110,11 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .edit-ui button.ws-present { background-position: left top; }
 .edit-ui button.ws-present-more { background-position: right top; }
 .ws-single { background: #000; }
+/* Its box (what goes full screen), and the slide's picture over the viewer until the viewer has drawn the slide
+   (workspace.js, standIn). Made before the click it waits out of sight: nothing of it is seen or reached. */
+.ws-single-box { position: fixed; inset: 0; z-index: 90; background: #000; }
+.ws-single-box.ws-waiting { visibility: hidden; pointer-events: none; }
+.ws-single-pic { position: absolute; inset: 0; z-index: 91; background: #000; pointer-events: none; }
 
 /* While the talk is shown in its own window, the presenter page lies over this one in a frame. */
 .ws-presenter { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90; background: var(--ui-sunken); }

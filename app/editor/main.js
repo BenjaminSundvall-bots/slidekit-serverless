@@ -8,6 +8,14 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const talk = params.get("talk") || "", slide = params.get("slide") || "";
+  // The editor's own parts, in the order they run (start() below).
+  // The tools, a file per type of thing (tools/): after editor.js (the host they act through) and the surfaces whose
+  // helpers they use (toolbar.js, menubar.js); each registers its own (tools.js).
+  const tools = ["file", "edit", "view", "insert", "slide", "text", "box", "shape", "picture", "media", "table", "chart", "equation", "code", "group", "arrange", "help", "notes"].map((name) => `tools/${name}.js`);
+  // (core/colour.js first: the one colour picker, shared with Preferences.)
+  const FILES = ["/core/colour.js", "/core/picker.js", "/core/looks-forms.js", "/core/registry.js", "/core/icons.js", "/core/bar.js", "/core/menu.js", ...["ask.js", "tools.js", "toolbar.js","text.js", "fontpick.js", "draw.js", "tables.js", "painter.js", "maths.js", "slidetext.js", "placement.js", "overflow.js", "savestatus.js", "several.js", "editor.js", "manuscript.js", "outline.js", "cite.js", "menubar.js", "contextmenu.js", "customize.js", ...tools, "matching.js", "panel.js", "zoom.js", "workspace.js", "phone.js", "overlay.js", "edge.js","footer.js", "comments.js", "uses.js", "older.js", "smartpaste.js", "richpaste.js", "live.js", "builds.js", "areas.js", "crop.js", "quickinsert.js", "fittext.js", "looks-mode.js", ...(talk ? [] : ["alone.js"])].map((file) => "/editor/" + file)];
+  // Fetched from now on (2026-12-29), while the presentation is asked for and drawn: they are there when start() runs them.
+  for (const file of FILES) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: file }));
   window.SLIDE_HOST = {
     app: "editor",
     talk,
@@ -26,11 +34,7 @@
       const ordered = (src) => core.load(src, true);
       // (chat.js's start opens it as it was left: the preference editor.chat.open.)
       const chatOpen = talk && core.pref("editor.chat.open", false) === true;
-      // The tools, a file per type of thing (tools/): after editor.js (the host they act through) and the surfaces whose
-      // helpers they use (toolbar.js, menubar.js); each registers its own (tools.js).
-      const tools = ["file", "edit", "view", "insert", "slide", "text", "box", "shape", "picture", "media", "table", "chart", "equation", "code", "group", "arrange", "help", "notes"].map((name) => `tools/${name}.js`);
-      // (core/colour.js first: the one colour picker, shared with Preferences.)
-      await Promise.all(["/core/colour.js", "/core/picker.js", "/core/looks-forms.js", "/core/registry.js", "/core/icons.js", "/core/bar.js", "/core/menu.js", ...["ask.js", "tools.js", "toolbar.js","text.js", "fontpick.js", "draw.js", "tables.js", "painter.js", "maths.js", "slidetext.js", "placement.js", "overflow.js", "savestatus.js", "several.js", "editor.js", "manuscript.js", "outline.js", ...(chatOpen ? ["chat.js"] : []), "cite.js", "menubar.js", "contextmenu.js", "customize.js", ...tools, "matching.js", "panel.js", "zoom.js", "workspace.js", "phone.js", "overlay.js", "edge.js","footer.js", "comments.js", "uses.js", "older.js", "smartpaste.js", "richpaste.js", "live.js", "builds.js", "areas.js", "crop.js", "quickinsert.js", "fittext.js", "looks-mode.js", ...(talk ? [] : ["alone.js"])].map((file) => "/editor/" + file)].map(ordered));
+      await Promise.all(FILES.flatMap((file) => (file === "/editor/cite.js" && chatOpen ? ["/editor/chat.js", file] : [file])).map(ordered));
       await window.SlideWorkspace.start();
     },
   };

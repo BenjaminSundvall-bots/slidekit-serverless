@@ -8,6 +8,7 @@
 <link rel="alternate icon" type="image/png" sizes="32x32" href="/core/icons/editor.png">
 <!-- deck.css first: its first line names the cascade's layers in their order; reveal.js's own CSS goes in the lowest.
      The editor's own CSS after it is in no layer: its marks on the slide win over everything the slide draws. -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/core/fonts/Cantarell-VF.woff2">
 <link rel="stylesheet" href="/theme/deck.css">
 <link rel="stylesheet" href="/vendor/reveal.js/dist/reset.css?layer=vendor">
 <link rel="stylesheet" href="/vendor/reveal.js/dist/reveal.css?layer=vendor">
@@ -15,6 +16,7 @@
 <link rel="stylesheet" href="/core/chrome-user.css">
 <link rel="stylesheet" href="/core/picker.css">
 <link rel="stylesheet" href="/editor/editor.css">
+<link rel="stylesheet" href="/editor/first.css">
 <link rel="stylesheet" href="/editor/workspace.css">
 <link rel="stylesheet" href="/editor/layout.css">
 <link rel="stylesheet" href="/editor/text.css">
@@ -38,6 +40,8 @@
 <!-- The editor page: /editor/?talk=<name>[&slide=<path>] works on a presentation, and
      /editor/?slide=<path> on one slide of the library by itself. Its files are in this folder;
      it shares core/core.js with the other pages and theme/deck.js, which draws the talk. -->
+<!-- (first.js: the frame drawn at once, before the scripts after it have run) -->
+<script src="/editor/first.js"></script>
 <script src="/vendor/reveal.js/dist/reveal.js"></script>
 <script src="/core/core.js"></script>
 <script src="/core/fuzzy.js"></script>

@@ -173,11 +173,36 @@
     return h.send_json({ error: "no such action" }, 404);
   }
 
+  // Asked ahead (2026-12-29): a page that expects to be asked for something soon (the library under the pointer, the
+  // editor's first script, Present under the pointer) asks for it with the header X-Warm: 1. That answer is kept here
+  // for five seconds, and the same address asked for within them, with the files as they were (fs.generation) and
+  // nothing posted since, is given it instead of being worked out again. Only what reads: /api/ answers of 200.
+  const WARM = serve.WARM = new Map(), WARM_FOR = 5000;
+  const warmed = (h, path) => {
+    const kept = WARM.get(path);
+    if (kept && (Date.now() - kept.at > WARM_FOR || kept.generation !== S.fs.generation)) { WARM.delete(path); return null; }
+    if (kept) return kept.made;
+    if (h.headers.get("X-Warm") !== "1" || !path.startsWith("/api/")) return null;
+    for (const [key, old] of WARM) if (Date.now() - old.at > WARM_FOR) WARM.delete(key);
+    const made = do_GET(h, path).then((answer) => { if (answer.status !== 200 || !(answer.body instanceof Uint8Array)) WARM.delete(path); return answer; }, (e) => { WARM.delete(path); throw e; });
+    WARM.set(path, { at: Date.now(), generation: S.fs.generation, made });
+    return made;
+  };
+
   /** One request answered. An error no route names is a 500 that says what broke (and where, for the console). */
+  // (X-Files: the number of the files' state, fs.generation. A page that made something from the files ahead of time, the
+  // editor's presentation kept ready, asks /api/server again before it shows it: another number, and it is made afresh.)
   serve.handle = async (request) => {
+    const answer = await handled(request);
+    if (String(request.path).startsWith("/api/server")) answer.headers["X-Files"] = String(S.fs.generation);
+    return answer;
+  };
+  const handled = async (request) => {
     const h = new Handler(request);
     try {
+      if (request.method === "GET") { const kept = warmed(h, request.path); if (kept) { const answer = await kept; return { ...answer, headers: { ...answer.headers } }; } }
       if (request.method === "GET" || request.method === "HEAD") return await do_GET(h, request.path);
+      if (request.method === "POST") WARM.clear();
       if (request.method === "POST") return await do_POST(h, request.path);
       return h.send_error(405);
     } catch (e) {

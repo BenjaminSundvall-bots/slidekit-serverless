@@ -32,13 +32,15 @@
     if (now - (Object.hasOwn(times, name) ? times[name] : 0) < 60) return;
     times[name] = now;
     try {
-      await fs.makedirs(S.deck.cache_dir());
+      if (!(await fs.exists(S.deck.cache_dir()))) await fs.makedirs(S.deck.cache_dir());
       // Never in git, also in a library whose .gitignore does not name .cache/ (an older one, a check's).
       const keep_out = py.path.join(S.deck.cache_dir(), ".gitignore");
       if (!(await fs.exists(keep_out))) {
         await fs.write(keep_out, "# This computer's own: when presentations were opened, pictures drawn again when missing.\n*\n");
       }
-      await S.places.write_atomic(_path(), py.json_dumps(times, { indent: 0, sort_keys: true }));
+      // (Quiet: nothing kept in memory is made from this file (all_times reads it each time), so an opening does not
+      // make the next answers, the presentation the editor is about to ask for among them, be worked out afresh.)
+      await fs.write(_path(), py.json_dumps(times, { indent: 0, sort_keys: true }), true);
     } catch (e) {
       if (!(e instanceof S.OSError)) throw e;
     }

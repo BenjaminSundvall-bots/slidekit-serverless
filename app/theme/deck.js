@@ -1179,6 +1179,11 @@ window.SlideShapes = (() => {
     // A video or sound set to start with its slide (data-autoplay) starts only where the slide is shown to an audience or a
     // reader: never while it is edited (its second click plays it there), nor in a speaker view's preview.
     if (workspace || receiver) config.autoPlayMedia = false;
+    // Loaded out of sight before Present is pressed (viewer.js, &warm; the editor's makeReady): nothing starts by itself
+    // until the editor says go, which is when it is shown.
+    const waiting = !!(host && host.warm);
+    const autoPlay = config.autoPlayMedia;
+    if (waiting) config.autoPlayMedia = false;
     root.style.setProperty("--slide-width", config.width + "px");
     root.style.setProperty("--slide-height", config.height + "px");
     // The slide's size (the presentation's "size", format SPEC): its proportions for the pages' frames (Presenter,
@@ -2617,6 +2622,17 @@ window.SlideShapes = (() => {
         }
       }, true);
       if (host && host.single) root.classList.add("deck-single");
+    }
+    if (host && host.single && window.parent !== window) {
+      // The editor around this page: told when the slide is drawn (it shows the slide's picture until then), and
+      // heard when a presentation loaded ahead is shown.
+      if (waiting) window.addEventListener("message", (event) => {
+        const data = window.SlideSanitize.fromOurs(event, [window.parent]) && parsed(event);
+        if (!data || data.namespace !== "deck-single" || data.kind !== "go") return;
+        window.Reveal.configure({ autoPlayMedia: autoPlay === undefined ? null : autoPlay });
+        window.focus();
+      });
+      tell(window.parent, { namespace: "deck-single", kind: "ready" });
     }
     root.classList.add("deck-ready");
     window.deckReadyAt = performance.now();

@@ -168,6 +168,11 @@ no presenter view, for presenting straight from a laptop; ← →, B and W, a sl
 Enter, Esc to leave), *Read* (Alt+Shift+F5, in a new tab) and *Export…*. All of them
 are the same viewer. The two find each other by the presentation's name, so a
 window that was closed can be opened again with the window button.
+
+Presenting starts at once: the slide's picture is shown in the click and the presentation takes its place when
+it is drawn; with the pointer resting on Present it is made ready before you click. The preference *Keep the
+presentation ready* (`"presenter.keep_ready": true`, off by default, never on a phone) keeps "on this screen
+only" loaded behind the editor after you have used it once, made again after each save; it uses more memory.
 The notes can have more room: the left edge of the side with the notes is dragged to make it
 wider, the edge between the next slide and the notes gives the notes more height (a
 double-click on it folds the next slide away, and brings it back), and A− and A+ beside "Speaker

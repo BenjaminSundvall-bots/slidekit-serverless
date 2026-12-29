@@ -153,6 +153,10 @@
   // no presenter view) or "read" (Read; "study", its name before, is read the same). It never changes by itself to what was used last:
   // the ▾ beside it has the others.
   "presenter.default_mode": "cockpit",
+  // Keep the presentation ready (true): once "Present on this screen only" was used in the editor, the presentation
+  // stays loaded behind the editor, made again a second after each change is saved, so that it starts at once every
+  // time. It uses more memory. Never on a phone. false: it is loaded when the pointer rests on Present, or on the click.
+  "presenter.keep_ready": false,
   // The speaker notes' type size in px, 14 to 36 (A− and A+ change it in that browser).
   "presenter.notes.size": 19,
   // The width of the side with the next slide and the notes, in px, 260 or more.
