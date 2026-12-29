@@ -3830,3 +3830,10 @@ The order is the person's, kept in this browser (`library:tabs`): a tab is dragg
 tabs are marked at once and the lists are read again in place (`SlideLibraryPage.switched`). Every library's tab
 shows its own state in colour, not only the open one: a library whose versions are all on GitHub, as its own git
 knows it, has the green cloud with a tick.
+
+## 2026-12-29: A library's tab shows what was last seen of it at once
+
+Opening another library waited for its list to be read (about half a second for 87 slides). The page now keeps
+what it last saw of each library (its presentations in this browser, `library:seen:<path>`; its slides for this
+visit) and shows that the moment the tab is clicked, then reads the library and draws what it holds now. A library
+never opened in this browser still waits for the reading. Benjamin: "there should be a way to make this instant".

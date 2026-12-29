@@ -181,7 +181,7 @@
       const p = page();
       if (!p || !p.switched) return again();
       here = library.path; backup = null; drawTabs();
-      await p.switched();
+      await p.switched(library.path);
     } catch (error) { say("Could not open it: " + error.message, true); }
   }
   // The library's menu, from its tab: first how its backup stands and what to do about it (the page's words and

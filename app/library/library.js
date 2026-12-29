@@ -882,7 +882,9 @@
   let libraryMore = {};
   let libraryReading = null;
   function fetchLibrary() {
-    return libraryReading || (libraryReading = get("/api/library").then((answer) => { library = answer.slides; libraryMore = { folders: answer.folders, layouts: answer.layouts || {} }; notices(answer.notices); },
+    const of = (libraryWhere || {}).path;
+    return libraryReading || (libraryReading = get("/api/library").then((answer) => { library = answer.slides; libraryMore = { folders: answer.folders, layouts: answer.layouts || {} }; notices(answer.notices);
+      if (of) (seenBy[of] = seenBy[of] || {}).slides = { library, libraryMore }; },
       () => { library = []; libraryMore = {}; }).then(() => { libraryReading = null; }));
   }
   const readLibrary = () => fetchLibrary().then(() => { if (tabs.now() === "slides" || everywhere()) render(); });
@@ -1584,8 +1586,11 @@
 
   // Another library was opened from its tab: everything this page holds of the old one is let go and read again,
   // the page itself staying (no reload, so nothing flashes). What cannot be read again in place reloads the page.
-  async function switched() {
+  async function switched(path) {
     try {
+      // What this page last saw of that library is shown at once; what it holds now follows.
+      const kept = seenBy[path] || { answer: core.local.get("library:seen:" + path, null) };
+      if (kept && kept.answer && kept.answer.presentations) { open = ""; searchEl.value = ""; scoped = false; view = { ...filters.blank() }; await load(kept.answer); }
       open = ""; searchEl.value = ""; scoped = false; view = { ...filters.blank() };
       themeCards = null;
       if (window.SlideLooks && window.SlideLooks.forget) window.SlideLooks.forget();
@@ -1595,9 +1600,14 @@
       tabs.show(tabs.now());
     } catch (error) { location.reload(); }
   }
-  async function load() {
+  const seenBy = {}; // by a library's path: its last answers ({answer, slides}), shown at once when its tab is opened again
+  async function load(seen) {
     try {
-      const answer = await get("/api/presentations");
+      const answer = seen || await get("/api/presentations");
+      if (!seen && answer.library && answer.library.path) {
+        (seenBy[answer.library.path] = seenBy[answer.library.path] || {}).answer = answer;
+        try { core.local.set("library:seen:" + answer.library.path, answer); } catch (error) { /* too large to keep: only this visit remembers it */ }
+      }
       talks = answer.presentations;
       pictures = answer.pictures !== false;
       core.pictures.told(answer.pictures, answer.pictures_by); // (null while the server is still finding out; by "page": this page draws them)
@@ -1628,16 +1638,19 @@
       return;
     }
     for (const name of Object.keys(details)) delete details[name];
-    library = null;
+    // (On the Slides tab the slides last seen of this library stay up until the new list is there.)
+    const before = tabs.now() === "slides" && (seenBy[(libraryWhere || {}).path] || {}).slides;
+    library = before ? before.library : null;
+    if (before) libraryMore = before.libraryMore;
     libraryReading = null;
     hits = { q: "", keys: null };
-    if (tabs.now() === "slides") readLibrary();
+    if (tabs.now() === "slides" && !seen) readLibrary();
     // No presentation's slides are unfolded at the start (library audit item 2): the list is the list,
     // and ⋯ → Show its slides unfolds one.
     if (!open || !talks.some((t) => t.name === open)) open = "";
     render();
     if (open) await readOpen();
-    if (HOSTED && !document.body.classList.contains("first-visit")) window.SlideShared.load();  // (the libraries, the borrowed slides: drawn again when they are known)
+    if (HOSTED && !seen && !document.body.classList.contains("first-visit")) window.SlideShared.load();  // (the libraries, the borrowed slides: drawn again when they are known)
   }
 
   // Preferences (core.js: the cog), in the bar's right corner: colours, fonts, size, keys.
