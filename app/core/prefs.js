@@ -510,7 +510,7 @@
       return [h("p", { className: "prefs-hint" }, "…")];
     }
     return [
-      h("h4", {}, "slide-deck"),
+      h("h4", {}, core.product),
       h("p", {}, "Version ", h("b", { className: "prefs-version" }, about.version || "unknown"), about.version && /-dev$/.test(about.version) ? " (a development version: not released yet)" : ""),
       about.format ? h("p", { className: "prefs-hint" }, "It reads and writes the slide-deck format ", h("b", {}, about.format), " (format/SPEC.md in the tool).") : null,
       about.library ? h("p", { className: "prefs-hint" }, "Library: ", h("code", {}, about.library), about.own ? "" : " (the demo library that comes with the tool)") : null,

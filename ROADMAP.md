@@ -1,6 +1,6 @@
 # Roadmap
 
-slide-deck grows in themed updates: each release has a name and a theme, so a new idea has an
+slidekit grows in themed updates: each release has a name and a theme, so a new idea has an
 obvious home. This says what each update is about, not how it is built. The order may change.
 What has changed so far is in [CHANGELOG.md](CHANGELOG.md).
 

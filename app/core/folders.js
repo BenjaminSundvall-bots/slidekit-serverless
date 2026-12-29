@@ -158,7 +158,8 @@
   function sorted(slides, by) {
     const name = (a, b) => (a.title || "").localeCompare(b.title || "") || (a.slide < b.slide ? -1 : 1);
     const order = by === "name" ? name : by === "used" ? (a, b) => talksOf(b).size - talksOf(a).size || (b.uses || []).length - (a.uses || []).length || name(a, b)
-      : (a, b) => (b.changed || "").localeCompare(a.changed || "") || name(a, b);
+      // (Newest first: by the day, then by the clock time where the list knows it, `changed_at`: the library page's.)
+      : (a, b) => (b.changed || "").localeCompare(a.changed || "") || (b.changed_at || 0) - (a.changed_at || 0) || name(a, b);
     return [...slides].sort(order);
   }
   // The filters as an address's query, and back: only what is set is written ("folder=Diagrams&has=picture,table").

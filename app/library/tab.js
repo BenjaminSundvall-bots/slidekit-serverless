@@ -1,7 +1,10 @@
 // tab.js: the library page's one tab component (ROADMAP 0.3.8, Benjamin 2026-12-04). Presentations, Slides,
 // Layouts and Themes are each one spec given to define(); this file owns what they share:
 // - the sections' buttons (the side bar; a bar at the bottom on a phone) and the one search box (its placeholder,
-//   / to reach it, Esc to empty it); what New makes per section is the page's (library.js: the + button and its menu);
+//   / to reach it, Esc to empty it); what it searches is the page's (hooks.search: everything in the library, whatever
+//   section is open); what New makes per section is the page's too (library.js: the + button and its menu);
+// - the results of that search (results(host)): while they show, the things of several sections stand in one host,
+//   each selected within its own section's selection, and the bar and the keys act on the section last selected in;
 // - the selection as in a file manager: a click selects, a second click (or a double click, or Enter) opens,
 //   Shift a range, Ctrl (⌘) one more or less, Ctrl+A all listed, Esc none, the arrow keys move it (by a row in
 //   a grid, found from where the items stand), Delete asks the tab; kept per tab while it is drawn again and
@@ -11,14 +14,15 @@
 // A tab draws its grid or list itself (the Themes and Layouts tabs with core/picker.js's tiles) and marks each
 // thing with item(); it says what is listed, in order, with listed(), then calls paint().
 // spec: { id, title, hosts: [elements], search: [placeholder (or a function giving it), label],
-//   instant (search at each key, else after a pause), make: [word, hint, run], noun: [one, many],
+//   make: [word, hint, run], noun: [one, many],
 //   show(), filter(text), actions(keys) -> [[label, hint, run, primary]] (run a list of {label, hint, run}: a menu), remove(keys),
 //   views: { key (the preference it is kept as), fallback, label, grid: [label, hint], list: [label, hint] } }
 (() => {
   const { h, button, local } = window.SlideCore;
   const keys = () => window.SlideCore.keys;
   const searchEl = document.getElementById("search");
-  const hooks = { shown: null };  // (the page's: called as a section opens, before it draws)
+  const hooks = { shown: null, search: null };  // (the page's: `shown` as a section opens, before it draws; `search` as the field's words change)
+  let over = null;  // while the search's results show: { host, last (the section last selected in) }
   const tabs = new Map();
   let now = "", first = "", timer = 0;
   const coarse = window.matchMedia ? window.matchMedia("(any-pointer: coarse), (max-width: 700px)") : { matches: false };
@@ -31,6 +35,15 @@
     document.getElementById("tab-" + spec.id).addEventListener("click", () => show(spec.id));
   }
   const tab = () => tabs.get(now);
+  // The section the bar and the keys act on: the one shown, or among the results the one last selected in.
+  const acting = () => (over && tabs.get(over.last)) || tab();
+  // The results of the search over everything show in `host` (null: no longer): every section's selection starts empty.
+  function results(host) {
+    if ((over && over.host) === host) return;
+    over = host ? { host, last: "" } : null;
+    for (const t of tabs.values()) t.picked.clear();
+    paint();
+  }
 
   function show(id) {
     now = id;
@@ -49,14 +62,17 @@
     paint(); // (each tab keeps its own selection)
     t.show();
   }
-  // The search box's words for the section shown ("Search in <the library's name>": the page says them again once it knows the name).
+  // The search box's words: the same in every section, since it searches all of them (shorter where the field is a phone's).
+  const small = window.matchMedia ? window.matchMedia("(max-width: 599px)") : { matches: false };
   function words() {
     const t = tab();
     if (!t) return;
-    searchEl.placeholder = typeof t.search[0] === "function" ? t.search[0]() : t.search[0];
-    searchEl.setAttribute("aria-label", t.search[1]);
-    searchEl.title = `${t.search[1]} (${keys().label("library.search")})`;
+    const said = typeof t.search[1] === "function" ? t.search[1]() : t.search[1];
+    searchEl.placeholder = small.matches ? "Search" : t.search[0];
+    searchEl.setAttribute("aria-label", said);
+    searchEl.title = `${said} (${keys().label("library.search")})`;
   }
+  if (small.addEventListener) small.addEventListener("change", words);
 
   // The address says the tab, and what the tab adds of its own (spec.address(): the Slides tab's folder and filters,
   // "?folder=Diagrams&has=picture"), so a view is a link and a reload keeps it.
@@ -66,9 +82,11 @@
   }
 
   // ---------------------------------------------------------------- selection
-  const itemOf = (t, key) => t.hosts.map((el) => el.querySelector(`.pickable[data-key="${CSS.escape(key)}"]`)).find(Boolean);
+  const itemOf = (t, key) => (over ? [over.host] : t.hosts).map((el) => el.querySelector(`.pickable[data-tab="${t.id}"][data-key="${CSS.escape(key)}"]`)).find(Boolean);
   function pick(t, key, how = {}) {
     const set = t.picked, more = how.ctrlKey || how.metaKey;
+    // (Among the results one section's things are selected at a time: the bar acts on one kind of thing.)
+    if (over) { for (const other of tabs.values()) if (other !== t) other.picked.clear(); over.last = t.id; }
     if (how.shiftKey && t.order.includes(t.anchor)) {
       const a = t.order.indexOf(t.anchor), b = t.order.indexOf(key);
       if (!more) set.clear();
@@ -113,6 +131,7 @@
     const t = tabs.get(id);
     element.classList.add("pickable");
     element.dataset.key = key;
+    element.dataset.tab = id;
     element.tabIndex = -1;
     element.classList.toggle("selected", t.picked.has(key));
     element.setAttribute("aria-selected", String(t.picked.has(key)));
@@ -142,16 +161,17 @@
   }
   // The tab's things marked as selected or not; Tab reaches the list at the one last moved to (or the first).
   function paint() {
-    const t = tab();
-    if (!t) return;
-    const home = t.order.includes(t.cursor) ? t.cursor : [...t.picked][0] || t.order[0];
-    for (const el of t.hosts.flatMap((host) => [...host.querySelectorAll(".pickable")])) {
+    if (!tab()) return;
+    const homes = new Map();
+    for (const el of (over ? [over.host] : tab().hosts).flatMap((host) => [...host.querySelectorAll(".pickable")])) {
+      const t = tabs.get(el.dataset.tab) || tab();
+      if (!homes.has(t)) homes.set(t, t.order.includes(t.cursor) ? t.cursor : [...t.picked][0] || t.order[0]);
       const on = t.picked.has(el.dataset.key);
       el.classList.toggle("selected", on);
       el.setAttribute("aria-selected", String(on));
-      el.tabIndex = el.dataset.key === home ? 0 : -1;
+      el.tabIndex = el.dataset.key === homes.get(t) ? 0 : -1;
     }
-    drawBar(t);
+    drawBar(acting());
   }
   const clear = (id) => { tabs.get(id).picked.clear(); paint(); };
   const open = (t) => { const fn = t.openers.get([...t.picked][0]); if (fn) fn(); };
@@ -219,7 +239,7 @@
   // ---------------------------------------------------------------- keys
   // The selection's keys: not while typing, in a dialog, a menu or another panel.
   document.addEventListener("keydown", (event) => {
-    const t = tab(), k = keys();
+    const t = acting(), k = keys();
     if (!t || event.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) || event.target.isContentEditable
       || event.target.closest("dialog, .row-menu, .sd-menu, .prefs-pop, #other, .coach, .hp")) return;
     if (k.is(event, "library.select-all")) {
@@ -242,12 +262,14 @@
   });
 
   // ---------------------------------------------------------------- the search box
-  const search = () => { clearTimeout(timer); const t = tab(); if (t.instant) t.filter(searchEl.value); else timer = setTimeout(() => t.filter(searchEl.value), 90); };
+  // (After a short pause in the typing; the page searches everything: hooks.search.)
+  const seek = (text) => (hooks.search ? hooks.search(text) : tab().filter(text));
+  const search = () => { clearTimeout(timer); timer = setTimeout(() => seek(searchEl.value), 90); };
   searchEl.addEventListener("input", search);
   document.addEventListener("keydown", (event) => {
     if (keys().is(event, "library.search") && !/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) && !event.target.closest(".prefs-pop")) { event.preventDefault(); searchEl.focus(); searchEl.select(); }
-    else if (event.key === "Escape" && event.target === searchEl) { searchEl.value = ""; tab().filter(""); searchEl.blur(); }
+    else if (event.key === "Escape" && event.target === searchEl) { clearTimeout(timer); searchEl.value = ""; seek(""); searchEl.blur(); }
   });
 
-  window.SlideTab = { define, show, address, words, hooks, item, listed, paint, menu, more, menuOn, as, switcher, make: (id) => tabs.get(id || now).make, now: () => now, picked: (id) => tabs.get(id).picked, open: (id) => open(tabs.get(id)) };
+  window.SlideTab = { define, show, address, words, hooks, results, item, listed, paint, menu, more, menuOn, as, switcher, make: (id) => tabs.get(id || now).make, now: () => now, picked: (id) => tabs.get(id).picked, open: (id) => open(tabs.get(id)) };
 })();

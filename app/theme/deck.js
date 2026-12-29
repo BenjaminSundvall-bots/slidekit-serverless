@@ -1054,7 +1054,7 @@ window.SlideShapes = (() => {
       made[0].append(content);
     }
     made.forEach((section) => {
-      section.deckRemoved = removed; // (the editor says so: the slide holds what slide-deck does not run)
+      section.deckRemoved = removed; // (the editor says so: the slide holds what the tool does not run)
       section.deckCode = code; // (and, with the slides' code on: this slide has code, which runs where it is shown)
       section.dataset.file = file;
       section.dataset.at = at;

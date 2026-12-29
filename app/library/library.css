@@ -22,7 +22,10 @@ body { --side: 216px; --top: 56px; display: grid; grid-template-columns: var(--s
   display: flex; flex-direction: column; gap: var(--ui-space-3); padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-4);
   background: var(--panel); border-right: var(--ui-line-width) solid var(--line);
 }
-.side .logo { flex: none; display: block; width: 36px; height: 36px; margin: 0 0 var(--ui-space-1) var(--ui-space-1); }
+/* The mark and the tool's name: one link to this library's presentations. */
+.brand { flex: none; display: flex; align-items: center; gap: var(--ui-space-2); align-self: flex-start; margin: 0 0 var(--ui-space-1) var(--ui-space-1); border-radius: var(--ui-radius); color: var(--text); text-decoration: none; }
+.brand .logo { flex: none; display: block; width: 36px; height: 36px; }
+.brand-name { font-size: var(--ui-size-heading); font-weight: 700; line-height: 1.2; }
 .side button.new-button { display: flex; align-items: center; gap: var(--ui-space-2); align-self: flex-start; min-height: 40px; padding: 0 var(--ui-space-4) 0 var(--ui-space-3); font-size: var(--ui-size-body);
   background: var(--ui-accent-fill); border-color: transparent; box-shadow: 0 1px 3px var(--ui-shadow); }
 .side button.new-button:hover { border-color: transparent; background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-accent-fill); }
@@ -39,6 +42,33 @@ body { --side: 216px; --top: 56px; display: grid; grid-template-columns: var(--s
 .tabs .side-extra::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; border-top: var(--ui-line-width) solid var(--line); }
 .tab-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .side-foot { margin-top: auto; color: var(--muted); font-size: var(--ui-size-label); }
+/* The folders of slides, under Slides while that section is open, as a file manager's tree: indented under the
+   section, each a quiet line with its count; the one shown is tinted (lighter than the section's fill) and bold. A
+   folder's ⋯ shows in the count's place under the pointer or the keyboard. The list scrolls by itself when it is long. */
+.tree { display: none; }
+@media (min-width: 1000px) {
+  .side { overflow: hidden; }
+  .tabs { flex: 0 1 auto; min-height: 0; }
+  .tabs > button { flex: none; }
+  .tree:not([hidden]) { display: block; flex: 0 1 auto; min-height: var(--ui-space-8); overflow-y: auto; scrollbar-width: thin; margin: 0 0 var(--ui-space-1); padding: 0 0 0 var(--ui-space-4); }
+}
+.tree-list { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0 0 0 var(--ui-space-1); list-style: none; border-left: var(--ui-line-width) solid var(--line); }
+.tree-list li { position: relative; display: flex; min-width: 0; }
+.tabs .tree-row { flex: 1 1 auto; gap: var(--ui-space-2); min-width: 0; min-height: var(--ui-control); padding: 0 var(--ui-space-2); font-size: var(--ui-size-label); font-weight: 400; color: var(--ui-text-soft); }
+.tabs .tree-row .fp-icon { width: var(--ui-space-4); }
+.tabs .tree-row.on { background: var(--ui-picked); color: var(--text); font-weight: 700; }
+.tabs .tree-row.on:hover { background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-picked); }
+.tree-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-count { flex: none; color: var(--muted); font-size: var(--ui-size-caption); font-weight: 400; font-variant-numeric: tabular-nums; }
+.tabs .tree-add { color: var(--muted); padding-left: calc(var(--ui-space-2) + var(--ui-space-4) + var(--ui-space-2)); }
+.tabs .tree-more { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: var(--ui-space-6); min-width: 0; min-height: 0; height: var(--ui-space-6); padding: 0;
+  border-color: transparent; background: transparent; color: var(--muted); font-weight: 700; opacity: 0; }
+.tree-item:is(:hover, :focus-within) .tree-more, .tabs .tree-more[aria-expanded="true"] { opacity: 1; }
+.tabs .tree-more:hover { background: var(--ui-hover); color: var(--text); }
+.tree-item:is(:hover, :focus-within) .tree-count, .tree-item:has(.tree-more[aria-expanded="true"]) .tree-count { visibility: hidden; }
+/* A slide being dragged: the folders it can go to are outlined, the one under it filled. */
+body.dragging-slides .tabs .tree-row:not([data-folder="*"]):not(.tree-add) { border: var(--ui-line-width) dashed var(--ui-accent-text); }
+.tabs .tree-row.drop { background: var(--ui-picked); }
 
 header.top {
   grid-column: 2 / -1; position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--top);
@@ -94,9 +124,63 @@ main > .tool-line { order: 2; }
 /* The line of tools: the order, how many, and at the right what the list shows and List or Grid. */
 .tool-line { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 44px; margin: 0 0 var(--ui-space-1); }
 .tool-line > span:empty { display: none; }
+.tool-line > span { display: inline-flex; align-items: center; }
+/* The folder shown, as a button with a menu: only where the side bar has no room for the folders (a rail, a phone). */
+#tool-folder { flex: 0 1 auto; min-width: 0; }
+.tool-folder { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--ui-control); margin-left: calc(-1 * var(--ui-space-2)); padding: 0 var(--ui-space-2); border-color: transparent; background: transparent; font-size: var(--ui-size-body); font-weight: 700; }
+.tool-folder:hover, .tool-filter:hover { background: var(--ui-hover); border-color: transparent; }
+.tool-folder .fp-icon { width: auto; }
+.tool-folder-words { min-width: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1000px) { #tool-folder { display: none; } }
+@media (max-width: 999px) { #tool-folder:not(:empty) + #tool-sort .tool-sort { margin-left: 0; font-weight: 400; color: var(--ui-text-soft); } }
+/* The one Filter button: an icon and the word; while filters are on, how many, and the button is marked as every "on" thing. */
+.tool-filter { display: inline-flex; align-items: center; gap: 6px; height: var(--ui-control); padding: 0 var(--ui-space-2); border-color: transparent; background: transparent; color: var(--ui-text-soft); font-size: var(--ui-size-label); }
+.tool-filter.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.tool-filter-n { min-width: var(--ui-space-4); padding: 0 var(--ui-space-1); border-radius: var(--ui-round); background: var(--ui-bar); color: var(--text); font-size: var(--ui-size-caption); font-weight: 700; line-height: var(--ui-space-4); text-align: center; font-variant-numeric: tabular-nums; }
+/* What narrows the list: small chips that a click takes away, one quiet line, there only while something does. */
+.active-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); margin: 0 0 var(--ui-space-2); }
+main > .active-line { order: 2; }
+.active-chip { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-space-6); max-width: 100%; padding: 0 var(--ui-space-2) 0 var(--ui-space-3); border-radius: var(--ui-round); background: var(--ui-bar); color: var(--ui-text-soft); font-size: var(--ui-size-caption); }
+.active-chip-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.active-chip-x { color: var(--muted); font-size: var(--ui-size-body); line-height: 1; }
+.active-chip:hover .active-chip-x { color: var(--text); }
+.active-line .link-button { margin-left: var(--ui-space-1); font-size: var(--ui-size-caption); color: var(--muted); }
+/* The filters' panel: a dialog under the button, each filter under its heading; a sheet at the bottom on a phone. */
+dialog.core-ask.filter-panel { position: fixed; inset: var(--fl-top, 20vh) var(--fl-right, var(--ui-space-4)) auto auto; width: 340px; max-width: calc(100vw - 2 * var(--ui-space-4)); max-height: calc(100dvh - var(--fl-top, 20vh) - var(--ui-space-4)); margin: 0; padding: var(--ui-space-4);
+  overflow-y: auto; box-sizing: border-box; border-radius: var(--ui-radius-dialog); box-shadow: var(--ui-float); }
+dialog.filter-panel::backdrop { background: transparent; }
+.fl-body { display: flex; flex-direction: column; gap: var(--ui-space-3); }
+.fl-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); }
+.fl-head h2 { margin: 0; font-size: var(--ui-size-heading); line-height: 1.2; }
+.fl-count { color: var(--muted); font-size: var(--ui-size-label); font-variant-numeric: tabular-nums; }
+.fl-group { display: flex; flex-direction: column; gap: var(--ui-space-1); }
+.fl-group h3 { margin: 0; color: var(--muted); font-size: var(--ui-size-caption); font-weight: 700; line-height: 1.2; }
+.fl-group select { width: 100%; min-height: var(--ui-control); padding: 0 var(--ui-space-2); background: var(--ui-raised); }
+.fl-checks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1) var(--ui-space-3); }
+.fl-checks label, .fl-dup { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-space-6); font-size: var(--ui-size-label); cursor: pointer; }
+.fl-body input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--ui-accent-text); }
+/* (Duplicates is a switch: a pill with a knob, on as every "on" thing.) */
+.fl-switch { appearance: none; position: relative; width: var(--ui-space-8); height: calc(var(--ui-space-4) + 2px); border-radius: var(--ui-round); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--line); cursor: pointer; }
+.fl-switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: var(--ui-space-3); height: var(--ui-space-3); border-radius: var(--ui-round); background: var(--muted); transition: transform var(--ui-quick); }
+.fl-switch:checked { background: var(--ui-accent-fill); border-color: transparent; }
+.fl-switch:checked::after { transform: translateX(calc(var(--ui-space-4) - 2px)); background: var(--ui-accent-ink); }
+.fl-foot { display: flex; justify-content: space-between; gap: var(--ui-space-2); margin-top: var(--ui-space-1); padding-top: var(--ui-space-3); border-top: var(--ui-line-width) solid var(--line); }
+.fl-foot .fl-clear { border-color: transparent; background: transparent; color: var(--ui-text-soft); padding-left: 0; }
+.fl-foot .fl-clear:disabled { opacity: var(--ui-disabled); cursor: default; }
+/* The search's results over everything: each kind under a small heading, its first few, and the way to all of them. */
+body.searching main > :is(#talks, #found, #slides, #looks, #tools, #active, .start-strip) { display: none; }
+#results { padding-top: var(--ui-space-2); }
+.found-group { margin: 0 0 var(--ui-space-6); }
+.found-group h2.part { display: flex; align-items: baseline; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 var(--ui-space-1); padding-bottom: var(--ui-space-1); border-bottom: var(--ui-line-width) solid var(--line); letter-spacing: 0; }
+.part-n { font-weight: 400; font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; }
+.found-all { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-size-label); }
+.found-group .looks { padding-top: var(--ui-space-2); }
+.found-group .looks .sp-picker h4 { display: none; }
 .tool-sort { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ui-control); margin-left: calc(-1 * var(--ui-space-2)); padding: 0 var(--ui-space-2); border-color: transparent; background: transparent; font-size: var(--ui-size-body); font-weight: 700; }
 .tool-sort:hover, .tool-options:hover { background: var(--ui-hover); border-color: transparent; }
 .tool-sort-arrow { color: var(--muted); font-weight: 400; }
+.tool-sort > .ic { display: none; }  /* (the order as an icon: only where a phone's line has the folder beside it, below) */
+.active-count { display: none; margin-left: auto; color: var(--muted); font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #count, .filter-count { min-width: 0; color: var(--muted); font-size: var(--ui-size-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 #tool-view { display: flex; align-items: center; gap: var(--ui-space-1); margin-left: auto; }
 .tool-options { display: inline-grid; place-items: center; width: 32px; height: var(--ui-control); padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
@@ -326,33 +410,6 @@ tr.lib.unused .lib-uses { color: var(--muted); font-style: italic; }
 .lib-uses a:hover { color: var(--ui-accent-text); }
 table.talks :is(td, th).lib-pic { width: 72px; padding-right: 0; }
 .lib-thumb { display: block; width: 72px; height: 40.5px; border-radius: var(--ui-radius-small); background: var(--ui-sunken); box-shadow: var(--ui-slide-pic); }
-/* The Slides tab (2026-12-28): the row of folders, the row of filters, then the slides. A chip is a small quiet
-   button; the one that is on is filled as every "on" thing. Both rows stay one line: the folders scroll sideways
-   where they do not fit (a phone), the filters wrap under each other only below the width of a phone's row. */
-.folder-row, .filter-chips { display: flex; align-items: center; gap: var(--ui-space-1); padding: 3px 2px; overflow-x: auto; scrollbar-width: none; }
-.folder-row::-webkit-scrollbar, .filter-chips::-webkit-scrollbar { display: none; }
-.folder-row { margin: 0 -2px var(--ui-space-1); }
-.folder-chip, .filter-chip { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: calc(var(--ui-space-6) + var(--ui-space-1)); padding: 0 var(--ui-space-3); border-radius: var(--ui-round);
-  background: transparent; color: var(--ui-text-soft); font-size: var(--ui-size-label); white-space: nowrap; }
-.folder-chip.on, .filter-chip.on { background: var(--ui-on-fill); border-color: var(--accent); color: var(--ui-on-ink); }
-.folder-chip .fp-icon { width: auto; color: inherit; }
-.folder-chip-name { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
-.folder-chip-count { color: var(--muted); font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; }
-.folder-chip.on .folder-chip-count { color: inherit; }
-.folder-chip.folder-add { border-style: dashed; color: var(--muted); }
-.folder-chip-pair { flex: none; display: inline-flex; align-items: center; }
-.folder-chip-pair .folder-chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.folder-more { min-height: calc(var(--ui-space-6) + var(--ui-space-1)); padding: 0 var(--ui-space-2); margin-left: calc(-1 * var(--ui-line-width)); border-radius: 0 var(--ui-round) var(--ui-round) 0; border-color: var(--accent); background: transparent; font-weight: 700; }
-/* A slide being dragged: the folders it can go to are ringed, the one under it filled. */
-body.dragging-slides .folder-chip:not([data-folder="*"]):not(.folder-add) { border-style: dashed; border-color: var(--ui-accent-text); }
-.folder-chip.drop { background: var(--ui-picked); }
-.filter-row { min-width: 0; margin: 0 -2px var(--ui-space-3); }
-.filter-chips { min-width: 0; }
-.filter-chips > .link-button { flex: none; margin-left: var(--ui-space-2); font-size: var(--ui-size-label); }
-.filter-chip.filter-clear { border-style: dashed; color: var(--muted); }
-.filter-chip-words { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
-.filter-chip-caret { color: var(--muted); font-size: var(--ui-size-caption); }
-.filter-chip.on .filter-chip-caret { color: inherit; }
 .filter-count .link-button, .empty .link-button { font-size: inherit; }
 .lib-folder { display: flex; align-items: center; gap: var(--ui-space-1); margin-top: 2px; color: var(--muted); font-size: var(--ui-size-caption); }
 .lib-folder .fp-icon { width: auto; }
@@ -397,9 +454,14 @@ main { container: lib / inline-size; }
   .view-switch button { position: relative; width: 44px; height: 36px; min-height: 0; }
   .view-switch button::after { content: ""; position: absolute; inset: -4px 0; }
   .tool-options, .lib-add { width: 44px; height: 44px; justify-content: center; }
-  .folder-chip, .filter-chip, .folder-more { position: relative; min-height: var(--ui-space-8); }
-  :is(.folder-chip, .filter-chip, .folder-more)::after { content: ""; position: absolute; inset: -6px 0; }
-  .folder-row, .filter-chips { padding-top: 6px; padding-bottom: 6px; }
+  .tool-filter { height: 44px; }
+  .active-chip { position: relative; min-height: var(--ui-space-8); }
+  .active-chip::after { content: ""; position: absolute; inset: -6px 0; }
+  .active-line { gap: var(--ui-space-3) var(--ui-space-2); margin-bottom: var(--ui-space-3); }
+  .active-line .link-button { min-height: var(--ui-space-8); }
+  .fl-checks label, .fl-dup, .fl-group select { min-height: 44px; }
+  .tabs .tree-more { opacity: 1; min-height: 0; }
+  .tree-item .tree-count { visibility: hidden; }
   .account { width: 36px; height: 36px; }
   .account::after { content: ""; position: absolute; inset: -4px; }
 }
@@ -407,7 +469,8 @@ main { container: lib / inline-size; }
 @media (max-width: 999px) {
   body { --side: 88px; }
   .side { align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) 6px var(--ui-space-3); }
-  .side .logo { margin: var(--ui-space-1) 0; }
+  .brand { align-self: center; margin: var(--ui-space-1) 0; }
+  .brand-name { display: none; }
   .side button.new-button { align-self: center; justify-content: center; width: 48px; height: 48px; padding: 0; }
   .new-words { display: none; }
   .tabs { width: 100%; }
@@ -443,6 +506,17 @@ main { container: lib / inline-size; }
   main > .start-strip { order: 5; margin-top: var(--ui-space-6); }
   .tool-line { min-height: 48px; margin: 0; }
   .tool-options, .count-more { display: none; }
+  .tool-line { gap: var(--ui-space-2); }
+  .tool-folder-words { max-width: 16ch; }
+  /* (Under Slides the line holds the folder, the order as an icon, Filter and List or Grid; how many are left stands with the chips.) */
+  #tool-folder:not(:empty) + #tool-sort .tool-sort { width: 44px; justify-content: center; padding: 0; }
+  #tool-folder:not(:empty) + #tool-sort .tool-sort > .ic { display: inline-flex; }
+  #tool-folder:not(:empty) + #tool-sort :is(.tool-sort-words, .tool-sort-arrow), #tool-folder:not(:empty) ~ #count { display: none; }
+  .active-count { display: inline; }
+  /* (The filters' panel is a sheet: the whole width, at the bottom, over a dimmed page.) */
+  dialog.core-ask.filter-panel { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; padding: var(--ui-space-4) var(--ui-space-4) calc(var(--ui-space-4) + env(safe-area-inset-bottom, 0px));
+    border-width: var(--ui-line-width) 0 0; border-radius: var(--ui-radius-dialog) var(--ui-radius-dialog) 0 0; }
+  dialog.filter-panel::backdrop { background: var(--ui-scrim); }
   .talk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); }
   .slides, .slides.words-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .welcome, .first-run { margin: var(--ui-space-4) 0; padding: var(--ui-space-6) var(--ui-space-4); }

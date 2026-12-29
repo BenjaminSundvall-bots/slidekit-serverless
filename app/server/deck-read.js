@@ -471,7 +471,7 @@
     return found;
   };
 
-  deck._CHANGES = { at: 0, generation: -1, key: null, top: null, dates: {} };
+  deck._CHANGES = { at: 0, generation: -1, key: null, top: null, dates: {}, times: {} };
 
   /** When each file under slides/ was last changed, from git: [the repository's top folder,
    *  {path from there: YYYY-MM-DD}]. A file with changes not yet committed, or not yet in git
@@ -489,35 +489,39 @@
       key = [top, strip((await deck.git(top, "rev-parse", "HEAD"))[1]), waiting];
     }
     if (!equal(key, _CHANGES.key) || key === null) {
-      const dates = {};
+      const dates = {}, times = {};  // (here: `times`, the same commits' clock times in seconds, for the library page's lists)
       if (top) {
         // Newest first, following moves: a file's date is the last commit that changed what it
         // holds, under any of its names. A move alone (git's R100) is not a change to the slide,
         // and neither is a Slide-Deck-Migration commit (its trailer: the move of 2026-12-01 that
         // only gave each slide its folder and its id).
-        const log = (await deck.git(top, "-c", "core.quotepath=off", "log", "-M", "--format=%x1e%ad%x1f%B%x1f", "--date=short", "--name-status", "--", where))[1];
+        const log = (await deck.git(top, "-c", "core.quotepath=off", "log", "-M", "--format=%x1e%ad %at%x1f%B%x1f", "--date=short", "--name-status", "--", where))[1];
         const alias = {};
         for (const entry of log.split("\x1e").slice(1)) {
           const first = partition(entry, "\x1f"), second = partition(first[2], "\x1f");  // (entry.split("\x1f", 2), filled up to three)
-          const date = first[0], body = second[0], changes = second[2];
+          const [date, clock] = strip(first[0]).split(" "), body = second[0], changes = second[2];
           const skip = body.includes("Slide-Deck-Migration:");
           for (const line of lines(changes)) {
             const parts = line.split("\t");
             if (parts.length < 2 || !parts[0]) continue;
             const status = parts[0], path = parts[parts.length - 1];
             const now = Object.hasOwn(alias, path) ? alias[path] : path;
-            if (!skip && !Object.hasOwn(dates, now) && status !== "R100" && status[0] !== "D") dates[now] = strip(date);
+            if (!skip && !Object.hasOwn(dates, now) && status !== "R100" && status[0] !== "D") { dates[now] = strip(date); times[now] = Number(clock) || 0; }
             if ("RC".includes(status[0]) && parts.length === 3) alias[parts[1]] = now;
           }
         }
-        for (const path of deck.changed_paths(key[2])) dates[path] = deck.today();
+        for (const path of deck.changed_paths(key[2])) { dates[path] = deck.today(); delete times[path]; }
       }
-      Object.assign(_CHANGES, { key, top, dates });
+      Object.assign(_CHANGES, { key, top, dates, times });
     }
     _CHANGES.generation = generation;
     _CHANGES.at = py.time();
     return [_CHANGES.top, _CHANGES.dates];
   };
+
+  /** (here) The clock time of the same changes, {path from the top: seconds}: only for files whose last change is a
+   *  version in git; one with changes not yet kept has none, and its file's own time is the time of its change. */
+  deck.change_times = async () => { await deck.change_dates(); return deck._CHANGES.times; };
 
   /** The date a presentation's slides were last changed: the latest change to any slide file
    *  it names. The presentation file itself does not count: changing a talk's meta or order is

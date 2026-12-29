@@ -25,11 +25,11 @@ window.SlideBackup = (() => {
   // "Pre-filling fine-grained personal access token details using URL parameters".)
   /** A library's name as a repository's: letters, digits, dots, dashes and underscores. */
   const repoName = (library) => String(library || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "").slice(0, 100) || "slides";
-  const placeUrl = (library) => "https://github.com/new?" + new URLSearchParams({ name: repoName(library), visibility: "private", description: "My slides (slide-deck library)" });
+  const placeUrl = (library) => "https://github.com/new?" + new URLSearchParams({ name: repoName(library), visibility: "private", description: `My slides (${core.product} library)` });
   /** GitHub's page for a new key: its name, what to do there, 90 days, Contents: Read and write. `repo`: the repository's name, when known. */
   const keyUrl = (repo) => "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
-    name: ("slide-deck" + (repo ? " " + repo : "")).slice(0, 40),
-    description: `For slide-deck. 1) Under "Repository access" choose "Only select repositories" and pick ${repo || "your slide library"}. 2) Leave "Contents" on "Read and write". 3) Press "Generate token", copy it and paste it into slide-deck.`,
+    name: (core.product + (repo ? " " + repo : "")).slice(0, 40),
+    description: `For ${core.product}. 1) Under "Repository access" choose "Only select repositories" and pick ${repo || "your slide library"}. 2) Leave "Contents" on "Read and write". 3) Press "Generate token", copy it and paste it into ${core.product}.`,
     expires_in: "90", contents: "write" });
   const KEYS_URL = "https://github.com/settings/personal-access-tokens";
   const repoUrl = (name) => "https://github.com/" + name;

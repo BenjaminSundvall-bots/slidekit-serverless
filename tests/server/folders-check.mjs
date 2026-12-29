@@ -175,6 +175,9 @@ const twice = lib.slides.filter((s) => s.same === facts["dusty-jay"].same).map((
 expect(twice.includes("dusty-jay") && twice.includes("eager-kite") && twice.length === 5 && facts["amber-finch"].same !== facts["dusty-jay"].same, "the same content (ids, names and spaces aside) is one group: " + twice.join(", "));
 expect(facts["brisk-heron"].uses.length === 0 && new Set(facts["calm-ibis"].uses.map((u) => u.talk)).size === 1 && new Set(facts["amber-finch"].uses.map((u) => u.talk)).size === 2, "used in none, one, several");
 expect(lib.slides.every((s) => /^\d{4}-\d\d-\d\d$/.test(s.changed)), "each says the day it last changed");
+// (the clock time of the same change, for the list's "Today 09:24": seconds, not in the future, and on the day `changed` says or a day beside it: git writes the day in the author's zone)
+expect(lib.slides.every((s) => Number.isInteger(s.changed_at) && s.changed_at > 1e9 && s.changed_at <= Date.now() / 1000 + 5 && Math.abs(new Date(s.changed + "T12:00:00Z") / 1000 - s.changed_at) < 2 * 86400),
+  "each says the time it last changed: " + JSON.stringify(lib.slides.slice(0, 2).map((s) => [s.changed, s.changed_at])));
 const index = (await call("GET", "/api/library?index=1")).json;
 expect(index.slides.every((s) => Array.isArray(s.has) && s.same && s.layout) && Array.isArray(index.folders), "the editor's index holds the same facts and the folders");
 

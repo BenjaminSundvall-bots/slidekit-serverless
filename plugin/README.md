@@ -1,6 +1,6 @@
-# slide-deck (Claude skill)
+# slidekit (Claude skill)
 
-The Claude skill that comes with slide-deck: how its files work (slide folders with two-word
+The Claude skill that comes with slidekit: how its files work (slide folders with two-word
 ids, presentation JSON, themes, layouts), how to write a good slide, how to make a presentation from
 scratch with `./slide new` and the rest of `./slide`, how to look at the result with `./slide shot`, and the
 rules (never push; file over app). `skills/slide-deck/SKILL.md` is the part loaded every time;

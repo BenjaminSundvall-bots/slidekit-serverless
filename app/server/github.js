@@ -570,7 +570,7 @@
   github.start_empty = async (at, branch) => {
     tell("Starting the empty repository on GitHub…");
     const made = await call(at, "PUT", `/contents/${github.SEED}`, { allow: [403, 404, 409, 422],
-      body: { message: "Start the repository for slide-deck\n\nThis commit is replaced by the library's own history at once.", content: btoa("slide-deck: the first sync is under way.\n"), branch } });
+      body: { message: "Start the repository for " + S.PRODUCT + "\n\nThis commit is replaced by the library's own history at once.", content: btoa(S.PRODUCT + ": the first sync is under way.\n"), branch } });
     if (made.refused || !made.commit || !made.commit.sha) {
       throw new Refused(`The repository ${named(at)} on GitHub is empty, and it could not be started from here${made.refused === 403 || made.refused === 404 ? (kind_now === "app" ? " (GitHub does not let the tool write to it)" : " (the key may not write to it: it needs Contents: Read and write)") : ""}. `
         + "On GitHub, open the repository, choose “creating a new file” (or “Add a README”) and commit it. Then press Start syncing again: this library's history is joined with it.", made.refused || 0);

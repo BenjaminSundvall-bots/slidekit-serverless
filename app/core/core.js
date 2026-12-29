@@ -16,9 +16,18 @@
     }
     return answer;
   }
+  // The product's name as people read it (Benjamin, 2026-12-29: slidekit, lower case; it may be renamed again). Every
+  // page says the name from here. To rename: change this, S.PRODUCT in app/server/server.js, and the few files a
+  // script cannot fill in: index.html and 404.html (the title and "Starting …"), app/library/index.html (the
+  // wordmark and its link's name), README.md, docs/manual/, the skill's prose in plugin/. What is NOT the product's
+  // name and stays "slide-deck" on purpose, because it is stored or wired: keys in the browser's storage, the names
+  // of its file stores and caches, message names ("slide-deck:warm"), ~/.config/slide-deck, SLIDE_DECK_* variables,
+  // the command and package names, the file format's name ("the slide-deck format", format/SPEC.md), the marker line
+  // in a library's .gitignore, the author git falls back to, the skill's and the repository's names.
+  const product = "slidekit";
   // A request that got no answer: the browser's own words for it ("Failed to fetch", "NetworkError when…") said plainly; still
   // the TypeError fetch gives, which tells it from an answer that is an error.
-  const asked = (path, options) => fetch(path, options).catch((error) => { throw error instanceof TypeError ? new TypeError("slide-deck does not answer. Is it still running?") : error; });
+  const asked = (path, options) => fetch(path, options).catch((error) => { throw error instanceof TypeError ? new TypeError(`${product} does not answer. Is it still running?`) : error; });
   const get = async (path) => answerOf(await asked(path, { cache: "no-store" }));
   // `keepalive`: the request outlives the page (sent as it closes).
   // (In the browser version the server is this browser's own worker, which lives on after the page; and a browser may
@@ -838,7 +847,7 @@
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { product, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,

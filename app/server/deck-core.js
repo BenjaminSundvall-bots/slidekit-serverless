@@ -156,7 +156,7 @@
     if (kind === "older") return `this library is in slide-deck format ${given}, older than this tool's (${own}): ` + migrate;
     if (kind === "newer") {
       return `this library is in slide-deck format ${given}, which this tool (format ${own}) does not know: ` +
-        "it is open to read, present and export, and nothing in it is changed; open it with a newer slide-deck to change it";
+        "it is open to read, present and export, and nothing in it is changed; open it with a newer " + S.PRODUCT + " to change it";
     }
     return "";
   };

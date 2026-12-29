@@ -84,11 +84,11 @@ window.SlideBackup = (() => {
   // "Pre-filling fine-grained personal access token details using URL parameters".)
   /** A library's name as a repository's: letters, digits, dots, dashes and underscores. */
   const repoName = (library) => String(library || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "").slice(0, 100) || "slides";
-  const placeUrl = (library) => "https://github.com/new?" + new URLSearchParams({ name: repoName(library), visibility: "private", description: "My slides (slide-deck library)" });
+  const placeUrl = (library) => "https://github.com/new?" + new URLSearchParams({ name: repoName(library), visibility: "private", description: `My slides (${core.product} library)` });
   /** GitHub's page for a new key: its name, what to do there, 90 days, Contents: Read and write. `repo`: the repository's name, when known. */
   const keyUrl = (repo) => "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
-    name: ("slide-deck" + (repo ? " " + repo : "")).slice(0, 40),
-    description: `For slide-deck. 1) Under "Repository access" choose "Only select repositories" and pick ${repo || "your slide library"}. 2) Leave "Contents" on "Read and write". 3) Press "Generate token", copy it and paste it into slide-deck.`,
+    name: (core.product + (repo ? " " + repo : "")).slice(0, 40),
+    description: `For ${core.product}. 1) Under "Repository access" choose "Only select repositories" and pick ${repo || "your slide library"}. 2) Leave "Contents" on "Read and write". 3) Press "Generate token", copy it and paste it into ${core.product}.`,
     expires_in: "90", contents: "write" });
   const KEYS_URL = "https://github.com/settings/personal-access-tokens";
   const repoUrl = (name) => "https://github.com/" + name;
@@ -1899,9 +1899,18 @@ window.SlideConvert = (() => {
     }
     return answer;
   }
+  // The product's name as people read it (Benjamin, 2026-12-29: slidekit, lower case; it may be renamed again). Every
+  // page says the name from here. To rename: change this, S.PRODUCT in app/server/server.js, and the few files a
+  // script cannot fill in: index.html and 404.html (the title and "Starting …"), app/library/index.html (the
+  // wordmark and its link's name), README.md, docs/manual/, the skill's prose in plugin/. What is NOT the product's
+  // name and stays "slide-deck" on purpose, because it is stored or wired: keys in the browser's storage, the names
+  // of its file stores and caches, message names ("slide-deck:warm"), ~/.config/slide-deck, SLIDE_DECK_* variables,
+  // the command and package names, the file format's name ("the slide-deck format", format/SPEC.md), the marker line
+  // in a library's .gitignore, the author git falls back to, the skill's and the repository's names.
+  const product = "slidekit";
   // A request that got no answer: the browser's own words for it ("Failed to fetch", "NetworkError when…") said plainly; still
   // the TypeError fetch gives, which tells it from an answer that is an error.
-  const asked = (path, options) => fetch(path, options).catch((error) => { throw error instanceof TypeError ? new TypeError("slide-deck does not answer. Is it still running?") : error; });
+  const asked = (path, options) => fetch(path, options).catch((error) => { throw error instanceof TypeError ? new TypeError(`${product} does not answer. Is it still running?`) : error; });
   const get = async (path) => answerOf(await asked(path, { cache: "no-store" }));
   // `keepalive`: the request outlives the page (sent as it closes).
   // (In the browser version the server is this browser's own worker, which lives on after the page; and a browser may
@@ -2721,7 +2730,7 @@ window.SlideConvert = (() => {
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { product, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
@@ -3154,7 +3163,7 @@ window.SlideExport = (() => {
 
   // The address of a new issue; page a short name ("editor", "library"). The title is the person's to write.
   function url({ page = "", version = "", build = "" } = {}) {
-    const facts = [`slide-deck ${version || "(version unknown)"}${build ? ` (${build})` : ""}`, browser(), system(), page, `window ${innerWidth} × ${innerHeight}`].filter(Boolean).join(", ");
+    const facts = [`${window.SlideCore.product} ${version || "(version unknown)"}${build ? ` (${build})` : ""}`, browser(), system(), page, `window ${innerWidth} × ${innerHeight}`].filter(Boolean).join(", ");
     const q = new URLSearchParams();
     q.set("issue[title]", "");
     q.set("issue[description]", ["**What happened, or your idea**", "", "", "**What I expected**", "", "", "**Steps**", "", "1. ", "", "---", facts, "", "/label ~feedback"].join("\n"));
@@ -3352,7 +3361,8 @@ dialog.core-ask.folder-pick:not([open]) { display: none; }
   function sorted(slides, by) {
     const name = (a, b) => (a.title || "").localeCompare(b.title || "") || (a.slide < b.slide ? -1 : 1);
     const order = by === "name" ? name : by === "used" ? (a, b) => talksOf(b).size - talksOf(a).size || (b.uses || []).length - (a.uses || []).length || name(a, b)
-      : (a, b) => (b.changed || "").localeCompare(a.changed || "") || name(a, b);
+      // (Newest first: by the day, then by the clock time where the list knows it, `changed_at`: the library page's.)
+      : (a, b) => (b.changed || "").localeCompare(a.changed || "") || (b.changed_at || 0) - (a.changed_at || 0) || name(a, b);
     return [...slides].sort(order);
   }
   // The filters as an address's query, and back: only what is set is written ("folder=Diagrams&has=picture,table").
@@ -5371,14 +5381,19 @@ GM��m �����s�����ܙ�3�:����W"?/`ə�Sf��\�Py:��X
     fonts: '<path d="M2.5 15.5 6.5 4.5h1l4 11M4 12h6"/><path d="M17 15.5v-5.2M17 12.9a2.3 2.6 0 1 1-4.6 0 2.3 2.6 0 0 1 4.6 0z"/>',
     list: '<path d="M7 5.5h10M7 10h10M7 14.5h10M3.2 5.5h.01M3.2 10h.01M3.2 14.5h.01"/>',
     grid: '<path d="M3.5 3.5h5.5v5.5H3.5zM11 3.5h5.5v5.5H11zM3.5 11h5.5v5.5H3.5zM11 11h5.5v5.5H11z"/>',
+    sort: '<path d="M3 5.5h8.5M3 10h6M3 14.5h3.5M14.5 5v10M12 12.5l2.5 2.5 2.5-2.5"/>',
+    filter: '<path d="M3 5h14M5.5 10h9M8 15h4"/>',
+    folder: '<path d="M2.5 5.6c0-.8.6-1.4 1.4-1.4h3.6l1.8 1.9h6.8c.8 0 1.4.6 1.4 1.4v7.1c0 .8-.6 1.4-1.4 1.4H3.9c-.8 0-1.4-.6-1.4-1.4z"/>',
     options: '<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>',
     feedback: '<path d="M3.5 4.5h13v8.5H9l-3.5 3v-3h-2z"/><path d="M10 6.6v2.6M10 11v.2"/>',
     help: '<circle cx="10" cy="10" r="7"/><path d="M7.8 8a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.8-1.1 1.6M10 14.3v.2"/>',
+    // (a library's backup, on its tab at 16 px: a laptop for one kept on this device only; a cloud for one with a copy, holding a
+    // tick (all sent), an arrow up (versions waiting) or an exclamation mark (something to do), each drawn a little bolder)
     device: '<path d="M4 4.5h12v8.5H4zM2 15.5h16"/>',
-    cloud: '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/>',
-    "cloud-ok": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M7.3 10.3 9.2 12.2 12.7 8.5"/>',
-    "cloud-up": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M10 12.5V8M8 9.8l2-2 2 2"/>',
-    "cloud-warn": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M10 7.8v2.7M10 12.4v.2"/>',
+    cloud: '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/>',
+    "cloud-ok": '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/><path d="M7 10.4 9.2 12.6 13.1 8.3" style="stroke-width:2"/>',
+    "cloud-up": '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/><path d="M10 12.9V8.3M7.7 10.2 10 7.9l2.3 2.3" style="stroke-width:2"/>',
+    "cloud-warn": '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/><path d="M10 7.6v3.1M10 13v.1" style="stroke-width:2.2"/>',
     lock: '<path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 6 0V9"/>',
     shield: '<path d="M10 2.8 16 5v4.5c0 3.6-2.5 6.3-6 7.7-3.5-1.4-6-4.1-6-7.7V5z"/>',
   };
@@ -6721,7 +6736,7 @@ window.SlideOtherDevice = (() => {
       return [h("p", { className: "prefs-hint" }, "…")];
     }
     return [
-      h("h4", {}, "slide-deck"),
+      h("h4", {}, core.product),
       h("p", {}, "Version ", h("b", { className: "prefs-version" }, about.version || "unknown"), about.version && /-dev$/.test(about.version) ? " (a development version: not released yet)" : ""),
       about.format ? h("p", { className: "prefs-hint" }, "It reads and writes the slide-deck format ", h("b", {}, about.format), " (format/SPEC.md in the tool).") : null,
       about.library ? h("p", { className: "prefs-hint" }, "Library: ", h("code", {}, about.library), about.own ? "" : " (the demo library that comes with the tool)") : null,
@@ -14618,7 +14633,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
     if (section.deckCode && ui.toast && show.said !== file()) { show.said = file(); toast("This slide runs code when it is presented or read. It does not run here, where the slide is edited; the Code view shows it."); }
     // (The browser version: a slide copied from another library whose original has changed says so once: core/borrowed.js.)
     if (typeof window.SLIDE_BASE === "string" && ui.toast && file()) { const slide = file(); window.SlideCore.load("/core/borrowed.js").then(() => window.SlideBorrowed.notice(slide, { toast, done: () => location.reload() }), () => {}); }
-    if (section.deckRemoved && ui.toast && show.said !== file()) { show.said = file(); toast("This slide holds a script, which slide-deck does not run. The Code view shows it; delete it there to drop it from the file.", true); }
+    if (section.deckRemoved && ui.toast && show.said !== file()) { show.said = file(); toast(`This slide holds a script, which ${window.SlideCore.product} does not run. The Code view shows it; delete it there to drop it from the file.`, true); }
     load(text);
     rising.clear();
     live = [];
@@ -22834,7 +22849,7 @@ window.SlideLive = (() => {
     const found = window.SlideSource.parse(text).querySelector(kind === "manuscript" ? "aside.lecture-notes" : "aside." + kind);
     area.textContent = "";
     area.dataset.folder = topic || ""; // the slide's folder, for writing its pictures' names back
-    if (found) window.SlideSanitize.clean(found); // (a copy, parsed inert: what the notes hold that slide-deck does not run stays out of the page)
+    if (found) window.SlideSanitize.clean(found); // (a copy, parsed inert: what the notes hold that the tool does not run stays out of the page)
     if (found) blocks(found, area);
     area.querySelectorAll("img").forEach((img) => img.setAttribute("src", shownSrc(img.getAttribute("src"), topic)));
     if (kind === "notes") chips(area);
@@ -34646,7 +34661,7 @@ html.sp-looking .lp-layer { display: none; }
     let version = "";
     try { version = (await core.get("/api/about")).version || ""; } catch (error) { /* said without it */ }
     const p = (text) => Object.assign(document.createElement("p"), { textContent: text });
-    sheet("About slide-deck", [p(`Version ${version || "unknown"}.`), p("Free software under the MIT licence. What changed in each version: CHANGELOG.md.")]);
+    sheet(`About ${core.product}`, [p(`Version ${version || "unknown"}.`), p("Free software under the MIT licence. What changed in each version: CHANGELOG.md.")]);
   }
   window.SlideTools.register([
     // Tools
@@ -34664,7 +34679,7 @@ html.sp-looking .lp-layer { display: none; }
     soon("tips", "Tips as you go", "A quiet hint when a feature would help, one at a time, gone for good once dismissed."),
     // A new issue on GitLab, prefilled (core/feedback.js; slide-home's).
     T("feedback", "Send feedback", { icon: "feedback", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
-    T("about", "About slide-deck", { icon: "notes", run: () => about() }),
+    T("about", `About ${core.product}`, { icon: "notes", run: () => about() }),
     T("preferences", "Preferences", { icon: "theme", ppt: "Options", gs: "Settings", run: (c) => c.ws.preferences() }),
   ]);
 })();
@@ -38031,13 +38046,16 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
      of the library, in the folders the person made. Its files are in this folder; it shares core/core.js with the
      other pages and reaches them by their addresses. -->
 <!-- A file manager in the app's own look (2026-12-29): the sections in a side bar (a bar at the bottom on a phone), the
-     search across the top, every library of this device as a tab, one quiet line of tools, then the list. -->
+     search across the top, every library of this device as a tab, one quiet line of tools, then the list. The folders
+     of slides stand under Slides in the side bar (#tree; a button in the line of tools where the side bar is a rail or
+     a phone's bar); the one search finds presentations, slides, layouts and themes (#results). -->
 <aside id="side" class="side" aria-label="The library's sections">
-  <img class="logo" src="/core/icons/mark-plain.svg" alt="slide-deck" title="slide-deck" width="36" height="36">
+  <a id="brand" class="brand" href="./" title="slidekit: this library's presentations" aria-label="slidekit: this library's presentations"><img class="logo" src="/core/icons/mark-plain.svg" alt="" width="36" height="36"><span class="brand-name">slidekit</span></a>
   <button id="new" type="button" class="button primary new-button" aria-haspopup="menu" title="New presentation, slide or folder; or bring a presentation in from PowerPoint or Beamer"><span class="ic" data-icon="plus"></span><span class="new-words">New</span></button>
   <nav class="tabs" aria-label="Sections">
     <button id="tab-talks" type="button" class="on" aria-current="page" title="Every presentation"><span class="ic" data-icon="presentations"></span><span class="tab-words">Presentations</span></button>
     <button id="tab-slides" type="button" title="Every slide of the library, in your folders, and where each is used"><span class="ic" data-icon="slides"></span><span class="tab-words">Slides</span></button>
+    <nav id="tree" class="tree" aria-label="Folders of slides" hidden></nav>
     <button id="tab-layouts" type="button" title="The layouts a slide can pick: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="layouts"></span><span class="tab-words">Layouts</span></button>
     <button id="tab-themes" type="button" title="The themes: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="themes"></span><span class="tab-words">Themes</span></button>
     <button id="fonts-open" type="button" class="side-extra" aria-haspopup="dialog" title="Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts"><span class="ic" data-icon="fonts"></span><span class="tab-words">Fonts…</span></button>
@@ -38046,7 +38064,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
 </aside>
 <header class="top">
   <button id="menu" type="button" class="top-button" aria-haspopup="menu" aria-label="Menu" title="Menu: what the list shows, import, fonts, version history, preferences, help"><span class="ic" data-icon="menu"></span></button>
-  <label class="search-box"><span class="ic" data-icon="search"></span><input id="search" type="search" placeholder="Search" aria-label="Search presentations and slides"></label>
+  <label class="search-box"><span class="ic" data-icon="search"></span><input id="search" type="search" placeholder="Search presentations, slides…" aria-label="Search presentations, slides, layouts and themes"></label>
   <span class="top-tools" id="top-tools"></span>
 </header>
 <div id="libs" class="lib-row">
@@ -38054,7 +38072,9 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
   <span id="where" title="The library these pages show: a folder of plain files"></span>
 </div>
 <main>
-  <div id="tools" class="tool-line" role="toolbar" aria-label="How the list is shown"><span id="tool-sort"></span><span id="count" role="status"></span><span id="tool-view"></span></div>
+  <div id="tools" class="tool-line" role="toolbar" aria-label="How the list is shown"><span id="tool-folder"></span><span id="tool-sort"></span><span id="count" role="status"></span><span id="tool-view"></span></div>
+  <div id="active" class="active-line" role="group" aria-label="What narrows the list" hidden></div>
+  <div id="results" aria-label="Search results" hidden></div>
   <div id="talks"></div>
   <div id="found"></div>
   <div id="slides" hidden></div>
@@ -38260,7 +38280,10 @@ body { --side: 216px; --top: 56px; display: grid; grid-template-columns: var(--s
   display: flex; flex-direction: column; gap: var(--ui-space-3); padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-4);
   background: var(--panel); border-right: var(--ui-line-width) solid var(--line);
 }
-.side .logo { flex: none; display: block; width: 36px; height: 36px; margin: 0 0 var(--ui-space-1) var(--ui-space-1); }
+/* The mark and the tool's name: one link to this library's presentations. */
+.brand { flex: none; display: flex; align-items: center; gap: var(--ui-space-2); align-self: flex-start; margin: 0 0 var(--ui-space-1) var(--ui-space-1); border-radius: var(--ui-radius); color: var(--text); text-decoration: none; }
+.brand .logo { flex: none; display: block; width: 36px; height: 36px; }
+.brand-name { font-size: var(--ui-size-heading); font-weight: 700; line-height: 1.2; }
 .side button.new-button { display: flex; align-items: center; gap: var(--ui-space-2); align-self: flex-start; min-height: 40px; padding: 0 var(--ui-space-4) 0 var(--ui-space-3); font-size: var(--ui-size-body);
   background: var(--ui-accent-fill); border-color: transparent; box-shadow: 0 1px 3px var(--ui-shadow); }
 .side button.new-button:hover { border-color: transparent; background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-accent-fill); }
@@ -38277,6 +38300,33 @@ body { --side: 216px; --top: 56px; display: grid; grid-template-columns: var(--s
 .tabs .side-extra::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; border-top: var(--ui-line-width) solid var(--line); }
 .tab-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .side-foot { margin-top: auto; color: var(--muted); font-size: var(--ui-size-label); }
+/* The folders of slides, under Slides while that section is open, as a file manager's tree: indented under the
+   section, each a quiet line with its count; the one shown is tinted (lighter than the section's fill) and bold. A
+   folder's ⋯ shows in the count's place under the pointer or the keyboard. The list scrolls by itself when it is long. */
+.tree { display: none; }
+@media (min-width: 1000px) {
+  .side { overflow: hidden; }
+  .tabs { flex: 0 1 auto; min-height: 0; }
+  .tabs > button { flex: none; }
+  .tree:not([hidden]) { display: block; flex: 0 1 auto; min-height: var(--ui-space-8); overflow-y: auto; scrollbar-width: thin; margin: 0 0 var(--ui-space-1); padding: 0 0 0 var(--ui-space-4); }
+}
+.tree-list { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0 0 0 var(--ui-space-1); list-style: none; border-left: var(--ui-line-width) solid var(--line); }
+.tree-list li { position: relative; display: flex; min-width: 0; }
+.tabs .tree-row { flex: 1 1 auto; gap: var(--ui-space-2); min-width: 0; min-height: var(--ui-control); padding: 0 var(--ui-space-2); font-size: var(--ui-size-label); font-weight: 400; color: var(--ui-text-soft); }
+.tabs .tree-row .fp-icon { width: var(--ui-space-4); }
+.tabs .tree-row.on { background: var(--ui-picked); color: var(--text); font-weight: 700; }
+.tabs .tree-row.on:hover { background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-picked); }
+.tree-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-count { flex: none; color: var(--muted); font-size: var(--ui-size-caption); font-weight: 400; font-variant-numeric: tabular-nums; }
+.tabs .tree-add { color: var(--muted); padding-left: calc(var(--ui-space-2) + var(--ui-space-4) + var(--ui-space-2)); }
+.tabs .tree-more { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: var(--ui-space-6); min-width: 0; min-height: 0; height: var(--ui-space-6); padding: 0;
+  border-color: transparent; background: transparent; color: var(--muted); font-weight: 700; opacity: 0; }
+.tree-item:is(:hover, :focus-within) .tree-more, .tabs .tree-more[aria-expanded="true"] { opacity: 1; }
+.tabs .tree-more:hover { background: var(--ui-hover); color: var(--text); }
+.tree-item:is(:hover, :focus-within) .tree-count, .tree-item:has(.tree-more[aria-expanded="true"]) .tree-count { visibility: hidden; }
+/* A slide being dragged: the folders it can go to are outlined, the one under it filled. */
+body.dragging-slides .tabs .tree-row:not([data-folder="*"]):not(.tree-add) { border: var(--ui-line-width) dashed var(--ui-accent-text); }
+.tabs .tree-row.drop { background: var(--ui-picked); }
 
 header.top {
   grid-column: 2 / -1; position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--top);
@@ -38332,9 +38382,63 @@ main > .tool-line { order: 2; }
 /* The line of tools: the order, how many, and at the right what the list shows and List or Grid. */
 .tool-line { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 44px; margin: 0 0 var(--ui-space-1); }
 .tool-line > span:empty { display: none; }
+.tool-line > span { display: inline-flex; align-items: center; }
+/* The folder shown, as a button with a menu: only where the side bar has no room for the folders (a rail, a phone). */
+#tool-folder { flex: 0 1 auto; min-width: 0; }
+.tool-folder { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--ui-control); margin-left: calc(-1 * var(--ui-space-2)); padding: 0 var(--ui-space-2); border-color: transparent; background: transparent; font-size: var(--ui-size-body); font-weight: 700; }
+.tool-folder:hover, .tool-filter:hover { background: var(--ui-hover); border-color: transparent; }
+.tool-folder .fp-icon { width: auto; }
+.tool-folder-words { min-width: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1000px) { #tool-folder { display: none; } }
+@media (max-width: 999px) { #tool-folder:not(:empty) + #tool-sort .tool-sort { margin-left: 0; font-weight: 400; color: var(--ui-text-soft); } }
+/* The one Filter button: an icon and the word; while filters are on, how many, and the button is marked as every "on" thing. */
+.tool-filter { display: inline-flex; align-items: center; gap: 6px; height: var(--ui-control); padding: 0 var(--ui-space-2); border-color: transparent; background: transparent; color: var(--ui-text-soft); font-size: var(--ui-size-label); }
+.tool-filter.on { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+.tool-filter-n { min-width: var(--ui-space-4); padding: 0 var(--ui-space-1); border-radius: var(--ui-round); background: var(--ui-bar); color: var(--text); font-size: var(--ui-size-caption); font-weight: 700; line-height: var(--ui-space-4); text-align: center; font-variant-numeric: tabular-nums; }
+/* What narrows the list: small chips that a click takes away, one quiet line, there only while something does. */
+.active-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); margin: 0 0 var(--ui-space-2); }
+main > .active-line { order: 2; }
+.active-chip { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-space-6); max-width: 100%; padding: 0 var(--ui-space-2) 0 var(--ui-space-3); border-radius: var(--ui-round); background: var(--ui-bar); color: var(--ui-text-soft); font-size: var(--ui-size-caption); }
+.active-chip-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.active-chip-x { color: var(--muted); font-size: var(--ui-size-body); line-height: 1; }
+.active-chip:hover .active-chip-x { color: var(--text); }
+.active-line .link-button { margin-left: var(--ui-space-1); font-size: var(--ui-size-caption); color: var(--muted); }
+/* The filters' panel: a dialog under the button, each filter under its heading; a sheet at the bottom on a phone. */
+dialog.core-ask.filter-panel { position: fixed; inset: var(--fl-top, 20vh) var(--fl-right, var(--ui-space-4)) auto auto; width: 340px; max-width: calc(100vw - 2 * var(--ui-space-4)); max-height: calc(100dvh - var(--fl-top, 20vh) - var(--ui-space-4)); margin: 0; padding: var(--ui-space-4);
+  overflow-y: auto; box-sizing: border-box; border-radius: var(--ui-radius-dialog); box-shadow: var(--ui-float); }
+dialog.filter-panel::backdrop { background: transparent; }
+.fl-body { display: flex; flex-direction: column; gap: var(--ui-space-3); }
+.fl-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); }
+.fl-head h2 { margin: 0; font-size: var(--ui-size-heading); line-height: 1.2; }
+.fl-count { color: var(--muted); font-size: var(--ui-size-label); font-variant-numeric: tabular-nums; }
+.fl-group { display: flex; flex-direction: column; gap: var(--ui-space-1); }
+.fl-group h3 { margin: 0; color: var(--muted); font-size: var(--ui-size-caption); font-weight: 700; line-height: 1.2; }
+.fl-group select { width: 100%; min-height: var(--ui-control); padding: 0 var(--ui-space-2); background: var(--ui-raised); }
+.fl-checks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1) var(--ui-space-3); }
+.fl-checks label, .fl-dup { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-space-6); font-size: var(--ui-size-label); cursor: pointer; }
+.fl-body input[type="checkbox"] { flex: none; margin: 0; accent-color: var(--ui-accent-text); }
+/* (Duplicates is a switch: a pill with a knob, on as every "on" thing.) */
+.fl-switch { appearance: none; position: relative; width: var(--ui-space-8); height: calc(var(--ui-space-4) + 2px); border-radius: var(--ui-round); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--line); cursor: pointer; }
+.fl-switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: var(--ui-space-3); height: var(--ui-space-3); border-radius: var(--ui-round); background: var(--muted); transition: transform var(--ui-quick); }
+.fl-switch:checked { background: var(--ui-accent-fill); border-color: transparent; }
+.fl-switch:checked::after { transform: translateX(calc(var(--ui-space-4) - 2px)); background: var(--ui-accent-ink); }
+.fl-foot { display: flex; justify-content: space-between; gap: var(--ui-space-2); margin-top: var(--ui-space-1); padding-top: var(--ui-space-3); border-top: var(--ui-line-width) solid var(--line); }
+.fl-foot .fl-clear { border-color: transparent; background: transparent; color: var(--ui-text-soft); padding-left: 0; }
+.fl-foot .fl-clear:disabled { opacity: var(--ui-disabled); cursor: default; }
+/* The search's results over everything: each kind under a small heading, its first few, and the way to all of them. */
+body.searching main > :is(#talks, #found, #slides, #looks, #tools, #active, .start-strip) { display: none; }
+#results { padding-top: var(--ui-space-2); }
+.found-group { margin: 0 0 var(--ui-space-6); }
+.found-group h2.part { display: flex; align-items: baseline; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 var(--ui-space-1); padding-bottom: var(--ui-space-1); border-bottom: var(--ui-line-width) solid var(--line); letter-spacing: 0; }
+.part-n { font-weight: 400; font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; }
+.found-all { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-size-label); }
+.found-group .looks { padding-top: var(--ui-space-2); }
+.found-group .looks .sp-picker h4 { display: none; }
 .tool-sort { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ui-control); margin-left: calc(-1 * var(--ui-space-2)); padding: 0 var(--ui-space-2); border-color: transparent; background: transparent; font-size: var(--ui-size-body); font-weight: 700; }
 .tool-sort:hover, .tool-options:hover { background: var(--ui-hover); border-color: transparent; }
 .tool-sort-arrow { color: var(--muted); font-weight: 400; }
+.tool-sort > .ic { display: none; }  /* (the order as an icon: only where a phone's line has the folder beside it, below) */
+.active-count { display: none; margin-left: auto; color: var(--muted); font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #count, .filter-count { min-width: 0; color: var(--muted); font-size: var(--ui-size-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 #tool-view { display: flex; align-items: center; gap: var(--ui-space-1); margin-left: auto; }
 .tool-options { display: inline-grid; place-items: center; width: 32px; height: var(--ui-control); padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
@@ -38564,33 +38668,6 @@ tr.lib.unused .lib-uses { color: var(--muted); font-style: italic; }
 .lib-uses a:hover { color: var(--ui-accent-text); }
 table.talks :is(td, th).lib-pic { width: 72px; padding-right: 0; }
 .lib-thumb { display: block; width: 72px; height: 40.5px; border-radius: var(--ui-radius-small); background: var(--ui-sunken); box-shadow: var(--ui-slide-pic); }
-/* The Slides tab (2026-12-28): the row of folders, the row of filters, then the slides. A chip is a small quiet
-   button; the one that is on is filled as every "on" thing. Both rows stay one line: the folders scroll sideways
-   where they do not fit (a phone), the filters wrap under each other only below the width of a phone's row. */
-.folder-row, .filter-chips { display: flex; align-items: center; gap: var(--ui-space-1); padding: 3px 2px; overflow-x: auto; scrollbar-width: none; }
-.folder-row::-webkit-scrollbar, .filter-chips::-webkit-scrollbar { display: none; }
-.folder-row { margin: 0 -2px var(--ui-space-1); }
-.folder-chip, .filter-chip { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: calc(var(--ui-space-6) + var(--ui-space-1)); padding: 0 var(--ui-space-3); border-radius: var(--ui-round);
-  background: transparent; color: var(--ui-text-soft); font-size: var(--ui-size-label); white-space: nowrap; }
-.folder-chip.on, .filter-chip.on { background: var(--ui-on-fill); border-color: var(--accent); color: var(--ui-on-ink); }
-.folder-chip .fp-icon { width: auto; color: inherit; }
-.folder-chip-name { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
-.folder-chip-count { color: var(--muted); font-size: var(--ui-size-caption); font-variant-numeric: tabular-nums; }
-.folder-chip.on .folder-chip-count { color: inherit; }
-.folder-chip.folder-add { border-style: dashed; color: var(--muted); }
-.folder-chip-pair { flex: none; display: inline-flex; align-items: center; }
-.folder-chip-pair .folder-chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.folder-more { min-height: calc(var(--ui-space-6) + var(--ui-space-1)); padding: 0 var(--ui-space-2); margin-left: calc(-1 * var(--ui-line-width)); border-radius: 0 var(--ui-round) var(--ui-round) 0; border-color: var(--accent); background: transparent; font-weight: 700; }
-/* A slide being dragged: the folders it can go to are ringed, the one under it filled. */
-body.dragging-slides .folder-chip:not([data-folder="*"]):not(.folder-add) { border-style: dashed; border-color: var(--ui-accent-text); }
-.folder-chip.drop { background: var(--ui-picked); }
-.filter-row { min-width: 0; margin: 0 -2px var(--ui-space-3); }
-.filter-chips { min-width: 0; }
-.filter-chips > .link-button { flex: none; margin-left: var(--ui-space-2); font-size: var(--ui-size-label); }
-.filter-chip.filter-clear { border-style: dashed; color: var(--muted); }
-.filter-chip-words { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
-.filter-chip-caret { color: var(--muted); font-size: var(--ui-size-caption); }
-.filter-chip.on .filter-chip-caret { color: inherit; }
 .filter-count .link-button, .empty .link-button { font-size: inherit; }
 .lib-folder { display: flex; align-items: center; gap: var(--ui-space-1); margin-top: 2px; color: var(--muted); font-size: var(--ui-size-caption); }
 .lib-folder .fp-icon { width: auto; }
@@ -38635,9 +38712,14 @@ main { container: lib / inline-size; }
   .view-switch button { position: relative; width: 44px; height: 36px; min-height: 0; }
   .view-switch button::after { content: ""; position: absolute; inset: -4px 0; }
   .tool-options, .lib-add { width: 44px; height: 44px; justify-content: center; }
-  .folder-chip, .filter-chip, .folder-more { position: relative; min-height: var(--ui-space-8); }
-  :is(.folder-chip, .filter-chip, .folder-more)::after { content: ""; position: absolute; inset: -6px 0; }
-  .folder-row, .filter-chips { padding-top: 6px; padding-bottom: 6px; }
+  .tool-filter { height: 44px; }
+  .active-chip { position: relative; min-height: var(--ui-space-8); }
+  .active-chip::after { content: ""; position: absolute; inset: -6px 0; }
+  .active-line { gap: var(--ui-space-3) var(--ui-space-2); margin-bottom: var(--ui-space-3); }
+  .active-line .link-button { min-height: var(--ui-space-8); }
+  .fl-checks label, .fl-dup, .fl-group select { min-height: 44px; }
+  .tabs .tree-more { opacity: 1; min-height: 0; }
+  .tree-item .tree-count { visibility: hidden; }
   .account { width: 36px; height: 36px; }
   .account::after { content: ""; position: absolute; inset: -4px; }
 }
@@ -38645,7 +38727,8 @@ main { container: lib / inline-size; }
 @media (max-width: 999px) {
   body { --side: 88px; }
   .side { align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) 6px var(--ui-space-3); }
-  .side .logo { margin: var(--ui-space-1) 0; }
+  .brand { align-self: center; margin: var(--ui-space-1) 0; }
+  .brand-name { display: none; }
   .side button.new-button { align-self: center; justify-content: center; width: 48px; height: 48px; padding: 0; }
   .new-words { display: none; }
   .tabs { width: 100%; }
@@ -38681,6 +38764,17 @@ main { container: lib / inline-size; }
   main > .start-strip { order: 5; margin-top: var(--ui-space-6); }
   .tool-line { min-height: 48px; margin: 0; }
   .tool-options, .count-more { display: none; }
+  .tool-line { gap: var(--ui-space-2); }
+  .tool-folder-words { max-width: 16ch; }
+  /* (Under Slides the line holds the folder, the order as an icon, Filter and List or Grid; how many are left stands with the chips.) */
+  #tool-folder:not(:empty) + #tool-sort .tool-sort { width: 44px; justify-content: center; padding: 0; }
+  #tool-folder:not(:empty) + #tool-sort .tool-sort > .ic { display: inline-flex; }
+  #tool-folder:not(:empty) + #tool-sort :is(.tool-sort-words, .tool-sort-arrow), #tool-folder:not(:empty) ~ #count { display: none; }
+  .active-count { display: inline; }
+  /* (The filters' panel is a sheet: the whole width, at the bottom, over a dimmed page.) */
+  dialog.core-ask.filter-panel { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; padding: var(--ui-space-4) var(--ui-space-4) calc(var(--ui-space-4) + env(safe-area-inset-bottom, 0px));
+    border-width: var(--ui-line-width) 0 0; border-radius: var(--ui-radius-dialog) var(--ui-radius-dialog) 0 0; }
+  dialog.filter-panel::backdrop { background: var(--ui-scrim); }
   .talk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); }
   .slides, .slides.words-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .welcome, .first-run { margin: var(--ui-space-4) 0; padding: var(--ui-space-6) var(--ui-space-4); }
@@ -38791,14 +38885,13 @@ button.borrowed-update:hover { background: var(--panel); }
   // /api/search); the other pages are reached by their addresses (core.js: urls).
   const core = window.SlideCore, { get, post, h, button, urls, local, ask } = core;
   // The mark at the top left, live: a slide at rest, turning into the winking face under the pointer (core.js icons.hover).
-  const logoImg = document.querySelector("img.logo");
+  // Beside it the tool's name; the two are one link to this library's presentations (its name is the link's).
+  const logoImg = document.querySelector("img.logo"), brandEl = document.getElementById("brand");
   if (logoImg) {
     const mark = core.icons.live(36);
     mark.classList.add("logo");
-    mark.removeAttribute("aria-hidden");
-    mark.setAttribute("role", "img");
-    mark.setAttribute("aria-label", logoImg.alt);
-    logoImg.replaceWith(core.icons.hover(mark, mark));
+    logoImg.replaceWith(mark);
+    core.icons.hover(brandEl, mark);
   }
   const talksEl = document.getElementById("talks");
   const foundEl = document.getElementById("found");
@@ -38811,6 +38904,14 @@ button.borrowed-update:hover { background: var(--panel); }
   for (const el of document.querySelectorAll(".ic[data-icon]")) { el.innerHTML = window.SlideIcons.svg(el.dataset.icon, 20); el.setAttribute("aria-hidden", "true"); }
   const slidesEl = document.getElementById("slides");
   const looksEl = document.getElementById("looks");
+  const resultsEl = document.getElementById("results"), activeEl = document.getElementById("active"), treeEl = document.getElementById("tree");
+  // The one search (2026-12-29): while the field holds words, the results over everything in the library stand in
+  // place of the section's list (results, below); "Show all N in Slides" narrows that one section by the same words
+  // instead (`scoped`), which the line under the tools then says with a chip.
+  let scoped = false;
+  const query = () => searchEl.value.trim();
+  const wordsOf = () => query().toLowerCase().split(/\s+/).filter(Boolean);
+  const everywhere = () => !!query() && !scoped;
   // The Themes and Layouts tabs are looks.js, fetched when one of them is first opened: galleries
   // that open the editor's Theme and Layout modes (0.2 polish, all editing in the editor).
   let looksReady = null;
@@ -39311,20 +39412,30 @@ button.borrowed-update:hover { background: var(--panel); }
   // never opened here; the presentation's own date and both times in the cell's tooltip and in Sort by.
   const COLUMNS = [["title", "Name"], ["slides", "Slides"], ["chapters", "Sections"], ["opened", "Last opened"]];
   const SORTS = [["opened", "Last opened"], ["changed", "Last changed"], ["title", "Title"], ["date", "Date of the presentation"], ["slides", "Number of slides"]];
-  // A day in plain words, as Google Slides says it: today (with the time where there is one), yesterday, 2 Dec, 2 Dec 2025.
-  function plainDay(ms, withTime) {
+  // When, in plain words, the same in every list and line of this page: "Today 09:24", "Yesterday 17:02", within the
+  // last week "Mon 14:30", older "12 Dec" (with the year when it is not this one). The clock is the person's own
+  // (12 or 24 hours, by their locale). `clock` false: only the day is known. `lower`: after a word ("Opened today 09:24").
+  function stamp(ms, clock = true, lower = false) {
     if (!ms) return "";
     const at = new Date(ms), now = new Date();
     const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const ago = Math.round((day(now) - day(at)) / 86400000);
-    if (ago === 0) return "today" + (withTime ? " " + at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
-    if (ago === 1) return "yesterday";
+    const time = clock ? " " + at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    if (ago === 0) return (lower ? "today" : "Today") + time;
+    if (ago === 1) return (lower ? "yesterday" : "Yesterday") + time;
+    if (ago > 1 && ago < 7) return at.toLocaleDateString([], { weekday: "short" }) + time;
     return at.toLocaleDateString([], { day: "numeric", month: "short", ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
   }
+  // The whole of it, for the tooltip: the full date, and the time where it is known.
+  const stampFull = (ms, clock = true) => new Date(ms).toLocaleString([], { dateStyle: "full", ...(clock ? { timeStyle: "short" } : {}) });
   const changedMs = (t) => (t.changed ? new Date(t.changed + "T12:00:00").getTime() : 0);
-  const when = (t) => (t.opened ? `Opened ${plainDay(t.opened * 1000, true)}` : t.changed ? `Changed ${plainDay(changedMs(t))}` : "");
-  const whenHint = (t) => [t.opened ? `Last opened on this computer: ${new Date(t.opened * 1000).toLocaleString()}` : "Not opened on this computer yet",
-    t.changed ? `Last changed: ${t.changed}` : "", t.date ? `The presentation's date: ${t.date}` : ""].filter(Boolean).join("\n");
+  const when = (t) => (t.opened ? `Opened ${stamp(t.opened * 1000, true, true)}` : t.changed ? `Changed ${stamp(changedMs(t), false, true)}` : "");
+  const whenHint = (t) => [t.opened ? `Last opened on this device: ${stampFull(t.opened * 1000)}` : "Not opened on this device yet",
+    t.changed ? `Last changed: ${stampFull(changedMs(t), false)}` : "", t.date ? `The presentation's date: ${t.date}` : ""].filter(Boolean).join("\n");
+  // A slide's: the clock time of its last change where the server knows it (changed_at, seconds), else only the day.
+  const slideMs = (s) => (s.changed_at ? s.changed_at * 1000 : s.changed ? new Date(s.changed.slice(0, 10) + "T12:00:00").getTime() : 0);
+  const slideWhen = (s, lower) => stamp(slideMs(s), !!s.changed_at, lower);
+  const slideWhenHint = (s) => (slideMs(s) ? `Last changed: ${stampFull(slideMs(s), !!s.changed_at)}` : "");
 
   // A picture of slide 1 for each presentation (library audit item 5), in the grid and in the list: the
   // talk's own picture of its first slide (thumbnails/, drawn in its theme, current), its title in words
@@ -39376,10 +39487,13 @@ button.borrowed-update:hover { background: var(--panel); }
   // One quiet line (2026-12-29): the order at the left, as words and an arrow that open the menu of orders; how many
   // there are; at the right what the list shows (pictures, archived: the options button; in the ☰ menu on a phone) and
   // List or Grid (tab.js's switch). Each section fills it as it draws; Layouts and Themes have nothing to say there.
-  const toolsEl = document.getElementById("tools"), toolSort = document.getElementById("tool-sort"), toolView = document.getElementById("tool-view"), countEl = document.getElementById("count");
+  // Slides adds two things (`more`): at the very left the folder shown, as a button with a menu, where the side bar
+  // has no room for the folders (a rail, a phone); at the right, before the options, the one Filter button.
+  // Under it, only while something narrows the list, one quiet line of what does (activeLine).
+  const toolsEl = document.getElementById("tools"), toolSort = document.getElementById("tool-sort"), toolView = document.getElementById("tool-view"), countEl = document.getElementById("count"), toolFolder = document.getElementById("tool-folder");
   function sortButton(words, arrow, rows) {
-    const b = h("button", { type: "button", className: "tool-sort", title: "The order of the list", ariaLabel: `Sorted by: ${words}` },
-      h("span", { className: "tool-sort-words" }, words), h("span", { className: "tool-sort-arrow", ariaHidden: "true" }, arrow));
+    const b = h("button", { type: "button", className: "tool-sort", title: `The order of the list: ${words}`, ariaLabel: `Sorted by: ${words}` },
+      icon("sort", 18), h("span", { className: "tool-sort-words" }, words), h("span", { className: "tool-sort-arrow", ariaHidden: "true" }, arrow));
     b.setAttribute("aria-haspopup", "menu");
     b.addEventListener("click", () => window.SlideMenu.open(b, rows(), { gap: 4, focus: true, label: "Sort by", names: { menu: "row-menu sort-menu", tool: false },
       closed: (how) => { if (how === "key" && b.isConnected) b.focus(); } }));
@@ -39389,16 +39503,34 @@ button.borrowed-update:hover { background: var(--panel); }
     ...(["talks", "slides"].includes(tabs.now()) ? [{ label: "Pictures of slides", tip: "Small pictures of the slides; without them a slide shows its words", on: thumbsEl.checked, run: () => setThumbs(!thumbsEl.checked) }] : []),
     ...(tabs.now() === "talks" ? [{ label: "Archived presentations", tip: "Open the Archived section at the bottom of the list: presentations you archived, kept as they are; their slides are still found by the search",
       on: archivedEl.checked, run: () => setArchived(!archivedEl.checked) }] : [])];
-  function toolLine(sort, count, id) {
-    const had = toolsEl.contains(document.activeElement) ? document.activeElement.className : "";
+  function toolLine(sort, count, id, more = {}) {
+    const had = toolsEl.contains(document.activeElement) ? document.activeElement.className.split(" ")[0] : "";
     const options = h("button", { type: "button", className: "tool-options", title: "What the list shows: pictures of slides, archived presentations", ariaLabel: "What the list shows" }, icon("options", 18));
     options.setAttribute("aria-haspopup", "menu");
     options.addEventListener("click", () => window.SlideMenu.open(options, viewEntries(), { end: true, gap: 4, focus: true, label: "What the list shows", names: { menu: "row-menu", tool: false } }));
+    toolFolder.replaceChildren(more.folder || "");
     toolSort.replaceChildren(sort || "");
     countEl.replaceChildren(...[].concat(count || []));
-    toolView.replaceChildren(...(id ? [options, tabs.switcher(id)] : []));
+    toolView.replaceChildren(...(id ? [more.filter, options, tabs.switcher(id)].filter(Boolean) : []));
     toolsEl.hidden = !sort && !count && !id;
-    if (had === "tool-sort" || had === "tool-options") toolsEl.querySelector("." + had)?.focus({ preventScroll: true });
+    if (["tool-sort", "tool-options", "tool-filter", "tool-folder"].includes(had)) toolsEl.querySelector("." + had)?.focus({ preventScroll: true });
+  }
+  // What narrows the list, as small chips that a click takes away: the search kept for this section ("Show all N in
+  // Slides"), then the section's own (`chips`: [words, hint, run, key]); `last`: what stands after them (Clear filters).
+  // The line is there only while there is one.
+  function activeLine(chips = [], last = [], count = "") {
+    const all = [...(scoped && query() ? [[`Search: “${query()}”`, "Stop narrowing this list by these words", () => { searchEl.value = ""; searched(); }, "q"]] : []), ...chips];
+    const had = activeEl.contains(document.activeElement);
+    activeEl.replaceChildren(...all.map(([words, hint, run, key]) => {
+      const b = h("button", { type: "button", className: "active-chip", title: hint, ariaLabel: `${words}: remove` }, h("span", { className: "active-chip-words" }, words), h("span", { className: "active-chip-x", ariaHidden: "true" }, "×"));
+      b.dataset.filter = key;
+      b.addEventListener("click", run);
+      return b;
+    }), ...(all.length ? last.filter(Boolean) : []),
+    // (How many are left, on a phone: its line of tools has no room for the count.)
+    ...(all.length && count ? [h("span", { className: "active-count" }, count)] : []));
+    activeEl.hidden = !all.length;
+    if (had && !activeEl.contains(document.activeElement)) (activeEl.querySelector("button") || toolsEl.querySelector(".tool-filter, .tool-sort"))?.focus({ preventScroll: true });
   }
   // List or Grid (library audit item 5): Grid a card per presentation, List a line each; the order is chosen in the line of tools.
   const viewAs = () => tabs.as("talks");
@@ -39451,19 +39583,61 @@ button.borrowed-update:hover { background: var(--panel); }
     return talk.name === open ? [card, h("div", { className: "card-detail" }, h("h3", { className: "chapter" }, `The slides of ${talk.title}`), detail(talk))] : [card];
   }
 
+  // A presentation is found by its own title, name, sections or meta.
+  const talkMatches = (words) => (t) => words.every((w) => [t.title, t.name, ...t.chapters, ...Object.values(t.meta || {})].join(" ").toLowerCase().includes(w));
+  // Last opened: the ones opened here first, newest first, then the rest by when they changed.
+  function sortTalks(list) {
+    const value = (t) => (sort.by === "chapters" ? t.chapters.length : sort.by === "title" ? t.title.toLowerCase()
+      : sort.by === "opened" ? (t.opened ? 1e13 + t.opened : changedMs(t)) : sort.by === "changed" ? changedMs(t) : t[sort.by]);
+    return [...list].sort((a, b) => (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : a.name < b.name ? -1 : 1) * (sort.up ? 1 : -1) * (sort.by === "title" ? -1 : 1));
+  }
+  // One line of the list of presentations, as a file manager's (2026-12-29): the picture, the name, then how many
+  // slides, the sections and when; where the page is narrow the columns fold into one grey line under the name
+  // (.row-sub). Open and Present are the ⋯ menu's first entries (a second click, or Enter, opens). `unfold`: with its
+  // slides under it when it is the one unfolded (not among the search's results).
+  function talkRow(talk, unfold = true) {
+    // Links name the presentation by its id (2026-12-01), so a renamed or moved folder keeps them working.
+    const url = urls.editor(talk.id || talk.name);
+    const more = tabs.more({ title: "More: Open, Present, Read, Export, Duplicate, Archive", label: `More for ${talk.title}`, entries: () => talkEntries(talk) });
+    const actions = h("div", { className: "actions" }, more);
+    actions.addEventListener("click", (event) => event.stopPropagation());
+    const count = `${talk.slides} slide${talk.slides === 1 ? "" : "s"}`, shown = unfold && talk.name === open;
+    const row = h("tr", { className: "talk" + (shown ? " open" : "") + (talk.archived ? " archived" : "") },
+      h("td", { className: "row-name" }, h("div", { className: "talk-main" }, h("a", { className: "row-pic", href: url, tabIndex: -1 }, cover(talk)),
+        h("div", { className: "row-text" },
+          h("div", { className: "row-title" }, h("span", { className: "title" }, h("a", { href: url, title: talk.title }, talk.title)), HOSTED ? window.SlideShared.talkBadge(talk.name) : null, latestExport(talk),
+            talk.archived ? h("span", { className: "mark" }, "archived") : null),
+          h("div", { className: "row-sub", title: whenHint(talk) }, count + (when(talk) ? ` · ${when(talk)}` : "")),
+          talk.error ? h("div", { className: "error" }, talk.error) : null))),
+      h("td", { className: "row-n" }, String(talk.slides)),
+      h("td", { className: "row-sections" }, h("div", { className: "chapters", title: talk.chapters.join(" · ") }, talk.chapters.length ? `${talk.chapters.length}: ${talk.chapters.join(" · ")}` : "")),
+      h("td", { className: "when" + (talk.opened ? "" : " not-opened"), title: whenHint(talk) }, when(talk)), h("td", { className: "row-end" }, actions));
+    row.dataset.name = talk.name;
+    // A click on the row selects it, a second click opens it (selection, above).
+    tabs.item(row, "talks", talk.name, () => { location.href = url; }, more);
+    return shown ? [row, h("tr", { className: "detail" }, h("td", { colSpan: COLUMNS.length + 1 }, detail(talk)))] : [row];
+  }
+
   function render() {
     startStrip();
     document.body.classList.toggle("no-talks", tabs.now() === "talks" && !talks.length);  // (an empty library's own button is the one way to begin: no + beside it on a phone)
+    // While the search field holds words: what they find in the whole library, in place of the section's list.
+    const all = everywhere() && !document.body.classList.contains("first-visit");
+    document.body.classList.toggle("searching", all);
+    tabs.results(all ? resultsEl : null);
+    resultsEl.hidden = !all;
+    if (all) { results(); return; }
+    resultsEl.replaceChildren();
     if (tabs.now() === "slides") return renderSlides();
-    // Themes and Layouts count nothing (tab.js empties the count); Presentations is drawn when its tab opens.
-    if (tabs.now() !== "talks") return;
-    const query = searchEl.value.trim().toLowerCase();
-    const words = query.split(/\s+/).filter(Boolean);
+    drawTree();
+    // Themes and Layouts count nothing (tab.js empties the count): their tiles are narrowed by the kept search.
+    if (tabs.now() !== "talks") { activeLine(); if (window.SlideLooks) window.SlideLooks.filter(scoped ? query() : ""); return; }
+    const words = scoped ? wordsOf() : [];
     const hidden = talks.filter((t) => t.archived).length;
     const total = talks.reduce((sum, t) => sum + t.slides, 0);
-    const counted = [`${talks.length} presentation${talks.length === 1 ? "" : "s"}`, h("span", { className: "count-more" }, ` · ${total} slide${total === 1 ? "" : "s"}` + (hidden ? ` · ${hidden} archived` : ""))];
     if (!talks.length) {
       toolLine(null, null, "");
+      activeLine();
       // An empty library offers the two ways to begin: the tool's examples (the pitch and the tutorial), copied in as presentations of its own, or a new one.
       const tutorial = button("Start with the examples", "Copy the two presentations that come with the tool into this library: a short one on why to use it and a tutorial, both made with it, to read, present and take slides from", async () => {
         tutorial.disabled = true;
@@ -39486,13 +39660,9 @@ button.borrowed-update:hover { background: var(--panel); }
         HOSTED ? "" : h("p", { className: "hint" }, "In a terminal: ", h("code", {}, "./slide new <name>"), ".")));
       return;
     }
-    // While searching, the list keeps the talks whose own title, name, chapters or meta match.
-    const matches = (t) => words.every((w) => [t.title, t.name, ...t.chapters, ...Object.values(t.meta || {})].join(" ").toLowerCase().includes(w));
-    // Last opened: the ones opened here first, newest first, then the rest by when they changed.
-    const value = (t) => (sort.by === "chapters" ? t.chapters.length : sort.by === "title" ? t.title.toLowerCase()
-      : sort.by === "opened" ? (t.opened ? 1e13 + t.opened : changedMs(t)) : sort.by === "changed" ? changedMs(t) : t[sort.by]);
-    const sorted = talks.filter((t) => !words.length || matches(t))
-      .sort((a, b) => (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : a.name < b.name ? -1 : 1) * (sort.up ? 1 : -1) * (sort.by === "title" ? -1 : 1));
+    const sorted = sortTalks(talks.filter((t) => !words.length || talkMatches(words)(t)));
+    const counted = words.length ? [`${sorted.length} of ${talks.length} presentation${talks.length === 1 ? "" : "s"}`]
+      : [`${talks.length} presentation${talks.length === 1 ? "" : "s"}`, h("span", { className: "count-more" }, ` · ${total} slide${total === 1 ? "" : "s"}` + (hidden ? ` · ${hidden} archived` : ""))];
     // Archived presentations (Benjamin, 2026-12-03: archive should feel safe, so it is easy to find) are not
     // hidden away: a section of their own at the bottom with its count, folded or open (remembered, and the
     // same as View → Archived presentations).
@@ -39520,38 +39690,15 @@ button.borrowed-update:hover { background: var(--panel); }
       return th;
     }), h("th", {}));
     toolLine(talkSort(), counted, "talks");
-    const head2 = words.length && sorted.length ? h("h2", { className: "part" }, `Presentations that match (${sorted.length})`) : "";
+    activeLine();
+    const head2 = words.length && !sorted.length ? h("p", { className: "empty" }, `No presentation has “${query()}”.`) : "";
     if (viewAs() === "grid") {
       const grid = (list) => h("div", { className: "talk-grid" }, ...list.flatMap(talkCard));
       talksEl.replaceChildren(head2, listed.length ? grid(listed) : "", shelf(() => grid(shelved)));
       tabs.paint();
       return;
     }
-    const rowsOf = (list) => list.flatMap((talk) => {
-      // Links name the presentation by its id (2026-12-01), so a renamed or moved folder keeps them working.
-      const url = urls.editor(talk.id || talk.name);
-      // One line each, as a file manager's (2026-12-29): the picture, the name, then how many slides, the sections and
-      // when; where the page is narrow the columns fold into one grey line under the name (.row-sub). Open and Present
-      // are the ⋯ menu's first entries (a second click, or Enter, opens).
-      const more = tabs.more({ title: "More: Open, Present, Read, Export, Duplicate, Archive", label: `More for ${talk.title}`, entries: () => talkEntries(talk) });
-      const actions = h("div", { className: "actions" }, more);
-      actions.addEventListener("click", (event) => event.stopPropagation());
-      const count = `${talk.slides} slide${talk.slides === 1 ? "" : "s"}`;
-      const row = h("tr", { className: "talk" + (talk.name === open ? " open" : "") + (talk.archived ? " archived" : "") },
-        h("td", { className: "row-name" }, h("div", { className: "talk-main" }, h("a", { className: "row-pic", href: url, tabIndex: -1 }, cover(talk)),
-          h("div", { className: "row-text" },
-            h("div", { className: "row-title" }, h("span", { className: "title" }, h("a", { href: url, title: talk.title }, talk.title)), HOSTED ? window.SlideShared.talkBadge(talk.name) : null, latestExport(talk),
-              talk.archived ? h("span", { className: "mark" }, "archived") : null),
-            h("div", { className: "row-sub", title: whenHint(talk) }, count + (when(talk) ? ` · ${when(talk)}` : "")),
-            talk.error ? h("div", { className: "error" }, talk.error) : null))),
-        h("td", { className: "row-n" }, String(talk.slides)),
-        h("td", { className: "row-sections" }, h("div", { className: "chapters", title: talk.chapters.join(" · ") }, talk.chapters.length ? `${talk.chapters.length}: ${talk.chapters.join(" · ")}` : "")),
-        h("td", { className: "when" + (talk.opened ? "" : " not-opened"), title: whenHint(talk) }, when(talk)), h("td", { className: "row-end" }, actions));
-      row.dataset.name = talk.name;
-      // A click on the row selects it, a second click opens it (selection, above).
-      tabs.item(row, "talks", talk.name, () => { location.href = url; }, more);
-      return talk.name === open ? [row, h("tr", { className: "detail" }, h("td", { colSpan: COLUMNS.length + 1 }, detail(talk)))] : [row];
-    });
+    const rowsOf = (list) => list.flatMap((talk) => talkRow(talk));
     talksEl.replaceChildren(head2, listed.length ? h("table", { className: "talks" }, h("thead", {}, head), h("tbody", {}, ...rowsOf(listed))) : "",
       shelf(() => h("table", { className: "talks" }, h("tbody", {}, ...rowsOf(shelved)))));
     tabs.paint();
@@ -39609,27 +39756,33 @@ button.borrowed-update:hover { background: var(--panel); }
   // The whole library is read only when its tab is looked at: the list of talks does not wait for it.
   // (`libraryMore`: beside the slides, the folders there are, empty ones too, and the labels of the layouts in use.)
   let libraryMore = {};
-  function readLibrary() {
-    get("/api/library").then((answer) => { library = answer.slides; libraryMore = { folders: answer.folders, layouts: answer.layouts || {} }; notices(answer.notices); if (tabs.now() === "slides") render(); },
-      () => { library = []; libraryMore = {}; if (tabs.now() === "slides") render(); });
+  let libraryReading = null;
+  function fetchLibrary() {
+    return libraryReading || (libraryReading = get("/api/library").then((answer) => { library = answer.slides; libraryMore = { folders: answer.folders, layouts: answer.layouts || {} }; notices(answer.notices); },
+      () => { library = []; libraryMore = {}; }).then(() => { libraryReading = null; }));
   }
+  const readLibrary = () => fetchLibrary().then(() => { if (tabs.now() === "slides" || everywhere()) render(); });
   // What the Slides tab shows: the folder chosen, the filters and the order (core/folders.js, filters), kept in the
   // address ("#slides?folder=Diagrams&has=picture"), so a view is a link and a reload keeps it. `q`: the search box's
   // words; `slide`: a slide to show selected (the editor's "Show in the library").
   const linked = new URLSearchParams(location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?") + 1) : "");
   let view = filters.read(linked);
   let shownOnce = linked.get("slide") || "";
-  const slidesAddress = () => {
-    const q = new URLSearchParams(filters.write(view));
-    if (searchEl.value.trim()) q.set("q", searchEl.value.trim());
-    return q.toString();
-  };
+  // The search in the address: "search=" while its results over everything show, "q=" while it narrows one section.
+  const searchAddress = (q = new URLSearchParams()) => { if (query()) q.set(scoped ? "q" : "search", query()); return q.toString(); };
+  const slidesAddress = () => searchAddress(new URLSearchParams(filters.write(view)));
   // A filter or the folder changed: the address says so, the list is drawn again, and the control keeps the focus.
   function setView(change, focus) {
     view = { ...view, ...change };
     tabs.address();
     render();
-    if (focus) slidesEl.querySelector(focus)?.focus({ preventScroll: true });
+    if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
+  }
+  // A folder chosen (the side bar's tree, the folder button's menu): its slides, with the filters as they are. Chosen
+  // while the search's results show, it ends the search: the folder is what is looked at now.
+  function setFolder(folder, focus) {
+    if (everywhere()) searchEl.value = "";
+    setView({ folder }, focus);
   }
   // The folders there are, by name, with how many slides are directly in each: the server's list (it knows the empty
   // ones) where it gave one, else counted from the slides.
@@ -39639,43 +39792,94 @@ button.borrowed-update:hover { background: var(--panel); }
     for (const s of library) if (s.topic) counts.set(s.topic, (counts.get(s.topic) || 0) + 1);
     return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([folder, count]) => ({ folder, count }));
   }
-  // A filter's button: its name, or what it is set to; a click opens the one menu (core/menu.js) with its choices.
-  function filterChip(key, label, set, rows) {
-    const b = h("button", { type: "button", className: "filter-chip" + (set ? " on" : ""), title: set ? `${label}: ${set}` : label }, h("span", { className: "filter-chip-words" }, set || label), h("span", { className: "filter-chip-caret" }, "▾"));
-    b.dataset.filter = key;
-    b.setAttribute("aria-haspopup", "menu");
-    b.addEventListener("click", () => window.SlideMenu.open(b, rows(), { gap: 4, focus: true, label, names: { menu: "row-menu filter-menu", tool: false },
-      closed: (how) => { if (how === "key" && b.isConnected) b.focus(); } }));
+  // ---------------------------------------------------------------- the filters: one button, one panel
+  // What the filters are set to, as the chips of the line under the tools: [words, hint, what takes it away, key].
+  function filterChips() {
+    const gone = (change) => () => setView(change);
+    const inTalk = view.used.startsWith("in:") ? titleOf(view.used.slice(3)) : "";
+    return [
+      ...(view.used ? [[`Used in: ${view.used === "none" ? "nothing" : view.used === "several" ? "several presentations" : inTalk}`, "Show slides wherever they are used again", gone({ used: "" }), "used"]] : []),
+      ...view.has.map((k) => [`Has: ${filters.HAS.find(([v]) => v === k)[1]}`, "Stop asking for this", gone({ has: view.has.filter((v) => v !== k) }), "has:" + k]),
+      ...(view.layout ? [[`Layout: ${filters.layoutLabel(libraryMore.layouts, view.layout)}`, "Show every layout again", gone({ layout: "" }), "layout"]] : []),
+      ...(view.changed ? [[`Changed: ${filters.CHANGED.find(([v]) => v === view.changed)[1]}`, "Show slides changed at any time again", gone({ changed: "" }), "changed"]] : []),
+      ...(view.from ? [[`From another library: ${filters.FROM.find(([v]) => v === view.from)[1]}`, "Show the library's own slides again too", gone({ from: "" }), "from"]] : []),
+      ...(view.dup ? [["Duplicates", "Show every slide again, not only the ones that are the same as another", gone({ dup: false }), "dup"]] : [])];
+  }
+  const clearFilters = (focus) => { if (scoped) searchEl.value = ""; setView({ ...filters.blank(), folder: view.folder, sort: view.sort }, focus); };
+  // The Filter button of the line of tools: an icon and the word, with how many are on.
+  let panel = null;  // the open panel: { dialog, draw }
+  function filterButton() {
+    const n = filters.active(view);
+    const b = h("button", { type: "button", className: "tool-filter" + (n ? " on" : ""), title: "Narrow the slides: by where they are used, what is on them, their layout, when they changed",
+      ariaLabel: n ? `Filter: ${n} on` : "Filter" }, icon("filter", 18), h("span", { className: "tool-filter-words" }, "Filter"), n ? h("span", { className: "tool-filter-n", ariaHidden: "true" }, String(n)) : null);
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-expanded", String(!!panel));
+    b.addEventListener("click", () => openFilters());
     return b;
   }
-  // The row of filters above the slides, and what is shown of how many.
-  function filterRow(shown, context) {
-    const at = (key) => `.filter-chip[data-filter="${key}"]`;
-    const choice = (key, list, any) => () => [{ label: any, radio: true, on: !view[key], run: () => setView({ [key]: "" }, at(key)) }, "-",
-      ...list.map(([value, label]) => ({ label, radio: true, on: view[key] === value, run: () => setView({ [key]: value }, at(key)) }))];
-    const inTalk = view.used.startsWith("in:") ? titleOf(view.used.slice(3)) : "";
-    const used = filterChip("used", "Used in", view.used === "none" ? "Not used anywhere" : view.used === "several" ? "Used in several" : inTalk ? `In ${inTalk}` : "",
-      choice("used", [["none", "Not used anywhere"], ["several", "Used in several presentations"], ...talks.filter((t) => !t.error).map((t) => [`in:${t.name}`, t.title])], "Any"));
-    const has = filterChip("has", "Has", view.has.map((k) => filters.HAS.find(([v]) => v === k)[1]).join(" + "),
-      () => filters.HAS.map(([value, label]) => ({ label, on: view.has.includes(value), stay: true,
+  // The panel: every filter under its heading, each change applied at once to the list behind it; Clear all and Done
+  // at its foot. A dialog under the button on a computer; on a phone the same dialog as a sheet at the bottom (CSS).
+  function openFilters() {
+    if (panel) return;
+    const dialog = h("dialog", { className: "core-ask filter-panel", ariaLabel: "Filter the slides" });
+    const body = h("div", { className: "fl-body" });
+    const close = () => { dialog.close(); dialog.remove(); panel = null; const b = toolsEl.querySelector(".tool-filter"); if (b) { b.setAttribute("aria-expanded", "false"); b.focus({ preventScroll: true }); } };
+    const select = (key, any, list) => {
+      const el = h("select", { ariaLabel: key }, h("option", { value: "" }, any), ...list.map(([value, label]) => h("option", { value }, label)));
+      el.value = view[key];
+      el.dataset.f = key;
+      el.addEventListener("change", () => setView({ [key]: el.value }));
+      return el;
+    };
+    const group = (title, ...parts) => h("section", { className: "fl-group" }, h("h3", {}, title), ...parts);
+    const draw = () => {
+      const had = body.contains(document.activeElement) ? document.activeElement.dataset.f : "";
+      const context = { borrowed: HOSTED ? window.SlideShared.stateOf : null, twice: filters.twice(library) };
+      const inUse = [...new Set(library.map((s) => s.layout || "plain"))].map((name) => [name, filters.layoutLabel(libraryMore.layouts, name)]).sort((a, b) => a[1].localeCompare(b[1]));
+      // (From another library: only where there are copies; "Update available" is what core/borrowed.js compares.)
+      const copies = context.borrowed ? library.filter((s) => context.borrowed(s.slide)).length : 0, groups = context.twice.size;
+      const has = h("div", { className: "fl-checks" }, ...filters.HAS.map(([value, label]) => {
+        const box = h("input", { type: "checkbox", checked: view.has.includes(value) });
+        box.dataset.f = "has:" + value;
         // (Speaker notes and No speaker notes cannot both hold: choosing one lets go of the other.)
-        run: () => setView({ has: view.has.includes(value) ? view.has.filter((v) => v !== value) : [...view.has.filter((v) => !(value.endsWith("notes") && v.endsWith("notes"))), value] }) })));
-    const inUse = [...new Set(library.map((s) => s.layout || "plain"))].map((name) => [name, filters.layoutLabel(libraryMore.layouts, name)]).sort((a, b) => a[1].localeCompare(b[1]));
-    const layout = filterChip("layout", "Layout", view.layout ? filters.layoutLabel(libraryMore.layouts, view.layout) : "", choice("layout", inUse, "Any layout"));
-    const changed = filterChip("changed", "Changed", (filters.CHANGED.find(([v]) => v === view.changed) || [])[1] || "", choice("changed", filters.CHANGED, "Any time"));
-    // (From another library: only where there are copies; "Update available" is what core/borrowed.js compares.)
-    const copies = context.borrowed ? library.filter((s) => context.borrowed(s.slide)).length : 0;
-    const from = copies || view.from ? filterChip("from", "From another library", (filters.FROM.find(([v]) => v === view.from) || [])[1] || "", choice("from", filters.FROM, "Any")) : null;
-    const groups = context.twice.size;
-    const dup = h("button", { type: "button", className: "filter-chip" + (view.dup ? " on" : ""), ariaPressed: String(view.dup),
-      title: groups ? "Slides whose content is the same as another slide's, side by side: keep one of each" : "No two slides of the library have the same content" }, groups ? `Duplicates (${groups})` : "Duplicates");
-    dup.dataset.filter = "dup";
-    dup.addEventListener("click", () => setView({ dup: !view.dup }, at("dup")));
-    const check = view.from && HOSTED ? window.SlideShared.checker() : null;
-    // (While the list is narrowed, the way back to all of it stands first in the row, where a phone shows it without scrolling.)
-    const narrowed = filters.active(view) || searchEl.value.trim();
-    const clear = narrowed ? button("Clear filters", "Show every slide" + (view.folder === undefined ? "" : " of this folder") + " again", () => { searchEl.value = ""; setView({ ...filters.blank(), folder: view.folder, sort: view.sort }, ".filter-chip"); }, "filter-chip filter-clear") : null;
-    return h("div", { className: "filter-row", role: "group", ariaLabel: "Filters" }, h("div", { className: "filter-chips" }, clear, used, has, layout, changed, from, check, dup));
+        box.addEventListener("change", () => setView({ has: view.has.includes(value) ? view.has.filter((v) => v !== value) : [...view.has.filter((v) => !(value.endsWith("notes") && v.endsWith("notes"))), value] }));
+        return h("label", {}, box, h("span", {}, label));
+      }));
+      const dup = h("input", { type: "checkbox", role: "switch", className: "fl-switch", checked: view.dup });
+      dup.dataset.f = "dup";
+      dup.addEventListener("change", () => setView({ dup: dup.checked }));
+      const shown = slidesEl.querySelectorAll(".pickable").length, n = filters.active(view);
+      const clear = button("Clear all", "Every filter off", () => clearFilters(), "button fl-clear");
+      clear.disabled = !n;
+      clear.dataset.f = "clear";
+      const done = button("Done", "", close, "button");
+      done.dataset.f = "done";
+      body.replaceChildren(...[
+        h("div", { className: "fl-head" }, h("h2", {}, "Filter"), h("span", { className: "fl-count", role: "status" }, n ? `${shown} slide${shown === 1 ? "" : "s"}` : "")),
+        group("Used in", select("used", "Any", [["none", "Not used anywhere"], ["several", "Several presentations"], ...talks.filter((t) => !t.error).map((t) => [`in:${t.name}`, t.title])])),
+        group("Has", has),
+        group("Layout", select("layout", "Any layout", inUse)),
+        group("Changed", select("changed", "Any time", filters.CHANGED)),
+        copies || view.from ? group("From another library", select("from", "Any", filters.FROM)) : null,
+        group("Duplicates", h("label", { className: "fl-dup", title: groups ? "Slides whose content is the same as another slide's, side by side: keep one of each" : "No two slides of the library have the same content" },
+          dup, h("span", {}, groups ? `Only slides that are the same as another (${groups} group${groups === 1 ? "" : "s"})` : "Only slides that are the same as another (there are none)"))),
+        h("div", { className: "fl-foot" }, clear, done)].filter(Boolean));
+      if (had) body.querySelector(`[data-f="${CSS.escape(had)}"]:not(:disabled)`)?.focus({ preventScroll: true });
+    };
+    dialog.append(body);
+    dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+    dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } else event.stopPropagation(); });
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });  // (a click beside it)
+    // (Under the button, ending at its right edge; a phone's sheet takes no notice: CSS.)
+    const at = toolsEl.querySelector(".tool-filter").getBoundingClientRect(), zoom = Number(getComputedStyle(document.body).zoom) || 1;
+    dialog.style.setProperty("--fl-top", `${Math.round(at.bottom / zoom + 4)}px`);
+    dialog.style.setProperty("--fl-right", `${Math.max(8, Math.round((window.innerWidth - at.right) / zoom))}px`);
+    panel = { dialog, draw };
+    document.body.append(dialog);
+    draw();
+    dialog.showModal();
+    toolsEl.querySelector(".tool-filter")?.setAttribute("aria-expanded", "true");
+    (body.querySelector("select, input") || dialog).focus({ preventScroll: true });
   }
   // The order of the slides, for the line of tools: its words and an arrow (Name runs A to Z, the others newest or most first).
   const slideSort = () => {
@@ -39686,22 +39890,36 @@ button.borrowed-update:hover { background: var(--panel); }
   };
   // How many slides there are, and of how many while the list is narrowed.
   function slideCount(shown) {
-    const narrowed = filters.active(view) || searchEl.value.trim();
+    const narrowed = filters.active(view) || (scoped && query());
     const of = view.folder === undefined ? library.length : library.filter((s) => (s.topic || "") === view.folder).length;
     const unused = library.filter((s) => !s.uses.length).length, inFolders = folderList().filter((f) => f.count).length;
     return h("span", { className: "filter-count", title: `${library.length} slide${library.length === 1 ? "" : "s"} in the library` + (inFolders ? ` · ${inFolders} folder${inFolders === 1 ? "" : "s"}` : "") + (unused ? ` · ${unused} in no presentation` : "") },
       narrowed ? `${shown} of ${of} slide${of === 1 ? "" : "s"}` : `${of} slide${of === 1 ? "" : "s"}`);
   }
-  // The row of folders: All slides, Not in a folder, then each folder with how many slides it holds; the chosen one
-  // narrows the list. A folder's ⋯ renames and deletes it; a slide dragged onto one moves there. On a phone the row
-  // scrolls sideways.
-  function folderRow(known) {
-    const can = HOSTED && !readOnly(), list = folderList();
-    const chip = (folder, label, n, hint) => {
-      const on = view.folder === folder;
-      const b = h("button", { type: "button", className: "folder-chip" + (on ? " on" : ""), ariaPressed: String(on), title: hint }, folder ? folders.icon() : null, h("span", { className: "folder-chip-name" }, label), h("span", { className: "folder-chip-count" }, String(n)));
+  // ---------------------------------------------------------------- the folders
+  // All slides, Not in a folder, then each folder with how many slides it holds, and New folder… last; the chosen one
+  // narrows the list. On a computer they stand in the side bar under Slides, as a file manager's tree (drawTree): a
+  // folder's ⋯ or a right-click renames and deletes it, and a slide dragged onto one moves there. Where the side bar
+  // is a rail or a phone's bar of sections they are one button at the left of the line of tools, reading the folder
+  // shown, with the same entries in its menu (folderButton).
+  const folderHint = (names, f) => (names.titled(f.folder) ? `${names.label(f.folder)}\nThe folder slides/${f.folder}/, made for the presentation ${names.label(f.folder)}` : `${names.label(f.folder)}\nThe folder slides/${f.folder}/`);
+  const folderEntries = (f, label) => [
+    { label: "Rename folder…", hint: "Its slides go with it; presentations keep showing them", run: () => folderAction("rename", f, label) },
+    { label: "New slide here…", hint: `A new slide in ${label}, on its own: it opens in the editor`, run: () => newSlide(f.folder) },
+    "-",
+    { label: "Delete folder…", hint: "The folder goes; its slides stay, in no folder", run: () => folderAction("delete", f, label) }];
+  function drawTree() {
+    const shown = tabs.now() === "slides" && !!library && !document.body.classList.contains("first-visit");
+    treeEl.hidden = !shown;
+    if (!shown) { treeEl.replaceChildren(); return; }
+    const names = known(), can = HOSTED && !readOnly(), list = folderList(), had = treeEl.contains(document.activeElement) ? document.activeElement.dataset.folder : null;
+    const row = (folder, label, n, hint) => {
+      const on = !everywhere() && view.folder === folder;
+      const b = h("button", { type: "button", className: "tree-row" + (on ? " on" : ""), title: hint }, folder ? folders.icon() : h("span", { className: "fp-icon" }),
+        h("span", { className: "tree-name" }, label), h("span", { className: "tree-count" }, String(n)));
+      if (on) b.setAttribute("aria-current", "true");
       b.dataset.folder = folder === undefined ? "*" : folder;
-      b.addEventListener("click", () => setView({ folder }, `.folder-chip[data-folder="${CSS.escape(b.dataset.folder)}"]`));
+      b.addEventListener("click", () => setFolder(folder, `.tree-row[data-folder="${CSS.escape(b.dataset.folder)}"]`));
       if (folder !== undefined && can) {
         // A slide (or the selection it is part of) dropped on it moves there.
         b.addEventListener("dragover", (event) => { if (dragged.length) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; b.classList.add("drop"); } });
@@ -39710,22 +39928,37 @@ button.borrowed-update:hover { background: var(--panel); }
       }
       return b;
     };
-    const entries = (f) => [
-      { label: "Rename folder…", hint: "Its slides go with it; presentations keep showing them", run: () => folderAction("rename", f, known.label(f.folder)) },
-      { label: "New slide here…", hint: `A new slide in ${known.label(f.folder)}, on its own: it opens in the editor`, run: () => newSlide(f.folder) },
-      "-",
-      { label: "Delete folder…", hint: "The folder goes; its slides stay, in no folder", run: () => folderAction("delete", f, known.label(f.folder)) }];
-    const chips = [chip(undefined, "All slides", library.length, "Every slide of the library"),
-      chip("", folders.NONE, library.filter((s) => !s.topic).length, "The slides that are in no folder: directly in the library's slides folder"),
-      ...list.flatMap((f) => {
-        const label = known.label(f.folder), b = chip(f.folder, label, f.count, known.titled(f.folder) ? `The folder slides/${f.folder}/, made for the presentation ${label}` : `The folder slides/${f.folder}/`);
-        if (!can) return [b];
-        const more = tabs.more({ className: "folder-more", title: `More for the folder ${label}: rename, delete`, label: `More for the folder ${label}`, entries: () => entries(f) });
+    const add = can ? h("li", {}, button("+ New folder…", "A folder of your own for slides", () => folderAction("new"), "tree-row tree-add")) : null;
+    treeEl.replaceChildren(h("ul", { className: "tree-list" },
+      h("li", {}, row(undefined, "All slides", library.length, "Every slide of the library")),
+      h("li", {}, row("", folders.NONE, library.filter((s) => !s.topic).length, "The slides that are in no folder: directly in the library's slides folder")),
+      ...list.map((f) => {
+        const label = names.label(f.folder), b = row(f.folder, label, f.count, folderHint(names, f));
+        if (!can) return h("li", {}, b);
+        const more = tabs.more({ className: "tree-more", title: `More for the folder ${label}: rename, delete`, label: `More for the folder ${label}`, entries: () => folderEntries(f, label) });
         tabs.menuOn(b, more);
-        return view.folder === f.folder ? [h("span", { className: "folder-chip-pair" }, b, more)] : [b];
-      })];
-    const add = can ? button("+ New folder…", "A folder of your own for slides", () => folderAction("new"), "folder-chip folder-add") : null;
-    return h("nav", { className: "folder-row", ariaLabel: "Folders" }, ...chips, add);
+        return h("li", { className: "tree-item" }, b, more);
+      }), add));
+    if (had !== null) treeEl.querySelector(`.tree-row[data-folder="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+  }
+  function folderButton(names) {
+    const can = HOSTED && !readOnly(), list = folderList(), chosen = list.find((f) => f.folder === view.folder);
+    const now = view.folder === undefined ? "All slides" : names.label(view.folder);
+    const b = h("button", { type: "button", className: "tool-folder", title: "The folder shown: choose another, or all slides", ariaLabel: `Folder: ${now}` },
+      folders.icon(), h("span", { className: "tool-folder-words" }, now), h("span", { className: "tool-sort-arrow", ariaHidden: "true" }, "▾"));
+    b.setAttribute("aria-haspopup", "menu");
+    const to = (folder) => () => setFolder(folder, ".tool-folder");
+    b.addEventListener("click", () => window.SlideMenu.open(b, [
+      { label: "All slides", radio: true, on: view.folder === undefined, aside: String(library.length), run: to(undefined) },
+      { label: folders.NONE, radio: true, on: view.folder === "", aside: String(library.filter((s) => !s.topic).length), run: to("") },
+      ...(list.length ? ["-"] : []),
+      ...list.map((f) => ({ label: names.label(f.folder), tip: folderHint(names, f), radio: true, on: view.folder === f.folder, aside: String(f.count), run: to(f.folder) })),
+      ...(can ? ["-", { label: "New folder…", tip: "A folder of your own for slides", run: () => folderAction("new") },
+        // (The folder shown is renamed and deleted from here: no ⋯ beside every row of a menu.)
+        ...(chosen ? [{ label: `Rename “${now}”…`, tip: "Its slides go with it; presentations keep showing them", run: () => folderAction("rename", chosen, now) },
+          { label: `Delete “${now}”…`, tip: "The folder goes; its slides stay, in no folder", run: () => folderAction("delete", chosen, now) }] : [])] : []),
+    ], { gap: 4, focus: true, label: "Folders", names: { menu: "row-menu folder-menu", tool: false }, closed: (how) => { if (how === "key" && b.isConnected) b.focus(); } }));
+    return b;
   }
   async function folderAction(what, f, label) {
     try {
@@ -39765,97 +39998,116 @@ button.borrowed-update:hover { background: var(--panel); }
   }
   const known = () => folders.names(talks, folderList().map((f) => f.folder));
   let dragged = [];  // the slides being dragged onto a folder
+  // A slide is found by its name, its id, its folder and the presentations that show it, and by the words on it and
+  // in its notes (the server's index, /api/search: asked once per search, the list drawn again when it answers).
+  let hits = { q: "", keys: null };
+  async function fullText(q) {
+    if (hits.q === q && hits.keys) return hits.keys;
+    let keys;
+    try { keys = new Set((await get("/api/search?limit=200&q=" + encodeURIComponent(q))).matches.map((m) => m.slide)); } catch (error) { keys = new Set(); }
+    hits = { q, keys };
+    return keys;
+  }
+  const slideMatches = (words, label) => (s) => !words.length || (hits.q === query() && hits.keys.has(s.slide))
+    || words.every((w) => [s.slide, s.id || "", s.title, label(s.topic || ""), ...s.uses.map((u) => u.title)].join(" ").toLowerCase().includes(w));
+  // One slide of the list: a line (its picture, its name, where it is used, when it changed, ⋯) or, in the grid, a card.
+  // how: { grid, names (folders.names), all (every folder is listed: the line says the slide's folder), drag }.
+  function slideItem(slide, how) {
+    const can = !readOnly(), shared = HOSTED ? window.SlideShared : null, grid = how.grid;
+    // Where a slide is, in a few words: its folder (while every folder is listed) and the presentations that show it.
+    const usedIn = slide.uses.length ? "In " + slide.uses.map((u) => `${u.title} (${u.n})`).join(", ") : "In no presentation";
+    const place = how.all && slide.topic ? how.names.label(slide.topic) : "";
+    // One ⋯ (shown on hover, always by touch) and the same menu on a right-click (library audit item 7).
+    const alone = urls.editor("", slide.slide);
+    const more = tabs.more({ className: grid ? "card-more" : "row-more", title: "More: open, rename, move, delete", label: `More for ${slide.title}`, entries: () => [
+      { label: "Open", hint: "This slide by itself in the editor", run: () => { location.href = alone; } },
+      ...(can ? [{ label: "Rename…", hint: "Give it a name of its own, or go back to showing its heading", run: () => slideAction("rename", slide) }] : []),
+      ...(can && HOSTED ? [{ label: "Move to folder…", hint: "Into a folder of your own, or out of one; presentations keep showing it", run: () => moveSlides([slide]) }] : []),
+      ...(can ? [{ label: "Add to presentation…", hint: "A presentation shows this same slide too, at its end", run: () => useSlides([slide]) }] : []),
+      ...(shared ? [...shared.compareEntry(slide.slide), ...shared.copyEntry("slide", slide.slide, slide.title)] : []),
+      ...(can ? ["-", { label: "Delete…", hint: "Take it out of the library", run: () => slideAction("delete", [slide]) }] : []),
+    ] });
+    let item;
+    if (grid) {
+      // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
+      // off, its title and where it is used (no live frame: a slide no presentation shows has no talk to draw it in).
+      const where = [place, usedIn].filter(Boolean).join(" · ");
+      const title = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title), shared ? shared.badge(slide.slide) : null);
+      if (!drawn()) {
+        item = h("div", { className: "slide" }, h("div", { className: "frame" },
+          h("a", { className: "words", href: alone, title: "Open this slide by itself in the editor", draggable: false }, title, h("span", { className: "text" }, where)), more));
+      } else {
+        const thumb = h("a", { className: "thumb", href: alone, title: "Open this slide by itself in the editor", draggable: false },
+          slidePicture(urls.slideThumb(slide.slide, slide.pic), 480, 270, (image) => image.replaceWith(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title)))));
+        item = h("div", { className: "slide" + (slide.uses.length ? "" : " unused") }, h("div", { className: "frame" }, thumb, more), title, h("div", { className: "where", title: where }, where));
+      }
+    } else {
+      // The slide's own picture (thumbnail.png in its folder), also for a slide no talk shows; one
+      // being drawn answers "not yet", and is asked for again a few times.
+      const picture = drawn() ? h("img", { className: "lib-thumb", loading: "lazy", alt: "", width: 96, height: 54, draggable: false }) : null;
+      if (picture) core.pictures.load(picture, urls.slideThumb(slide.slide, slide.pic), () => picture.remove());
+      // (One grey line under the name where the page is narrow: when it changed, its folder and where it is used; the columns elsewhere.)
+      const sub = [slideMs(slide) ? `Changed ${slideWhen(slide, true)}` : "", place, usedIn].filter(Boolean).join(" · ");
+      item = h("tr", { className: "lib" + (slide.uses.length ? "" : " unused") },
+        h("td", { className: "lib-pic" }, picture),
+        // (Its folder's path and its id only in the tooltip: library audit, small fix on jargon.)
+        h("td", { className: "row-name" }, h("div", { className: "row-title" }, h("a", { className: "title", href: alone, draggable: false, title: `Open this slide by itself in the editor\nIts folder: slides/${folderOf(slide)}/` + (slide.id ? `\nIts id: ${slide.id}` : "") }, slide.title),
+          slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null, shared ? shared.badge(slide.slide) : null),
+          place ? h("div", { className: "lib-folder", title: `The folder slides/${slide.topic}/` }, folders.icon(), place) : null,
+          h("div", { className: "row-sub", title: [slideWhenHint(slide), place, usedIn].filter(Boolean).join("\n") }, sub)),
+        h("td", { className: "lib-uses" }, ...(slide.uses.length
+          ? slide.uses.flatMap((u, k) => [k ? ", " : "", h("a", { href: urls.editor(u.talk, slide.slide), title: `Open ${u.title} at this slide` }, `${u.title} (${u.n})`)])
+          : ["in no presentation"])),
+        h("td", { className: "when", title: slideWhenHint(slide) }, slideWhen(slide)),
+        h("td", { className: "row-end" }, h("div", { className: "actions" }, more)));
+    }
+    item.dataset.slide = slide.slide;
+    // Dragged onto a folder of the side bar, it moves there; one of several selected takes the others with it.
+    if (can && HOSTED && how.drag) {
+      item.draggable = true;
+      item.addEventListener("dragstart", (event) => {
+        const picked = tabs.picked("slides");
+        if (!picked.has(slide.slide)) { picked.clear(); picked.add(slide.slide); tabs.paint(); }
+        dragged = slidesOf([...picked]);
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", dragged.map((s) => s.title).join("\n"));
+        document.body.classList.add("dragging-slides");
+      });
+      item.addEventListener("dragend", () => { dragged = []; document.body.classList.remove("dragging-slides"); treeEl.querySelectorAll(".tree-row.drop").forEach((c) => c.classList.remove("drop")); });
+    }
+    // A click selects the slide, a second click opens it by itself (selection, above).
+    return tabs.item(item, "slides", slide.slide, () => { location.href = alone; }, more);
+  }
   function renderSlides() {
-    if (!library) { toolLine(null, null, ""); slidesEl.replaceChildren(h("p", { className: "empty" }, "Reading the library…")); return; }
-    const words = searchEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!library) { toolLine(null, null, ""); activeLine(); drawTree(); slidesEl.replaceChildren(h("p", { className: "empty" }, "Reading the library…")); return; }
+    const words = scoped ? wordsOf() : [];
+    if (words.length && hits.q !== query()) { const q = query(); fullText(q).then(() => { if (q === query() && scoped && tabs.now() === "slides") render(); }); }
     // (The browser version: what is known of the slides copied from another library: library/shared.js.)
     const shared = HOSTED ? window.SlideShared : null;
     const names = known(), label = names.label;
     if (view.folder && !folderList().some((f) => f.folder === view.folder)) view.folder = undefined;  // (a folder that is gone: all slides)
     const context = { borrowed: shared ? shared.stateOf : null, twice: filters.twice(library) };
-    const shown = filters.sorted(library.filter((s) => filters.test(s, view, context)
-      && words.every((w) => [s.slide, s.id || "", s.title, label(s.topic || ""), ...s.uses.map((u) => u.title)].join(" ").toLowerCase().includes(w))), view.sort);
+    const shown = filters.sorted(library.filter((s) => filters.test(s, view, context) && slideMatches(words, label)(s)), view.sort);
     // (Duplicates: the slides that are the same stand side by side, each group under a line of its own.)
     const groups = view.dup ? [...new Set(shown.map((s) => s.same))].map((same) => shown.filter((s) => s.same === same)) : [shown];
     tabs.listed("slides", groups.flat().map((s) => s.slide));
     const grid = tabs.as("slides") === "grid", can = !readOnly();
-    toolLine(slideSort(), slideCount(shown.length), "slides");
-    const head = [folderRow(names), filterRow(shown.length, context)];
+    toolLine(slideSort(), slideCount(shown.length), "slides", { folder: folderButton(names), filter: filterButton() });
+    const narrowed = filters.active(view) || words.length;
+    // (Check now stands with the chips while "From another library" is on; Clear filters is the line's last.)
+    activeLine(filterChips(), [view.from && shared ? shared.checker() : null,
+      button("Clear filters", "Show every slide" + (view.folder === undefined ? "" : " of this folder") + " again", () => clearFilters(".tool-filter"), "link-button filter-clear")],
+    toolsEl.querySelector(".filter-count").textContent);
+    drawTree();
     if (!shown.length) {
-      const narrowed = filters.active(view) || words.length;
-      slidesEl.replaceChildren(...head, h("p", { className: "empty" }, !library.length ? "The library has no slides yet. A new presentation starts with one."
+      slidesEl.replaceChildren(h("p", { className: "empty" }, !library.length ? "The library has no slides yet. A new presentation starts with one."
         : narrowed ? "No slide matches. " : view.folder === "" ? "Every slide is in a folder." : "This folder is empty. Select slides and choose “Move to folder…”, or drag them onto it.",
-      narrowed && library.length ? button("Clear filters", "", () => slidesEl.querySelector(".filter-clear")?.click(), "link-button") : null));
+      narrowed && library.length ? button("Clear filters", "", () => clearFilters(".tool-filter"), "link-button") : null));
       tabs.paint();
+      if (panel) panel.draw();
       return;
     }
-    // Where a slide is, in a few words: its folder (while every folder is listed) and the presentations that show it.
-    const usedIn = (slide) => (slide.uses.length ? "In " + slide.uses.map((u) => `${u.title} (${u.n})`).join(", ") : "In no presentation");
-    const placeOf = (slide) => (view.folder === undefined && slide.topic ? label(slide.topic) : "");
-    // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
-    // off, its title and where it is used (no live frame: a slide no presentation shows has no talk to draw it in).
-    const card = (slide, alone, more) => {
-      const where = [placeOf(slide), usedIn(slide)].filter(Boolean).join(" · ");
-      const title = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title), shared ? shared.badge(slide.slide) : null);
-      if (!drawn()) {
-        return h("div", { className: "slide" }, h("div", { className: "frame" },
-          h("a", { className: "words", href: alone, title: "Open this slide by itself in the editor", draggable: false }, title, h("span", { className: "text" }, where)), more));
-      }
-      const thumb = h("a", { className: "thumb", href: alone, title: "Open this slide by itself in the editor", draggable: false },
-        slidePicture(urls.slideThumb(slide.slide, slide.pic), 480, 270, (image) => image.replaceWith(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title)))));
-      return h("div", { className: "slide" + (slide.uses.length ? "" : " unused") }, h("div", { className: "frame" }, thumb, more), title, h("div", { className: "where", title: where }, where));
-    };
-    const one = (slide) => {
-      // One ⋯ (shown on hover, always by touch) and the same menu on a right-click (library audit item 7).
-      const alone = urls.editor("", slide.slide);
-      const more = tabs.more({ className: grid ? "card-more" : "row-more", title: "More: open, rename, move, delete", label: `More for ${slide.title}`, entries: () => [
-        { label: "Open", hint: "This slide by itself in the editor", run: () => { location.href = alone; } },
-        ...(can ? [{ label: "Rename…", hint: "Give it a name of its own, or go back to showing its heading", run: () => slideAction("rename", slide) }] : []),
-        ...(can && HOSTED ? [{ label: "Move to folder…", hint: "Into a folder of your own, or out of one; presentations keep showing it", run: () => moveSlides([slide]) }] : []),
-        ...(can ? [{ label: "Add to presentation…", hint: "A presentation shows this same slide too, at its end", run: () => useSlides([slide]) }] : []),
-        ...(shared ? [...shared.compareEntry(slide.slide), ...shared.copyEntry("slide", slide.slide, slide.title)] : []),
-        ...(can ? ["-", { label: "Delete…", hint: "Take it out of the library", run: () => slideAction("delete", [slide]) }] : []),
-      ] });
-      let item;
-      if (grid) {
-        item = card(slide, alone, more);
-      } else {
-        // The slide's own picture (thumbnail.png in its folder), also for a slide no talk shows; one
-        // being drawn answers "not yet", and is asked for again a few times.
-        const picture = drawn() ? h("img", { className: "lib-thumb", loading: "lazy", alt: "", width: 96, height: 54, draggable: false }) : null;
-        if (picture) core.pictures.load(picture, urls.slideThumb(slide.slide, slide.pic), () => picture.remove());
-        // (One grey line under the name where the page is narrow: its folder and where it is used; the columns elsewhere.)
-        const sub = [placeOf(slide), usedIn(slide)].filter(Boolean).join(" · ");
-        item = h("tr", { className: "lib" + (slide.uses.length ? "" : " unused") },
-          h("td", { className: "lib-pic" }, picture),
-          // (Its folder's path and its id only in the tooltip: library audit, small fix on jargon.)
-          h("td", { className: "row-name" }, h("div", { className: "row-title" }, h("a", { className: "title", href: alone, draggable: false, title: `Open this slide by itself in the editor\nIts folder: slides/${folderOf(slide)}/` + (slide.id ? `\nIts id: ${slide.id}` : "") }, slide.title),
-            slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null, shared ? shared.badge(slide.slide) : null),
-            placeOf(slide) ? h("div", { className: "lib-folder", title: `The folder slides/${slide.topic}/` }, folders.icon(), placeOf(slide)) : null,
-            h("div", { className: "row-sub", title: sub }, sub)),
-          h("td", { className: "lib-uses" }, ...(slide.uses.length
-            ? slide.uses.flatMap((u, k) => [k ? ", " : "", h("a", { href: urls.editor(u.talk, slide.slide), title: `Open ${u.title} at this slide` }, `${u.title} (${u.n})`)])
-            : ["in no presentation"])),
-          h("td", { className: "when", title: slide.changed ? `Last changed: ${slide.changed}` : "" }, slide.changed ? plainDay(new Date(slide.changed.slice(0, 10) + "T12:00:00").getTime()) : ""),
-          h("td", { className: "row-end" }, h("div", { className: "actions" }, more)));
-      }
-      item.dataset.slide = slide.slide;
-      // Dragged onto a folder of the row above, it moves there; one of several selected takes the others with it.
-      if (can && HOSTED) {
-        item.draggable = true;
-        item.addEventListener("dragstart", (event) => {
-          const picked = tabs.picked("slides");
-          if (!picked.has(slide.slide)) { picked.clear(); picked.add(slide.slide); tabs.paint(); }
-          dragged = slidesOf([...picked]);
-          event.dataTransfer.effectAllowed = "move";
-          event.dataTransfer.setData("text/plain", dragged.map((s) => s.title).join("\n"));
-          document.body.classList.add("dragging-slides");
-        });
-        item.addEventListener("dragend", () => { dragged = []; document.body.classList.remove("dragging-slides"); slidesEl.querySelectorAll(".folder-chip.drop").forEach((c) => c.classList.remove("drop")); });
-      }
-      // A click selects the slide, a second click opens it by itself (selection, above).
-      return tabs.item(item, "slides", slide.slide, () => { location.href = alone; }, more);
-    };
+    const one = (slide) => slideItem(slide, { grid, names, all: view.folder === undefined, drag: true });
     // The list's headings; a click on one orders the list by it (the same orders as the line of tools has).
     const heading = () => h("thead", {}, h("tr", {}, h("th", { className: "lib-pic" }), ...[["name", "Name"], ["used", "Used in"], ["changed", "Changed"]].map(([key, label]) => {
       const th = h("th", { className: view.sort === key ? "sorted" + (key === "name" ? " up" : "") : "", tabIndex: 0, title: "Sort by this" }, label);
@@ -39864,13 +40116,14 @@ button.borrowed-update:hover { background: var(--panel); }
       return th;
     }), h("th", {})));
     const listOf = (slides) => (grid ? h("div", { className: drawn() ? "slides" : "slides words-view" }, ...slides.map(one)) : h("table", { className: "talks library" }, heading(), h("tbody", {}, ...slides.map(one))));
-    slidesEl.replaceChildren(...head, ...groups.flatMap((slides) => {
+    slidesEl.replaceChildren(...groups.flatMap((slides) => {
       if (!view.dup) return [listOf(slides)];
       const all = library.filter((s) => s.same === slides[0].same);
       const keep = can && HOSTED ? button("Keep one…", "Choose which one stays: the presentations that show the others show it instead, and the others are deleted", () => keepOne(all), "button small dup-keep") : null;
       return [h("h2", { className: "part dup-group" }, h("span", {}, `The same slide ${all.length} times`), h("small", {}, ` “${slides[0].title}” `), keep), listOf(slides)];
     }));
     tabs.paint();
+    if (panel) panel.draw();
     // The editor's "Show in the library": that slide selected and in view, once.
     if (shownOnce) {
       const slide = library.find((s) => s.id === shownOnce || s.slide === shownOnce);
@@ -39882,65 +40135,84 @@ button.borrowed-update:hover { background: var(--panel); }
     }
   }
   // ---------------------------------------------------------------- the four tabs (tab.js)
-  // Every section has the same top bar (Benjamin, 2026-12-04): the search box, searching what the section lists
-  // ("Search in <the library's name>"); what New makes is newMenu's, below.
+  // Every section has the same top bar (Benjamin, 2026-12-04; one search over everything, 2026-12-29): the search
+  // field finds presentations, slides, layouts and themes whatever section is open; what New makes is newMenu's, below.
   const libraryName = () => (HOSTED && libraryWhere.name) || "the library";
-  tabs.define({ id: "talks", title: "Presentations", hosts: [talksEl, foundEl], noun: ["presentation", "presentations"],
+  const SEARCH = ["Search presentations, slides…", () => `Search presentations, slides, layouts and themes in ${libraryName()}`];
+  tabs.define({ id: "talks", title: "Presentations", hosts: [talksEl, foundEl], noun: ["presentation", "presentations"], address: () => searchAddress(),
     views: { key: "library.view", fallback: "grid", label: "Show the presentations as", grid: ["Grid", "A card with a picture of slide 1 for each presentation"],
       list: ["List", "One line for each presentation, sorted by the column you click"] },
-    search: [() => `Search in ${libraryName()}`, "Search presentations and slides"], make: ["presentation", "Make a new presentation and put it together from slides you have", () => newTalk()],
-    show: () => find(), filter: () => find(), actions: talkActions, remove: (keys) => deleteTalks(talksOf(keys)) });
+    search: SEARCH, make: ["presentation", "Make a new presentation and put it together from slides you have", () => newTalk()],
+    show: () => render(), filter: () => searched(), actions: talkActions, remove: (keys) => deleteTalks(talksOf(keys)) });
   tabs.define({ id: "slides", title: "Slides", hosts: [slidesEl], noun: ["slide", "slides"], address: slidesAddress,
     views: { key: "library.slides_view", fallback: "list", label: "Show the slides as", grid: ["Grid", "A picture of each slide"],
       list: ["List", "One line for each slide, with the presentations that show it"] },
-    search: [() => `Search in ${libraryName()}`, "Search slides"], make: ["slide", "Make a slide on its own in the library and open it in the editor; add it to presentations later", () => newSlide(view.folder || "")],
-    show: () => { if (!library && talks.length) readLibrary(); render(); }, filter: () => { tabs.address(); render(); }, actions: slideActions, remove: (keys) => slideAction("delete", slidesOf(keys)) });
-  // Themes and Layouts are looks.js, fetched when one of them is first opened; their search narrows the tiles at once.
+    search: SEARCH, make: ["slide", "Make a slide on its own in the library and open it in the editor; add it to presentations later", () => newSlide(view.folder || "")],
+    show: () => { if (!library && talks.length) readLibrary(); render(); }, filter: () => searched(), actions: slideActions, remove: (keys) => slideAction("delete", slidesOf(keys)) });
+  // Themes and Layouts are looks.js, fetched when one of them is first opened.
   for (const [id, kind, hint] of [["layouts", "layout", "Make a layout of the library's own and open it in the editor on a test slide"],
     ["themes", "theme", "Make a theme of the library's own, starting as a copy of the default theme, and open it in the editor"]]) {
-    tabs.define({ id, title: id[0].toUpperCase() + id.slice(1), hosts: [looksEl], noun: [kind, id], search: [`Search ${id}`, `Search ${id} by name`], instant: true,
+    tabs.define({ id, title: id[0].toUpperCase() + id.slice(1), hosts: [looksEl], noun: [kind, id], search: SEARCH, address: () => searchAddress(),
       make: [kind, hint, () => looksScript().then(() => window.SlideLooks.make(kind))],
       show: () => {
-        startStrip();
         toolLine(null, null, "");
-        looksScript().then(() => window.SlideLooks.show(kind, looksEl)).then(() => window.SlideLooks.filter(searchEl.value),
+        render();
+        looksScript().then(() => window.SlideLooks.show(kind, looksEl)).then(() => window.SlideLooks.filter(scoped ? query() : ""),
           (error) => looksEl.replaceChildren(h("p", { className: "empty" }, error.message)));
       },
-      filter: (text) => window.SlideLooks && window.SlideLooks.filter(text), actions: (keys) => window.SlideLooks.actions(keys) });
+      filter: () => searched(), actions: (keys) => window.SlideLooks.actions(keys, kind) });
   }
 
-  // The search: every slide of every presentation, by the words on it, in its notes, its file
-  // name, its chapter and its talk. The server keeps the index; a slide shared by several
-  // talks comes once.
-  async function find() {
-    const query = searchEl.value.trim();
-    const mine = asked += 1;
+  // ---------------------------------------------------------------- the search over everything (2026-12-29)
+  // The field's words changed (tab.js, after a short pause; Esc empties it): the results over the whole library, or,
+  // emptied, the section as it was. The address keeps the words ("#slides?search=gripper"), so a reload does too.
+  function searched() {
+    scoped = false;
+    tabs.address();
     render();
-    // (The Slides tab's own table follows the search by itself: slide results only under Presentations.)
-    if (!query || tabs.now() !== "talks") { foundEl.replaceChildren(); return; }
-    let answer;
-    try { answer = await get("/api/search?q=" + encodeURIComponent(query)); } catch (error) { answer = { matches: [], total: 0 }; }
-    if (mine !== asked) return; // a later letter was typed meanwhile
-    // Library audit item 4: the presentations that match come first (render), then "Slides that match".
-    const talksFound = talksEl.querySelector("table.talks, .talk-grid") !== null;
-    if (!answer.total) {
-      foundEl.replaceChildren(talksFound ? "" : h("p", { className: "empty", id: "found-count" }, `Nothing matches “${query}”: no presentation’s title and no slide’s words.`));
-      return;
+  }
+  tabs.hooks.search = searched;
+  // The results: under a small heading each, the presentations, slides, layouts and themes the words find (only the
+  // kinds with any), the first few of each as that section's own lines or tiles, with their ⋯ menus and selection;
+  // "Show all N in Slides" opens that section narrowed by the same words. Each kind is found as its own section finds
+  // it: a presentation by its title, sections and meta; a slide by its name, folder and uses, and by its words and
+  // notes (the server's index); a layout or theme by its name (the picker's own narrowing). A section's own folder
+  // and filters do not count here.
+  const MOST = 6;
+  async function results() {
+    const q = query(), words = wordsOf(), mine = asked += 1;
+    toolLine(null, null, "");
+    activeLine();
+    drawTree();
+    if (!resultsEl.firstChild) resultsEl.replaceChildren(h("p", { className: "empty" }, "Searching…"));
+    await Promise.all([fullText(q), library ? null : fetchLibrary(), looksScript().catch(() => null)]);
+    if (mine !== asked || q !== query() || !everywhere()) return; // (a later letter was typed meanwhile)
+    const names = known();
+    const foundTalks = sortTalks(talks.filter(talkMatches(words)));
+    const foundSlides = filters.sorted((library || []).filter(slideMatches(words, names.label)), view.sort);
+    tabs.listed("talks", foundTalks.slice(0, MOST).map((t) => t.name));
+    tabs.listed("slides", foundSlides.slice(0, MOST).map((s) => s.slide));
+    const looks = {};
+    for (const kind of ["layout", "theme"]) {
+      const el = h("div", {});
+      looks[kind] = { el, n: window.SlideLooks ? await window.SlideLooks.found(kind, el, q, MOST).catch(() => 0) : 0 };
     }
-    foundEl.replaceChildren(
-      h("h2", { className: "part", id: "found-count" }, `Slides that match (${answer.total})`
-        + (answer.total > answer.matches.length ? `: the best ${answer.matches.length}` : "")),
-      h("div", { className: thumbsEl.checked ? "slides results" : "slides words-view results" }, ...answer.matches.map((m) => {
-        // A slide no talk shows is opened by itself: its words and its path.
-        if (!m.talk) return h("div", { className: "slide" }, h("a", { className: "words", href: urls.editor("", m.slide), title: "Open this slide by itself in the editor" }, h("div", { className: "label" }, h("span", { className: "title" }, m.title)),
-          h("span", { className: "text" }, m.snippet || "")), h("div", { className: "where" }, "In no presentation yet"));
-        // Found once, however many talks show it and however often: its places in the first talk are named.
-        const here = m.uses.filter((u) => u.talk === m.talk).map((u) => u.n);
-        const slide = { n: m.shown || m.n, file: m.file, title: m.title, text: m.snippet, times: here.length,
-          shared: m.uses.some((u) => u.talk !== m.talk) ? { users: m.uses.filter((u) => u.talk !== m.talk) } : null };
-        // (Where it is in plain words: the presentation and the place, not the slide's folder; library audit, small fix.)
-        return slideCard(m.talk, slide, `In ${m.talkTitle}, slide${here.length > 1 ? "s" : ""} ${here.join(", ")}`);
-      })));
+    if (mine !== asked || q !== query() || !everywhere()) return;
+    const group = (id, title, n, list) => (n ? [h("section", { className: "found-group", ariaLabel: title }, h("h2", { className: "part" }, title, h("span", { className: "part-n" }, String(n))), list,
+      n > MOST ? button(`Show all ${n} in ${title}`, `Open ${title} with only what “${q}” finds`, () => showAll(id), "link-button found-all") : null)] : []);
+    const parts = [
+      ...group("talks", "Presentations", foundTalks.length, h("table", { className: "talks" }, h("tbody", {}, ...foundTalks.slice(0, MOST).flatMap((t) => talkRow(t, false))))),
+      ...group("slides", "Slides", foundSlides.length, h("table", { className: "talks library" }, h("tbody", {}, ...foundSlides.slice(0, MOST).map((s) => slideItem(s, { grid: false, names, all: true }))))),
+      ...group("layouts", "Layouts", looks.layout.n, looks.layout.el), ...group("themes", "Themes", looks.theme.n, looks.theme.el)];
+    resultsEl.replaceChildren(...(parts.length ? parts : [h("p", { className: "empty", id: "found-count" }, `Nothing in ${libraryName()} has “${q}”.`)]));
+    tabs.paint();
+  }
+  // "Show all N in Slides": that section, every folder and no filter, narrowed by the search's words.
+  function showAll(id) {
+    scoped = true;
+    if (id === "slides") view = { ...filters.blank(), sort: view.sort };
+    tabs.show(id);
+    window.scrollTo(0, 0);
   }
 
   // The first run: no library of one's own is set. A welcome above the list offers one (a folder,
@@ -39975,31 +40247,33 @@ button.borrowed-update:hover { background: var(--panel); }
     const again = async () => { line.textContent = "Trying again…"; await post("/api/sync/now", {}).catch(() => null); backUp(); };
     const repo = brief.repo ? h("a", { href: "https://github.com/" + brief.repo, target: "_blank", rel: "noopener noreferrer", title: "Open it on GitHub" }, brief.repo) : "GitHub";
     // mark: the tab's picture; said: the line's words (with the link); words: the same as plain text; act: [label, hint, run].
-    let mark = "cloud-ok", attention = false, said = [], act = null;
+    // tip: the whole of it in a few words, after the library's name in its tab's tooltip ("slides — backed up to ada/slides on GitHub").
+    const there = brief.repo ? `${brief.repo} on GitHub` : "GitHub";
+    let mark = "cloud-ok", attention = false, said = [], act = null, tip = "";
     if (!brief.upstream) {
-      mark = "device"; said = ["On this device only"];
+      mark = "device"; said = ["On this device only"]; tip = "on this device only";
       act = ["Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it",
         () => core.backUp({ name: where && where.name, path: where && where.path, done: () => backUp() })];
     } else if (brief.signed_out) {
-      mark = "cloud-warn"; attention = true; said = ["Signed out of GitHub"];
+      mark = "cloud-warn"; attention = true; said = ["Signed out of GitHub"]; tip = `signed out of GitHub: the backup to ${there} waits until you sign in again`;
       act = ["Sign in again", "Syncing waits until you do; your library is safe on this device",
         () => core.backupModule().then((kit) => kit.signInNow({ then: "sync" })).then((went) => { if (!went) core.openHistory(); })];
     } else if (brief.paused) {
-      mark = "cloud-warn"; attention = true; said = ["Backup paused: the copy on GitHub changed the same lines"];
+      mark = "cloud-warn"; attention = true; said = ["Backup paused: the copy on GitHub changed the same lines"]; tip = `the backup to ${there} is paused: the copy there changed the same lines`;
       act = ["Choose which to keep", "Version history lists the files, with keep mine or take theirs for each", () => core.openHistory()];
     } else if (brief.problem) {
-      mark = "cloud-warn"; attention = true; said = ["Backup failed: " + brief.problem.replace(/\.$/, "")];
+      mark = "cloud-warn"; attention = true; said = ["Backup failed: " + brief.problem.replace(/\.$/, "")]; tip = `the backup to ${there} failed: ${brief.problem.replace(/\.$/, "")}`;
       act = ["Try again", "Bring in what GitHub has, then send what it lacks", again];
     } else if (brief.ahead) {
-      mark = "cloud-up"; said = ["Backed up to ", repo, ` · ${core.unsent(brief)}`];
+      mark = "cloud-up"; said = ["Backed up to ", repo, ` · ${core.unsent(brief)}`]; tip = `backed up to ${there} · ${core.unsent(brief)}`;
       act = ["Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after your last change)" : ""), again];
     } else {
-      said = ["Backed up to ", repo, ` · ${core.ago(brief.synced)}`];
+      said = ["Backed up to ", repo, ` · ${core.ago(brief.synced)}`]; tip = `backed up to ${there} · ${core.ago(brief.synced)}`;
     }
     line.append(...said, ...(act ? [" · ", button(act[0], act[1], act[2], "link-button")] : []));
     line.classList.toggle("attention", attention);
     document.getElementById("libs").append(line);
-    window.SlideShared.backup({ mark, attention, words: line.textContent.split(" · ").slice(0, act ? -1 : undefined).join(" · "),
+    window.SlideShared.backup({ mark, attention, tip, words: line.textContent.split(" · ").slice(0, act ? -1 : undefined).join(" · "),
       entries: [...(act ? [{ label: act[0], tip: act[1], run: act[2] }] : []),
         ...(brief.upstream && brief.repo ? [{ label: `Open ${brief.repo} on GitHub`, tip: "The repository that holds the copy, in a new tab", run: () => window.open("https://github.com/" + brief.repo, "_blank", "noopener") }] : [])] });
     clearInterval(backUpTimer);
@@ -40033,7 +40307,7 @@ button.borrowed-update:hover { background: var(--panel); }
       }
     }, "button primary");
     const parts = [
-      startMark(), h("h2", {}, "Welcome to slide-deck"),
+      startMark(), h("h2", {}, `Welcome to ${core.product}`),
       h("p", {}, "Your slides and presentations live in a library: a folder of your own, outside the tool, so removing the tool never removes them."),
       h("div", { className: "first-run-row" }, h("label", {}, "Folder ", path), make),
       h("label", { className: "first-run-check", title: "A short presentation on why to use this tool, and a tutorial: both made with it, to read, present, change and take slides from" },
@@ -40084,7 +40358,7 @@ button.borrowed-update:hover { background: var(--panel); }
   const sendFeedback = () => { if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); };
   document.getElementById("feedback").addEventListener("click", sendFeedback);
   // What the list shows: the two switches, kept as preferences (the options button's menu, the ☰ menu).
-  function setThumbs(on) { thumbsEl.checked = on; core.choose("library.thumbnails", on); render(); find(); }
+  function setThumbs(on) { thumbsEl.checked = on; core.choose("library.thumbnails", on); render(); }
   function setArchived(on) { archivedEl.checked = on; core.choose("library.archived", on); render(); }
 
   // ---------------------------------------------------------------- New: the + button
@@ -40114,6 +40388,7 @@ button.borrowed-update:hover { background: var(--panel); }
   // As a section opens: what the + at the bottom right makes there, in its name and tooltip.
   tabs.hooks.shown = (id) => {
     document.body.classList.toggle("no-talks", id === "talks" && !talks.length);
+    if (id !== "slides") drawTree();
     const what = { talks: "New presentation", slides: "New slide or folder", layouts: "New layout", themes: "New theme" }[id];
     fabEl.title = what;
     fabEl.setAttribute("aria-label", what);
@@ -40126,6 +40401,7 @@ button.borrowed-update:hover { background: var(--panel); }
   // buttons at the top right.
   const menuEl = document.getElementById("menu");
   menuEl.addEventListener("click", () => window.SlideMenu.open(menuEl, [
+    { heading: core.product },
     ...(viewEntries().length ? [{ heading: "Show" }, ...viewEntries(), "-"] : []),
     ...(readOnly() || libraryWhere.readonly ? [] : [{ label: "Import presentation…", tip: "A PowerPoint (.pptx) or Beamer (.tex) file as a new presentation in this library", run: importNow }]),
     { label: "Fonts…", tip: "Every font there is; get one from Google Fonts", run: openFonts },
@@ -40180,7 +40456,7 @@ button.borrowed-update:hover { background: var(--panel); }
   if (window.visualViewport) { window.visualViewport.addEventListener("resize", keyboardUp); window.visualViewport.addEventListener("scroll", keyboardUp); }
   document.addEventListener("focusin", keyboardUp);
   document.addEventListener("focusout", () => setTimeout(keyboardUp, 0));
-  window.SlideLibraryPage = { toast, ask, reload: () => load(), redraw: () => render(), showSlides: (change) => { view = { ...filters.blank(), ...change }; tabs.show("slides"); }, button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
+  window.SlideLibraryPage = { toast, ask, reload: () => load(), redraw: () => render(), showSlides: (change) => { searchEl.value = ""; scoped = false; view = { ...filters.blank(), ...change }; tabs.show("slides"); }, button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
 
   async function load() {
     try {
@@ -40216,13 +40492,14 @@ button.borrowed-update:hover { background: var(--panel); }
     }
     for (const name of Object.keys(details)) delete details[name];
     library = null;
+    libraryReading = null;
+    hits = { q: "", keys: null };
     if (tabs.now() === "slides") readLibrary();
     // No presentation's slides are unfolded at the start (library audit item 2): the list is the list,
     // and ⋯ → Show its slides unfolds one.
     if (!open || !talks.some((t) => t.name === open)) open = "";
     render();
     if (open) await readOpen();
-    if (searchEl.value.trim()) find();
     if (HOSTED && !document.body.classList.contains("first-visit")) window.SlideShared.load();  // (the libraries, the borrowed slides: drawn again when they are known)
   }
 
@@ -40232,7 +40509,16 @@ button.borrowed-update:hover { background: var(--panel); }
   helpButton.ariaLabel = "Help: what is where";
   topTools.append(helpButton, core.historyButton(), core.prefsButton());
   if (HOSTED) { drawAccount(remembered("account", null)); account(); }
-  if (linked.get("q")) searchEl.value = linked.get("q");
+  // (The address's search: "search=" its results over everything, "q=" one section narrowed by it.)
+  if (linked.get("search") || linked.get("q")) { searchEl.value = linked.get("search") || linked.get("q"); scoped = !linked.get("search"); }
+  // The mark and the name at the top of the side bar: this library's presentations, with nothing searched.
+  brandEl.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+    event.preventDefault();
+    searchEl.value = "";
+    scoped = false;
+    tabs.show("talks");
+  });
   thumbsEl.checked = core.pref("library.thumbnails", true) !== false;
   archivedEl.checked = core.pref("library.archived", false) === true;  // (the Archived section at the bottom open or folded, as left)
   tabs.show(["#slides", "#themes", "#layouts"].includes(location.hash.split("?")[0]) ? location.hash.split("?")[0].slice(1) : "talks");
@@ -40243,7 +40529,6 @@ button.borrowed-update:hover { background: var(--panel); }
     thumbsEl.checked = pictures;
     archivedEl.checked = shelf;
     render();
-    find();
   });
   sayEnded();
   // File → New presentation… in the editor comes here (#new) and opens the dialog.
@@ -40254,12 +40539,12 @@ button.borrowed-update:hover { background: var(--panel); }
     title: "The library",
     steps: [
       { title: "Finding things", areas: [{ at: "nav.tabs", say: "Presentations, slides, layouts and themes: everything in this library." },
-        { at: ".search-box", say: "Search all of it as you type." },
+        { at: ".search-box", say: "Search all of it as you type: presentations, slides, layouts and themes." },
         { at: () => [newEl, fabEl].find((el) => el.getClientRects().length), say: "Start a new presentation, a slide or a folder, or bring a presentation in from PowerPoint, Google Slides or Beamer." },
         { at: "#lib-tabs", say: "Your libraries, each with how it is backed up. The open one's tab has its menu; + adds a library." }] },
       { title: "Your presentations", areas: [{ at: ".start-strip", say: "Or start from one of your themes." },
         { at: "#talks", say: "Your presentations. A click selects one, a second click opens it; Shift or Ctrl selects more." },
-        { at: "#tools", say: "The order, and a list or a grid; what the list shows." }] },
+        { at: "#tools", say: "The order, and a list or a grid; what the list shows. Under Slides: the folders (in the side bar on a computer) and Filter." }] },
       { title: "Versions and settings", areas: [{ at: "header .ui-history", say: "Version history: recent versions, and all of them with syncing." },
         { at: "header .ui-cog", say: "Preferences: colours, fonts, keys." }] },
     ],
@@ -40314,14 +40599,15 @@ button.borrowed-update:hover { background: var(--panel); }
 // panel on that theme on a presentation in it (or the library's first one), its Layout panel on a slide in that
 // layout. Everything that changes a look is there (editor/theme-panel.js, editor/layout-panel.js); this page makes
 // a new theme or layout (the top bar's New button), or a copy, and opens it there.
+// The search over everything (library.js, results) shows the same tiles under its own headings: found(kind, el, text, most).
 (() => {
   const { get, post, h, urls } = window.SlideCore;
   const page = window.SlideLibraryPage, tabs = window.SlideTab;
   const F = window.SlideLookForms; // (a new look's file name, a new layout's start)
   let host = null, kind = "theme", looks = null, picked = null, query = "";
-  const tabId = () => kind + "s";
-  const list = () => (kind === "theme" ? looks.themes : looks.layouts);
-  const byName = (name) => list().find((l) => l.name === name);
+  const tabId = (k = kind) => k + "s";
+  const list = (k = kind) => (k === "theme" ? looks.themes : looks.layouts);
+  const byName = (name, k = kind) => list(k).find((l) => l.name === name);
   const read = async () => { looks = await get("/api/looks"); };
 
   async function show(which, el) {
@@ -40343,7 +40629,7 @@ button.borrowed-update:hover { background: var(--panel); }
   }
   // Where a look opens in the editor: a theme on a presentation drawn in it (else the library's
   // first), a layout on a slide laid out in it, by itself (else the first presentation's first slide).
-  function where(item) {
+  function where(item, kind) {
     if (kind === "theme") {
       const talk = item.used[0] || looks.talk;
       return talk ? urls.editor(talk) + "&look=theme:" + item.name : "";
@@ -40351,39 +40637,58 @@ button.borrowed-update:hover { background: var(--panel); }
     if (item.used[0]) return urls.editor("", item.used[0]) + "&look=layout:" + item.name;
     return looks.talk ? urls.editor(looks.talk) + "&look=layout:" + item.name : "";
   }
-  function open(item) {
-    const url = where(item);
+  function open(item, k = kind) {
+    const kind = k, url = where(item, kind);
     if (!url) { page.toast([`There is no slide in this library to show the ${kind} on yet. Make a presentation or a slide first.`], true); return; }
     location.href = url;
   }
 
   // The tiles are the editor's; their selection is tab.js's (each tile one of the tab's things), so the picker's
   // own click does nothing more here.
-  function draw() {
+  // The tiles of one kind in `gallery`: the editor's picker, each tile one of that section's things (tab.js).
+  function tiles(gallery, kind) {
     const what = kind === "theme" ? "presentation" : "slide";
-    const items = list().map((item) => {
+    const items = list(kind).map((item) => {
       const more = [kind === "theme" && item.scheme === "dark" ? "dark" : "", kind === "theme" && item.extends ? `builds on ${labelOf(item.extends)}` : "",
         basedOn(item.based_on, item.name) ? `based on ${basedOn(item.based_on, item.name)}` : "",
         kind === "theme" && item.name === looks.default_theme ? `new ${what}s start with it` : ""].filter(Boolean).join(", ");
       return { name: item.name, label: item.label, source: item.source, used: item.used.length, more, pic: () => (kind === "theme" ? window.SlideCore.themeSwatch(item) : window.SlidePicker.layoutPicture(item)) };
     });
+    gallery.setAttribute("role", "listbox");
+    gallery.setAttribute("aria-label", kind === "theme" ? "Themes" : "Layouts");
+    const made = window.SlidePicker.picker(gallery, {
+      kind, noun: tabId(kind), current: "", items, thisGroup: false, searchBox: false, role: "option", apply: () => {},
+      edit: looks.editable ? (name) => open(byName(name, kind), kind) : null,
+      copy: looks.editable ? (name) => copy(name, kind) : null,
+      actions: (name) => ownActions(name, kind).map(([label, tip, run]) => ({ label: label + "…", hint: tip, run })), menu: tabs.menu,
+    });
+    for (const card of gallery.querySelectorAll(".sp-card")) { const name = card.dataset[kind]; tabs.item(card, tabId(kind), name, () => open(byName(name, kind), kind)); }
+    return made;
+  }
+  function draw() {
     const hint = h("p", { className: "look-hint" }, kind === "theme"
       ? "Click a theme to select it, click again to open it in the editor: there you change it, duplicate it or make a dark copy, on real slides."
       : "Click a layout to select it, click again to open it in the layout editor.");
     const own = looks.editable ? null : h("div", { className: "look-note look-own" },
       h("p", {}, `These are the examples that come with the tool. To change a ${kind}, or make one of your own, make a library of your own first.`), page.makeOwn());
     const gallery = h("div", { className: "look-gallery" });
-    gallery.setAttribute("role", "listbox");
-    gallery.setAttribute("aria-label", kind === "theme" ? "Themes" : "Layouts");
     host.replaceChildren(h("div", { className: "looks" }, h("div", { className: "look-top" }, hint), own, gallery));
-    picked = window.SlidePicker.picker(gallery, {
-      kind, noun: tabId(), current: "", items, thisGroup: false, searchBox: false, role: "option", apply: () => {},
-      edit: looks.editable ? (name) => open(byName(name)) : null,
-      copy: looks.editable ? (name) => copy(name) : null,
-      actions: (name) => ownActions(name).map(([label, tip, run]) => ({ label: label + "…", hint: tip, run })), menu: tabs.menu,
-    });
-    for (const card of gallery.querySelectorAll(".sp-card")) { const name = card.dataset[kind]; tabs.item(card, tabId(), name, () => open(byName(name))); }
+    picked = tiles(gallery, kind);
     filter(query);
+  }
+  // The search over everything: the tiles of `which` whose name holds every word of `text`, the first `most` of them,
+  // in `el` (the picker's own narrowing: one matcher). Resolves to how many there are in all.
+  async function found(which, el, text, most) {
+    if (!looks) await read();
+    const gallery = h("div", { className: "look-gallery" });
+    el.replaceChildren(h("div", { className: "looks looks-found" }, gallery));
+    const made = tiles(gallery, which);
+    made.filter(text);
+    const hits = [...gallery.querySelectorAll(".sp-card-wrap:not([hidden])")];
+    hits.slice(most).forEach((w) => { w.hidden = true; });
+    for (const g of gallery.querySelectorAll(".sp-group")) g.hidden = !g.querySelector(".sp-card-wrap:not([hidden])");
+    tabs.listed(tabId(which), hits.slice(0, most).map((w) => w.querySelector(".sp-card").dataset.key));
+    return hits.length;
   }
   // The page's search box, on this tab: the tiles whose name holds every word; the selection follows what is shown.
   function filter(text) {
@@ -40395,28 +40700,29 @@ button.borrowed-update:hover { background: var(--panel); }
   }
   // The bar at the bottom for one selected: Open, and Make a copy where the library can be changed.
   // (a layout of the library's own is renamed and deleted here too: core/looks-forms.js, as in the editor)
-  const ownActions = (name) => (kind !== "layout" || !looks.editable || byName(name).source !== "library" ? [] : [
-    ["Rename", "The name people see; its file keeps its name", () => changed(F.renameLayout(byName(name), looks.layouts, say))],
-    ["Delete", "Out of the library, with a list of the slides that use it", () => changed(F.deleteLayout(byName(name), say))]]);
+  const ownActions = (name, k = kind) => (k !== "layout" || !looks.editable || byName(name, k).source !== "library" ? [] : [
+    ["Rename", "The name people see; its file keeps its name", () => changed(F.renameLayout(byName(name, k), looks.layouts, say))],
+    ["Delete", "Out of the library, with a list of the slides that use it", () => changed(F.deleteLayout(byName(name, k), say))]]);
   const say = (text, bad) => page.toast([text], bad);
-  const changed = async (done) => { if ((await done) !== null) show(kind, host); };
-  const actions = (keys) => (keys.length !== 1 ? [] : [["Open", `Open it in the editor (Enter, or click it again)`, () => tabs.open(tabId()), true],
-    ...(looks.editable ? [["Make a copy", `A copy in your library, opened in the editor to change it`, () => copy(keys[0])], ...ownActions(keys[0]).map(([label, tip, run]) => [label + "…", tip, run])] : [])]);
+  // (Changed from the search's results, the results are made again: the page's redraw.)
+  const changed = async (done) => { if ((await done) === null) return; await read(); if (host && !host.hidden) draw(); page.redraw(); };
+  const actions = (keys, k = kind) => (keys.length !== 1 ? [] : [["Open", `Open it in the editor (Enter, or click it again)`, () => tabs.open(tabId(k)), true],
+    ...(looks.editable ? [["Make a copy", `A copy in your library, opened in the editor to change it`, () => copy(keys[0], k)], ...ownActions(keys[0], k).map(([label, tip, run]) => [label + "…", tip, run])] : [])]);
 
   // The copy icon: "Generic light (copy)" in the library, opened in the editor to change it (as the editor's panels do).
-  async function copy(name) {
-    const item = byName(name);
-    const label = freeLabel(`${item ? item.label : name} (copy)`);
-    made("/api/look/duplicate", { kind, name, to: F.fileName(looks, label, kind), label });
+  async function copy(name, k = kind) {
+    const item = byName(name, k);
+    const label = freeLabel(`${item ? item.label : name} (copy)`, k);
+    made("/api/look/duplicate", { kind: k, name, to: F.fileName(looks, label, k), label });
   }
-  const freeLabel = (wanted) => window.SlideCore.freeName(wanted, list().map((l) => l.label), " ");
+  const freeLabel = (wanted, k = kind) => window.SlideCore.freeName(wanted, list(k).map((l) => l.label), " ");
   // A new or copied look made by the server, then opened in the editor.
   async function made(path, body) {
     let said;
     try { said = await post(path, body); } catch (error) { page.toast(["Not made: " + error.message], true); return; }
-    const name = said.name || body.to || body.name;
+    const name = said.name || body.to || body.name, k = body.kind || kind;
     await read();
-    open(byName(name) || { name, used: [] });
+    open(byName(name, k) || { name, used: [] }, k);
   }
 
   // New theme…: asked for by its name; it starts as a copy of the theme new presentations get, and opens in the
@@ -40442,7 +40748,7 @@ button.borrowed-update:hover { background: var(--panel); }
     new BroadcastChannel("slide-deck-looks").onmessage = () => { if (host && !host.hidden) show(kind, host); };
   } catch (error) { /* no channel: the tab shows the change when it is opened again */ }
 
-  window.SlideLooks = { show, filter, make, actions };
+  window.SlideLooks = { show, filter, found, make, actions };
 })();
 (() => {
   // shared.js: several libraries on the library page of the browser version (Shared Libraries, ROADMAP; Benjamin,
@@ -40679,8 +40985,9 @@ button.borrowed-update:hover { background: var(--panel); }
   let backup = null;    // the open library's backup, from the page: { mark, words, attention, entries }
   const icon = (name, className) => { const el = h("span", { className: "ic" + (className ? " " + className : ""), ariaHidden: "true" }); el.innerHTML = window.SlideIcons.svg(name, 16); return el; };
   const kept = (l) => (isOpen(l) && backup ? backup
-    : l.from ? (l.ahead > 0 ? { mark: "cloud-up", words: `On GitHub (${l.from}); ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet` } : { mark: "cloud", words: `On GitHub: ${l.from}` })
-      : { mark: "device", words: "On this device only" });
+    : l.from ? (l.ahead > 0 ? { mark: "cloud-up", words: `On GitHub (${l.from}); ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet`, tip: `backed up to ${l.from} on GitHub · ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet` }
+      : { mark: "cloud", words: `On GitHub: ${l.from}`, tip: `backed up to ${l.from} on GitHub` })
+      : { mark: "device", words: "On this device only", tip: "on this device only" });
   const TAGS = { "read only": "You can read, present and copy from this library, not change it: GitHub does not let your key write to its repository",
     "not trusted": "Its slides are shown without their code. The library's menu has Trust this library…", shared: "A library you added from GitHub and may change" };
   function drawTabs() {
@@ -40690,7 +40997,8 @@ button.borrowed-update:hover { background: var(--panel); }
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.path : null;
     const strip = h("div", { className: "lib-tablist", role: "tablist", ariaLabel: "Libraries on this device" }, ...list.map((l) => {
       const on = isOpen(l), state = kept(l), tag = l.tag || "";
-      const said = `${l.name}: ${state.words}` + (tag ? ` · ${tag}` : "");
+      // (The whole of it under the pointer and for a screen reader: "slides — backed up to ada/slides on GitHub · 5 min ago".)
+      const said = `${l.name} — ${state.tip || state.words}` + (tag ? ` · ${tag}` : "");
       const b = h("button", { type: "button", role: "tab", className: "lib-tab" + (on ? " on library-switch" : ""), ariaSelected: String(on), tabIndex: on ? 0 : -1,
         title: said + (on ? "\nThis library's menu: its backup, another library beside it, add or remove a library" : "\nOpen this library")
           + (tag ? "\n" + tag.split(", ").map((t) => TAGS[t] || "").filter(Boolean).join("\n") : ""), ariaLabel: said + (on ? ", open" : "") },
@@ -40853,7 +41161,10 @@ button.borrowed-update:hover { background: var(--panel); }
 // tab.js: the library page's one tab component (ROADMAP 0.3.8, Benjamin 2026-12-04). Presentations, Slides,
 // Layouts and Themes are each one spec given to define(); this file owns what they share:
 // - the sections' buttons (the side bar; a bar at the bottom on a phone) and the one search box (its placeholder,
-//   / to reach it, Esc to empty it); what New makes per section is the page's (library.js: the + button and its menu);
+//   / to reach it, Esc to empty it); what it searches is the page's (hooks.search: everything in the library, whatever
+//   section is open); what New makes per section is the page's too (library.js: the + button and its menu);
+// - the results of that search (results(host)): while they show, the things of several sections stand in one host,
+//   each selected within its own section's selection, and the bar and the keys act on the section last selected in;
 // - the selection as in a file manager: a click selects, a second click (or a double click, or Enter) opens,
 //   Shift a range, Ctrl (⌘) one more or less, Ctrl+A all listed, Esc none, the arrow keys move it (by a row in
 //   a grid, found from where the items stand), Delete asks the tab; kept per tab while it is drawn again and
@@ -40863,14 +41174,15 @@ button.borrowed-update:hover { background: var(--panel); }
 // A tab draws its grid or list itself (the Themes and Layouts tabs with core/picker.js's tiles) and marks each
 // thing with item(); it says what is listed, in order, with listed(), then calls paint().
 // spec: { id, title, hosts: [elements], search: [placeholder (or a function giving it), label],
-//   instant (search at each key, else after a pause), make: [word, hint, run], noun: [one, many],
+//   make: [word, hint, run], noun: [one, many],
 //   show(), filter(text), actions(keys) -> [[label, hint, run, primary]] (run a list of {label, hint, run}: a menu), remove(keys),
 //   views: { key (the preference it is kept as), fallback, label, grid: [label, hint], list: [label, hint] } }
 (() => {
   const { h, button, local } = window.SlideCore;
   const keys = () => window.SlideCore.keys;
   const searchEl = document.getElementById("search");
-  const hooks = { shown: null };  // (the page's: called as a section opens, before it draws)
+  const hooks = { shown: null, search: null };  // (the page's: `shown` as a section opens, before it draws; `search` as the field's words change)
+  let over = null;  // while the search's results show: { host, last (the section last selected in) }
   const tabs = new Map();
   let now = "", first = "", timer = 0;
   const coarse = window.matchMedia ? window.matchMedia("(any-pointer: coarse), (max-width: 700px)") : { matches: false };
@@ -40883,6 +41195,15 @@ button.borrowed-update:hover { background: var(--panel); }
     document.getElementById("tab-" + spec.id).addEventListener("click", () => show(spec.id));
   }
   const tab = () => tabs.get(now);
+  // The section the bar and the keys act on: the one shown, or among the results the one last selected in.
+  const acting = () => (over && tabs.get(over.last)) || tab();
+  // The results of the search over everything show in `host` (null: no longer): every section's selection starts empty.
+  function results(host) {
+    if ((over && over.host) === host) return;
+    over = host ? { host, last: "" } : null;
+    for (const t of tabs.values()) t.picked.clear();
+    paint();
+  }
 
   function show(id) {
     now = id;
@@ -40901,14 +41222,17 @@ button.borrowed-update:hover { background: var(--panel); }
     paint(); // (each tab keeps its own selection)
     t.show();
   }
-  // The search box's words for the section shown ("Search in <the library's name>": the page says them again once it knows the name).
+  // The search box's words: the same in every section, since it searches all of them (shorter where the field is a phone's).
+  const small = window.matchMedia ? window.matchMedia("(max-width: 599px)") : { matches: false };
   function words() {
     const t = tab();
     if (!t) return;
-    searchEl.placeholder = typeof t.search[0] === "function" ? t.search[0]() : t.search[0];
-    searchEl.setAttribute("aria-label", t.search[1]);
-    searchEl.title = `${t.search[1]} (${keys().label("library.search")})`;
+    const said = typeof t.search[1] === "function" ? t.search[1]() : t.search[1];
+    searchEl.placeholder = small.matches ? "Search" : t.search[0];
+    searchEl.setAttribute("aria-label", said);
+    searchEl.title = `${said} (${keys().label("library.search")})`;
   }
+  if (small.addEventListener) small.addEventListener("change", words);
 
   // The address says the tab, and what the tab adds of its own (spec.address(): the Slides tab's folder and filters,
   // "?folder=Diagrams&has=picture"), so a view is a link and a reload keeps it.
@@ -40918,9 +41242,11 @@ button.borrowed-update:hover { background: var(--panel); }
   }
 
   // ---------------------------------------------------------------- selection
-  const itemOf = (t, key) => t.hosts.map((el) => el.querySelector(`.pickable[data-key="${CSS.escape(key)}"]`)).find(Boolean);
+  const itemOf = (t, key) => (over ? [over.host] : t.hosts).map((el) => el.querySelector(`.pickable[data-tab="${t.id}"][data-key="${CSS.escape(key)}"]`)).find(Boolean);
   function pick(t, key, how = {}) {
     const set = t.picked, more = how.ctrlKey || how.metaKey;
+    // (Among the results one section's things are selected at a time: the bar acts on one kind of thing.)
+    if (over) { for (const other of tabs.values()) if (other !== t) other.picked.clear(); over.last = t.id; }
     if (how.shiftKey && t.order.includes(t.anchor)) {
       const a = t.order.indexOf(t.anchor), b = t.order.indexOf(key);
       if (!more) set.clear();
@@ -40965,6 +41291,7 @@ button.borrowed-update:hover { background: var(--panel); }
     const t = tabs.get(id);
     element.classList.add("pickable");
     element.dataset.key = key;
+    element.dataset.tab = id;
     element.tabIndex = -1;
     element.classList.toggle("selected", t.picked.has(key));
     element.setAttribute("aria-selected", String(t.picked.has(key)));
@@ -40994,16 +41321,17 @@ button.borrowed-update:hover { background: var(--panel); }
   }
   // The tab's things marked as selected or not; Tab reaches the list at the one last moved to (or the first).
   function paint() {
-    const t = tab();
-    if (!t) return;
-    const home = t.order.includes(t.cursor) ? t.cursor : [...t.picked][0] || t.order[0];
-    for (const el of t.hosts.flatMap((host) => [...host.querySelectorAll(".pickable")])) {
+    if (!tab()) return;
+    const homes = new Map();
+    for (const el of (over ? [over.host] : tab().hosts).flatMap((host) => [...host.querySelectorAll(".pickable")])) {
+      const t = tabs.get(el.dataset.tab) || tab();
+      if (!homes.has(t)) homes.set(t, t.order.includes(t.cursor) ? t.cursor : [...t.picked][0] || t.order[0]);
       const on = t.picked.has(el.dataset.key);
       el.classList.toggle("selected", on);
       el.setAttribute("aria-selected", String(on));
-      el.tabIndex = el.dataset.key === home ? 0 : -1;
+      el.tabIndex = el.dataset.key === homes.get(t) ? 0 : -1;
     }
-    drawBar(t);
+    drawBar(acting());
   }
   const clear = (id) => { tabs.get(id).picked.clear(); paint(); };
   const open = (t) => { const fn = t.openers.get([...t.picked][0]); if (fn) fn(); };
@@ -41071,7 +41399,7 @@ button.borrowed-update:hover { background: var(--panel); }
   // ---------------------------------------------------------------- keys
   // The selection's keys: not while typing, in a dialog, a menu or another panel.
   document.addEventListener("keydown", (event) => {
-    const t = tab(), k = keys();
+    const t = acting(), k = keys();
     if (!t || event.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) || event.target.isContentEditable
       || event.target.closest("dialog, .row-menu, .sd-menu, .prefs-pop, #other, .coach, .hp")) return;
     if (k.is(event, "library.select-all")) {
@@ -41094,14 +41422,16 @@ button.borrowed-update:hover { background: var(--panel); }
   });
 
   // ---------------------------------------------------------------- the search box
-  const search = () => { clearTimeout(timer); const t = tab(); if (t.instant) t.filter(searchEl.value); else timer = setTimeout(() => t.filter(searchEl.value), 90); };
+  // (After a short pause in the typing; the page searches everything: hooks.search.)
+  const seek = (text) => (hooks.search ? hooks.search(text) : tab().filter(text));
+  const search = () => { clearTimeout(timer); timer = setTimeout(() => seek(searchEl.value), 90); };
   searchEl.addEventListener("input", search);
   document.addEventListener("keydown", (event) => {
     if (keys().is(event, "library.search") && !/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) && !event.target.closest(".prefs-pop")) { event.preventDefault(); searchEl.focus(); searchEl.select(); }
-    else if (event.key === "Escape" && event.target === searchEl) { searchEl.value = ""; tab().filter(""); searchEl.blur(); }
+    else if (event.key === "Escape" && event.target === searchEl) { clearTimeout(timer); searchEl.value = ""; seek(""); searchEl.blur(); }
   });
 
-  window.SlideTab = { define, show, address, words, hooks, item, listed, paint, menu, more, menuOn, as, switcher, make: (id) => tabs.get(id || now).make, now: () => now, picked: (id) => tabs.get(id).picked, open: (id) => open(tabs.get(id)) };
+  window.SlideTab = { define, show, address, words, hooks, results, item, listed, paint, menu, more, menuOn, as, switcher, make: (id) => tabs.get(id || now).make, now: () => now, picked: (id) => tabs.get(id).picked, open: (id) => open(tabs.get(id)) };
 })();
 // annotate.js: marking on the slides while presenting. A laser pointer, a pen, arrows,
 // rectangles and ellipses, numbered markers, an eraser, undo and clear, in six colours or one's own, any width from
@@ -43695,7 +44025,7 @@ window.SlideShapes = (() => {
       made[0].append(content);
     }
     made.forEach((section) => {
-      section.deckRemoved = removed; // (the editor says so: the slide holds what slide-deck does not run)
+      section.deckRemoved = removed; // (the editor says so: the slide holds what the tool does not run)
       section.deckCode = code; // (and, with the slides' code on: this slide has code, which runs where it is shown)
       section.dataset.file = file;
       section.dataset.at = at;
@@ -49455,7 +49785,7 @@ window.SlideReferences = (() => {
   <rect width="37" height="37" fill="#fff"/>
   <path fill="#000" d="M2 2h7v1h-7zM12 2h1v1h-1zM14 2h2v1h-2zM18 2h1v1h-1zM20 2h6v1h-6zM28 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM15 3h4v1h-4zM22 3h2v1h-2zM28 3h1v1h-1zM34 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM14 4h1v1h-1zM17 4h2v1h-2zM20 4h1v1h-1zM23 4h1v1h-1zM28 4h1v1h-1zM30 4h3v1h-3zM34 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM10 5h3v1h-3zM14 5h3v1h-3zM19 5h1v1h-1zM21 5h1v1h-1zM24 5h3v1h-3zM28 5h1v1h-1zM30 5h3v1h-3zM34 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM11 6h1v1h-1zM15 6h1v1h-1zM20 6h4v1h-4zM25 6h2v1h-2zM28 6h1v1h-1zM30 6h3v1h-3zM34 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h2v1h-2zM13 7h5v1h-5zM23 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM34 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h7v1h-7zM11 9h3v1h-3zM16 9h3v1h-3zM22 9h5v1h-5zM2 10h5v1h-5zM8 10h4v1h-4zM13 10h1v1h-1zM15 10h2v1h-2zM19 10h3v1h-3zM24 10h1v1h-1zM26 10h2v1h-2zM29 10h1v1h-1zM31 10h1v1h-1zM33 10h1v1h-1zM3 11h2v1h-2zM6 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h6v1h-6zM25 11h1v1h-1zM28 11h1v1h-1zM32 11h3v1h-3zM3 12h1v1h-1zM5 12h1v1h-1zM7 12h4v1h-4zM12 12h1v1h-1zM16 12h3v1h-3zM22 12h1v1h-1zM24 12h1v1h-1zM27 12h3v1h-3zM31 12h1v1h-1zM33 12h1v1h-1zM3 13h3v1h-3zM9 13h2v1h-2zM14 13h1v1h-1zM17 13h1v1h-1zM21 13h1v1h-1zM23 13h2v1h-2zM26 13h3v1h-3zM32 13h1v1h-1zM4 14h3v1h-3zM8 14h2v1h-2zM11 14h2v1h-2zM14 14h4v1h-4zM19 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM26 14h2v1h-2zM30 14h2v1h-2zM4 15h4v1h-4zM9 15h1v1h-1zM18 15h1v1h-1zM21 15h3v1h-3zM25 15h1v1h-1zM28 15h1v1h-1zM33 15h2v1h-2zM3 16h8v1h-8zM13 16h2v1h-2zM16 16h3v1h-3zM22 16h3v1h-3zM26 16h3v1h-3zM33 16h1v1h-1zM2 17h3v1h-3zM11 17h1v1h-1zM13 17h1v1h-1zM16 17h3v1h-3zM20 17h5v1h-5zM27 17h2v1h-2zM30 17h1v1h-1zM32 17h1v1h-1zM3 18h6v1h-6zM11 18h3v1h-3zM19 18h1v1h-1zM21 18h1v1h-1zM24 18h4v1h-4zM29 18h2v1h-2zM33 18h1v1h-1zM3 19h3v1h-3zM10 19h3v1h-3zM14 19h2v1h-2zM18 19h4v1h-4zM23 19h3v1h-3zM28 19h2v1h-2zM31 19h1v1h-1zM33 19h2v1h-2zM6 20h1v1h-1zM8 20h2v1h-2zM11 20h1v1h-1zM15 20h3v1h-3zM19 20h1v1h-1zM22 20h1v1h-1zM26 20h6v1h-6zM33 20h1v1h-1zM2 21h3v1h-3zM6 21h2v1h-2zM9 21h1v1h-1zM11 21h1v1h-1zM14 21h2v1h-2zM22 21h3v1h-3zM29 21h1v1h-1zM32 21h1v1h-1zM2 22h1v1h-1zM4 22h6v1h-6zM11 22h1v1h-1zM14 22h1v1h-1zM16 22h4v1h-4zM27 22h1v1h-1zM29 22h2v1h-2zM33 22h1v1h-1zM2 23h3v1h-3zM7 23h1v1h-1zM12 23h1v1h-1zM18 23h5v1h-5zM25 23h1v1h-1zM27 23h2v1h-2zM31 23h1v1h-1zM33 23h2v1h-2zM2 24h1v1h-1zM4 24h1v1h-1zM7 24h3v1h-3zM11 24h4v1h-4zM17 24h3v1h-3zM22 24h1v1h-1zM24 24h1v1h-1zM31 24h1v1h-1zM33 24h1v1h-1zM2 25h1v1h-1zM5 25h2v1h-2zM10 25h4v1h-4zM16 25h1v1h-1zM18 25h1v1h-1zM21 25h1v1h-1zM23 25h1v1h-1zM26 25h4v1h-4zM31 25h2v1h-2zM2 26h1v1h-1zM4 26h1v1h-1zM6 26h3v1h-3zM12 26h2v1h-2zM19 26h1v1h-1zM22 26h1v1h-1zM24 26h7v1h-7zM34 26h1v1h-1zM10 27h1v1h-1zM14 27h3v1h-3zM18 27h5v1h-5zM26 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM34 27h1v1h-1zM2 28h7v1h-7zM10 28h1v1h-1zM15 28h3v1h-3zM23 28h4v1h-4zM28 28h1v1h-1zM30 28h4v1h-4zM2 29h1v1h-1zM8 29h1v1h-1zM12 29h1v1h-1zM14 29h2v1h-2zM18 29h1v1h-1zM20 29h4v1h-4zM25 29h2v1h-2zM30 29h5v1h-5zM2 30h1v1h-1zM4 30h3v1h-3zM8 30h1v1h-1zM10 30h3v1h-3zM14 30h1v1h-1zM16 30h2v1h-2zM19 30h3v1h-3zM24 30h1v1h-1zM26 30h5v1h-5zM33 30h2v1h-2zM2 31h1v1h-1zM4 31h3v1h-3zM8 31h1v1h-1zM10 31h1v1h-1zM18 31h4v1h-4zM25 31h1v1h-1zM29 31h2v1h-2zM33 31h2v1h-2zM2 32h1v1h-1zM4 32h3v1h-3zM8 32h1v1h-1zM10 32h5v1h-5zM17 32h3v1h-3zM22 32h2v1h-2zM25 32h2v1h-2zM28 32h1v1h-1zM31 32h2v1h-2zM2 33h1v1h-1zM8 33h1v1h-1zM10 33h4v1h-4zM16 33h1v1h-1zM22 33h3v1h-3zM27 33h3v1h-3zM31 33h2v1h-2zM2 34h7v1h-7zM10 34h2v1h-2zM13 34h1v1h-1zM17 34h1v1h-1zM19 34h2v1h-2zM22 34h1v1h-1zM24 34h3v1h-3zM28 34h1v1h-1zM30 34h1v1h-1zM33 34h1v1h-1z"/>
 </svg>
-/* The slide-deck pitch's theme: Generic light, plus a small QR code in the footer's right slot.
+/* The slidekit pitch's theme: Generic light, plus a small QR code in the footer's right slot.
    The code is this theme's logo (follow-along.svg) and opens the pitch's Follow along slide,
    https://ailab-tools.gitlab-pages.liu.se/slide-tool/#formal-note. It sits in the bottom right
    corner, in the slide's margin, so it stays clear of what a slide holds. A presentation puts the

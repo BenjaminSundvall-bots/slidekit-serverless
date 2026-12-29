@@ -6,6 +6,10 @@
 (function (root) {
   "use strict";
   const S = root.SlideServer = root.SlideServer || {};
+  // (here) The product's name in what the worker writes from now on: a new library's README.md, an export's generator
+  // line, the commit that starts an empty repository, messages. The pages' is SlideCore.product (app/core/core.js,
+  // where the list of what to change for a rename, and of what stays "slide-deck" on purpose, is kept).
+  S.PRODUCT = "slidekit";
 
   // ---- errors: Python's, by name, so that a route's "errors" list reads as it did ----
   class PyError extends Error {
@@ -2067,7 +2071,7 @@
     if (kind === "older") return `this library is in slide-deck format ${given}, older than this tool's (${own}): ` + migrate;
     if (kind === "newer") {
       return `this library is in slide-deck format ${given}, which this tool (format ${own}) does not know: ` +
-        "it is open to read, present and export, and nothing in it is changed; open it with a newer slide-deck to change it";
+        "it is open to read, present and export, and nothing in it is changed; open it with a newer " + S.PRODUCT + " to change it";
     }
     return "";
   };
@@ -3327,7 +3331,7 @@
     return found;
   };
 
-  deck._CHANGES = { at: 0, generation: -1, key: null, top: null, dates: {} };
+  deck._CHANGES = { at: 0, generation: -1, key: null, top: null, dates: {}, times: {} };
 
   /** When each file under slides/ was last changed, from git: [the repository's top folder,
    *  {path from there: YYYY-MM-DD}]. A file with changes not yet committed, or not yet in git
@@ -3345,35 +3349,39 @@
       key = [top, strip((await deck.git(top, "rev-parse", "HEAD"))[1]), waiting];
     }
     if (!equal(key, _CHANGES.key) || key === null) {
-      const dates = {};
+      const dates = {}, times = {};  // (here: `times`, the same commits' clock times in seconds, for the library page's lists)
       if (top) {
         // Newest first, following moves: a file's date is the last commit that changed what it
         // holds, under any of its names. A move alone (git's R100) is not a change to the slide,
         // and neither is a Slide-Deck-Migration commit (its trailer: the move of 2026-12-01 that
         // only gave each slide its folder and its id).
-        const log = (await deck.git(top, "-c", "core.quotepath=off", "log", "-M", "--format=%x1e%ad%x1f%B%x1f", "--date=short", "--name-status", "--", where))[1];
+        const log = (await deck.git(top, "-c", "core.quotepath=off", "log", "-M", "--format=%x1e%ad %at%x1f%B%x1f", "--date=short", "--name-status", "--", where))[1];
         const alias = {};
         for (const entry of log.split("\x1e").slice(1)) {
           const first = partition(entry, "\x1f"), second = partition(first[2], "\x1f");  // (entry.split("\x1f", 2), filled up to three)
-          const date = first[0], body = second[0], changes = second[2];
+          const [date, clock] = strip(first[0]).split(" "), body = second[0], changes = second[2];
           const skip = body.includes("Slide-Deck-Migration:");
           for (const line of lines(changes)) {
             const parts = line.split("\t");
             if (parts.length < 2 || !parts[0]) continue;
             const status = parts[0], path = parts[parts.length - 1];
             const now = Object.hasOwn(alias, path) ? alias[path] : path;
-            if (!skip && !Object.hasOwn(dates, now) && status !== "R100" && status[0] !== "D") dates[now] = strip(date);
+            if (!skip && !Object.hasOwn(dates, now) && status !== "R100" && status[0] !== "D") { dates[now] = strip(date); times[now] = Number(clock) || 0; }
             if ("RC".includes(status[0]) && parts.length === 3) alias[parts[1]] = now;
           }
         }
-        for (const path of deck.changed_paths(key[2])) dates[path] = deck.today();
+        for (const path of deck.changed_paths(key[2])) { dates[path] = deck.today(); delete times[path]; }
       }
-      Object.assign(_CHANGES, { key, top, dates });
+      Object.assign(_CHANGES, { key, top, dates, times });
     }
     _CHANGES.generation = generation;
     _CHANGES.at = py.time();
     return [_CHANGES.top, _CHANGES.dates];
   };
+
+  /** (here) The clock time of the same changes, {path from the top: seconds}: only for files whose last change is a
+   *  version in git; one with changes not yet kept has none, and its file's own time is the time of its change. */
+  deck.change_times = async () => { await deck.change_dates(); return deck._CHANGES.times; };
 
   /** The date a presentation's slides were last changed: the latest change to any slide file
    *  it names. The presentation file itself does not count: changing a talk's meta or order is
@@ -4920,7 +4928,7 @@
   // ---------------------------------------------------------------- a library of one's own
 
   // The presentations (presentations/<name>/) and topics (slides/<name>/) that come with the tool, the
-  // first thing a newcomer sees: the pitch (why slide-deck, made with it), then the tutorial.
+  // first thing a newcomer sees: the pitch (why slidekit, made with it), then the tutorial.
   deck.EXAMPLES = ["pitch", "tutorial"];
 
   /** Copy the examples that come with the tool (EXAMPLES: the pitch and the tutorial) into a
@@ -4981,7 +4989,7 @@
       await S.places.write_atomic(py.path.join(path, "library.json"), py.json_dumps({ formatVersion: await deck.format_version(), ...deck.SETTINGS }, { indent: 2 }) + "\n");
       await fs.write(py.path.join(path, ".gitignore"), "# Drawn again when missing: the library page's pictures of slides.\n.cache/\n" + deck.THUMBS_IGNORE + deck.EXPORTS_IGNORE + "# Written by ./slide export; made again from the slides.\nexports/\n");
       await fs.write(py.path.join(path, "README.md"), "# Slide library\n\nSlides (a folder each, `slides/<id>/slide.html` with the slide's own files beside it, in folders of your own if you like) and " +
-        "presentations (`presentations/<name>/presentation.json`, naming slides by id) for slide-deck.\n" +
+        "presentations (`presentations/<name>/presentation.json`, naming slides by id) for " + S.PRODUCT + ".\n" +
         "This folder is a git repository of its own: its history is the history of the slides.\n" +
         "The files' format is written down in the tool's `format/SPEC.md`.\n\n" +
         "Videos and other files larger than the limit in `library.json` are NOT in git. `media.json` lists them\n" +
@@ -9356,7 +9364,7 @@
   github.start_empty = async (at, branch) => {
     tell("Starting the empty repository on GitHub…");
     const made = await call(at, "PUT", `/contents/${github.SEED}`, { allow: [403, 404, 409, 422],
-      body: { message: "Start the repository for slide-deck\n\nThis commit is replaced by the library's own history at once.", content: btoa("slide-deck: the first sync is under way.\n"), branch } });
+      body: { message: "Start the repository for " + S.PRODUCT + "\n\nThis commit is replaced by the library's own history at once.", content: btoa(S.PRODUCT + ": the first sync is under way.\n"), branch } });
     if (made.refused || !made.commit || !made.commit.sha) {
       throw new Refused(`The repository ${named(at)} on GitHub is empty, and it could not be started from here${made.refused === 403 || made.refused === 404 ? (kind_now === "app" ? " (GitHub does not let the tool write to it)" : " (the key may not write to it: it needs Contents: Read and write)") : ""}. `
         + "On GitHub, open the repository, choose “creating a new file” (or “Add a README”) and commit it. Then press Start syncing again: this library's history is joined with it.", made.refused || 0);
@@ -10266,7 +10274,7 @@
     const title = (data.title + (args.with_notes ? " (with speaker notes)" : "")).split("&").join("&amp;").split("<").join("&lt;");
     const page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-      `<meta name="generator" content="slide-deck export, ${data.about.exported}, ${data.about.version}">\n` +
+      `<meta name="generator" content="${S.PRODUCT} export, ${data.about.exported}, ${data.about.version}">\n` +
       `<title>${title}</title>\n` +
       // The tab's icon, inline (core/icons/, a placeholder until 1.0); Read switches to its own (core.js).
       '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' +
@@ -10479,7 +10487,7 @@
       if (report.shrunk) stdout.push(`  ${report.shrunk} picture(s) made smaller (at most ${args.shrink} px)`);
       stdout.push(`  ${report.texts} of ${report.slides} slides have slide notes` +
         (report.left ? `; ${report.left} slide(s) marked presenter-only left out` : ""));
-      if (report.cleaned) stdout.push(`  ${report.cleaned} slide(s) held a script, a handler or a javascript: address, which slide-deck does not run: left out of the file`);
+      if (report.cleaned) stdout.push(`  ${report.cleaned} slide(s) held a script, a handler or a javascript: address, which ${S.PRODUCT} does not run: left out of the file`);
     } catch (e) {
       if (!(e instanceof S.DeckError)) throw e;
       stderr.push(`export: ${e.message}`);
@@ -13450,7 +13458,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
 
 ;
 // ---- places.js
-// places.py carried over: where slide-deck keeps things, and the few file helpers every file shares.
+// places.py carried over: where the tool keeps things, and the few file helpers every file shares.
 //
 // On a computer these were folders of the platform (~/.config/slide-deck, ~/.local/share/slide-deck, ~/slides).
 // In the browser they are top folders of the one tree fs.js keeps:
@@ -15425,15 +15433,18 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     // "pic": the slide's own picture's version (deck.own_picture), so the page's address for it is kept by the browser.
     // ("name": its own, data-name, "" for none; "placeholder": what shows without one, the card's Rename… field's grey words.)
     // (here, for the Slides tab's folders and filters: "has", "layout", "same" (folders.js facts), "changed" (the day
-    // the slide last changed: git's, else its file's), and beside the slides "folders" and the layouts' labels.)
+    // the slide last changed: git's, else its file's), "changed_at" (the same change's clock time, in seconds: the
+    // version's in git, else the file's own; the list shows "Today 09:24"), and beside the slides "folders" and the
+    // layouts' labels.)
     const slides = [];
     const { facts, layouts } = await S.folders.all_facts();
-    const [top, dates] = await S.deck.change_dates();
+    const [top, dates] = await S.deck.change_dates(), times = await S.deck.change_times();
     for (const s of (await S.deck.library())[1]) {
-      const path = py.path.join(S.deck.slides_dir(), s.slide), known = top ? dates[py.path.relpath(path, top)] : "";
+      const path = py.path.join(S.deck.slides_dir(), s.slide), rel = top ? py.path.relpath(path, top) : "", known = top ? dates[rel] : "";
+      const file = await fs.getmtime(path).catch(() => py.time());
       slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, name: s.name, placeholder: s.placeholder,
         manuscript: s.manuscript, uses: s.uses, pic: await S.deck.own_picture(s.slide), ...(facts[s.slide] || {}),
-        changed: known || py.date(await fs.getmtime(path).catch(() => py.time())) });
+        changed: known || py.date(file), changed_at: Math.round((known && times[rel]) || file) });
     }
     return { slides, notices: S.deck.notices(), folders: await S.folders.list(), layouts };
   };

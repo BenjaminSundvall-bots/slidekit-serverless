@@ -104,15 +104,18 @@
     // "pic": the slide's own picture's version (deck.own_picture), so the page's address for it is kept by the browser.
     // ("name": its own, data-name, "" for none; "placeholder": what shows without one, the card's Rename… field's grey words.)
     // (here, for the Slides tab's folders and filters: "has", "layout", "same" (folders.js facts), "changed" (the day
-    // the slide last changed: git's, else its file's), and beside the slides "folders" and the layouts' labels.)
+    // the slide last changed: git's, else its file's), "changed_at" (the same change's clock time, in seconds: the
+    // version's in git, else the file's own; the list shows "Today 09:24"), and beside the slides "folders" and the
+    // layouts' labels.)
     const slides = [];
     const { facts, layouts } = await S.folders.all_facts();
-    const [top, dates] = await S.deck.change_dates();
+    const [top, dates] = await S.deck.change_dates(), times = await S.deck.change_times();
     for (const s of (await S.deck.library())[1]) {
-      const path = py.path.join(S.deck.slides_dir(), s.slide), known = top ? dates[py.path.relpath(path, top)] : "";
+      const path = py.path.join(S.deck.slides_dir(), s.slide), rel = top ? py.path.relpath(path, top) : "", known = top ? dates[rel] : "";
+      const file = await fs.getmtime(path).catch(() => py.time());
       slides.push({ slide: s.slide, id: s.id, folder: s.folder, topic: s.topic, title: s.title, name: s.name, placeholder: s.placeholder,
         manuscript: s.manuscript, uses: s.uses, pic: await S.deck.own_picture(s.slide), ...(facts[s.slide] || {}),
-        changed: known || py.date(await fs.getmtime(path).catch(() => py.time())) });
+        changed: known || py.date(file), changed_at: Math.round((known && times[rel]) || file) });
     }
     return { slides, notices: S.deck.notices(), folders: await S.folders.list(), layouts };
   };

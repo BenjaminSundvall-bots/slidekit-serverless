@@ -120,6 +120,10 @@ use. End the file with a comment `// Not carried over: name (why), …` so nothi
 The port is the Python backend's twin except where this list says so. Each is decided, not drift; add to it when a
 route's answer or what it writes is changed on purpose (and say `(here)` or "not Python's" in the code).
 
+**The product's name (Benjamin, 2026-12-29).** What the worker writes says `S.PRODUCT` ("slidekit") where Python writes "slide-deck": a new library's README.md, an export's `generator` line and its report of scripts left out, the first commit of an empty GitHub repository, the "open it with a newer …" message. `tests/server/diff.mjs` makes these phrases alike before comparing. The format's name, the `.gitignore` marker and git's fallback author are unchanged.
+
+**A slide's time (2026-12-29).** `/api/library` gives each slide `changed_at` (seconds; its last commit's time, else the file's) beside Python's `changed` (a day).
+
 **Slides are flat (Benjamin, 2026-12-28).** A new slide's folder is `slides/<id>/`, not `slides/<topic>/<id>/`:
 
 | Way of making a slide | Python | Here |

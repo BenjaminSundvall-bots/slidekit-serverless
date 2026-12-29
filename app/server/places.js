@@ -1,4 +1,4 @@
-// places.py carried over: where slide-deck keeps things, and the few file helpers every file shares.
+// places.py carried over: where the tool keeps things, and the few file helpers every file shares.
 //
 // On a computer these were folders of the platform (~/.config/slide-deck, ~/.local/share/slide-deck, ~/slides).
 // In the browser they are top folders of the one tree fs.js keeps:

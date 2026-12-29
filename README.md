@@ -1,4 +1,4 @@
-# slide-deck
+# slidekit
 
 > **Serverless rewrite in progress.** The tool is being moved from a local Python server to a service worker, so it
 > runs from any static host with nothing to install: the pages are unchanged, and `app/server/` (its README says

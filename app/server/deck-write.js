@@ -959,7 +959,7 @@
   // ---------------------------------------------------------------- a library of one's own
 
   // The presentations (presentations/<name>/) and topics (slides/<name>/) that come with the tool, the
-  // first thing a newcomer sees: the pitch (why slide-deck, made with it), then the tutorial.
+  // first thing a newcomer sees: the pitch (why slidekit, made with it), then the tutorial.
   deck.EXAMPLES = ["pitch", "tutorial"];
 
   /** Copy the examples that come with the tool (EXAMPLES: the pitch and the tutorial) into a
@@ -1020,7 +1020,7 @@
       await S.places.write_atomic(py.path.join(path, "library.json"), py.json_dumps({ formatVersion: await deck.format_version(), ...deck.SETTINGS }, { indent: 2 }) + "\n");
       await fs.write(py.path.join(path, ".gitignore"), "# Drawn again when missing: the library page's pictures of slides.\n.cache/\n" + deck.THUMBS_IGNORE + deck.EXPORTS_IGNORE + "# Written by ./slide export; made again from the slides.\nexports/\n");
       await fs.write(py.path.join(path, "README.md"), "# Slide library\n\nSlides (a folder each, `slides/<id>/slide.html` with the slide's own files beside it, in folders of your own if you like) and " +
-        "presentations (`presentations/<name>/presentation.json`, naming slides by id) for slide-deck.\n" +
+        "presentations (`presentations/<name>/presentation.json`, naming slides by id) for " + S.PRODUCT + ".\n" +
         "This folder is a git repository of its own: its history is the history of the slides.\n" +
         "The files' format is written down in the tool's `format/SPEC.md`.\n\n" +
         "Videos and other files larger than the limit in `library.json` are NOT in git. `media.json` lists them\n" +

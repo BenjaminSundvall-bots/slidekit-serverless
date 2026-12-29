@@ -49,7 +49,7 @@ drawn without `<script>`, `<iframe>`, `<object>`, `<embed>`, `on…` handlers (`
 `javascript:` addresses: in the editor, when presenting, in Read, in pictures of slides, on paper and in
 an exported file, which is written without them. A link, a picture, a shape, a video and maths are drawn
 as written; a YouTube video gets the tool's own player as before. A file that holds a script is left as
-it is: the editor says once that the slide holds a script, which slide-deck does not run, the Code view
+it is: the editor says once that the slide holds a script, which slidekit does not run, the Code view
 shows it, and `./slide validate` names it as an error.
 
 ![The library page](../screenshots/picker.png)

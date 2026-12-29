@@ -22,7 +22,7 @@
 
   // The address of a new issue; page a short name ("editor", "library"). The title is the person's to write.
   function url({ page = "", version = "", build = "" } = {}) {
-    const facts = [`slide-deck ${version || "(version unknown)"}${build ? ` (${build})` : ""}`, browser(), system(), page, `window ${innerWidth} × ${innerHeight}`].filter(Boolean).join(", ");
+    const facts = [`${window.SlideCore.product} ${version || "(version unknown)"}${build ? ` (${build})` : ""}`, browser(), system(), page, `window ${innerWidth} × ${innerHeight}`].filter(Boolean).join(", ");
     const q = new URLSearchParams();
     q.set("issue[title]", "");
     q.set("issue[description]", ["**What happened, or your idea**", "", "", "**What I expected**", "", "", "**Steps**", "", "1. ", "", "---", facts, "", "/label ~feedback"].join("\n"));

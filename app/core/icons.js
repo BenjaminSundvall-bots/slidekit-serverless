@@ -30,14 +30,19 @@
     fonts: '<path d="M2.5 15.5 6.5 4.5h1l4 11M4 12h6"/><path d="M17 15.5v-5.2M17 12.9a2.3 2.6 0 1 1-4.6 0 2.3 2.6 0 0 1 4.6 0z"/>',
     list: '<path d="M7 5.5h10M7 10h10M7 14.5h10M3.2 5.5h.01M3.2 10h.01M3.2 14.5h.01"/>',
     grid: '<path d="M3.5 3.5h5.5v5.5H3.5zM11 3.5h5.5v5.5H11zM3.5 11h5.5v5.5H3.5zM11 11h5.5v5.5H11z"/>',
+    sort: '<path d="M3 5.5h8.5M3 10h6M3 14.5h3.5M14.5 5v10M12 12.5l2.5 2.5 2.5-2.5"/>',
+    filter: '<path d="M3 5h14M5.5 10h9M8 15h4"/>',
+    folder: '<path d="M2.5 5.6c0-.8.6-1.4 1.4-1.4h3.6l1.8 1.9h6.8c.8 0 1.4.6 1.4 1.4v7.1c0 .8-.6 1.4-1.4 1.4H3.9c-.8 0-1.4-.6-1.4-1.4z"/>',
     options: '<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>',
     feedback: '<path d="M3.5 4.5h13v8.5H9l-3.5 3v-3h-2z"/><path d="M10 6.6v2.6M10 11v.2"/>',
     help: '<circle cx="10" cy="10" r="7"/><path d="M7.8 8a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.8-1.1 1.6M10 14.3v.2"/>',
+    // (a library's backup, on its tab at 16 px: a laptop for one kept on this device only; a cloud for one with a copy, holding a
+    // tick (all sent), an arrow up (versions waiting) or an exclamation mark (something to do), each drawn a little bolder)
     device: '<path d="M4 4.5h12v8.5H4zM2 15.5h16"/>',
-    cloud: '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/>',
-    "cloud-ok": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M7.3 10.3 9.2 12.2 12.7 8.5"/>',
-    "cloud-up": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M10 12.5V8M8 9.8l2-2 2 2"/>',
-    "cloud-warn": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M10 7.8v2.7M10 12.4v.2"/>',
+    cloud: '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/>',
+    "cloud-ok": '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/><path d="M7 10.4 9.2 12.6 13.1 8.3" style="stroke-width:2"/>',
+    "cloud-up": '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/><path d="M10 12.9V8.3M7.7 10.2 10 7.9l2.3 2.3" style="stroke-width:2"/>',
+    "cloud-warn": '<path d="M5.1 15.2a4 4 0 0 1-.7-7.9 5.3 5.3 0 0 1 10.2-.8 4.35 4.35 0 0 1-.3 8.7z"/><path d="M10 7.6v3.1M10 13v.1" style="stroke-width:2.2"/>',
     lock: '<path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 6 0V9"/>',
     shield: '<path d="M10 2.8 16 5v4.5c0 3.6-2.5 6.3-6 7.7-3.5-1.4-6-4.1-6-7.7V5z"/>',
   };

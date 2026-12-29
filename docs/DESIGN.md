@@ -1,4 +1,4 @@
-# How slide-deck is designed
+# How slidekit is designed
 
 These are the promises every part of the tool keeps. When a choice is unclear, they decide it.
 

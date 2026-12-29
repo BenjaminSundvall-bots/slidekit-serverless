@@ -5,7 +5,7 @@ Part of [the manual](README.md).
 *`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
 
 The tool comes with two presentations, both made with it. The first is **Make each slide once**
-(`presentations/pitch/`, slides in `slides/pitch/`, its theme `pitch`): why one would use slide-deck
+(`presentations/pitch/`, slides in `slides/pitch/`, its theme `pitch`): why one would use slidekit
 rather than PowerPoint or Google Slides, in five parts (the problem, superpowers, feature parity, how it works, get
 started) that can stop after about 1, 3 or 5 minutes, then an optional how-to section. Slides for one
 audience (teachers, researchers, developers, students) are hidden until shown for a room, and a small

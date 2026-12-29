@@ -1,11 +1,11 @@
 ---
 name: slide-deck
-description: Make, change and check presentations in a slide-deck library (plain HTML slide folders with two-word ids, presentation JSON files, themes and layouts) with ./slide (./slide new, ./slide shot and the rest). Use when the user asks for slides, a presentation, a lecture or a presentation, to add, reuse, reorder or fix slides, speaker notes or slide notes (once called lecture notes), to make a theme or layout, to send a presentation as PowerPoint or Beamer or bring one in, or works in a folder holding slides/ and presentations/.
+description: Make, change and check presentations in a slidekit library (plain HTML slide folders with two-word ids, presentation JSON files, themes and layouts) with ./slide (./slide new, ./slide shot and the rest). Use when the user asks for slides, a presentation, a lecture or a presentation, to add, reuse, reorder or fix slides, speaker notes or slide notes (once called lecture notes), to make a theme or layout, to send a presentation as PowerPoint or Beamer or bring one in, or works in a folder holding slides/ and presentations/.
 ---
 
-# slide-deck
+# slidekit
 
-slide-deck is a slide tool whose presentations are plain files the user owns. You change those files
+slidekit is a slide tool whose presentations are plain files the user owns. You change those files
 directly; the tool (a page in the browser, https://benjaminsundvall-bots.github.io/slidekit-serverless/) shows every change once the library has synced. Everything works by hand
 too, so what you write must stay readable and editable by a person.
 

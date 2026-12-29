@@ -5,7 +5,7 @@ Part of [the manual](README.md).
 *`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
 
 The library page (the page the tool opens on) is laid out as a file manager. On a computer the sections
-(Presentations, Slides, Layouts, Themes) are in the side bar under **+ New**; the search is at the top with Help,
+(Presentations, Slides, Layouts, Themes) are in the side bar under the name slidekit and **+ New**; the search is at the top with Help,
 Version history, Preferences and your GitHub account at its right; your libraries are tabs under it. On a phone the
 sections are a bar at the bottom, one **+** floats above it, and ☰ at the top left holds the rest (what the list
 shows, Import presentation…, Fonts…, Version history…, Preferences…, Help, Send feedback…). Each library's tab has
@@ -43,8 +43,7 @@ deletes the file through the same warning as the editor's: its picture, every pr
 it, and **Delete everywhere** (or **Delete** when no presentation shows it), never on Enter. Deleting a
 presentation deletes the presentation only: its slides stay in the library. The warning has one box, not
 ticked, "Also delete its N slides that nothing else uses"; a slide another presentation shows is never
-deleted with a presentation. Archive instead is beside Delete, and the message afterwards has Bring back. Typing in the search box narrows the list
-by title, path and presentation.
+deleted with a presentation. Archive instead is beside Delete, and the message afterwards has Bring back. The search box at the top finds it by title, words, path and presentation.
 
 ![The slide library](../screenshots/library.png)
 
@@ -55,10 +54,12 @@ In the browser version a new slide is not put in any folder: it stands directly 
 duplicate, a copy from another library, an import). No folder is made for a presentation, because a slide
 may be shown by many. Folders are yours to make, to keep slides in order by hand.
 
-The row of **folders** over the slides has All slides, Not in a folder, and each folder with how many
-slides it holds; choosing one shows only its slides. On a phone the row scrolls sideways. **+ New
-folder…** makes one. The chosen folder's ⋯ has **Rename folder…**, **New slide here…** and **Delete
-folder…**, which takes only the folder away: its slides move out and are listed under Not in a folder. To
+On a computer the **folders** are listed under Slides in the side bar: All slides, Not in a folder, and
+each folder with how many slides it holds; choosing one shows only its slides. On a tablet or a phone the
+folder is the button at the left over the list, and its menu holds the same. **+ New folder…** makes one.
+A folder's ⋯ (or a right-click; on a phone the end of the folder button's menu) has **Rename folder…**,
+**New slide here…** and **Delete folder…**, which takes only the folder away: its slides move out and are
+listed under Not in a folder. To
 move slides, select them and choose **Move to folder…** in the bar at the bottom (the list of folders,
 Not in a folder, and New folder…), drag them onto a folder, or use a slide's ⋯ menu. Presentations keep
 showing a moved slide: they name it by its id. Each of these is one step in the version history ("Moved 3
@@ -67,8 +68,9 @@ no empty folders. A folder's name is your own words: letters, digits, spaces, `.
 named by a presentation's id, from before slides were kept this way, is an ordinary folder and reads by
 the presentation's title.
 
-The row of **filters** under it narrows the list, and what holds is counted ("12 of 340 slides · Clear
-filters"):
+**Filter** opens one panel that narrows the list; each choice applies at once. The filters that are on
+stand as chips over the list, each taken away with a press, with **Clear filters** last, and what holds is
+counted ("12 of 340 slides"):
 
 - **Used in**: any, one presentation, not used anywhere, or used in several presentations.
 - **Has**: Picture, Table, Code, Maths, Chart, Video or sound, Speaker notes, No speaker notes. Several
@@ -79,7 +81,9 @@ filters"):
 - **Duplicates**: slides whose content is the same, side by side under one line each, every copy saying
   where it is used. **Keep one…** asks which stays; every presentation that shows one of the others then
   shows the one you keep, and the others are deleted after the usual warning.
-- **Sort**: recently changed, name, most used.
+
+**Sort** (beside the folder on a phone, and the column headings on a computer): recently changed, name, most used.
+The list says when each slide changed: "Today 09:24", "Yesterday 17:02", "Mon 14:30", then the date.
 
 The folder, the filters, the order and the search are in the page's address, so a view survives a reload
 and can be kept as a bookmark. With slides selected the bar offers Move to folder…, Add to presentation…,
@@ -87,10 +91,11 @@ New presentation from these (a new presentation that shows the same slides, no c
 of your libraries) and Delete…. On a phone, **Select more** in the bar makes each touch add a slide to the
 selection.
 
-The search box (key `/`) searches every slide of the library as you type, also slides that no
-presentation shows: the words on the slide, its speaker notes, its path, and the sections, titles and
-meta of the presentations that show it. Every word must be there. A slide is listed once and says in
-how many presentations it is shown. `./slide search swarm robots` does the same in a terminal. The server
+The search box (key `/`) searches the whole library as you type, whatever section is open: presentations,
+slides (also those no presentation shows: the words on the slide, its speaker notes, its path, and the
+sections and titles of the presentations that show it), layouts and themes. Every word must be there. What
+matches is listed under a heading for each kind, the first six of each, with **Show all N in Slides** to
+see the rest in that section. Esc empties the search and the page is as it was. `./slide search swarm robots` does the same in a terminal. The server
 keeps the index in memory and reads a file again only when it has changed.
 
 ![Slides found by the search](../screenshots/search.png)

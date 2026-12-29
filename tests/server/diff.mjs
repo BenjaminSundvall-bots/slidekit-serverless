@@ -26,8 +26,12 @@ if (!opt.ref || !opt.dir) { console.error("usage: diff.mjs --ref <port> --dir <f
 const refLib = path.join(opt.dir, "ref-lib"), jsLib = path.join(opt.dir, "js-lib");
 await boot({ lib: jsLib, config: path.join(opt.dir, "js-config"), data: path.join(opt.dir, "js-data") });
 
-// What is known to differ: where the library is, and what the two name differently.
-const same = (text) => text.split(refLib).join("/lib/main").split(path.join(opt.dir, "ref-config")).join("/config").split(path.join(opt.dir, "ref-data")).join("/data");
+// What is known to differ: where the library is, and what the two name differently. Among it the product's name
+// (2026-12-29): Python still writes "slide-deck" where the browser version writes S.PRODUCT (app/server/README.md,
+// Where the browser version differs): the phrases that hold it are made the browser's before comparing.
+const NAMED = [" for slide-deck.", "slide-deck export, ", "which slide-deck does not run", "a newer slide-deck to change it", "Start the repository for slide-deck", "slide-deck: the first sync"];
+const named = (text) => NAMED.reduce((t, phrase) => t.split(phrase).join(phrase.replace("slide-deck", "slidekit")), text);
+const same = (text) => named(text).split(refLib).join("/lib/main").split(path.join(opt.dir, "ref-config")).join("/config").split(path.join(opt.dir, "ref-data")).join("/data");
 const IGNORE = new Set(["build", "tool", ...opt.ignore]);
 function differ(a, b, at, out) {
   if (out.length > 30) return;

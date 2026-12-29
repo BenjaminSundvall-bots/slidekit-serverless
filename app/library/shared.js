@@ -233,8 +233,9 @@
   let backup = null;    // the open library's backup, from the page: { mark, words, attention, entries }
   const icon = (name, className) => { const el = h("span", { className: "ic" + (className ? " " + className : ""), ariaHidden: "true" }); el.innerHTML = window.SlideIcons.svg(name, 16); return el; };
   const kept = (l) => (isOpen(l) && backup ? backup
-    : l.from ? (l.ahead > 0 ? { mark: "cloud-up", words: `On GitHub (${l.from}); ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet` } : { mark: "cloud", words: `On GitHub: ${l.from}` })
-      : { mark: "device", words: "On this device only" });
+    : l.from ? (l.ahead > 0 ? { mark: "cloud-up", words: `On GitHub (${l.from}); ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet`, tip: `backed up to ${l.from} on GitHub · ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet` }
+      : { mark: "cloud", words: `On GitHub: ${l.from}`, tip: `backed up to ${l.from} on GitHub` })
+      : { mark: "device", words: "On this device only", tip: "on this device only" });
   const TAGS = { "read only": "You can read, present and copy from this library, not change it: GitHub does not let your key write to its repository",
     "not trusted": "Its slides are shown without their code. The library's menu has Trust this library…", shared: "A library you added from GitHub and may change" };
   function drawTabs() {
@@ -244,7 +245,8 @@
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.path : null;
     const strip = h("div", { className: "lib-tablist", role: "tablist", ariaLabel: "Libraries on this device" }, ...list.map((l) => {
       const on = isOpen(l), state = kept(l), tag = l.tag || "";
-      const said = `${l.name}: ${state.words}` + (tag ? ` · ${tag}` : "");
+      // (The whole of it under the pointer and for a screen reader: "slides — backed up to ada/slides on GitHub · 5 min ago".)
+      const said = `${l.name} — ${state.tip || state.words}` + (tag ? ` · ${tag}` : "");
       const b = h("button", { type: "button", role: "tab", className: "lib-tab" + (on ? " on library-switch" : ""), ariaSelected: String(on), tabIndex: on ? 0 : -1,
         title: said + (on ? "\nThis library's menu: its backup, another library beside it, add or remove a library" : "\nOpen this library")
           + (tag ? "\n" + tag.split(", ").map((t) => TAGS[t] || "").filter(Boolean).join("\n") : ""), ariaLabel: said + (on ? ", open" : "") },

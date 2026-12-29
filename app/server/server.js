@@ -5,6 +5,10 @@
 (function (root) {
   "use strict";
   const S = root.SlideServer = root.SlideServer || {};
+  // (here) The product's name in what the worker writes from now on: a new library's README.md, an export's generator
+  // line, the commit that starts an empty repository, messages. The pages' is SlideCore.product (app/core/core.js,
+  // where the list of what to change for a rename, and of what stays "slide-deck" on purpose, is kept).
+  S.PRODUCT = "slidekit";
 
   // ---- errors: Python's, by name, so that a route's "errors" list reads as it did ----
   class PyError extends Error {

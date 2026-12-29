@@ -42,7 +42,7 @@
     let version = "";
     try { version = (await core.get("/api/about")).version || ""; } catch (error) { /* said without it */ }
     const p = (text) => Object.assign(document.createElement("p"), { textContent: text });
-    sheet("About slide-deck", [p(`Version ${version || "unknown"}.`), p("Free software under the MIT licence. What changed in each version: CHANGELOG.md.")]);
+    sheet(`About ${core.product}`, [p(`Version ${version || "unknown"}.`), p("Free software under the MIT licence. What changed in each version: CHANGELOG.md.")]);
   }
   window.SlideTools.register([
     // Tools
@@ -60,7 +60,7 @@
     soon("tips", "Tips as you go", "A quiet hint when a feature would help, one at a time, gone for good once dismissed."),
     // A new issue on GitLab, prefilled (core/feedback.js; slide-home's).
     T("feedback", "Send feedback", { icon: "feedback", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
-    T("about", "About slide-deck", { icon: "notes", run: () => about() }),
+    T("about", `About ${core.product}`, { icon: "notes", run: () => about() }),
     T("preferences", "Preferences", { icon: "theme", ppt: "Options", gs: "Settings", run: (c) => c.ws.preferences() }),
   ]);
 })();

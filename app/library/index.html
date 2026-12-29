@@ -15,13 +15,16 @@
      of the library, in the folders the person made. Its files are in this folder; it shares core/core.js with the
      other pages and reaches them by their addresses. -->
 <!-- A file manager in the app's own look (2026-12-29): the sections in a side bar (a bar at the bottom on a phone), the
-     search across the top, every library of this device as a tab, one quiet line of tools, then the list. -->
+     search across the top, every library of this device as a tab, one quiet line of tools, then the list. The folders
+     of slides stand under Slides in the side bar (#tree; a button in the line of tools where the side bar is a rail or
+     a phone's bar); the one search finds presentations, slides, layouts and themes (#results). -->
 <aside id="side" class="side" aria-label="The library's sections">
-  <img class="logo" src="/core/icons/mark-plain.svg" alt="slide-deck" title="slide-deck" width="36" height="36">
+  <a id="brand" class="brand" href="./" title="slidekit: this library's presentations" aria-label="slidekit: this library's presentations"><img class="logo" src="/core/icons/mark-plain.svg" alt="" width="36" height="36"><span class="brand-name">slidekit</span></a>
   <button id="new" type="button" class="button primary new-button" aria-haspopup="menu" title="New presentation, slide or folder; or bring a presentation in from PowerPoint or Beamer"><span class="ic" data-icon="plus"></span><span class="new-words">New</span></button>
   <nav class="tabs" aria-label="Sections">
     <button id="tab-talks" type="button" class="on" aria-current="page" title="Every presentation"><span class="ic" data-icon="presentations"></span><span class="tab-words">Presentations</span></button>
     <button id="tab-slides" type="button" title="Every slide of the library, in your folders, and where each is used"><span class="ic" data-icon="slides"></span><span class="tab-words">Slides</span></button>
+    <nav id="tree" class="tree" aria-label="Folders of slides" hidden></nav>
     <button id="tab-layouts" type="button" title="The layouts a slide can pick: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="layouts"></span><span class="tab-words">Layouts</span></button>
     <button id="tab-themes" type="button" title="The themes: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="themes"></span><span class="tab-words">Themes</span></button>
     <button id="fonts-open" type="button" class="side-extra" aria-haspopup="dialog" title="Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts"><span class="ic" data-icon="fonts"></span><span class="tab-words">Fonts…</span></button>
@@ -30,7 +33,7 @@
 </aside>
 <header class="top">
   <button id="menu" type="button" class="top-button" aria-haspopup="menu" aria-label="Menu" title="Menu: what the list shows, import, fonts, version history, preferences, help"><span class="ic" data-icon="menu"></span></button>
-  <label class="search-box"><span class="ic" data-icon="search"></span><input id="search" type="search" placeholder="Search" aria-label="Search presentations and slides"></label>
+  <label class="search-box"><span class="ic" data-icon="search"></span><input id="search" type="search" placeholder="Search presentations, slides…" aria-label="Search presentations, slides, layouts and themes"></label>
   <span class="top-tools" id="top-tools"></span>
 </header>
 <div id="libs" class="lib-row">
@@ -38,7 +41,9 @@
   <span id="where" title="The library these pages show: a folder of plain files"></span>
 </div>
 <main>
-  <div id="tools" class="tool-line" role="toolbar" aria-label="How the list is shown"><span id="tool-sort"></span><span id="count" role="status"></span><span id="tool-view"></span></div>
+  <div id="tools" class="tool-line" role="toolbar" aria-label="How the list is shown"><span id="tool-folder"></span><span id="tool-sort"></span><span id="count" role="status"></span><span id="tool-view"></span></div>
+  <div id="active" class="active-line" role="group" aria-label="What narrows the list" hidden></div>
+  <div id="results" aria-label="Search results" hidden></div>
   <div id="talks"></div>
   <div id="found"></div>
   <div id="slides" hidden></div>

@@ -1,8 +1,8 @@
 {
   "name": "slide-deck",
-  "description": "Know-how for slide-deck: making and changing presentations as plain files (slide folders with word ids, presentation JSON, themes, layouts), with ./slide (./slide new, ./slide shot and the rest).",
+  "description": "Know-how for slidekit: making and changing presentations as plain files (slide folders with word ids, presentation JSON, themes, layouts), with ./slide (./slide new, ./slide shot and the rest).",
   "version": "0.5.0",
   "author": {"name": "Benjamin Sundvall"},
-  "keywords": ["slides", "presentations", "reveal.js", "slide-deck"],
+  "keywords": ["slides", "presentations", "reveal.js", "slidekit", "slide-deck"],
   "license": "MIT"
 }

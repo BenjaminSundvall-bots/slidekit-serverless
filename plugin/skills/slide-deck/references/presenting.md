@@ -1,6 +1,6 @@
 # Making a talk engaging
 
-Read this before writing or reshaping a talk. It holds what building real talks (the slide-deck pitch
+Read this before writing or reshaping a talk. It holds what building real talks (the slidekit pitch
 first) has taught, and it grows: add a lesson here when a new one is learned, with a line on why.
 How a single slide is written (markup, tokens, notes syntax) is in writing-slides.md; this file is
 about the talk as a whole and what the audience goes through.

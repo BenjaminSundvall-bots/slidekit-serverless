@@ -340,7 +340,7 @@
     const title = (data.title + (args.with_notes ? " (with speaker notes)" : "")).split("&").join("&amp;").split("<").join("&lt;");
     const page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-      `<meta name="generator" content="slide-deck export, ${data.about.exported}, ${data.about.version}">\n` +
+      `<meta name="generator" content="${S.PRODUCT} export, ${data.about.exported}, ${data.about.version}">\n` +
       `<title>${title}</title>\n` +
       // The tab's icon, inline (core/icons/, a placeholder until 1.0); Read switches to its own (core.js).
       '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' +
@@ -553,7 +553,7 @@
       if (report.shrunk) stdout.push(`  ${report.shrunk} picture(s) made smaller (at most ${args.shrink} px)`);
       stdout.push(`  ${report.texts} of ${report.slides} slides have slide notes` +
         (report.left ? `; ${report.left} slide(s) marked presenter-only left out` : ""));
-      if (report.cleaned) stdout.push(`  ${report.cleaned} slide(s) held a script, a handler or a javascript: address, which slide-deck does not run: left out of the file`);
+      if (report.cleaned) stdout.push(`  ${report.cleaned} slide(s) held a script, a handler or a javascript: address, which ${S.PRODUCT} does not run: left out of the file`);
     } catch (e) {
       if (!(e instanceof S.DeckError)) throw e;
       stderr.push(`export: ${e.message}`);

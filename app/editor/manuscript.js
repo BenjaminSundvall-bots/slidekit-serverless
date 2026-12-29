@@ -165,7 +165,7 @@
     const found = window.SlideSource.parse(text).querySelector(kind === "manuscript" ? "aside.lecture-notes" : "aside." + kind);
     area.textContent = "";
     area.dataset.folder = topic || ""; // the slide's folder, for writing its pictures' names back
-    if (found) window.SlideSanitize.clean(found); // (a copy, parsed inert: what the notes hold that slide-deck does not run stays out of the page)
+    if (found) window.SlideSanitize.clean(found); // (a copy, parsed inert: what the notes hold that the tool does not run stays out of the page)
     if (found) blocks(found, area);
     area.querySelectorAll("img").forEach((img) => img.setAttribute("src", shownSrc(img.getAttribute("src"), topic)));
     if (kind === "notes") chips(area);
