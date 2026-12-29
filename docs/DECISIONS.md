@@ -3961,3 +3961,19 @@ drawn on top.
 - The Layers panel shows the same order from the front down. The label of the thing pointed at begins with its
   number ("3 · 260 × 103 · padding 14 28"). The Layout panel's legend says "Numbers: drawing order, higher is on top".
 - A group's members are not numbered: the group is one thing.
+
+## 2026-12-29: A QR code is an element that keeps its address and its drawing
+
+Insert → QR code… makes a thing of its own type, `el el-qr`: a `<figure class="qr" data-qr="…">` holding the
+address and, beside it, the code drawn as plain SVG (one light plate, one path of the dark squares, in colours of
+its own: black on white unless changed, never the theme's). The editor draws it when a code is inserted or its
+address or a colour changes (`app/editor/tools/qr.js` over `app/core/qr.js`) and saves the drawing in the slide;
+opening a slide never draws it again. Why: the address stays editable, the code is sharp at any size, and the slide
+is self-contained, so the viewer, Read, a slide's picture and every export show it as any drawing and none of them
+carries the generator (Benjamin asked that an export need no generator). The dark colour must be the darker one
+(light on dark is refused) and under 4.5 to 1 the tool says "May not scan". The address under the code is made from
+the address, not typed. PowerPoint and Beamer get the code as a PNG the converter draws from the saved drawing (a
+module 12 pixels), with the address as alt text. The format stays 2.0: a dated line in format/CHANGELOG.md, as for
+the other additive changes. Rejected: a plain picture (the address is lost, so it cannot be changed, and a PNG
+blurs when enlarged); drawing the code when the slide is shown (the generator in the viewer and in every exported
+file, and the code missing wherever a slide is read without the tool). Benjamin decided; Claude built it.

@@ -63,7 +63,7 @@
         group("Zoom", "find", () => ["zoom-in", "zoom-out", "zoom-fit", "-", ...window.SlideZoom.PRESETS.map((p) => ({ label: Math.round(p * 100) + "%",
           on: () => !window.SlideZoom.state().isFit && Math.abs(window.SlideZoom.state().scale - p) < 0.001, run: () => window.SlideZoom.zoomTo(p) }))], () => !!window.SlideZoom)] },
       { name: "Insert", letter: "I", items: ["ins-text", dots("ins-picture"), dots("ins-video"), dots("ins-audio"), dots("ins-table"), "ins-shape", "ins-line", dots("ins-chart"), "-",
-        "ins-maths", "ins-code", "ins-quote", group("Contents and cross references", "numbered", ["ins-contents", "ins-crossref"]), dots("ins-link"), dots("ins-reference"), dots("header-footer"), dots("special-characters"), "comment", "qr-code", dots("live-slide"), dots("quiz"), "-",
+        "ins-maths", "ins-code", "ins-quote", group("Contents and cross references", "numbered", ["ins-contents", "ins-crossref"]), dots("ins-link"), dots("ins-reference"), dots("header-footer"), dots("special-characters"), "comment", dots("qr-code"), dots("live-slide"), dots("quiz"), "-",
         "new-slide", dots("reuse-slides")] },
       { name: "Format", letter: "O", items: [
         formatPart("Text", TEXTUAL(), ["bold", "italic", "underline", "strike", "caps", "link", "smaller", "size", "larger", "clear"], "bold"),
@@ -73,7 +73,7 @@
         formatPart("Colour and font", TEXTUAL(), ["colour", "text-highlight", "font-family"], "colour"),
         formatPart("Text fitting", TEXTUAL(), ["box-fit"], "fit"), "-",
         formatPart("Picture", ["picture"], null, "figure"), formatPart("Video", ["video"], null, "play"), formatPart("Audio", ["audio"], null, "sound"), formatPart("Shape", ["shape"], null, "shape"),
-        formatPart("Line", ["line"], null, "line"), formatPart("Table", ["table"], null, "table"), formatPart("Chart", ["chart"], null, "chart"), formatPart("Code", ["code"], null, "code"),
+        formatPart("Line", ["line"], null, "line"), formatPart("Table", ["table"], null, "table"), formatPart("Chart", ["chart"], null, "chart"), formatPart("QR code", ["qr"], null, "qr"), formatPart("Code", ["code"], null, "code"),
         "contents-current", "appear-on-click", "show-live", dots("animation-effects"), "-", "clear", "format-options"] },
       { name: "Slide", letter: "S", items: ["new-slide",
         group("New slide in a layout", null, () => layouts.map((l) => { if (outline().starter) outline().starter(l.name); /* (drawn at once when chosen: outline.js quickNew) */ return { label: l.label || l.name, run: () => outline().newSlide(l.name) }; }), () => !ctx.lone && layouts.length > 0),

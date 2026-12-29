@@ -12,6 +12,11 @@ puts bare things into it. The reference tool writes 2.0 from the switch (`format
 and opens a library in format 1, or one whose library.json does not say its format, read only, naming
 `./slide migrate`. The validator checks 2.x only (`version.json` `reads` is `["2"]`, 2026-12-10).
 
+- 2026-12-29: a QR code is a type, `el el-qr`: a `<figure class="qr" data-qr="…">` that keeps what the code says and its
+  drawing, one inline `<svg>` of a `<rect>` and a `<path>` in colours of its own (`data-dark`, `data-light` when they are not
+  black on white), and a `<figcaption>` when the address is shown (SPEC §3, QR codes). Only a writer that changes the address
+  or a colour draws it; a reader shows the drawing as it is. Additive: a reader that does not know the type draws the figure
+  as any figure; a validator from before reports `el-qr` as not yet a type. `el-quiz` is still kept for later.
 - 2026-12-26: a copied slide MAY say where it came from: `origin.json` in its folder (the library, the slide's id there, the
   commit and the folder's tree id it was taken at); a presentation copied whole MAY carry `"origin"` in its presentation.json
   (SPEC §3, Where a copy came from). Additive: a reader that does not know them ignores them, the validator reads past them.

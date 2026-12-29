@@ -1,0 +1,17 @@
+/* qr.css: the form of Insert → QR code… and Change address… (tools/qr.js), a question of the page's own (core.js ask):
+   the address, the links to the published presentation, what is to be said about the address, and the code as it
+   will be. Roles only (docs/DESIGN-LANGUAGE.md); the code's own colours are in its drawing. */
+.tb-qr-ask { width: min(460px, calc(100vw - 2 * var(--ui-space-4))); box-sizing: border-box; }
+.tb-qr-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 var(--ui-space-2); }
+.tb-qr-field > span { font-weight: 700; font-size: var(--ui-size-label); }
+.tb-qr-field input { font: inherit; padding: 7px 9px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-sunken); color: var(--ui-text); min-width: 0; }
+.tb-qr-links { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 0 0 var(--ui-space-2); }
+.core-ask p.tb-qr-note { color: var(--ui-warn); font-size: var(--ui-size-caption); margin: 0 0 var(--ui-space-2); }
+.core-ask p.tb-qr-note.bad { color: var(--ui-danger); }
+.tb-qr-note .button { margin-left: var(--ui-space-2); }
+.tb-qr-check { display: flex; align-items: center; gap: 6px; margin: var(--ui-space-2) 0; }
+.tb-qr-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: var(--ui-space-3) 0 0; }
+.tb-qr-code { width: 168px; height: 168px; box-sizing: border-box; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; }
+.tb-qr-code.empty { border-style: dashed; background: var(--ui-sunken); }
+.tb-qr-code > svg { display: block; width: 100%; height: 100%; }
+.tb-qr-under { min-height: 1.3em; max-width: 100%; font-size: var(--ui-size-caption); color: var(--ui-muted); overflow-wrap: anywhere; text-align: center; }

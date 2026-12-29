@@ -395,6 +395,7 @@
     ...Object.fromEntries(TEXT_TYPES.map((type) => [type, TEXT_GROUPS])),
     picture: [["Picture", 4, ["crop", "fit", "picture-corners", "replace"]], ["Details", 3, ["alt", "shrink", "reset-size"]], ["Effects", 2, ["shadow", "soft-edge"]], ["Arrange", 0, ARRANGE]],
     chart: [["Chart", 4, ["chart-data"]], ["Arrange", 0, ARRANGE]],
+    qr: [["QR code", 4, ["qr-address", "qr-dark", "qr-light", "qr-caption", "qr-open"]], ["Arrange", 0, ARRANGE]],
     group: [["Group", 4, ["ungroup", "fit-text"]], ["Arrange", 0, ARRANGE]],
     video: [["Playback", 4, ["start", "end", "autoplay", "muted", "loop"]], ["Source", 3, ["replace-video", "poster"]], ["Arrange", 0, ARRANGE]],
     audio: [["Playback", 4, ["audio-start", "audio-loop"]], ["Arrange", 0, ARRANGE]],
@@ -701,7 +702,7 @@
     text: ["font-family", "bold", "italic", "underline", "smaller", "size", "larger", "colour", "link", "area", "stack-size"],
     picture: ["replace", "crop", "reset-place", "area", "stack-size"], audio: ["audio-start", "audio-loop"],
     video: ["replace-video", "poster", "autoplay", "reset-place", "area", "stack-size"], shape: ["shape-fill", "shape-stroke", "shape-text", "area"], line: ["shape-stroke", "shape-width", "line-ends"],
-    multi: ["line-up", "distribute", "group", "area"], group: ["ungroup", "area"], table: ["bold", "italic", "row-below", "col-right", "area", "stack-size"], code: ["language", "smaller", "larger", "area", "stack-size"],
+    multi: ["line-up", "distribute", "group", "area"], group: ["ungroup", "area"], qr: ["qr-address", "qr-open", "reset-place", "area", "stack-size"], table: ["bold", "italic", "row-below", "col-right", "area", "stack-size"], code: ["language", "smaller", "larger", "area", "stack-size"],
   };
   for (const type of TEXT_TYPES) FLOAT[type] = FLOAT.text; // (the nearest type's: a cell's text, the text's)
   // Where the row, the floating toolbar and the Format panel show each tool, by type (tools.js: surfaces); a type whose

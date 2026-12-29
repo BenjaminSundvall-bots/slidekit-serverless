@@ -77,6 +77,7 @@ toolbar) only list ids. The work stays in the engines (`tables.js`, `draw.js`, `
 | `media.js` | a video's start, end, source, poster and playing; a sound's start and loop |
 | `shape.js` | a shape's and a line's fill, gradient, picture fill, outline, weight, dash, ends, corners, kind, and the words typed in it (`SlideShapeTools`) |
 | `chart.js` | Chart data… and Insert → Chart… (`SlideChartTools`) |
+| `qr.js` | Insert → QR code… and a QR code's tools: its address, colours (with the contrast said), the address under it, Open the address. The only place a code is drawn (`/core/qr.js`, loaded when the form opens); the drawing is saved in the slide (format SPEC, QR codes); its form's styles are `/editor/qr.css` |
 | `equation.js` | Insert → Equation and the equation at the cursor |
 | `code.js` | a code block's language, colours, line numbers, lit lines, defaults (apart from `/editor/code.js`, the Code panel) |
 | `group.js` | Group, Ungroup, Fit text |

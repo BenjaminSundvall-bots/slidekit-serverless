@@ -284,7 +284,7 @@ def old_form(node):
 def named(node):
     """An element as a person reads it: <div class="text-box">, <svg class="shape">, <p>."""
     cls = (node.attrs.get("class") or "").split()
-    shown = [c for c in cls if c in ("text-box", "group", "chart", "shape", "slide-link") or c == EL or c.startswith(PREFIX)]
+    shown = [c for c in cls if c in ("text-box", "group", "chart", "qr", "shape", "slide-link") or c == EL or c.startswith(PREFIX)]
     extra = " data-contents" if "data-contents" in node.attrs else ""
     return f"<{node.tag}" + (f' class="{" ".join(shown)}"' if shown else "") + extra + ">"
 
@@ -295,6 +295,60 @@ def style_props(node):
 
 def wrapper_of(kind):
     return f'<div class="{EL} {PREFIX}{kind}">'
+
+
+QR = RULES["qr"]
+QR_COLOUR = re.compile(QR["colour"])
+
+
+def _light(colour):
+    """How light #rrggbb is, 0 to 1 (WCAG's relative luminance)."""
+    parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def check_qr(findings, path, figure):
+    """A QR code (SPEC §3, QR codes; RULES["qr"]): what it says in data-qr, and its drawing kept beside it: one <svg> of
+    one <rect> and one <path> with nothing a reader could run or would have to fetch; a <figcaption> may follow."""
+    if not (figure.attrs.get("data-qr") or "").strip():
+        findings.error(path, figure.line, "a QR code without data-qr: <figure class=\"qr\" data-qr=\"…\"> says what the code holds, and its drawing is made from that")
+    tags = [k.tag for k in figure.kids]
+    if tags not in (["svg"], ["svg", "figcaption"]) or figure.words.strip():
+        findings.error(path, figure.line, "a QR code holds its drawing, one <svg>, and after it a <figcaption> or nothing"
+                       + (f"; this one holds <{'>, <'.join(tags)}>" if tags else "; this one holds no drawing"))
+    said = {}
+    for name in ("data-dark", "data-light"):
+        value = figure.attrs.get(name)
+        if value is not None and not QR_COLOUR.fullmatch(value):
+            findings.error(path, figure.line, f"{name}={json.dumps(value)}: a QR code's colour is #rrggbb")
+        elif value is not None:
+            said[name] = value
+    for svg in [k for k in figure.kids if k.tag == "svg"][:1]:
+        parts = [k.tag for k in svg.kids]
+        if parts != ["rect", "path"] or svg.words.strip():
+            findings.error(path, svg.line, "a QR code's drawing holds one <rect> (the light plate) and one <path> (the dark modules) and nothing else"
+                           + (f"; this one holds <{'>, <'.join(parts)}>" if parts else ""))
+        fills = {}
+        for node in [svg] + [k for k in svg.kids if k.tag in ("rect", "path")]:
+            allowed = {a.lower() for a in QR["drawing"][node.tag]}
+            for name in node.attrs:
+                if name not in allowed:
+                    findings.error(path, node.line, f"<{node.tag} {name}> in a QR code's drawing, which has only {', '.join(QR['drawing'][node.tag])}")
+            if node.tag != "svg":
+                fill = node.attrs.get("fill") or ""
+                if not QR_COLOUR.fullmatch(fill):
+                    findings.error(path, node.line, f"<{node.tag} fill={json.dumps(fill)}> in a QR code's drawing: its colour is #rrggbb, never the theme's")
+                else:
+                    fills[node.tag] = fill
+        if not svg.attrs.get("viewbox"):
+            findings.error(path, svg.line, "a QR code's <svg> without viewBox: it is drawn at any size from it")
+        dark, light = fills.get("path"), fills.get("rect")
+        for name, drawn in (("data-dark", dark), ("data-light", light)):
+            if drawn and (said.get(name) or ("#000000" if name == "data-dark" else "#ffffff")).lower() != drawn.lower():
+                findings.error(path, svg.line, f"the QR code is drawn in {drawn} where {name} says {said.get(name) or 'nothing (the default)'}: the drawing is made again when a colour changes")
+        if dark and light and _light(dark) >= _light(light):
+            findings.error(path, svg.line, f"a QR code's dark modules ({dark}) are not darker than its plate ({light}): scanners need dark squares on a light plate")
 
 
 def check_things(findings, path, parser):
@@ -393,6 +447,8 @@ def check_things(findings, path, parser):
             placed = [prop for prop in style_props(k) if prop in WRAPPER["style"]]
             if placed:
                 findings.error(path, k.line, f"{', '.join(placed)} in the style of the <{k.tag}> inside: a thing's place and size are in its wrapper's style")
+            if kind == "qr" and holds(kind, k):
+                check_qr(findings, path, k)
         return kind
 
     container(parser.root, "at the slide's top level")

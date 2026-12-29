@@ -24,7 +24,7 @@
       "picture": {
         "label": "Picture",
         "holds": ["img", "figure", "picture"],
-        "not": ["figure.chart"],
+        "not": ["figure.chart", "figure.qr"],
         "inside": "one <img>, or a <figure> holding it and a <figcaption>, or a <picture>; a link to another slide shown small, <figure class=\"slide-link\">, is a picture too"
       },
       "video": {
@@ -46,6 +46,11 @@
         "label": "Chart",
         "holds": ["figure.chart"],
         "inside": "one <figure class=\"chart\"> holding its data table (Charts)"
+      },
+      "qr": {
+        "label": "QR code",
+        "holds": ["figure.qr"],
+        "inside": "one <figure class=\"qr\" data-qr=\"…\"> holding the code's drawing, one <svg> of a <rect> and a <path>, and a <figcaption> when the address is shown under it (QR codes)"
       },
       "code": {
         "label": "Code",
@@ -84,7 +89,7 @@
       "header": "the section bar, drawn by a reader from the theme, the layout and the presentation as <div class=\"el el-header\">; never in a slide file",
       "footer": "the footer, drawn by a reader as <div class=\"el el-footer\">; never in a slide file"
     },
-    "later": ["qr", "quiz"],
+    "later": ["quiz"],
     "format-1": {
       "about": "The two things format 1 wrote with a class of their own, told apart before the bare elements. Only ./slide migrate and the validator's hint read them.",
       "list": [
@@ -106,6 +111,7 @@
         {"match": "dl", "type": "text", "how": "wrapped, each alone"},
         {"match": "blockquote", "type": "text", "how": "wrapped, each alone: a quote is text in the Quote text style"},
         {"match": "figure.chart", "type": "chart", "how": "wrapped"},
+        {"match": "figure.qr", "type": "qr", "how": "wrapped"},
         {"match": "img", "type": "picture", "how": "wrapped"},
         {"match": "figure", "type": "picture", "how": "wrapped"},
         {"match": "picture", "type": "picture", "how": "wrapped"},
@@ -319,7 +325,10 @@
         "data-presentation",
         "data-chart",
         "data-x",
-        "data-y"
+        "data-y",
+        "data-qr",
+        "data-dark",
+        "data-light"
       ],
       "cite": [
         "data-ref",
@@ -415,6 +424,7 @@
         "width",
         "height",
         "xmlns",
+        "shape-rendering",
         "data-shape",
         "data-fill",
         "data-stroke",
@@ -721,6 +731,12 @@
   "chart": {
     "kinds": ["bar", "stacked", "line", "pie"],
     "rule": "A chart is a <figure class=\"chart\" data-chart=\"<kind>\"> holding its data as a <table>: its first row the series' names (its first cell empty), each row below a category, its name in the first cell and then a number per series (an empty cell: no value). A <figcaption> is its title; data-x and data-y label its axes. Kinds: bar (each category's bars side by side), stacked (one on another), line (a line per series), pie (the first series, a slice per category). A reader SHOULD draw it in the theme's colours with its axes, their labels and a legend of the series (of the categories, for a pie), and keep the table for those who read rather than see it; a reader that cannot draw it shows the table. A number is written with a point for its decimals (12.5), never a unit. Placed by hand its style gives its box, the title inside it; placed by the layout it is as wide as its room."
+  },
+  "qr": {
+    "rule": "A QR code is a <figure class=\"qr\" data-qr=\"<what the code says>\"> holding its drawing, one inline <svg>, and after it a <figcaption> when the address is shown under the code. data-qr is the truth: an address or any other text a code may hold, as it was typed. The drawing is made from it by the tool that writes the file and is kept in the file, so a reader draws the code without knowing what a QR code is: an <svg viewBox=\"0 0 N N\" role=\"img\" aria-label=\"QR code: <the text>\" shape-rendering=\"crispEdges\"> of one <rect> (the light plate: the whole square, the four modules of quiet around the code in it) and one <path> (every dark module), each with its colour in fill as #rrggbb. Nothing else is in it: no script, no style, no file, no colour of the theme, so the code scans on any slide. The colours are #000000 on #ffffff; others are said on the figure too, data-dark and data-light (#rrggbb), and the dark one MUST be the darker. A writer that changes data-qr or a colour MUST draw the code again; a reader MUST NOT draw it again when it opens the file.",
+    "figure": ["svg", "figcaption"],
+    "drawing": {"svg": ["viewBox", "role", "aria-label", "shape-rendering", "xmlns"], "rect": ["x", "y", "width", "height", "fill"], "path": ["d", "fill"]},
+    "colour": "#[0-9a-fA-F]{6}"
   },
   "stack": {
     "sizes": ["fill"],

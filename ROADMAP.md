@@ -52,7 +52,7 @@ and Google Slides. The core, in order:
 
 Stretch, in if ready, otherwise in the next update: comments on a slide's elements (notes to self,
 or instructions the chat can be asked to carry out), kept beside the slide, never exported; new
-layouts (built, and since 2026-12-22 taken out again: six built-in layouts and one's own); a QR code element;
+layouts (built, and since 2026-12-22 taken out again: six built-in layouts and one's own); a QR code element (built 2026-12-29: Insert → QR code…, `el-qr`);
 steps on shapes with a build-order panel; pictures of the tool's own pages (`./slide shot --page`);
 module READMEs and a lint of the JSON keys the code reads; 0.1's leftovers (the slide number on a
 phone held sideways, the flaky carousel check); a live embed of another slide or presentation.

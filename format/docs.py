@@ -120,6 +120,7 @@ def sections():
     out["shapes"] = [s["rule"], "", "Kinds: " + ", ".join(f"`{k}`" for k in s["kinds"]) + ".", "",
                      "Roles (a colour of the theme): " + ", ".join(f"`{r}`" for r in s["roles"]) + ".", "", rules["turning"]["rule"]]
     out["charts"] = [rules["chart"]["rule"], "", "Kinds: " + ", ".join(f"`{k}`" for k in rules["chart"]["kinds"]) + "."]
+    out["qr"] = [rules["qr"]["rule"]]
     out["placeholders"] = [rules["placeholders"]["rule"]]
     r = rules["references"]
     out["references"] = [f"- Files: {r['files']}", f"- Citing: {r['cite']}", f"- Picture credits: {r['credit']}", f"- Keys: {r['keys']}", "", r["rule"]]
