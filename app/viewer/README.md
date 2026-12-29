@@ -24,3 +24,8 @@ from `window.SLIDE_DECK`, written in by `app/convert/html_out.py` (`python3 -B a
 (where the talk comes from, the filmstrip's pictures, where a preference goes, the links back to
 the editor) goes through the adapter in `viewer.js` and nowhere else. The cockpit and the audience's
 window speak over `SlideCore.channel`.
+
+Started from the editor (2026-12-29): `?single` tells the page around it when the slide is drawn (`deck-single`,
+`ready`; the editor shows the slide's picture until then), and `?single&warm` is the same page loaded out of sight
+before Present is pressed: it starts nothing by itself until the editor says `go`. `?audience&pic=<margin>` shows
+the picture of the slide it opens on, on black, until that slide is drawn (`viewer.js`).

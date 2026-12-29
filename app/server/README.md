@@ -11,7 +11,7 @@ Each file is one Python file carried over, function for function, with the same 
 |---|---|
 | `server.js` | the namespace `SlideServer` (`S`), the errors, `S.py` (what stood in for Python's standard library) |
 | `fs.js` | the files: one tree, `/tool` (read only), `/lib/<name>` (libraries), `/config`, `/data` |
-| `serve.js` | `serve.py`: one request in, one answer out; static files, the pages' addresses, the gates of a write |
+| `serve.js` | `serve.py`: one request in, one answer out; static files, the pages' addresses, the gates of a write; asked ahead (a GET of `/api/…` sent with `X-Warm: 1` is kept five seconds and given to the same address asked again, while the files are as they were and nothing was posted); `/api/server` says the files' state in `X-Files` |
 | `routes/table.js` | `routes/__init__.py`: every address in one table |
 | `routes/<area>.js` | `routes/<area>.py`: the handlers, `S.routes.<area>.<name>` |
 | `deck-*.js` | `deck.py`, in parts; all of them fill `S.deck` |

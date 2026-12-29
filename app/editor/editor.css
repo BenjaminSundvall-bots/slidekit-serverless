@@ -7,7 +7,8 @@
    (A presentation that cannot start says so: deck-failed.) */
 html:not(.deck-ready):not(.deck-failed) body { background: var(--ui-desk); }
 /* (Opacity too: a slide's own parts say `visibility: visible`, which showed them through, at the wrong size, for a moment.) */
-html:not(.deck-ready):not(.deck-failed) body > * { visibility: hidden; opacity: 0; }
+/* (All but the picture of the frame that first.js draws meanwhile: first.css.) */
+html:not(.deck-ready):not(.deck-failed) body > :not(.ed-first) { visibility: hidden; opacity: 0; }
 
 .edit-ui { font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-text); z-index: 60; }
 .edit-ui[hidden] { display: none; }

@@ -1,0 +1,31 @@
+/* first.css: the picture of the editor's frame that first.js draws before the editor's own scripts have run: the
+   bands where the bar, the list, the rail and the notes will be, the slide's place with its picture, the
+   presentation's name. Shown only until theme/deck.js says deck-ready; the real parts then stand where these did. */
+.ed-first { position: fixed; inset: 0; z-index: 200; overflow: hidden; pointer-events: none; background: var(--ui-desk); font: var(--ui-size-label)/1.2 var(--ui-font); color: var(--ui-text); }
+html.deck-ready .ed-first, html.deck-failed .ed-first { display: none; }
+.ef-band { position: absolute; box-sizing: border-box; overflow: hidden; background: var(--ui-bar); border: 0 solid var(--ui-line); }
+.ef-b { border-bottom-width: var(--ui-line-width); }
+.ef-t { border-top-width: var(--ui-line-width); }
+.ef-l { border-left-width: var(--ui-line-width); }
+.ef-r { border-right-width: var(--ui-line-width); }
+/* The slide: its place on the desk, as workspace.css draws the stage; its picture inside, the size the slide is drawn at. */
+.ef-slide { position: absolute; overflow: hidden; background: var(--ui-bar); box-shadow: 0 0 0 var(--ui-line-width) var(--ui-line), 0 2px 16px var(--ui-shadow); }
+.ef-pic { position: absolute; }
+.ef-pic img, .ef-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* The presentation's name, where the bar has it (workspace.css .ws-talk). */
+.ef-title { position: absolute; box-sizing: border-box; padding: 2px var(--ui-space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; font: 700 var(--ui-size-heading)/1.2 var(--ui-font); color: var(--ui-text); }
+/* The list's first rows, with the measures of the list itself (workspace.css: .ws-scroll, .ws-gap, .ws-row, .ws-side,
+   .ws-thumb, .ws-group.chapter, .ws-chapter): what changes there changes here. */
+.ef-scroll { padding: 6px var(--ui-space-2) var(--ui-space-3); }
+.ef-gap { height: 11px; margin: -3px var(--ui-space-1); }
+.ef-row { display: flex; align-items: flex-start; gap: 6px; padding: 3px var(--ui-space-1) 3px 6px; border-radius: var(--ui-radius); }
+.ef-row.ef-current { background: var(--ui-picked); }
+.ef-side { flex: none; width: 22px; padding-top: 2px; text-align: center; font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
+.ef-thumb { flex: none; overflow: hidden; border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); }
+.ef-current .ef-thumb { box-shadow: var(--ui-picked-ring); }
+.ef-hidden .ef-thumb { opacity: 0.35; }
+.ef-group { margin: 0 0 var(--ui-space-2); padding: 0 0 var(--ui-space-1); background: var(--ui-bg); border-left: 3px solid var(--ui-accent); border-radius: var(--ui-radius); }
+.ef-group.ef-inner { margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) 6px; background: var(--ui-bar); border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
+.ef-chapter { display: flex; align-items: center; box-sizing: border-box; height: 26px; padding: 5px var(--ui-space-1) 3px var(--ui-space-2); }
+.ef-name { flex: 1 1 auto; min-width: 0; margin: 0 33px 0 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--ui-size-label); }
+.ef-name.ef-small { font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
