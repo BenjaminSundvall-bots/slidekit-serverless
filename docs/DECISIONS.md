@@ -4001,3 +4001,9 @@ sync while it is checked", and of the Add library button: "I meant instant feedb
 - Add library (a library from GitHub) and Create library change their words at once ("Adding…", "Creating…") and are
   off while they work; Add library says beside itself what it fetches. The passing message it used to show lay
   behind the dialog, so nothing was seen.
+
+## 2026-12-30: The welcome says "Welcome to slidekit"
+
+Benjamin: "Make the welcome page say welcome to slidekit". The first visit's heading is "Welcome to <the product's
+name>" (the one constant), and the line under it carries what the heading said: "Make slides in your browser. They
+are kept in a library on this device: give it a name and begin."

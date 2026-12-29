@@ -44295,8 +44295,8 @@ button.borrowed-update:hover { background: var(--panel); }
   function welcome(mark, before) {
     const made = welcomed = adder({ first: true, done: () => { local.set("library:made", true); location.href = location.pathname; } });
     document.body.classList.add("first-visit");  // (nothing else of the page shows behind the welcome: library.css)
-    before.before(h("section", { className: "first-run", ariaLabel: "Start" }, mark, h("h2", {}, "Make slides in your browser"),
-      h("p", {}, "Your slides are kept in a library on this device. Give it a name and begin."), made.el));
+    before.before(h("section", { className: "first-run", ariaLabel: "Start" }, mark, h("h2", {}, `Welcome to ${core.product}`),
+      h("p", {}, "Make slides in your browser. They are kept in a library on this device: give it a name and begin."), made.el));
     if (matchMedia("(pointer: fine)").matches) made.focus();  // (not on a phone: its keyboard would cover the card)
   }
 
