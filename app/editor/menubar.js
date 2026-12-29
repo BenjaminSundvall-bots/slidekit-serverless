@@ -57,7 +57,7 @@
         dots("preferences"), "all-presentations"] },
       { name: "Edit", letter: "E", items: ["undo", "redo", "undo-older", "-", "cut", "copy", "paste", "paste-in-place", "paste-plain", "duplicate", "painter", "paste-format", "delete", "select-all", "select-matching", "-", "find", "replace-text"] },
       { name: "View", letter: "V", items: ["present", "present-here", "present-single", "read", "rehearse", "whiteboard", "-",
-        "slide-notes", "speaker-notes", "side-panel", "layout-view", "layout-overlay", "code-view", "comments-view", "slide-sorter", "ruler", "-",
+        "slide-notes", "speaker-notes", "side-panel", "layout-view", "layout-overlay", "outline-details", "code-view", "comments-view", "slide-sorter", "ruler", "-",
         "edit-theme", "edit-layout", "customize-bars", "-", "smart-guides", "snap",
         // As the status bar's − 72% + Fit (zoom.js); the stops are data.
         group("Zoom", "find", () => ["zoom-in", "zoom-out", "zoom-fit", "-", ...window.SlideZoom.PRESETS.map((p) => ({ label: Math.round(p * 100) + "%",

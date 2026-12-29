@@ -295,6 +295,9 @@
     if (syncing) return syncing;
     syncing = (async () => {
       let fresh;
+      // (each slide's text as this page has it before asking: one that this page saved while the answer was on its way
+      // is not a change from outside, below)
+      const had = new Map(deck.slides.map((s) => [s.file, s.text]));
       try { fresh = await window.SlideCore.get(`/api/deck/${encodeURIComponent(deck.name)}?edit=1&editor=1`); } catch (error) { return false; }
       known = await stampNow();
       const editing = window.SlideEditor.state();
@@ -308,7 +311,12 @@
       }
       if (Object.keys(moves).length) window.SlideEditor.internal.follow(moves);
       const theirs = (slide) => (fresh.slides || []).find((s) => s.file === slide);
-      const textChanged = deck.slides.filter((s, i, all) => all.findIndex((o) => o.file === s.file) === i && theirs(s.file) && theirs(s.file).text !== s.text);
+      // A slide this page saved meanwhile (its own record of the text moved while the presentation was being read) is
+      // left out and looked at again on the next round: the answer may hold the text from before that save, and taking
+      // it for a change from outside put the older text back on the slide and made the next save ask about a conflict.
+      const mineMeanwhile = deck.slides.some((s) => had.has(s.file) && had.get(s.file) !== s.text);
+      if (mineMeanwhile) known = "";
+      const textChanged = deck.slides.filter((s, i, all) => all.findIndex((o) => o.file === s.file) === i && theirs(s.file) && theirs(s.file).text !== s.text && !(had.has(s.file) && had.get(s.file) !== s.text));
       const mineTouched = editing.dirty && textChanged.some((s) => s.file === editing.file);
       // The same presentation when what it shows is the same: its slides in order (hidden, in which
       // section) and its settings. (Not its file's stamp: this page's own changes move that too.)
@@ -317,12 +325,17 @@
       const sameOutline = shape(fresh) === shape(deck);
       if (sameOutline && fresh.stamp) deck.stamp = fresh.stamp; // (so an outline change from here is not taken for one made outside)
       if (sameOutline) {
+        // (The slide being typed in is left as it is: what is typed is saved in pauses, typing going on, and such a save
+        // landing while the presentation was being read here made the file's text look changed from outside, which ended
+        // the typing and showed the older text. It is looked at again on the next round; a change really made outside is
+        // met when the typing ends, by the save's own question.)
+        const typing = window.SlideEditor.host && window.SlideEditor.host.editing;
         for (const s of textChanged) {
-          if (editing.dirty && s.file === editing.file) continue;
+          if ((editing.dirty || typing) && s.file === editing.file) { if (typing && !editing.dirty) known = ""; continue; }
           window.SlideEditor.internal.fromDisk(s.file, theirs(s.file).text);
         }
         if (mineTouched) api.toast(`${editing.file} was changed on disk${by} while you are editing it: your changes are kept here, unsaved. Save to keep yours, or undo them to see theirs.`, true);
-        else if (textChanged.length && who) api.toast(`${textChanged.length === 1 ? textChanged[0].file : textChanged.length + " slides"} changed${by}.`);
+        else if (textChanged.some((s) => !(typing && s.file === editing.file)) && who) api.toast(`${textChanged.length === 1 ? textChanged[0].file : textChanged.length + " slides"} changed${by}.`);
         return textChanged.length > 0;
       }
       // The outline changed: drawn again in place, after one's own unsaved changes are saved (or asked about).

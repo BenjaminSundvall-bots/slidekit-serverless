@@ -64,17 +64,29 @@
   "editor.maths.inline-source": false,
   // Smart paste: an address pasted on its own becomes what it points at: a YouTube address the
   // video, a picture's address the picture (fetched into the slide's folder), a DOI a citation, a
-  // slide's id (#quiet-otter) a link to that slide. Ctrl+Z, or the chip's "Keep as link", leaves the
+  // slide's id (#quiet-otter) a link to that slide; any other web or e-mail address a link (on the
+  // words selected while typing, else the address itself). Ctrl+Z, or the chip's "Keep as link", leaves the
   // address as pasted, and Ctrl+Shift+V always pastes plain text. false: a paste is always plain.
   "editor.paste.smart": true,
+  // Emoji names while typing: a colon and two letters (":ta") open a short list of the emojis so named at the
+  // text cursor, in a slide's text, the speaker notes, the slide notes and a comment; Enter or Tab inserts the
+  // chosen one, and a whole name with its closing colon (":tada:") becomes the emoji at once. The emoji is a
+  // character in the text, drawn by the device's own emoji font. false: a colon is only a colon.
+  "editor.emoji.names": true,
   // What the editor was left showing, kept as it is switched on and off there (no row in Preferences): the Chat
-  // panel, the Code panel, the Comments panel, the layout overlay (View → Layout outlines), the slide notes folded
+  // panel, the Code panel, the Comments panel, Outlines (View → Outlines), the slide notes folded
   // to their head, each slide's speaker notes shown in the slide-notes document, and Advanced open in the Themes
   // panel. A panel's dragged width or height is not here: it depends on the screen and stays in that browser.
   "editor.chat.open": false,
   "editor.code.open": false,
   "editor.comments.open": false,
   "editor.overlay": false,
+  // Outlines (Shift+F9, View → Outlines, the bar's button): "editor.overlay" is on or off as it was left with the
+  // Layout panel closed (above). The Layout panel turns Outlines on while it is open, and puts them back as they were
+  // when it closes; its Show outlines switched off there makes this false, and the panel then leaves them alone.
+  "editor.layout.outlines": true,
+  // Outlines' Details: also every element's box with its name, the elements inside a thing and the text's lines.
+  "editor.outlines.details": false,
   "editor.notes.folded": false,
   "editor.notes.speaker": false,
   "editor.theme.advanced": false,
@@ -352,8 +364,8 @@
   "keys.menu.arrange": ["Alt+A"],
   "keys.menu.tools": ["Alt+T"],
   "keys.menu.help": ["Alt+H"],
-  // The layout overlay: every element's box, the text's lines, the layout's places, margins and gaps,
-  // outlined over the slide in the editor only (PowerPoint's gridlines are Shift+F9).
+  // Outlines: what the layout places and what is placed by hand, the layout's areas, margins and gaps, drawn
+  // over the slide in the editor only (PowerPoint's gridlines are Shift+F9).
   "keys.editor.layout-overlay": ["Shift+F9"],
   // Zoom the slide in the editor (Google Slides' keys; Ctrl and the scroll wheel, or a pinch, go through the
   // status bar's stops about the pointer). Fit: the whole slide in the window again, as it opens; Ctrl+0 too

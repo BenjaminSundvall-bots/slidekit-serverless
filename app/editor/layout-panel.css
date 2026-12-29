@@ -6,6 +6,18 @@
 .lp-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 2px 6px; }
 .edit-ui .lp-end button.lp-edit { width: auto; }
 .edit-ui .lp-end button.lp-all { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; font-size: var(--ui-size-label); text-decoration: underline; cursor: pointer; }
+/* The layout view's legend: the switch, then a line for each look on the slide with its count. */
+.lp-legend { margin: 14px 2px 0; padding-top: var(--ui-space-3); border-top: var(--ui-line-width) solid var(--ui-line); font-size: var(--ui-size-label); }
+.lp-legend > .lp-tick { display: flex; margin-bottom: var(--ui-space-1); }
+.lp-legend ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lp-legend li { display: flex; align-items: center; gap: var(--ui-space-2); }
+.lp-legend li span { flex: 1; min-width: 0; }
+.lp-legend li b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.lp-legend.off ul { opacity: 0.45; }
+.lp-key { flex: none; box-sizing: border-box; width: 22px; height: 14px; border: 1.5px solid var(--ui-slide-auto); background: var(--ui-raised); }
+.lp-key.hand { border: 1.5px dashed var(--ui-slide-hand); background: linear-gradient(var(--ui-slide-hand), var(--ui-slide-hand)) left top / 6px 6px no-repeat var(--ui-raised); }
+.lp-key.area { border: 1.5px dashed var(--ui-slide-area); }
+.edit-ui .lp-legend li button.sp-reset { flex: none; }
 /* Editing: the head with its back arrow and Done; the chosen area's rows, a name on the left and the control on the right. */
 .lp-head { gap: var(--ui-space-2); }
 .lp-head h3 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -73,3 +85,7 @@ html.lp-editing .lp-box { cursor: pointer; }
 html.lp-editing :is(.edit-name-bar, .ft-edge, .ft-place, .edit-overflow, .edit-overflow-button) { visibility: hidden; }
 .sp-changed-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); margin: 12px 4px 0; font-size: var(--ui-size-label); color: var(--ui-muted); }
 .edit-ui .sp-changed-note button.sp-reset { min-height: 0; padding: 0; border: 0; background: none; color: var(--ui-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
+/* To look at (the panel's first view): the areas quieter than while they are edited; an empty one says so. */
+.lp-viewing .lp-box { border-color: color-mix(in srgb, var(--ui-slide-area) 70%, transparent); background: none; }
+.lp-viewing .lp-tag { background: color-mix(in srgb, var(--ui-slide-area) 85%, transparent); }
+.lp-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 var(--ui-space-1); font: var(--ui-size-caption)/16px var(--ui-font); color: var(--ui-slide-area); background: var(--ui-slide-edge); border-radius: var(--ui-radius-small); pointer-events: none; }

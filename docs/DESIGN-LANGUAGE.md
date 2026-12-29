@@ -46,7 +46,9 @@ the same names, so schemes are interchangeable. A stylesheet names a role, never
 | danger | `#b0261d` | `#ff8c80` | errors, deleting |
 
 Light is the default. On the slide, in every scheme and mode: frame, handles and the Manual/Auto pill `#3b82f6`,
-alignment guides `#f0445a`, no white edge. They sit on slide content, so no scheme changes them.
+alignment guides `#f0445a`, no white edge. They sit on slide content, so no scheme changes them. Outlines (Shift+F9)
+add three: placed by the layout `#00856a` (solid), placed by hand `#b5309a` (dashed, with a pin), the layout's areas
+`#ea7814` (dashed); each line has a thin light edge so it reads on a dark slide, and line style tells them apart without colour.
 
 The speaker-notes panel, the slide list and every other panel use `bar`, never `sunken` or `desk`: all the
 "white" parts are one colour.

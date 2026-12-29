@@ -10,6 +10,11 @@
 // slide, and the link names the presentation (data-presentation); the chip offers "Make it live"
 // (editor/live.js, theme/embed.js).
 //
+// Any other address pasted on its own (2026-12-29: linkOf, putLink) becomes a link, in one step and with no lookup:
+// while typing, on the words selected, or else the address itself as the link's words, the cursor after it; on the
+// slide, a new text box holding it. The speaker notes and the slide notes do the same (manuscript.js). An address
+// that is a video, a picture, a DOI or a slide's id keeps what it became before.
+//
 // It is never a surprise one cannot take back. The paste is two steps: first the address as plain text
 // (as a plain paste makes it), then what it became. Ctrl+Z takes the second back, so it leaves the
 // address as it was pasted; the chip "Pasted as a video · Keep as link" does the same with a click.
@@ -42,6 +47,54 @@ window.SlideSmartPaste = (() => {
     return null;
   }
   const smartOn = () => !core() || core().pref("editor.paste.smart", true) !== false;
+
+  // ------------------------------------------------------------------ an address pasted becomes a link (2026-12-29)
+  // The address a pasted text is, as a link's href, or null: the text, trimmed, is one address and nothing else. A web
+  // address (http:// or https://, or www.… without a scheme, read as https://), or an e-mail address (mailto:…, or
+  // bare, read as mailto:). Any other scheme (javascript:, data:, file:…) is never a link: it pastes as the text it is.
+  // What kindOf knows (a video, a picture, a DOI, a slide's id) is asked first by paste() and wins.
+  function linkOf(text) {
+    const t = String(text || "").trim();
+    if (!t || /\s/.test(t) || t.length > 2000 || !smartOn()) return null;
+    const mail = /^(mailto:)?([^\s@:/?#]+@[^\s@:/?#]+\.[a-z]{2,})(\?\S*)?$/i.exec(t);
+    if (mail) return mail[1] ? t : mail[3] ? null : "mailto:" + t;
+    const href = /^https?:\/\//i.test(t) ? t : /^www\.[^\s/.]+\.[^\s/]{2,}/i.test(t) ? "https://" + t : null;
+    if (!href) return null;
+    try { const url = new URL(href); return /^https?:$/.test(url.protocol) && url.hostname ? href : null; } catch (error) { return null; }
+  }
+  // The link put into the text being typed, where the selection is: on the words chosen, or else the address itself
+  // as the link's words. The markup is the Link tool's (Ctrl+K: a bare <a href>), so it is edited and removed as any
+  // link. The text cursor is left after the link and outside it. False where a link has no place (code, maths).
+  // `over`: what is chosen is replaced by the address (a placeholder's words), not linked.
+  function putLink(href, token, over) {
+    const sel = getSelection();
+    if (!sel.rangeCount) return false;
+    const at = sel.focusNode && (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement);
+    if (!at || !at.isContentEditable || at.closest("code, pre, kbd, samp, .katex, .katex-display")) return false;
+    const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    if (!over && !sel.isCollapsed && sel.toString().trim()) document.execCommand("createLink", false, href);
+    else document.execCommand("insertHTML", false, `<a href="${esc(href)}">${esc(token)}</a>`);
+    // After it, outside: in the text that follows, or after the link where it ends its line. (A space typed just
+    // before the paste is still the browser's hard space, which the next letter would have made a plain one: made
+    // plain here, as the link is that next letter.)
+    sel.collapseToEnd();
+    const node = sel.focusNode;
+    let link = node && (node.nodeType === 1 ? node : node.parentElement).closest("a[href]");
+    if (!link && node && node.nodeType === 1 && sel.focusOffset > 0 && node.childNodes[sel.focusOffset - 1].nodeType === 1 && node.childNodes[sel.focusOffset - 1].matches("a[href]")) link = node.childNodes[sel.focusOffset - 1];
+    if (link) {
+      const lead = link.previousSibling;
+      if (lead && lead.nodeType === 3 && /[^\s\u00a0]\u00a0$/.test(lead.data)) lead.data = lead.data.slice(0, -1) + " ";
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      range.collapse(false);
+      if (sel.getRangeAt(0).compareBoundaryPoints(Range.END_TO_END, range) >= 0) {
+        const next = link.nextSibling;
+        if (next && next.nodeType === 3) sel.collapse(next, 0);
+        else sel.collapse(link.parentNode, [...link.parentNode.childNodes].indexOf(link) + 1);
+      }
+    }
+    return true;
+  }
 
   // Ctrl+Shift+V: the paste that follows it is plain. (The browser fires the paste itself; where it
   // does not, the clipboard is read and pasted plain, as Edit → Paste as plain text does.)
@@ -283,5 +336,5 @@ window.SlideSmartPaste = (() => {
   // For editor/live.js: a slide's or a presentation's id ("quiet-otter") as a slide link to insert.
   const linkTo = (host, id) => build(host, "slide", "#" + id, false);
   // plain(): whether the paste now is a plain one (Ctrl+Shift+V or Edit → Paste as plain text); read before paste(), which clears it.
-  return { paste, pastePlain, kindOf, linkTo, shaped, shapedSaid, plain: () => Date.now() - plainAt < 1500 };
+  return { paste, pastePlain, kindOf, linkOf, putLink, linkTo, shaped, shapedSaid, plain: () => Date.now() - plainAt < 1500 };
 })();

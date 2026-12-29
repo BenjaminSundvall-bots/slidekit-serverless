@@ -89,6 +89,10 @@
   /* On the slide, in every scheme and mode: the frame, handles and the Manual/Auto pill, and the alignment guides;
      no white edge. They sit on slide content, so no scheme changes them. */
   --ui-slide-frame: #3b82f6; --ui-slide-guide: #f0445a;
+  /* The layout view's outlines (editor/overlay.js): a thing the layout places, a thing placed by hand, a layout's
+     area. Told apart without colour too (a solid line, a dashed one with a pin, a dashed one with a number); each is
+     drawn on a thin light edge, so it reads on a dark slide as on a light one. */
+  --ui-slide-auto: #00856a; --ui-slide-hand: #b5309a; --ui-slide-area: #ea7814; --ui-slide-edge: rgba(255, 255, 255, 0.7);
   /* White writing: on danger-strong (roles.json holds it to 4.5:1 in every scheme), and on the frame's colour (the
      pill's word, the angle, a guide's number). */
   --ui-danger-ink: #ffffff; --ui-slide-ink: #ffffff;
@@ -128,7 +132,7 @@ body { font-family: var(--ui-font); }
    placed from script goes through SlideCore.put and sizeOf (a zoomed box's left and top are multiplied by its zoom). */
 html.workspace { --menu-zoom: var(--ui-scale, 1); }
 html.workspace :is(.sd-menu, .mb-search, .tb-menu, .us-pop, .edit-save-pop, .edit-gallery, .edit-overflow-menu, .cp-picker,
-  .edit-dialog > .edit-sheet, .ask-grid, .ft-pop, .cite-card, .qi-pop, dialog.core-ask, .prefs-pop, .sp-panel, .edit-history, .ws-chat, dialog.fonts-window) { zoom: var(--menu-zoom); }
+  .edit-dialog > .edit-sheet, .ask-grid, .ft-pop, .cite-card, .qi-pop, .em-pop, dialog.core-ask, .prefs-pop, .sp-panel, .edit-history, .ws-chat, dialog.fonts-window) { zoom: var(--menu-zoom); }
 
 /* The handout (the handout page, and the editor's Handout focus) is always paper: a light page
    with dark ink, whatever the pages' mode or the talk's theme, on screen as in print. Its

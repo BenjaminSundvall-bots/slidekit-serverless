@@ -557,7 +557,9 @@ window.SlideLayoutEdit = (() => {
     if (!open && draft) { if (touched()) toast("Left the layout editor: its changes were not saved."); drop(); return; }
     // (the panel open on its picker: the slide's own layout's areas, only to look at, Benjamin 2026-12-23; not while a
     // card under the pointer shows another layout on the slide)
-    const viewing = open && !draft && !root.classList.contains("sp-looking");
+    // (and only with Outlines on: overlay.js, which draws the things and the margins; opening this panel turns them on)
+    if (window.SlideOverlay) window.SlideOverlay.redraw();
+    const viewing = open && !draft && !root.classList.contains("sp-looking") && (!window.SlideOverlay || window.SlideOverlay.on());
     layer.hidden = !draft && !viewing;
     layer.classList.toggle("lp-viewing", viewing);
     window.SlidePanel.markLayout(); // (the rail's dot: panel.js)
@@ -589,6 +591,8 @@ window.SlideLayoutEdit = (() => {
       box.dataset.area = a.name;
       Object.assign(box.style, { left: p.x * k + "px", top: p.y * k + "px", width: p.w * k + "px", height: p.h * k + "px" });
       box.append(h("span", { className: "lp-tag" }, a.name));
+      // (to look at: an area that holds nothing says so, faintly)
+      if (viewing && !host().things().some((one) => !host().lifted(one) && one.getAttribute("data-in-area") === a.name)) { box.classList.add("empty"); box.append(h("span", { className: "lp-empty" }, "empty")); }
       if (viewing) return box;
       // (the whole area chooses it: the slide underneath is not edited meanwhile; chosen again, let go of)
       box.addEventListener("pointerdown", (event) => { if (event.button === 0) { event.preventDefault(); chosen = chosen === a.name ? "" : a.name; draw(); later(); } });

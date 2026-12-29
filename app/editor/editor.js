@@ -4674,6 +4674,17 @@
       if (clip && (clip.text === text || (!text && clip.html))) { event.preventDefault(); clipIn(); return; }
       if (window.SlideSmartPaste && window.SlideSmartPaste.paste(event, text, host)) return; // (an address that becomes a video, a picture… editor/smartpaste.js)
       // From Word, Docs, a page or an email: paragraphs, lists and tables as things of their own, their bold, links… kept (review item 7).
+      // One address and nothing else: a new text box holding it as a link (editor/smartpaste.js, linkOf), placed as pasted text is.
+      const href = !plainPaste && window.SlideSmartPaste && window.SlideSmartPaste.linkOf(text);
+      if (href) {
+        event.preventDefault();
+        const p = document.createElement("p"), a = document.createElement("a");
+        a.setAttribute("href", href);
+        a.textContent = text.trim();
+        p.append(a);
+        if (insert(p)) toast(`Pasted as a link. ${window.SlideCore.keys.label("editor.paste-plain")} pastes it as plain text.`);
+        return;
+      }
       const rich = richOf(event);
       if (rich) { event.preventDefault(); insert(together(window.SlideRichPaste.elements(rich)), true); return; }
       if (text.trim()) {
@@ -4709,7 +4720,15 @@
     if (range) { window.SlideTables.fill(range); return; }
     if (rich && rich.some((b) => b.tag === "table")) { insert(together(window.SlideRichPaste.elements(rich)), true); return; }
     // Pasted over a placeholder ("Click to add text"), as a key typed over it: its words replaced whole, its grey and italic gone.
+    const marked = () => (editing.live.hasAttribute("data-placeholder") ? 1 : 0) + editing.live.querySelectorAll("[data-placeholder]").length, was = marked();
     if (rich || text) overPlaceholder();
+    // One address and nothing else: a link, on the words selected or else the address itself (editor/smartpaste.js), as one
+    // step: what was typed before it is taken first, so Ctrl+Z comes back to the text before the paste.
+    const href = !plainPaste && window.SlideSmartPaste && window.SlideSmartPaste.linkOf(text);
+    if (href && editing.live.contains(event.target)) {
+      takeNow();
+      if (window.SlideSmartPaste.putLink(href, text.trim(), marked() < was)) { takeNow(); return; }
+    }
     if (rich) {
       const said = window.SlideRichPaste.lines(rich);
       if (said.length > 1 && editing.box) { pasteBox(said, true); return; }
