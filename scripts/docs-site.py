@@ -39,7 +39,7 @@ e = html.escape
 
 def feedback(page, version):
     """A new issue about a docs page, at the address core/feedback.js holds."""
-    q = {"issue[title]": f"Docs, {page}: ", "issuable_template": "Bug", "issue[description]": f"Version: {version}\nPage: docs, {page}"}
+    q = {"title": f"Docs, {page}: ", "labels": "feedback", "body": f"Version: {version}\nPage: docs, {page}"}
     return ISSUES + "?" + urlencode(q)
 
 

@@ -3848,3 +3848,11 @@ Benjamin asked what makes opening the editor feel instant besides making it fast
 - **Present likewise.** The slide's picture is shown in the click, on black where the slide will be, until the viewer says it has drawn it (the audience's window shows it from its own page: an empty window is replaced too soon for a picture put into it). With the pointer on Present the viewer's answers are asked for ahead; for "on this screen only" the viewer itself is loaded out of sight at that slide, taking no keys and playing nothing, and is shown by the click only if the files are as they were when it was made (else it is loaded afresh, after the save as before). One at most; gone after 20 seconds, when the page is put away, never made for a slide with a film, a sound or a page in it. The presenter view and its window are not made ahead: that page talks to other windows as soon as it starts.
 - **A preference, off by default:** *Keep the presentation ready* (`presenter.keep_ready`): after "on this screen only" was used, the viewer stays loaded and is made again a second after each save. It uses more memory; never on a phone.
 - Rejected: a loading screen or a logo, a fade of the whole page, one page for the library and the editor (memory, and two pages' worth of state to keep apart), a background export (presenting does not use an export), prerendering the editor from the library (an opening is recorded when the page is asked for; a prerender must not write).
+
+## 2026-12-29: Feedback opens a new issue on GitHub
+
+Benjamin: the feedback buttons use GitHub. Send feedback (the editor's Help, the library's side bar and menu) and
+the docs pages' "Something wrong or missing?" open a new issue on
+github.com/BenjaminSundvall-bots/slidekit-serverless, begun as before (three questions, then the version, browser,
+system, page and window size; nothing of the person's), asking for the label `feedback`. The private GitLab
+project's address is no longer in the tool. A GitHub account is needed; nothing is sent by the tool itself.

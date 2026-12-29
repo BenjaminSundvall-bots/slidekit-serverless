@@ -1480,7 +1480,7 @@
       toast([error.message], true);
     }
   });
-  // Send feedback… (core/feedback.js): a new issue on the tool's GitLab, its template and the version, browser and page filled in.
+  // Send feedback… (core/feedback.js): a new issue on the tool's GitHub repository, its questions and the version, browser and page filled in.
   const sendFeedback = () => { if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); };
   document.getElementById("feedback").addEventListener("click", sendFeedback);
   // What the list shows: the two switches, kept as preferences (the options button's menu, the ☰ menu).
@@ -1535,7 +1535,7 @@
     { label: "Version history…", tip: "The library's versions, and syncing", run: () => core.openHistory() },
     { label: "Preferences…", tip: "Colours, fonts, size, keys", run: () => core.openPrefs(menuEl) },
     { label: "Help: what is where", run: () => core.coach.toggle("library") },
-    { label: "Send feedback…", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", run: sendFeedback },
+    { label: "Send feedback…", tip: "Report a problem or an idea (opens GitHub; you need a GitHub account)", run: sendFeedback },
   ], { gap: 4, focus: true, label: "Menu" }));
   // The account at the top right is the GitHub account and nothing else (a library's backup is on its tab): who is
   // signed in, Sign in or Sign out, and GitHub's page for what the tool may use. Left out where there is no key, no
