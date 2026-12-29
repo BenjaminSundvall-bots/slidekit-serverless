@@ -4014,3 +4014,10 @@ Benjamin, seeing one repository listed with no mark: "There is no button to actu
 a lone repository without its radio button and highlight ("nothing to choose"), which read as nothing selected. It
 is now drawn like the chosen one of several: the radio button filled, the row highlighted. (It was already the one
 used.) Everywhere the list shows: Back up, Add a library from GitHub, a new library backed up from the start.
+
+## 2026-12-30: Commits made in the browser are by "slidekit"
+
+Benjamin, seeing "slide-deck" as the author of the first commit in a library backed up to GitHub: "change to
+slidekit". Where a library's git config names nobody, the browser's git (app/server/git.js) now commits as
+"slidekit" <slidekit@localhost>. Commits already made keep the old name; nothing reads the name back. The Python
+side's own fallback is not changed.

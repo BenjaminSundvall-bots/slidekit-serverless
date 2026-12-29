@@ -1919,7 +1919,7 @@ window.SlideConvert = (() => {
   // name and stays "slide-deck" on purpose, because it is stored or wired: keys in the browser's storage, the names
   // of its file stores and caches, message names ("slide-deck:warm"), ~/.config/slide-deck, SLIDE_DECK_* variables,
   // the command and package names, the file format's name ("the slide-deck format", format/SPEC.md), the marker line
-  // in a library's .gitignore, the author git falls back to, the skill's and the repository's names.
+  // in a library's .gitignore, the skill's and the repository's names.
   const product = "slidekit";
   // A request that got no answer: the browser's own words for it ("Failed to fetch", "NetworkError when…") said plainly; still
   // the TypeError fetch gives, which tells it from an answer that is an error.

@@ -6423,7 +6423,7 @@
 // Not here, and said so when asked: pull, clone (S.github.clone makes a library from a repository), revert, stash.
 //
 // Who commits: user.name and user.email of the repository's config, else S.env.GIT_AUTHOR_NAME / GIT_AUTHOR_EMAIL,
-// else "slide-deck" <slide-deck@localhost> (unlike real git, where the environment comes first); the time is the
+// else "slidekit" <slidekit@localhost> (unlike real git, where the environment comes first); the time is the
 // browser's, with its time zone, unless S.env.GIT_AUTHOR_DATE / GIT_COMMITTER_DATE give one. `git init` names the
 // first branch S.env.GIT_DEFAULT_BRANCH, else "main".
 //
@@ -7967,13 +7967,13 @@
   };
   /** [author, committer] of a commit made now: the name and e-mail the repository's config gives (user.name,
    *  user.email), else S.env's (GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL; GIT_COMMITTER_… for the committer), else
-   *  "slide-deck" <slide-deck@localhost>; the time is now in the browser's time zone, unless S.env.GIT_AUTHOR_DATE /
+   *  "slidekit" <slidekit@localhost>; the time is now in the browser's time zone, unless S.env.GIT_AUTHOR_DATE /
    *  GIT_COMMITTER_DATE say another. */
   const identities = async (ctx) => {
     const env = S.env || {}, now = Math.floor(Date.now() / 1000);
     const name = await config_get(ctx, "user.name"), email = await config_get(ctx, "user.email");
-    const author = { name: tidy(name || env.GIT_AUTHOR_NAME || "slide-deck"), email: tidy(email || env.GIT_AUTHOR_EMAIL || "slide-deck@localhost"), ...(env.GIT_AUTHOR_DATE ? date_given(env.GIT_AUTHOR_DATE) : { time: now, zone: zone_of(now) }) };
-    const committer = { name: tidy(name || env.GIT_COMMITTER_NAME || env.GIT_AUTHOR_NAME || "slide-deck"), email: tidy(email || env.GIT_COMMITTER_EMAIL || env.GIT_AUTHOR_EMAIL || "slide-deck@localhost"),
+    const author = { name: tidy(name || env.GIT_AUTHOR_NAME || "slidekit"), email: tidy(email || env.GIT_AUTHOR_EMAIL || "slidekit@localhost"), ...(env.GIT_AUTHOR_DATE ? date_given(env.GIT_AUTHOR_DATE) : { time: now, zone: zone_of(now) }) };
+    const committer = { name: tidy(name || env.GIT_COMMITTER_NAME || env.GIT_AUTHOR_NAME || "slidekit"), email: tidy(email || env.GIT_COMMITTER_EMAIL || env.GIT_AUTHOR_EMAIL || "slidekit@localhost"),
       ...(env.GIT_COMMITTER_DATE ? date_given(env.GIT_COMMITTER_DATE) : { time: now, zone: zone_of(now) }) };
     return [author, committer];
   };
