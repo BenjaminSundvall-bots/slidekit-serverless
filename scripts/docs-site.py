@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The docs site: four plain HTML pages made from the code, for GitLab Pages beside the pitch.
+"""The docs site: four plain HTML pages made from the code, for a static site beside the tool.
 
   index.html       Install (docs/site-src/install.html, the one page written by hand)
   tools.html       every tool, searchable, grouped as the menus are
@@ -95,7 +95,7 @@ def page(file, title, body, version, script=""):
 <main>
 {body}
 </main>
-<footer><a href="{e(feedback(title, version))}">Something wrong or missing?</a> Tell us on GitLab. · For version {e(version)}, made from the code.</footer>
+<footer><a href="{e(feedback(title, version))}">Something wrong or missing?</a> Tell us on GitHub. · For version {e(version)}, made from the code.</footer>
 {script}</body>
 </html>
 """

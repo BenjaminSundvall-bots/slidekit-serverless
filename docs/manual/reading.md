@@ -59,7 +59,7 @@ file, and from there everything works as usual. The link follows the id, so movi
 breaks it. Read keeps the address on the slide shown, so copying the address shares that slide, and
 the print menu has *Copy link to this slide*; so does the editor's slide menu (right-click). A
 presentation published somewhere says where in its file (`"meta": {"public_url": "https://…/"}`),
-and the editor then offers that link too: the pitch's is on GitLab Pages. `?present#formal-note`
+and the editor then offers that link too: the pitch's is the address it was first published at. `?present#formal-note`
 opens the presenter view there. A link to a slide the presentation (or the exported copy) does not
 have opens at the start, and says so.
 

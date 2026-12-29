@@ -288,9 +288,11 @@
   // where its title is typed. The strip folds away and stays folded (this browser).
   let themeCards = null; // the themes as /api/looks lists them, read once
   let libraryWhere = {};
+  // (Not shown since 2026-12-29, Benjamin: "+ New" starts a presentation, and its theme is chosen in the editor. The
+  // code is kept for a later "New from a theme".)
   async function startStrip(again = false) {
     const was = document.querySelector(".start-strip");
-    const wanted = tabs.now() === "talks" && talks.length && !libraryWhere.readonly && !searchEl.value.trim();
+    const wanted = false && tabs.now() === "talks" && talks.length && !libraryWhere.readonly && !searchEl.value.trim();
     if (was && wanted && !again) return; // (kept as it is: render() runs at every letter typed)
     was?.remove();
     if (!wanted) return;
@@ -1692,7 +1694,7 @@
         { at: ".search-box", say: "Search all of it as you type: presentations, slides, layouts and themes." },
         { at: () => [newEl, fabEl].find((el) => el.getClientRects().length), say: "Start a new presentation, a slide or a folder, or bring a presentation in from PowerPoint, Google Slides or Beamer." },
         { at: "#lib-tabs", say: "Your libraries, each with how it is backed up. The open one's tab has its menu; + adds a library." }] },
-      { title: "Your presentations", areas: [{ at: ".start-strip", say: "Or start from one of your themes." },
+      { title: "Your presentations", areas: [
         { at: "#talks", say: "Your presentations. A click selects one, a second click opens it; Shift or Ctrl selects more." },
         { at: "#tools", say: "The order, and a list or a grid; what the list shows. Under Slides: the folders (in the side bar on a computer) and Filter." }] },
       { title: "Versions and settings", areas: [{ at: "header .ui-history", say: "Version history: recent versions, and all of them with syncing." },

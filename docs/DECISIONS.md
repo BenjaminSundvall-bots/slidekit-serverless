@@ -3856,3 +3856,20 @@ the docs pages' "Something wrong or missing?" open a new issue on
 github.com/BenjaminSundvall-bots/slidekit-serverless, begun as before (three questions, then the version, browser,
 system, page and window size; nothing of the person's), asking for the label `feedback`. The private GitLab
 project's address is no longer in the tool. A GitHub account is needed; nothing is sent by the tool itself.
+
+## 2026-12-29: No "Start a new presentation" row; opening a library does not wait for the list of libraries
+
+Benjamin: the row of theme tiles above the presentations is removed. "+ New" starts a presentation; its theme is
+chosen in the editor (the Themes panel opens once it is named). Opening another library answered with the list of
+all libraries, and that list asks each library's git how many versions wait (added the same day for the tabs'
+marks): the page waited for it before showing anything. The answer is now only the path; the page asks for the list
+afterwards, and a library whose two ends are the same version is not walked.
+
+## 2026-12-29: The addresses point to GitHub
+
+Benjamin: what pointed at the old GitLab project points at GitHub. README, the manual, the install page and the
+docs pages' footer name github.com/BenjaminSundvall-bots/slidekit-serverless and the tool's page. Not published
+on GitHub yet, and said so where they were linked: the generated docs pages (every tool, keys, coming from
+PowerPoint) and releases with packages. Left as they are: history (ROADMAP's past, CHANGELOG, archive), the
+release script and its template (.gitlab/), docs/NEXT.md, and the pitch theme's QR code, which still encodes the
+old address (a new picture is needed).

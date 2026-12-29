@@ -11,9 +11,8 @@ started) that can stop after about 1, 3 or 5 minutes, then an optional how-to se
 audience (teachers, researchers, developers, students) are hidden until shown for a room, and a small
 QR code in every slide's corner opens the talk on the phones in the room. It has one slide on when the
 usual tools are the better choice. It is the first thing to open, and it is on the web
-as well: [ailab-tools.gitlab-pages.liu.se/slide-tool](https://ailab-tools.gitlab-pages.liu.se/slide-tool/) (the
-tutorial beside it, [tutorial.html](https://ailab-tools.gitlab-pages.liu.se/slide-tool/tutorial.html)), made by
-`.gitlab-ci.yml` on every push to main. The address is the GitLab Pages pattern; it works once the site is live.
+as well, inside the tool: [benjaminsundvall-bots.github.io/slidekit-serverless](https://benjaminsundvall-bots.github.io/slidekit-serverless/) (the
+tutorial beside it: Add the tutorial, on the first visit).
 
 The second is **slide-deck: a tutorial** (`presentations/tutorial/`,
 slides in `slides/tutorial/`). It teaches the tool by being an example of it: about thirty

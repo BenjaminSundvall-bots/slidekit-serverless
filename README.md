@@ -10,9 +10,9 @@
 
 A slide tool where you make each slide once and every presentation that needs it points to it.
 
-**▶ [Try the pitch](https://ailab-tools.gitlab-pages.liu.se/slide-tool/)** in your browser, with nothing to install. It was made with this tool.
+**▶ [Open the tool](https://benjaminsundvall-bots.github.io/slidekit-serverless/)** in your browser, with nothing to install. The tutorial and the pitch are in it (Add the tutorial, on the first visit).
 
-[Install](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/) · [Tutorial](https://ailab-tools.gitlab-pages.liu.se/slide-tool/tutorial.html) · [Docs](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/tools.html) · [Manual](docs/manual/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Feedback](https://gitlab.liu.se/ailab-tools/slide-tool/-/issues/new)
+[Open it](https://benjaminsundvall-bots.github.io/slidekit-serverless/) · [Manual](docs/manual/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Feedback](https://github.com/BenjaminSundvall-bots/slidekit-serverless/issues/new?labels=feedback)
 
 ## What it does that PowerPoint does not
 
@@ -63,9 +63,8 @@ Developers run the same pages from a clone with `node tests/server/static.mjs 87
 
 ## Where to read more
 
-- The [docs site](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/tools.html) lists every
-  tool, key and setting, and has a page for people coming from PowerPoint. It is made from the
-  code, so it is never behind it.
+- The pages that list every tool, key and setting, and the one for people coming from PowerPoint, are
+  made from the code by `scripts/docs-site.py`. They are not published on GitHub yet; the manual below is.
 - The [manual](docs/manual/README.md) explains each part in long form.
 - [How it is designed](docs/DESIGN.md) and [the file format](format/SPEC.md) are for the curious.
 
@@ -73,6 +72,6 @@ Developers run the same pages from a clone with `node tests/server/static.mjs 87
 
 Version 0.5, in development. It is for trying out and telling us what you think: things still
 change between versions, and the [changelog](CHANGELOG.md) says how. Feedback goes to
-[an issue](https://gitlab.liu.se/ailab-tools/slide-tool/-/issues/new), or View → Send feedback… in the tool.
+[an issue](https://github.com/BenjaminSundvall-bots/slidekit-serverless/issues/new?labels=feedback), or View → Send feedback… in the tool.
 
 Free software under the [MIT licence](LICENSE). The LiU logos are LiU's own.
