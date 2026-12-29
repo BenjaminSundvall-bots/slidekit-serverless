@@ -4007,3 +4007,10 @@ sync while it is checked", and of the Add library button: "I meant instant feedb
 Benjamin: "Make the welcome page say welcome to slidekit". The first visit's heading is "Welcome to <the product's
 name>" (the one constant), and the line under it carries what the heading said: "Make slides in your browser. They
 are kept in a library on this device: give it a name and begin."
+
+## 2026-12-30: A single repository is shown chosen
+
+Benjamin, seeing one repository listed with no mark: "There is no button to actually select the repo?" The list drew
+a lone repository without its radio button and highlight ("nothing to choose"), which read as nothing selected. It
+is now drawn like the chosen one of several: the radio button filled, the row highlighted. (It was already the one
+used.) Everywhere the list shows: Back up, Add a library from GitHub, a new library backed up from the start.

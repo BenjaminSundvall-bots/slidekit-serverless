@@ -106,6 +106,7 @@ window.SlideBackup = (() => {
    *  ("Not listed? Choose repositories on GitHub"). `enter()`: Enter was pressed.
    *  → {el, value(): "owner/name" or what was typed, focus()} */
   function chooser({ repos, more = false, prefer = "", want = "empty", enter, typed: mayType = true, other = null }) {
+    core.load("/core/backup.css");  // (the list is also shown outside the dialog: where a library is added)
     const typed = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, autocomplete: "off", ariaLabel: "The repository's address on GitHub" });
     const typedRow = h("label", { className: "bk-typed" }, "Repository ", typed);
     const el = h("div", { className: "bk-repos" });

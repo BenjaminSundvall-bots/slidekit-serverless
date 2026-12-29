@@ -37,10 +37,7 @@
 .bk-repo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .bk-repo-name { font-weight: 700; overflow-wrap: anywhere; }
 .bk-repo-facts { color: var(--ui-muted); font-size: var(--ui-size-caption); overflow-wrap: anywhere; }
-/* One repository: nothing to choose, so no radio button and no highlight. */
-.bk-repo.only { cursor: default; }
-.bk-repo.only, .bk-repo.only:hover, .bk-repo.only:has(input:checked) { background: none; }
-.bk-repo.only input { position: absolute; opacity: 0; pointer-events: none; }
+/* One repository: shown chosen, as the first of several is (Benjamin, 2026-12-30: with no mark it read as not selected). */
 .bk-other { display: inline-block; margin-top: var(--ui-space-2); font-size: var(--ui-size-label); }
 .bk :is(a, button, input):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (any-pointer: coarse) {
@@ -173,6 +170,7 @@ window.SlideBackup = (() => {
    *  ("Not listed? Choose repositories on GitHub"). `enter()`: Enter was pressed.
    *  → {el, value(): "owner/name" or what was typed, focus()} */
   function chooser({ repos, more = false, prefer = "", want = "empty", enter, typed: mayType = true, other = null }) {
+    core.load("/core/backup.css");  // (the list is also shown outside the dialog: where a library is added)
     const typed = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, autocomplete: "off", ariaLabel: "The repository's address on GitHub" });
     const typedRow = h("label", { className: "bk-typed" }, "Repository ", typed);
     const el = h("div", { className: "bk-repos" });
