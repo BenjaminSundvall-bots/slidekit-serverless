@@ -212,7 +212,7 @@ window.SlideBackup = (() => {
   const OFFLINE = "GitHub could not be reached: this device seems to be offline. Nothing was changed; try again when it is connected.";
 
   /** The dialog. `name`, `path`: the open library's (asked of the server without them). `done(backed)`: it closed. */
-  async function open({ name = "", path = "", done = null } = {}) {
+  async function open({ name = "", path = "", done = null, repo: wanted = "" } = {}) {
     core.load("/core/backup.css");
     if (document.querySelector("dialog.bk-ask")) return;
     if (!path) {
@@ -419,7 +419,8 @@ window.SlideBackup = (() => {
     // Closing is the cross in the corner; the dialog's own button shows only as "Done", when the backup is made.
     if (dialog) dialog.append(h("button", { type: "button", className: "bk-x", title: "Close", ariaLabel: "Close", onclick: () => close() }, "×"));
     close = () => { if (dialog && dialog.open) dialog.querySelector(".core-ask-choices > button[type=submit]").click(); };
-    if (s.app) listed(); else draw();
+    // (`repo`: the repository was chosen already, where the library was made: looked at and sent to at once)
+    if (wanted && hub.saved) picked(wanted); else if (s.app) listed(); else draw();
     if (s.stage === "have" || s.stage === "start") body.querySelector("button")?.focus();
     else if (kept().place && kept().key) field.focus();
     else (body.querySelector(".bk-step:not(.done) a.button") || field).focus();
@@ -42166,6 +42167,15 @@ button.borrowed-update:hover { background: var(--panel); }
 .borrowed-filter.on { border-color: var(--accent); color: var(--ui-accent-text); }
 .borrowed-tools .link-button { font-size: var(--ui-size-label); }
 @media (max-width: 640px) { td .borrowed { display: flex; margin-left: 0; } }
+
+/* A new library backed up to GitHub from the start: the tick under the name, and what the backup needs under the tick. */
+.add-sync-tick { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control); margin-top: var(--ui-space-2); cursor: pointer; }
+.add-sync-tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--ui-accent); }
+.add-sync { margin: var(--ui-space-1) 0 var(--ui-space-2); padding: var(--ui-space-3); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); }
+.add-sync .first-run-row { margin: var(--ui-space-2) 0 0; }
+.add-sync-more { margin-top: var(--ui-space-2) !important; }
+.add-sync a { color: inherit; }
+.add-busy { flex: 1 1 200px; }
 (() => {
   // library.js: the library page, which ./run opens. "Presentations" lists the talks as a grid of
   // cards or a list of lines (slide 1's picture on each, by Last opened); one of them unfolded at a
@@ -43887,6 +43897,7 @@ button.borrowed-update:hover { background: var(--panel); }
       if (!follow) return null;
       if (follow.then === "backup") return core.backUp({ done: () => backUp() });
       if (follow.then === "add") return window.SlideShared.fromGitHub();
+      if (follow.then === "new") return window.SlideShared.newSynced(follow);
       return post("/api/sync/now", {}).catch(() => null).then(() => backUp());
     }).catch((error) => toast(["Signing in did not work: " + error.message], true));
   }
@@ -44112,13 +44123,76 @@ button.borrowed-update:hover { background: var(--panel); }
     const name = h("input", { type: "text", value: first ? "slides" : core.freeName("slides", names), spellcheck: false, autocomplete: "off", ariaLabel: "The library's name" });
     const create = button("Create library", "A library of your own, kept in this browser", async () => {
       if (!name.value.trim()) return name.focus();
-      create.disabled = true;
+      // Backed up to GitHub from the start: the repository is chosen first (below), the library made, then sent.
+      const named = sync.checked ? (syncPick ? syncPick.value() : "") : "";
+      if (sync.checked && !named) { const to = syncBox.querySelector("button, input:not([type=checkbox]), a"); if (to) to.focus(); return say(syncPick ? "Choose the repository to back up to, or untick Back up to GitHub." : "Sign in to GitHub first, or untick Back up to GitHub.", true); }
+      create.disabled = true; create.textContent = "Creating…"; create.setAttribute("aria-busy", "true");
       try {
         if (first) await post("/api/library/init", { path: name.value.trim(), examples: false });
         else await post("/api/libraries/new", { name: name.value.trim() });
-        done();
-      } catch (error) { create.disabled = false; fail(error); }
+        if (!named) return done();
+        if (close) close();
+        (await core.backupModule()).open({ repo: named, done: () => done() });
+      } catch (error) { create.disabled = false; create.textContent = "Create library"; create.removeAttribute("aria-busy"); fail(error); }
     }, "button primary");
+    // "Back up to GitHub": ticked, what the backup needs shows under it: the sign-in (or a key, where the tool
+    // offers no sign-in), then the repository. The parts are the Back up dialog's own (core/backup.js).
+    const sync = h("input", { type: "checkbox" }), syncBox = h("div", { className: "add-sync", hidden: true });
+    let syncPick = null;
+    const syncFields = async () => {
+      syncPick = null;
+      syncBox.hidden = !sync.checked;
+      if (!sync.checked) return;
+      const said = h("p", { className: "hint", role: "status" }, "Checking GitHub…");
+      syncBox.replaceChildren(said);
+      const seen = () => syncBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      seen();
+      try {
+        const kit = await core.backupModule();
+        const hub = await get("/api/github/token").catch(() => ({ saved: false }));
+        const signin = hub.signin || null, follow = { then: "new", name: name.value.trim(), first };
+        if (!sync.checked) return;
+        if (!hub.saved) {
+          if (signin) {
+            said.textContent = "Sign in to GitHub, then choose the repository here. Your library's name is kept.";
+            syncBox.append(h("div", { className: "first-run-row" }, button("Sign in with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => { follow.name = name.value.trim(); kit.signIn(signin, follow); }, "button")));
+          } else {
+            const token = kit.keyField(async (key) => {
+              said.textContent = "Checking the key…";
+              try {
+                const kept = await post("/api/github/token", { token: key, check: true });
+                if (kept.problem) { said.textContent = kept.refused === 401 ? "GitHub did not accept that key: it is wrong, or it has expired." : kept.problem; token.select(); return; }
+                token.forget();
+                syncFields();
+              } catch (error) { said.textContent = error.message; }
+            });
+            said.replaceChildren("GitHub lets this page reach the repository with a key (GitHub calls it a token). ", h("a", { href: kit.keyUrl(kit.repoName(name.value)), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"), " and paste it here.");
+            syncBox.append(h("div", { className: "first-run-row" }, h("label", {}, "Key ", token)));
+          }
+          return seen();
+        }
+        said.textContent = "Asking GitHub for your repositories…";
+        const r = await get("/api/github/repos").catch((error) => ({ fatal: true, problem: error.message }));
+        if (!sync.checked) return;
+        const app = r.kind === "app" && signin, repos = r.fatal ? null : (r.repos || null) && r.repos.filter((one) => one.push !== false);
+        const fresh = h("a", { href: kit.placeUrl(name.value), target: "_blank", rel: "noopener noreferrer" }, "New repository");
+        const again_ = button("Refresh", "Ask GitHub again, after making a repository or choosing more", () => syncFields(), "link-button");
+        const onGitHub = app ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => { follow.name = name.value.trim(); kit.choose(signin, follow); } } : null;
+        const more = h("p", { className: "hint add-sync-more" }, fresh, " on GitHub (opens in a new tab) · ", again_);
+        if (app && repos && !repos.length) {
+          said.textContent = `Signed in as ${r.user}. The tool may not use a repository of yours yet:`;
+          syncBox.append(h("div", { className: "first-run-row" }, button("Choose repositories on GitHub", onGitHub.tip, onGitHub.run, "button")), more);
+          return seen();
+        }
+        syncPick = kit.chooser({ repos, more: r.more, want: "empty", prefer: kit.repoName(name.value), enter: () => create.click(), typed: !(app && repos), other: onGitHub });
+        said.textContent = r.fatal ? r.problem + " Or type the repository's address (owner/repository):"
+          : !repos ? "Type the address of the repository to back up to (owner/repository):"
+            : (r.user ? `Signed in as ${r.user}. ` : "") + "Choose a repository:";
+        syncBox.append(syncPick.el, more);
+        seen();
+      } catch (error) { said.textContent = "GitHub could not be asked: " + error.message; }
+    };
+    sync.addEventListener("change", syncFields);
     name.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); create.click(); } });
 
     // Below the line: a library that is on GitHub.
@@ -44144,16 +44218,20 @@ button.borrowed-update:hover { background: var(--panel); }
         const fetchIt = button(first ? "Get my library" : "Add library", "", async () => {
           const named = pick ? pick.value() : "";
           if (!named) return pick ? pick.focus() : token.focus();
-          fetchIt.disabled = true;
+          // Seen at once, in the dialog itself (a passing message would lie behind it): the button and the line above the list.
+          const label = fetchIt.textContent;
+          fetchIt.disabled = true; fetchIt.textContent = "Adding…"; fetchIt.setAttribute("aria-busy", "true");
+          busy.textContent = `Getting ${named} from GitHub… A large library takes a moment.`;
+          const back = () => { fetchIt.disabled = false; fetchIt.textContent = label; fetchIt.removeAttribute("aria-busy"); busy.textContent = ""; };
           try {
-            say("Getting the library from GitHub…");
             const answer = await post("/api/libraries/add", { path: named, ...(first ? { mine: true } : {}) });
             if (close) close();
             if (!(await trustAsked(answer.path, answer.shared, named))) return;
             await post("/api/libraries/open", { path: answer.path });
             done();
-          } catch (error) { fetchIt.disabled = false; fail(error); }
+          } catch (error) { back(); busy.textContent = "That did not work: " + error.message; fail(error); }
         }, "button primary");
+        const busy = h("span", { className: "hint add-busy", role: "status" });  // (beside the button: what it is doing)
         // The repositories the saved key reaches, to pick by name (one: chosen already); the typed address where
         // GitHub gives no list, and always behind "Not in the list?".
         const list = async () => {
@@ -44173,7 +44251,7 @@ button.borrowed-update:hover { background: var(--panel); }
             : !repos ? "GitHub does not let this key list its repositories. Type the address of the library's repository (owner/repository):"
               : !repos.length ? "This key reaches no repository yet. Type the address of the library's repository (owner/repository), or give the key access to it on GitHub:"
                 : (r.user ? `Signed in as ${r.user}. ` : "") + (repos.length === 1 ? (app ? "The tool may use one repository:" : "This key reaches one repository:") : "Which repository is the library?");
-          place.replaceChildren(pick.el, h("div", { className: "first-run-row" }, fetchIt));
+          place.replaceChildren(pick.el, h("div", { className: "first-run-row" }, fetchIt, busy));
           pick.focus();
         };
         const token = kit.keyField(async (key) => {
@@ -44204,9 +44282,12 @@ button.borrowed-update:hover { background: var(--panel); }
     }, "link-button");
     const el = h("div", { className: "add-library" },
       h("h3", { className: "add-library-part" }, "New library"),
-      h("div", { className: "first-run-row" }, h("label", {}, "Name ", name), create),
+      h("div", { className: "first-run-row" }, h("label", {}, "Name ", name)),
+      h("label", { className: "add-sync-tick" }, sync, " Back up to GitHub"), syncBox,
+      h("div", { className: "first-run-row" }, create),
       h("div", { className: "first-run-more" }, hub), form);
-    return { el, focus: () => { name.focus(); name.select(); }, github: () => { if (form.hidden) hub.click(); } };
+    return { el, focus: () => { name.focus(); name.select(); }, github: () => { if (form.hidden) hub.click(); },
+      synced: (called) => { if (called) name.value = called; sync.checked = true; syncFields(); } };
   }
 
   // A first visit: the component alone on the page, under the mark and one line of welcome.
@@ -44236,6 +44317,13 @@ button.borrowed-update:hover { background: var(--panel); }
   async function fromGitHub() {
     if (welcomed && document.querySelector(".first-run")) return welcomed.github();
     (await add()).github();
+  }
+
+  // GitHub came back from a sign-in begun under "Back up to GitHub" of a new library: the component again, with the
+  // name that was typed and the box ticked, now with the repositories.
+  async function newSynced(follow) {
+    if (welcomed && document.querySelector(".first-run")) return welcomed.synced(follow && follow.name);
+    (await add()).synced(follow && follow.name);
   }
 
   // ---------------------------------------------------------------- trust, asked once
@@ -44512,7 +44600,7 @@ button.borrowed-update:hover { background: var(--panel); }
     } catch (error) { borrowed = borrowed || null; }
   }
 
-  window.SlideShared = { welcome, add, fromGitHub, at, tabs, backup: setBackup, copyEntry, copySlides, compareEntry, stateOf, checker, badge, talkBadge, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
+  window.SlideShared = { welcome, add, fromGitHub, newSynced, at, tabs, backup: setBackup, copyEntry, copySlides, compareEntry, stateOf, checker, badge, talkBadge, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
 })();
 // tab.js: the library page's one tab component (ROADMAP 0.3.8, Benjamin 2026-12-04). Presentations, Slides,
 // Layouts and Themes are each one spec given to define(); this file owns what they share:

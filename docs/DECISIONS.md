@@ -3985,3 +3985,19 @@ it showed anything, and what it then showed could be under the fold on a phone. 
 line ("Opening GitHub…"), comes into view, and is replaced by the sign-in or the repositories when they have come;
 the button is off while it waits (no second press closing it again) and says open/closed to a screen reader. If the
 parts cannot be fetched the half closes and the error is shown as before.
+
+## 2026-12-30: A new library can be backed up to GitHub from the start; Add library says what it is doing
+
+Benjamin, on the Add a library dialog: "I want a sync to GitHub checkbox/toggle here. Show fields required for GitHub
+sync while it is checked", and of the Add library button: "I meant instant feedback for this button".
+
+- Under the name, a tick "Back up to GitHub". Ticked, what the backup needs shows under it, from the Back up dialog's
+  own parts (core/backup.js): Sign in with GitHub where the tool offers it (the name typed is kept over the trip to
+  GitHub and back, the box ticked again), else the key field; then the repositories the person may write to, the
+  one named like the library chosen, with New repository (GitHub's page, a new tab), Refresh, and Not listed? Choose
+  repositories on GitHub. Create library then makes the library and hands the chosen repository to the Back up
+  dialog, which looks at it and sends (so a repository that is not empty is still asked about, and a conflict is
+  shown as before). Ticked with no repository chosen, Create makes nothing and says why.
+- Add library (a library from GitHub) and Create library change their words at once ("Adding…", "Creating…") and are
+  off while they work; Add library says beside itself what it fetches. The passing message it used to show lay
+  behind the dialog, so nothing was seen.

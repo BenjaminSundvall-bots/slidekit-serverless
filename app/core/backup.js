@@ -145,7 +145,7 @@ window.SlideBackup = (() => {
   const OFFLINE = "GitHub could not be reached: this device seems to be offline. Nothing was changed; try again when it is connected.";
 
   /** The dialog. `name`, `path`: the open library's (asked of the server without them). `done(backed)`: it closed. */
-  async function open({ name = "", path = "", done = null } = {}) {
+  async function open({ name = "", path = "", done = null, repo: wanted = "" } = {}) {
     core.load("/core/backup.css");
     if (document.querySelector("dialog.bk-ask")) return;
     if (!path) {
@@ -352,7 +352,8 @@ window.SlideBackup = (() => {
     // Closing is the cross in the corner; the dialog's own button shows only as "Done", when the backup is made.
     if (dialog) dialog.append(h("button", { type: "button", className: "bk-x", title: "Close", ariaLabel: "Close", onclick: () => close() }, "×"));
     close = () => { if (dialog && dialog.open) dialog.querySelector(".core-ask-choices > button[type=submit]").click(); };
-    if (s.app) listed(); else draw();
+    // (`repo`: the repository was chosen already, where the library was made: looked at and sent to at once)
+    if (wanted && hub.saved) picked(wanted); else if (s.app) listed(); else draw();
     if (s.stage === "have" || s.stage === "start") body.querySelector("button")?.focus();
     else if (kept().place && kept().key) field.focus();
     else (body.querySelector(".bk-step:not(.done) a.button") || field).focus();

@@ -616,3 +616,12 @@ button.borrowed-update:hover { background: var(--panel); }
 .borrowed-filter.on { border-color: var(--accent); color: var(--ui-accent-text); }
 .borrowed-tools .link-button { font-size: var(--ui-size-label); }
 @media (max-width: 640px) { td .borrowed { display: flex; margin-left: 0; } }
+
+/* A new library backed up to GitHub from the start: the tick under the name, and what the backup needs under the tick. */
+.add-sync-tick { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control); margin-top: var(--ui-space-2); cursor: pointer; }
+.add-sync-tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--ui-accent); }
+.add-sync { margin: var(--ui-space-1) 0 var(--ui-space-2); padding: var(--ui-space-3); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); }
+.add-sync .first-run-row { margin: var(--ui-space-2) 0 0; }
+.add-sync-more { margin-top: var(--ui-space-2) !important; }
+.add-sync a { color: inherit; }
+.add-busy { flex: 1 1 200px; }

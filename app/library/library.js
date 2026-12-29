@@ -1719,6 +1719,7 @@
       if (!follow) return null;
       if (follow.then === "backup") return core.backUp({ done: () => backUp() });
       if (follow.then === "add") return window.SlideShared.fromGitHub();
+      if (follow.then === "new") return window.SlideShared.newSynced(follow);
       return post("/api/sync/now", {}).catch(() => null).then(() => backUp());
     }).catch((error) => toast(["Signing in did not work: " + error.message], true));
   }
