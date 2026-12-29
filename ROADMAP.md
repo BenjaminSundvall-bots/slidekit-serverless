@@ -613,3 +613,68 @@ working name and the MIT licence.
 - A wider family of sister tools on the same format.
 - Possibly a document editor for people coming from Word or Google Docs, as a separate product on
   the same format and parts.
+
+## After 1.0: a researcher's suite *(an idea, not planned; ask Benjamin before implementing any of it)*
+
+From Benjamin, 2026-12-29. The slide tool as one of several small apps for a researcher's work, bundled as
+Google's and Microsoft's are, on the same foundation: plain files in a git repository, edited in a browser,
+kept in step with GitHub, pieces reused by id. What would make it a suite and not a bundle is that the
+pieces are shared: a figure made once is in the slide, on the page and in the paper, and a correction
+reaches all three; one list of references serves everything that cites. Nothing here starts before the
+slide tool has been used for real talks and 1.0 is out.
+
+In the order they would be built:
+
+1. **References, as a layer every app shares.** The editor cites already (Cite, Manage references…); this
+   makes the library's references a thing of their own: one plain file in the library, a reference added
+   by its DOI or a pasted BibTeX entry, found and cited from a slide, a page or a paper. Not a replacement
+   for Zotero (its capture from the browser and its handling of PDFs are years of work): a library can
+   import from Zotero or follow a Zotero collection, for people who keep theirs there.
+2. **Project pages.** The page a paper gets nowadays: a readable account of the work for a wider audience
+   with links to the paper, the code and the data. It is HTML and CSS, which the tool already edits,
+   themes and exports; the library is on GitHub already, so GitHub Pages can show it. Slides, figures and
+   references are used as they are, and the talk itself can be shown on the page.
+3. **Papers in LaTeX**, last, and thin first. An editor for the `.tex` files of a library, citing from the
+   shared references and using the library's figures. What compiles them is the open question, since a
+   page in a browser cannot run a program installed on the computer:
+   - *The person's own LaTeX.* The library is a folder on the computer (pick-a-folder, below) and the
+     person runs `latexmk -pvc` there, or a small helper does; the tool shows the PDF as it changes.
+     Needs a computer with LaTeX and a browser that can open a folder (Chrome and Edge today): no phone.
+   - *GitHub compiles it.* A workflow in the library's repository builds the PDF at every push; the tool
+     shows the result. Works from any device and needs nothing installed; a minute or so behind.
+   - *In the browser.* A LaTeX engine compiled for the browser. Possible, but a large download, a slow
+     first run, and missing packages are a constant source of failures.
+   - *Elsewhere.* The repository is a git repository: Overleaf can follow it. The tool edits and cites;
+     Overleaf compiles.
+   Not attempted: Overleaf's live editing by several people at once, which needs a server.
+
+### The structural question: one library for everything, or one per project
+
+Benjamin wants slides (and later figures and references) shared between everything he does, not tied to one
+project. A presentation uses a slide by its id, which works inside one library; between libraries a slide
+is copied with a note of its origin, and the copy is told when the original changes (Shared Libraries,
+above). So the two ways are:
+
+- **One personal library for everything.** Reuse is exact and instant: one file, shown wherever it is
+  used. One repository to back up. The costs: every device holds everything (a phone too, and a browser's
+  storage has a limit); the history is one stream for all projects (to be eased by showing a
+  presentation's or a folder's own history); and nothing smaller than the whole library can be shared
+  with someone else.
+- **One library per project, with sharing between libraries.** Each repository is small, has its own
+  history and its own collaborators. The cost is that sharing is never exact: a slide used in two
+  projects is two copies kept in step by asking ("Update available"), changes made on both sides have to
+  be reconciled by a person, and a slide's "used in" stops at the library's edge.
+
+Recommended (Claude, 2026-12-29), for Benjamin to decide: **the personal library is the home, and a project
+gets a library of its own only when other people work in it.** Everything one person makes lives in one
+library, organised by folders, so reuse stays exact. When a project is shared, its presentations and the
+slides they use are sent out as a library of their own ("Share as its own library…"), which keeps the
+origin of each slide, so that the personal library and the project's follow each other by the mechanism
+that exists. What this needs, whichever way is chosen:
+
+- A library that holds more than slides: `figures/`, `references`, later `pages/` and `papers/` beside
+  `slides/` and `presentations/`, each with an id as slides have. The format should leave room for this
+  before 1.0 even if nothing uses it (the library page of 2026-12-29 has sections; more sections fit).
+- History by presentation or folder, so one library's single history reads as several.
+- A device that does not hold everything: pictures and videos fetched when first shown, for phones.
+- "Share as its own library…" and its reverse, taking a project's library back into the personal one.
