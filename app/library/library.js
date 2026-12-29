@@ -1580,8 +1580,21 @@
   if (window.visualViewport) { window.visualViewport.addEventListener("resize", keyboardUp); window.visualViewport.addEventListener("scroll", keyboardUp); }
   document.addEventListener("focusin", keyboardUp);
   document.addEventListener("focusout", () => setTimeout(keyboardUp, 0));
-  window.SlideLibraryPage = { toast, ask, reload: () => load(), redraw: () => render(), showSlides: (change) => { searchEl.value = ""; scoped = false; view = { ...filters.blank(), ...change }; tabs.show("slides"); }, button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
+  window.SlideLibraryPage = { toast, ask, reload: () => load(), switched, redraw: () => render(), showSlides: (change) => { searchEl.value = ""; scoped = false; view = { ...filters.blank(), ...change }; tabs.show("slides"); }, button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
 
+  // Another library was opened from its tab: everything this page holds of the old one is let go and read again,
+  // the page itself staying (no reload, so nothing flashes). What cannot be read again in place reloads the page.
+  async function switched() {
+    try {
+      open = ""; searchEl.value = ""; scoped = false; view = { ...filters.blank() };
+      themeCards = null;
+      if (window.SlideLooks && window.SlideLooks.forget) window.SlideLooks.forget();
+      history.replaceState(null, "", location.pathname + "#" + tabs.now());
+      await load();
+      startStrip(true);
+      tabs.show(tabs.now());
+    } catch (error) { location.reload(); }
+  }
   async function load() {
     try {
       const answer = await get("/api/presentations");

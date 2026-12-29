@@ -3817,3 +3817,16 @@ Rejected: keeping the two rows of chips (his note: they are noise at rest, and a
 Benjamin: "rename it to slidekit everywhere (i might need to rename it again later though...)". The name people read is `SlideCore.product` in `app/core/core.js` for the pages and `S.PRODUCT` in `app/server/server.js` for what the worker writes (a new library's README.md, an export's generator line, the commit that starts an empty repository on GitHub, messages); the comment at the first lists the few files that hold the name as written text (`index.html`, `404.html`, `app/library/index.html`, README.md, `docs/manual/`, the skill's prose). The next rename is those two constants and that list. Existing libraries are not touched.
 
 Deliberately not renamed, because each is stored or wired and a rename would lose data or break a link: the keys in the browser's storage (`slide-deck-notices`, `slide-deck-owed`, `slide-deck-start`), its file stores and caches (`slide-deck/…`, `slide-deck-tool-…`), message and channel names (`slide-deck:warm`, `slide-deck-looks`), window names, `~/.config/slide-deck` and `SLIDE_DECK_*`, the command, package and skill names, the marker line the tool writes in a library's `.gitignore` (it is searched for), the author git falls back to (`slide-deck@localhost`), the repository, the GitHub App and the Worker. The file format keeps its name ("the slide-deck format", `format/SPEC.md`): that one is Benjamin's to decide apart from the product. The examples (`slides/`, `presentations/`: "slide-deck: a tutorial") are his own content and are changed in his library. Python (`app/backend`, the checks' reference) still writes "slide-deck" where the browser version writes the constant; `tests/server/diff.mjs` makes those phrases alike before comparing. Old entries here and in CHANGELOG.md keep the name they were written with. Claude, for Benjamin.
+
+## 2026-12-29: The backup dialog's words; library tabs keep their order and switch in place
+
+Benjamin, on the backup dialog: the signed-in name is a link to the account on GitHub; the words are the ones
+people know ("Back up", "New repository", "Refresh", "Missing a repository? Manage access on GitHub", "Choose a
+repository:"); closing is a cross in the corner, and the dialog's own button shows only as "Done".
+
+On the library tabs: a tab stays where it is when another library is opened (the open one used to come first).
+The order is the person's, kept in this browser (`library:tabs`): a tab is dragged to another place, or moved with
+"Move tab left / right" in its menu (touch, keyboard). Opening another library no longer reloads the page: the
+tabs are marked at once and the lists are read again in place (`SlideLibraryPage.switched`). Every library's tab
+shows its own state in colour, not only the open one: a library whose versions are all on GitHub, as its own git
+knows it, has the green cloud with a tick.

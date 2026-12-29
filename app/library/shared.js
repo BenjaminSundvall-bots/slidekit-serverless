@@ -81,7 +81,7 @@
           const r = await get("/api/github/repos").catch((error) => ({ fatal: true, problem: error.message }));
           if (r.fatal && r.refused === 401) { said.textContent = "GitHub did not accept the key: it is wrong, or it has expired. Paste another."; tokenRow.hidden = false; token.focus(); return; }
           const repos = r.fatal ? null : r.repos, app = r.kind === "app" && signin;
-          const onGitHub = app ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => kit.choose(signin, follow) } : null;
+          const onGitHub = app ? { label: "Missing a repository? Manage access on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => kit.choose(signin, follow) } : null;
           if (app && repos && !repos.length) {  // (signed in, and the tool may use nothing yet)
             pick = null;
             said.textContent = `Signed in as ${r.user}. You have not let the tool use a repository yet:`;
@@ -177,7 +177,11 @@
     try {
       if (!(await trustAsked(library.path, library, library.from))) return again();
       await post("/api/libraries/open", { path: library.path });
-      again();
+      // (The page stays: its tabs are marked at once and its lists are read again, with no reload in between.)
+      const p = page();
+      if (!p || !p.switched) return again();
+      here = library.path; backup = null; drawTabs();
+      await p.switched();
     } catch (error) { say("Could not open it: " + error.message, true); }
   }
   // The library's menu, from its tab: first how its backup stands and what to do about it (the page's words and
@@ -199,6 +203,7 @@
           } }, "-"] : []),
       { label: beside ? "Hide the library beside this one" : "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
       "-",
+      ...(here && moves(here.path).length ? [...moves(here.path), "-"] : []),
       { label: "Add a library…", tip: "A new library on this device, or one that is on GitHub", run: add },
       ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library off this device. One that is on GitHub stays there; one that is only here is asked about twice",
         sub: removable.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : "only here"), run: () => remove(l) })) }] : []),
@@ -234,14 +239,32 @@
   const icon = (name, className) => { const el = h("span", { className: "ic" + (className ? " " + className : ""), ariaHidden: "true" }); el.innerHTML = window.SlideIcons.svg(name, 16); return el; };
   const kept = (l) => (isOpen(l) && backup ? backup
     : l.from ? (l.ahead > 0 ? { mark: "cloud-up", words: `On GitHub (${l.from}); ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet`, tip: `backed up to ${l.from} on GitHub · ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet` }
-      : { mark: "cloud", words: `On GitHub: ${l.from}`, tip: `backed up to ${l.from} on GitHub` })
+      : { mark: "cloud-ok", words: `Backed up to ${l.from}`, tip: `backed up to ${l.from} on GitHub` })
       : { mark: "device", words: "On this device only", tip: "on this device only" });
   const TAGS = { "read only": "You can read, present and copy from this library, not change it: GitHub does not let your key write to its repository",
     "not trusted": "Its slides are shown without their code. The library's menu has Trust this library…", shared: "A library you added from GitHub and may change" };
+  // The tabs keep the order the person gave them (this browser remembers it): opening a library does not move its
+  // tab, and a new one goes last. A tab is dragged to another place, or moved from its menu (touch, keyboard).
+  const orderKept = () => { const o = local.get("library:tabs", []); return Array.isArray(o) ? o.filter((p) => typeof p === "string") : []; };
+  function ordered(list) {
+    const order = orderKept(), paths = list.map((l) => l.path);
+    const full = [...order.filter((p) => paths.includes(p)), ...paths.filter((p) => !order.includes(p))];
+    if (full.join("\n") !== order.join("\n")) local.set("library:tabs", full);
+    return [...list].sort((a, b) => full.indexOf(a.path) - full.indexOf(b.path));
+  }
+  function moveTab(path, to) { // `to`: its new place among the tabs
+    const order = orderKept(), from = order.indexOf(path);
+    if (from < 0 || to < 0 || to >= order.length || to === from) return;
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    local.set("library:tabs", order);
+    drawTabs();
+  }
+  const moves = (path) => { const order = orderKept(), k = order.indexOf(path);
+    return order.length < 2 || k < 0 ? [] : [{ label: "Move tab left", enabled: k > 0, run: () => moveTab(path, k - 1) }, { label: "Move tab right", enabled: k < order.length - 1, run: () => moveTab(path, k + 1) }]; };
   function drawTabs() {
     const host = document.getElementById("lib-tabs");
     if (!host || !whereNow) return;
-    const list = known.some(isOpen) ? known : [{ path: here, name: whereNow.name, own: true, from: "", tag: (whereNow.shared || {}).tag || "" }, ...known.filter((l) => l.path !== here)];
+    const list = ordered(known.some(isOpen) ? known : [{ path: here, name: whereNow.name, own: true, from: "", tag: (whereNow.shared || {}).tag || "" }, ...known.filter((l) => l.path !== here)]);
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.path : null;
     const strip = h("div", { className: "lib-tablist", role: "tablist", ariaLabel: "Libraries on this device" }, ...list.map((l) => {
       const on = isOpen(l), state = kept(l), tag = l.tag || "";
@@ -254,6 +277,10 @@
         tag ? icon(/read only/.test(tag) ? "lock" : "shield", "lib-tag") : null,
         on ? h("span", { className: "library-caret", ariaHidden: "true" }, "▾") : null);
       b.dataset.path = l.path;
+      b.draggable = true;
+      b.addEventListener("dragstart", (event) => { event.dataTransfer.setData("text/x-library-tab", l.path); event.dataTransfer.effectAllowed = "move"; });
+      b.addEventListener("dragover", (event) => { if ([...event.dataTransfer.types].includes("text/x-library-tab")) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } });
+      b.addEventListener("drop", (event) => { const moved = event.dataTransfer.getData("text/x-library-tab"); if (!moved) return; event.preventDefault(); moveTab(moved, orderKept().indexOf(l.path)); });
       b.dataset.state = state.attention ? "attention" : state.mark;
       if (on) { b.setAttribute("aria-haspopup", "menu"); b.addEventListener("click", () => menu(b)); }
       else {
@@ -261,7 +288,7 @@
         // (A right-click, or a long press with a finger: this library's own short menu.)
         b.addEventListener("contextmenu", (event) => {
           event.preventDefault();
-          window.SlideMenu.open(null, [{ heading: state.words + (tag ? ` · ${tag}` : "") }, { label: "Open", run: () => open(l) }, "-",
+          window.SlideMenu.open(null, [{ heading: state.words + (tag ? ` · ${tag}` : "") }, { label: "Open", run: () => open(l) }, ...moves(l.path), "-",
             { label: "Remove from this device…", tip: "Take it off this device. One that is on GitHub stays there; one that is only here is asked about twice", run: () => remove(l) }],
           { at: { x: event.clientX, y: event.clientY }, gap: 4, label: `The library ${l.name}`, focus: true });
         });

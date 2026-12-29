@@ -57,3 +57,11 @@
 .bk-or { margin: var(--ui-space-4) 0 var(--ui-space-2); border: 0; border-top: var(--ui-line-width) solid var(--ui-line); }
 .bk-where { margin: var(--ui-space-3) 0 0; font-size: var(--ui-size-body); }
 .bk-ways { margin-top: var(--ui-space-3); font-size: var(--ui-size-label); }
+
+/* Closing: a cross in the corner. The dialog's own button is seen only when it says Done. */
+dialog.bk-ask { position: relative; }
+.bk-x { position: absolute; top: var(--ui-space-2); right: var(--ui-space-2); width: var(--ui-control); height: var(--ui-control); border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-text-soft); font: inherit; font-size: var(--ui-size-title); line-height: 1; cursor: pointer; }
+.bk-x:hover { background: var(--ui-hover); color: var(--ui-text); }
+dialog.bk-ask .core-ask-choices > button[type=submit]:not(.primary) { display: none; }
+dialog.bk-ask h2 { padding-right: var(--ui-control); }
+.bk-signed a { color: inherit; }

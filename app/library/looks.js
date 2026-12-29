@@ -155,5 +155,5 @@
     new BroadcastChannel("slide-deck-looks").onmessage = () => { if (host && !host.hidden) show(kind, host); };
   } catch (error) { /* no channel: the tab shows the change when it is opened again */ }
 
-  window.SlideLooks = { show, filter, found, make, actions };
+  window.SlideLooks = { show, filter, found, make, actions, forget: () => { looks = null; picked = null; } };
 })();

@@ -163,7 +163,7 @@ window.SlideBackup = (() => {
     //        where (signed in, nothing chosen yet) | choose | confirm | sending | done | failed
     // `app`: the access is a sign-in (then no key is asked for); `steps`: the three steps of the key way are shown.
     const byApp = hub.saved && hub.kind === "app", haveKey = hub.saved && !byApp;
-    const s = { stage: byApp ? "listing" : haveKey && !kept().fresh ? "have" : signin && !haveKey && !kept().usekey ? "start" : "paste", app: byApp, signed: byApp ? hub.name || hub.login : "", ending: hub.ending,
+    const s = { stage: byApp ? "listing" : haveKey && !kept().fresh ? "have" : signin && !haveKey && !kept().usekey ? "start" : "paste", app: byApp, signed: byApp ? hub.name || hub.login : "", login: byApp ? hub.login : "", ending: hub.ending,
       said: hub.signed_out && signin ? "Signed out of GitHub: sign in again." : "", bad: false, list: null, more: false, picked: "", pick: null, progress: "", conflict: false };
     s.steps = s.stage === "paste";
     const follow = { then: "backup" };
@@ -192,22 +192,22 @@ window.SlideBackup = (() => {
           step(1, made, "Create a private repository", placeLink("Create on GitHub", !made)),
           step(2, false, "Give this tool access to it", button("Choose on GitHub", "Opens GitHub's page where you say which repositories the tool may use, then comes back here", () => choose(signin, follow), "button" + (made ? " primary" : "")),
             h("p", { className: "hint" }, "Pick Only select repositories, then the one you made."))),
-          h("div", { className: "bk-row" }, button("Check again", "Ask GitHub again which repositories the tool may use", () => listed(), "link-button"))];
+          h("div", { className: "bk-row" }, button("Refresh", "Ask GitHub again which repositories the tool may use", () => listed(), "link-button"))];
       }
       if (s.stage === "none") {
         return [bad(NONE), h("div", { className: "bk-row" }, keyLink(true), placeLink("Create a repository first", false)),
           h("label", { className: "bk-field" }, "Then paste the new key ", field),
-          h("div", { className: "bk-row" }, button("Check again", "If you changed the key on GitHub instead: ask again what it can write to", () => listed(), "link-button"),
+          h("div", { className: "bk-row" }, button("Refresh", "If you changed the key on GitHub instead: ask again what it can write to", () => listed(), "link-button"),
             link("Your keys on GitHub", KEYS_URL, "bk-link", "Which repositories a key covers, when it runs out"))];
       }
       if (s.stage === "choose") {
         const go = () => picked(s.pick.value());
         s.pick = chooser({ repos: s.list, more: s.more, prefer: repo, want: "empty", enter: go, typed: !(s.app && s.list),
-          other: s.app && signin ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) } : null });
-        return [h("p", {}, s.list ? `Which repository should hold ${called}?` : `GitHub does not let ${s.app ? "the tool" : "this key"} list its repositories. Type the address of the one you made (owner/repository):`),
+          other: s.app && signin ? { label: "Missing a repository? Manage access on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) } : null });
+        return [h("p", {}, s.list ? "Choose a repository:" : `GitHub does not let ${s.app ? "the tool" : "this key"} list its repositories. Type the address of the one you made (owner/repository):`),
           s.said ? bad(s.said) : null, s.pick.el,
-          h("div", { className: "bk-row" }, button("Back up here", `Send ${called} to the chosen repository and keep the two in step`, go, "button primary"),
-            placeLink(s.list ? "Create another on GitHub" : "Create a repository on GitHub", false), s.list ? button("Check again", "Ask GitHub again: a repository made just now is in the list then", () => listed(), "link-button") : null)];
+          h("div", { className: "bk-row" }, button("Back up", `Send ${called} to the chosen repository and keep the two in step`, go, "button primary"),
+            placeLink("New repository", false), s.list ? button("Refresh", "Ask GitHub again: a repository made just now is in the list then", () => listed(), "link-button") : null)];
       }
       if (s.stage === "confirm") {
         return [h("p", {}, h("b", {}, s.picked), " already has files. Your library will be joined with them: nothing is deleted on either side, and where both hold the same file you are asked which one to keep."),
@@ -251,7 +251,7 @@ window.SlideBackup = (() => {
           signin && !signed ? button("Sign in with GitHub instead", "", () => { keep({ usekey: false }); s.steps = false; s.stage = "start"; s.said = ""; draw(); }, "link-button") : null].filter(Boolean);
         parts.push(...tail(), ways.length ? h("div", { className: "bk-row bk-ways" }, ...ways) : null);
       } else {
-        if (s.signed) parts.push(h("p", { className: "bk-signed" }, h("span", { className: "bk-mark done", ariaHidden: "true" }, "✓"), ` Signed in as ${s.signed}`));
+        if (s.signed) parts.push(h("p", { className: "bk-signed" }, h("span", { className: "bk-mark done", ariaHidden: "true" }, "✓"), h("span", {}, "Signed in as ", s.login ? link(s.signed, "https://github.com/" + encodeURIComponent(s.login), "", "Opens this account on GitHub") : s.signed)));
         parts.push(...tail());
       }
       body.replaceChildren(...parts.filter(Boolean));
@@ -349,6 +349,8 @@ window.SlideBackup = (() => {
     const asked = core.ask({ title: `Back up ${called} to GitHub`, className: "bk-ask", notice: true, action: "Close",
       text: [body] });
     dialog = document.querySelector("dialog.bk-ask");
+    // Closing is the cross in the corner; the dialog's own button shows only as "Done", when the backup is made.
+    if (dialog) dialog.append(h("button", { type: "button", className: "bk-x", title: "Close", ariaLabel: "Close", onclick: () => close() }, "×"));
     close = () => { if (dialog && dialog.open) dialog.querySelector(".core-ask-choices > button[type=submit]").click(); };
     if (s.app) listed(); else draw();
     if (s.stage === "have" || s.stage === "start") body.querySelector("button")?.focus();
