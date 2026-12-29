@@ -4,20 +4,28 @@ Part of [the manual](README.md).
 
 *`./slide …` on this page is the command line of a clone of the tool, written since 2026-12-26 as `python3 -B app/cli/main.py slide …`; the tool in the browser has no command line.*
 
-The library page (the page the tool opens on) has four tabs. **Presentations** is a list of the presentations, one line each: title,
+The library page (the page the tool opens on) is laid out as a file manager. On a computer the sections
+(Presentations, Slides, Layouts, Themes) are in the side bar under **+ New**; the search is at the top with Help,
+Version history, Preferences and your GitHub account at its right; your libraries are tabs under it. On a phone the
+sections are a bar at the bottom, one **+** floats above it, and ☰ at the top left holds the rest (what the list
+shows, Import presentation…, Fonts…, Version history…, Preferences…, Help, Send feedback…). Each library's tab has
+a small mark saying how it is backed up: a laptop (on this device only), a cloud with a tick (backed up to GitHub), a
+cloud with an arrow (versions waiting to be sent), a cloud with a warning (the backup needs you). The open tab's ▾
+opens the library's menu: its backup line and what to do about it first, then Show another library beside this one…,
+Add a library… and Remove from this device.
+
+**Presentations** is a list of the presentations, one line each: title,
 date, number of slides, sections, and when its slides last changed. A click on a column's
 heading sorts by it. One presentation is open at a time and shows its slides as small pictures under
-their sections' titles; View ▾ → "Pictures of slides" swaps the pictures for the slides' words. A
+their sections' titles; the button beside List | Grid (☰ on a phone) → "Pictures of slides" swaps the pictures for the slides' words. A
 presentation you are done with can be archived (Archive in its ⋯ menu, `./slide archive <presentation>`, or
-`"archived": true` in its presentation file): it leaves the list until View ▾ → "Archived presentations" is ticked,
-and its slides are still found by the search. Each line has Present (the presenter view) and Open
-(the editor; its title opens it too), and a ⋯ menu with Read, Present on this screen only (only the
+`"archived": true` in its presentation file): it leaves the list until "Archived presentations" is ticked in the same place,
+and its slides are still found by the search. Each line's title opens it in the editor, and its ⋯ menu has Open, Present (the presenter view), Read, Present on this screen only (only the
 presentation, in a new tab), Export… (HTML, PDF, PowerPoint or Beamer), the two kinds of Duplicate and Archive.
 A selected presentation's bar has Open, Present, Export…, Archive
-and Delete…. The tabs are
-Presentations, Slides, Layouts and Themes, with Fonts… beside them; the bar's New button makes what the tab lists (**New
-presentation…**, **New slide…**), **Import presentation…** brings in a PowerPoint or Beamer file, and
-View ▾ → "Other libraries…" shows your other libraries side by side with this one. The demo
+and Delete…. Fonts… is under the sections; **+ New** makes a presentation, a slide, a folder, a layout or a theme, and its
+**Import presentation…** brings in a PowerPoint or Beamer file. The open library's tab → "Show another library beside
+this one…" shows your other libraries side by side with this one. The demo
 library offers "Make my own library…".
 
 **Slides** is the library itself: every slide, whether a presentation shows it or

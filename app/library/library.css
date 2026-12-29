@@ -7,32 +7,103 @@
 body { margin: 0; background: var(--bg); color: var(--text); font: var(--ui-size-heading)/1.45 var(--ui-font); }
 /* The preference ui.scale: the whole page larger or smaller. */
 body { zoom: var(--ui-scale, 1); }
-header.top {
-  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--ui-space-4);
-  padding: var(--ui-space-3) 28px; background: color-mix(in srgb, var(--ui-bg) 94%, transparent); border-bottom: var(--ui-line-width) solid var(--line);
+/* ---------------------------------------------------------------- the frame (2026-12-29)
+   A file manager in the app's own look, as the editor's: white bars with a line, the list on the window's ground.
+   A computer: the side bar (the mark, + New, the sections, Fonts…) down the left, the search across the top with
+   Help, Version history, Preferences and the GitHub account at its right, the libraries as tabs under it, one line
+   of tools, the list. From 600 to 999 px the side bar is a rail, each section an icon over its word (the editor's
+   rail). A phone: ☰, the search and the account in one row, the tabs, the tools, the list, one + at the bottom
+   right and the sections in a bar at the bottom. One page: the same elements, placed by the width. */
+body { --side: 216px; --top: 56px; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: auto auto 1fr; min-height: calc(100vh / var(--ui-scale, 1)); }
+.ic { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.ic svg { display: block; fill: none; stroke: currentColor; stroke-width: var(--ui-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.side {
+  grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; align-self: start; z-index: 6; height: calc(100vh / var(--ui-scale, 1)); overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--ui-space-3); padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-4);
+  background: var(--panel); border-right: var(--ui-line-width) solid var(--line);
 }
-/* The tool's mark (a placeholder until 1.0, core/icons/). */
-header.top .logo { flex: none; display: block; width: 44px; height: 44px; margin-right: -6px; }
-/* One row (library audit item 3): the tabs, a wide search, New, Import (on Presentations), View ▾, then the History clock and the cog. */
-header.top { flex-wrap: nowrap; }
-#search { flex: 1 1 260px; min-width: 120px; max-width: 560px; margin-left: 12px; }
-.new-button, .import-button { flex: none; }
-.view-wrap { position: relative; flex: none; margin-left: auto; }
-.view-menu { position: absolute; right: 0; top: calc(100% + 6px); }
-.view-menu[hidden] { display: none; }
-.menu-check { display: flex; gap: 9px; align-items: center; font-size: var(--ui-size-body); cursor: pointer; white-space: nowrap; }
-.menu-check input { accent-color: var(--ui-accent-text); margin: 0; }
-#status { margin: 6px 0 0; color: var(--muted); font-size: var(--ui-size-label); display: flex; flex-wrap: wrap; gap: var(--ui-space-1) 14px; align-items: center; }
-#status:empty, #status:has(#count:empty):has(#where:empty) { display: none; }
-#count { color: var(--muted); font-size: var(--ui-size-label); }
+.side .logo { flex: none; display: block; width: 36px; height: 36px; margin: 0 0 var(--ui-space-1) var(--ui-space-1); }
+.side button.new-button { display: flex; align-items: center; gap: var(--ui-space-2); align-self: flex-start; min-height: 40px; padding: 0 var(--ui-space-4) 0 var(--ui-space-3); font-size: var(--ui-size-body);
+  background: var(--ui-accent-fill); border-color: transparent; box-shadow: 0 1px 3px var(--ui-shadow); }
+.side button.new-button:hover { border-color: transparent; background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-accent-fill); }
+.side button.new-button:active { background: var(--accent); }
+/* The sections: a list down the side bar; the one shown is filled, as every "on" thing. */
+.tabs { display: flex; flex-direction: column; gap: 2px; }
+.tabs button, .side-foot {
+  display: flex; align-items: center; gap: var(--ui-space-3); width: 100%; min-height: 36px; padding: 0 var(--ui-space-3); border-color: transparent; background: transparent;
+  color: var(--ui-text-soft); font-size: var(--ui-size-body); text-align: left;
+}
+.tabs button:hover, .side-foot:hover { background: var(--ui-hover); border-color: transparent; }
+.tabs button.on { color: var(--ui-on-ink); background: var(--ui-on-fill); font-weight: 700; }
+.tabs .side-extra { position: relative; margin-top: 17px; }
+.tabs .side-extra::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; border-top: var(--ui-line-width) solid var(--line); }
+.tab-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.side-foot { margin-top: auto; color: var(--muted); font-size: var(--ui-size-label); }
+
+header.top {
+  grid-column: 2 / -1; position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--top);
+  padding: 0 var(--ui-space-4) 0 var(--ui-space-6); background: var(--panel); border-bottom: var(--ui-line-width) solid var(--line);
+}
+.top-button { flex: none; display: none; place-items: center; width: 44px; height: 44px; padding: 0; border-color: transparent; background: transparent; color: var(--ui-text-soft); }
+.top-button:hover { background: var(--ui-hover); border-color: transparent; }
+/* The one search field: wide, with its glass; it searches what the section lists. */
+.search-box { flex: 1 1 auto; display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; max-width: 720px; height: 40px; padding: 0 var(--ui-space-3);
+  background: var(--ui-sunken); border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius-dialog); color: var(--muted); cursor: text; }
+.search-box:focus-within { background: var(--panel); border-color: var(--line); outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+#search { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--ui-size-body); outline: none; }
+#search::placeholder { color: var(--ui-faint); }
+.top-tools { flex: none; display: flex; align-items: center; margin-left: auto; }
+/* The GitHub account: a circle with the person's initial, or a person; a dot when it is signed out. */
+.account { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin-left: var(--ui-space-2); padding: 0; border-radius: var(--ui-round);
+  background: var(--ui-sunken); color: var(--ui-text-soft); }
+.account-initial { font-size: var(--ui-size-body); font-weight: 700; line-height: 1; }
+.account-dot { position: absolute; right: -1px; top: -1px; width: 10px; height: 10px; border-radius: var(--ui-round); background: var(--ui-warn); box-shadow: 0 0 0 2px var(--panel); }
+
+/* The libraries of this device, each a tab; the open one bold over an accent bar. A tab begins with how its library
+   is backed up (a cloud, or a device for one kept only here), and the open one's backup is said in words at the
+   row's end. */
+.lib-row { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-4); min-width: 0; padding: 0 var(--ui-space-6); border-bottom: var(--ui-line-width) solid var(--line); }
+.lib-row:has(#lib-tabs:empty):has(#where[hidden]) { display: none; }
+.lib-tabs { flex: 1 1 240px; display: flex; align-items: center; min-width: 0; }
+.lib-tablist { flex: 0 1 auto; display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.lib-tablist::-webkit-scrollbar { display: none; }
+.lib-tab, .lib-add { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--ui-space-3); border: 0; border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+  background: transparent; color: var(--muted); font-size: var(--ui-size-body); box-shadow: inset 0 -3px 0 transparent; }
+.lib-tab:hover, .lib-add:hover { background: var(--ui-hover); color: var(--text); }
+.lib-tab.on { color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+.lib-tab:focus-visible, .lib-add:focus-visible { outline-offset: -2px; }
+.lib-tab .library-name { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+.lib-state { color: var(--muted); }
+.lib-tab.on .lib-state { color: var(--ui-text-soft); }
+.lib-tab[data-state="cloud-ok"] .lib-state { color: var(--ui-ok); }
+.lib-tab[data-state="attention"] .lib-state { color: var(--ui-warn); }
+.lib-tag { color: var(--muted); }
+.lib-tag svg { width: 13px; height: 13px; }
+.library-caret { color: var(--muted); font-size: var(--ui-size-caption); font-weight: 400; }
+.lib-add { color: var(--muted); padding: 0 var(--ui-space-2); }
+#where { color: var(--muted); font-size: var(--ui-size-label); }
+.backup-offer { flex: 0 1 auto; min-width: 0; padding: var(--ui-space-2) 0; color: var(--muted); font-size: var(--ui-size-label); text-align: right; }
+.backup-offer a { color: inherit; }
+.backup-offer.attention { color: var(--ui-warn); }
+
+/* (A column, so that the row of ways to start a presentation stands above the line of tools on a computer and under the list on a phone.) */
+main { grid-column: 2; display: flex; flex-direction: column; min-width: 0; padding: var(--ui-space-2) var(--ui-space-6) 72px; }
+main > * { order: 3; }
+main > :is(.first-run, .start-strip) { order: 1; }
+main > .tool-line { order: 2; }
+/* The line of tools: the order, how many, and at the right what the list shows and List or Grid. */
+.tool-line { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 44px; margin: 0 0 var(--ui-space-1); }
+.tool-line > span:empty { display: none; }
+.tool-sort { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ui-control); margin-left: calc(-1 * var(--ui-space-2)); padding: 0 var(--ui-space-2); border-color: transparent; background: transparent; font-size: var(--ui-size-body); font-weight: 700; }
+.tool-sort:hover, .tool-options:hover { background: var(--ui-hover); border-color: transparent; }
+.tool-sort-arrow { color: var(--muted); font-weight: 400; }
+#count, .filter-count { min-width: 0; color: var(--muted); font-size: var(--ui-size-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#tool-view { display: flex; align-items: center; gap: var(--ui-space-1); margin-left: auto; }
+.tool-options { display: inline-grid; place-items: center; width: 32px; height: var(--ui-control); padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
+/* The one + of a phone (hidden wider, where + New is in the side bar). */
+.fab { display: none; }
 .other-close { margin-left: auto; padding: 2px 10px; font-size: var(--ui-size-heading); line-height: 1; }
 .other-none { color: var(--muted); font-size: var(--ui-size-body); }
-#search {
-  padding: var(--ui-space-2) var(--ui-space-3); font: inherit; color: inherit;
-  background: var(--panel); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius);
-}
-#search:focus, button:focus-visible, select:focus-visible, a:focus-visible, th:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-main { padding: var(--ui-space-2) 28px 60px; }
 button, .button, select {
   font: inherit; font-size: var(--ui-size-body); color: var(--text); background: var(--panel); border: var(--ui-line-width) solid var(--line);
   border-radius: var(--ui-radius); padding: 5px 11px; cursor: pointer; text-decoration: none; white-space: nowrap;
@@ -60,8 +131,9 @@ h2.part { margin: 22px 0 8px; font-size: var(--ui-size-body); font-weight: 700; 
 .first-run-more { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-6); align-items: center; margin-top: var(--ui-space-6); padding-top: var(--ui-space-4); border-top: var(--ui-line-width) solid var(--line); }
 .first-run-hub { margin-top: var(--ui-space-3); }
 /* A first visit shows the welcome alone: the tool's examples and the bar's lists wait for a library. */
-body.first-visit :is(#status, #talks, #found, #slides, #looks, header .tabs, #search, #new, #import, .view-wrap, .ui-history) { display: none; }
-.backup-offer { display: block; margin-top: var(--ui-space-1); color: var(--muted); }
+body.first-visit { display: block; }
+body.first-visit :is(#side, header.top, #libs, #tools, #talks, #found, #slides, #looks, #fab) { display: none; }
+body.first-visit main { padding-top: var(--ui-space-6); }
 .first-run a { color: inherit; }
 .empty code, #toast code { font: var(--ui-size-label) ui-monospace, Menlo, Consolas, monospace; color: var(--text); }
 
@@ -103,49 +175,50 @@ body.first-visit :is(#status, #talks, #found, #slides, #looks, header .tabs, #se
   .start-card .theme-swatch b { font-size: 14px; }
   .start-card .theme-swatch span { font-size: 9px; }
   .start-blank span { font-size: 30px; }
-  /* The tabs and Fonts… on one row that scrolls sideways, not two rows (the first presentation stays in view). */
-  header.top .tabs { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; min-width: 0; scrollbar-width: none; }
-  header.top .tabs button { flex: none; }
 }
 
-/* The list of talks: one line each, sorted by the column whose heading was clicked. */
+/* The list: one line each, as a file manager's. Wide, a table whose headings sort (Name, a column or two that fit
+   the section, when, ⋯); narrow, each line is the picture, the name, one grey line under it and ⋯ (.row-sub; below). */
 table.talks { width: 100%; border-collapse: collapse; }
 table.talks th {
-  padding: 7px 10px; text-align: left; font-size: var(--ui-size-label); font-weight: 700; color: var(--muted); border-bottom: var(--ui-line-width) solid var(--line);
+  padding: var(--ui-space-2) var(--ui-space-3); text-align: left; font-size: var(--ui-size-label); font-weight: 700; color: var(--muted); border-bottom: var(--ui-line-width) solid var(--line);
   cursor: pointer; user-select: none; white-space: nowrap;
 }
-table.talks th.sorted::after { content: " ▾"; }
-table.talks th.sorted.up::after { content: " ▴"; }
-table.talks td { padding: 9px 10px; border-bottom: var(--ui-line-width) solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
-tr.talk { cursor: pointer; }
-tr.talk:hover td, tr.talk.open td { background: var(--ui-sunken); }
-tr.talk .title { font-size: var(--ui-size-heading); font-weight: 700; }
+table.talks th.sorted { color: var(--text); }
+table.talks th.sorted::after { content: " ↓"; font-weight: 400; color: var(--muted); }
+table.talks th.sorted.up::after { content: " ↑"; }
+table.talks td { padding: var(--ui-space-2) var(--ui-space-3); border-bottom: var(--ui-line-width) solid var(--line); vertical-align: middle; font-size: var(--ui-size-label); color: var(--muted); font-variant-numeric: tabular-nums; }
+table.talks td.row-name { color: var(--text); }
+table.talks td.row-end { width: 1%; padding-left: 0; }
+tr.talk, tr.lib { cursor: pointer; }
+tr.talk:hover td, tr.talk.open td, tr.lib:hover td { background: var(--ui-hover); }
+.row-text { flex: 1 1 auto; min-width: 0; }
+.row-title { display: flex; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); flex-wrap: wrap; min-width: 0; }
+.row-title .mark, .row-title .borrowed, .row-title .export-latest { margin-left: 0; }
+.row-sub { display: none; color: var(--muted); font-size: var(--ui-size-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr.talk .title, tr.lib .title { min-width: 0; font-size: var(--ui-size-body); font-weight: 700; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
 tr.talk .title a { color: inherit; text-decoration: none; }
-tr.talk .title a:hover { color: var(--ui-accent-text); }
+tr.talk .title a:hover, tr.lib .title:hover { text-decoration: underline; }
 /* Slide 1's picture (library audit item 5): small at the row's start, large on a grid card. */
-.cover { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ui-sunken); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); box-shadow: 0 1px 3px var(--ui-shadow); }
+.cover { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ui-sunken); border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; } /* (a 4:3 slide's picture whole, in the middle) */
 .cover-words { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px 10px; text-align: center; color: var(--muted); font-size: var(--ui-size-label); line-height: 1.25; overflow: hidden; }
-.talk-main { display: flex; align-items: center; gap: var(--ui-space-1) 14px; flex-wrap: wrap; }
-.row-pic { flex: none; display: block; width: 80px; }
+.talk-main { display: flex; align-items: center; gap: var(--ui-space-3); min-width: 0; }
+.row-pic { flex: none; display: block; width: 72px; }
 .row-pic .cover-words { font-size: 9px; padding: 2px var(--ui-space-1); }
-.list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px var(--ui-space-4); flex-wrap: wrap; margin: 6px 0 4px; }
-.list-head h2.part { margin: 8px 0; }
-.list-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-left: auto; min-width: 0; max-width: 100%; }
-.sort-by select { min-width: 0; max-width: 100%; }
 table.talks td.when { white-space: nowrap; }
-table.talks td.when.not-opened { color: var(--muted); }
-.sort-by { color: var(--muted); font-size: var(--ui-size-body); display: flex; gap: 6px; align-items: center; min-width: 0; }
+/* List or Grid: two icons, the one in use filled. */
 .view-switch { display: inline-flex; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); overflow: hidden; }
-.view-switch button { display: inline-flex; gap: 6px; align-items: center; border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: var(--ui-space-1) 10px; }
+.view-switch button { display: inline-grid; place-items: center; width: 34px; height: calc(var(--ui-control) - 2px); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); }
+.view-switch button svg { display: block; fill: none; stroke: currentColor; stroke-width: var(--ui-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .view-switch button + button { border-left: var(--ui-line-width) solid var(--line); }
 .view-switch button[aria-pressed="true"] { background: var(--ui-on-fill); color: var(--ui-on-ink); }
 /* The grid: a card per presentation, about the size of the Start cards and larger where there is room. */
 .talk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px 18px; margin-top: 8px; }
 .talk-card { min-width: 0; cursor: pointer; }
 .card-pic { display: block; }
-.card-pic .cover { border-radius: var(--ui-radius); transition: box-shadow 0.12s; }
-.talk-card:hover .cover, .talk-card:focus-within .cover, .talk-card.open .cover { box-shadow: 0 0 0 2px var(--accent); border-color: transparent; }
+.card-pic .cover { border-radius: var(--ui-radius); transition: box-shadow var(--ui-quick); }
+.talk-card:hover .cover, .talk-card:focus-within .cover, .talk-card.open .cover { box-shadow: 0 0 0 2px var(--accent); }
 .card-foot { display: flex; gap: 6px; align-items: flex-start; margin-top: 8px; }
 .card-text { flex: 1; min-width: 0; }
 .card-title { display: block; font-weight: 700; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -153,21 +226,13 @@ table.talks td.when.not-opened { color: var(--muted); }
 .card-meta { color: var(--muted); font-size: var(--ui-size-label); }
 .talk-card .export-latest { margin-left: 0; }
 .talk-card.archived .card-title { color: var(--muted); }
-.talk-card .row-more { flex: none; padding: 2px 9px; font-weight: 700; background: transparent; border-color: transparent; }
-.talk-card .row-more:hover, .talk-card .row-more:focus-visible { border-color: var(--line); }
+/* A thing's ⋯: quiet at the line's or the card's end, always there. */
+.row-more { flex: none; display: inline-grid; place-items: center; min-width: 32px; min-height: var(--ui-control); padding: 0 var(--ui-space-2); font-weight: 700; letter-spacing: 0.05em; background: transparent; border-color: transparent; color: var(--muted); }
+.row-more:hover, .row-more:focus-visible, .row-more[aria-expanded="true"] { background: var(--ui-hover); border-color: transparent; color: var(--text); }
 .card-detail { grid-column: 1 / -1; padding: var(--ui-space-1) 14px 18px; background: var(--ui-sunken); border-radius: var(--ui-radius-dialog); }
-tr.talk .chapters { color: var(--muted); font-size: var(--ui-size-label); max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr.talk .chapters { max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 tr.talk.archived .title { color: var(--muted); }
-tr.talk .actions { display: flex; gap: 6px; justify-content: flex-end; }
-tr.talk .row-more { padding-left: 10px; padding-right: 10px; font-weight: 700; letter-spacing: 0.05em; }
-/* View ▾, a small form of checkboxes (its look: core/chrome.css --menu-*; a thing's ⋯ menu is core/menu.js's). */
-.view-menu {
-  position: absolute; z-index: 20; min-width: 230px; padding: var(--menu-pad); display: flex; flex-direction: column;
-  background: var(--menu-bg); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow);
-}
-.view-menu :is(button, .menu-check) { text-align: left; border-color: transparent; background: none; padding: var(--menu-row-pad); border-radius: var(--menu-row-radius); font-size: var(--ui-size-body); }
-.view-menu :is(button:hover, button:focus-visible, .menu-check:hover, .menu-check:focus-within) { background: var(--menu-row-hover); outline: none; }
-.view-menu hr { margin: var(--menu-sep-margin); border: 0; border-top: var(--menu-sep); }
+tr.talk .actions, tr.lib .actions { display: flex; justify-content: flex-end; }
 #where .make-own { margin-left: 6px; padding: 2px 10px; font: var(--ui-size-label) var(--ui-font); }
 tr.detail td { padding: 0 10px 22px; background: var(--ui-sunken); }
 .mark { margin-left: 8px; padding: 1px 6px; border-radius: var(--ui-radius); background: var(--ui-line); color: var(--text); font-size: var(--ui-size-caption); }
@@ -223,11 +288,12 @@ h3.chapter { margin: 18px 0 -6px; font-size: var(--ui-size-body); font-weight: 7
 .pickable:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 tr.pickable.selected td { background: var(--ui-picked); }
 tr.pickable.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+tr.pickable.selected .cover, tr.pickable.selected .lib-thumb { box-shadow: var(--ui-picked-ring); }
 .talk-card.selected .cover { box-shadow: var(--ui-picked-ring); border-color: transparent; }
 .talk-card.selected .card-foot { background: var(--ui-picked); border-radius: var(--ui-radius); }
 .picked-bar {
   /* (width: max-content: a fixed box at left 50% is otherwise only half the window wide before it wraps.) */
-  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; width: max-content; max-width: calc(100vw - 32px);
+  position: fixed; left: calc(50% + var(--side) / 2); bottom: 18px; transform: translateX(-50%); z-index: 15; width: max-content; max-width: calc(100vw - var(--side) - 32px);
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) 10px var(--ui-space-2) var(--ui-space-4);
   background: var(--ui-raised); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); box-shadow: 0 8px 30px var(--ui-shadow);
 }
@@ -238,10 +304,6 @@ tr.pickable.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 body.picking main { padding-bottom: 80px; }
 body.picking #toast { bottom: 84px; }
 
-/* The two tabs: the presentations, and the slide library. */
-.tabs { display: flex; gap: 2px; }
-.tabs button { font-size: var(--ui-size-heading); font-weight: 700; padding: 5px var(--ui-space-3); background: transparent; border-color: transparent; color: var(--muted); }
-.tabs button.on { color: var(--ui-on-ink); background: var(--ui-on-fill); border-color: transparent; }
 [hidden] { display: none !important; }
 
 /* No controls under every slide (library audit item 7): a ⋯ that shows on hover or focus, always by touch. */
@@ -250,10 +312,6 @@ body.picking #toast { bottom: 84px; }
   background: var(--ui-raised); box-shadow: 0 1px 4px var(--ui-shadow); transition: opacity 0.1s;
 }
 .slide:hover .card-more, .card-more:focus-visible, .card-more[aria-expanded="true"] { opacity: 1; }
-tr.lib .row-more { padding-left: 10px; padding-right: 10px; font-weight: 700; opacity: 0; }
-tr.lib:hover .row-more, tr.lib .row-more:focus-visible { opacity: 1; }
-tr.lib { cursor: pointer; }
-tr.lib:hover td { background: var(--ui-sunken); }
 .button.danger { background: var(--ui-danger-strong); border-color: var(--ui-danger-strong); color: var(--ui-danger-ink); font-weight: 700; }
 .library-ask p { margin: 0 0 8px; color: var(--text); }
 .library-ask .hint { color: var(--muted); font-size: var(--ui-size-caption); }
@@ -262,21 +320,18 @@ tr.lib:hover td { background: var(--ui-sunken); }
 .choose-one:hover, .choose-one:focus-visible { background: var(--ui-sunken); }
 .choose-one .cover { flex: none; width: 72px; }
 .choose-one .cover-words { font-size: 8px; }
-table.library td { padding: 6px 10px; }
-tr.lib .title { font-size: var(--ui-size-body); font-weight: 700; color: inherit; text-decoration: none; }
-tr.lib .title:hover { color: var(--ui-accent-text); }
-tr.lib .actions { display: flex; gap: 6px; justify-content: flex-end; }
 tr.lib.unused .lib-uses { color: var(--muted); font-style: italic; }
 .lib-uses { font-size: var(--ui-size-label); color: var(--muted); max-width: 46ch; }
 .lib-uses a { color: var(--text); text-decoration: none; }
 .lib-uses a:hover { color: var(--ui-accent-text); }
-.lib-pic { width: 96px; padding-right: 0; }
-.lib-thumb { display: block; width: 96px; height: 54px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: #000; }
-#where { color: var(--muted); font-size: var(--ui-size-label); }
+table.talks :is(td, th).lib-pic { width: 72px; padding-right: 0; }
+.lib-thumb { display: block; width: 72px; height: 40.5px; border-radius: var(--ui-radius-small); background: var(--ui-sunken); box-shadow: var(--ui-slide-pic); }
 /* The Slides tab (2026-12-28): the row of folders, the row of filters, then the slides. A chip is a small quiet
    button; the one that is on is filled as every "on" thing. Both rows stay one line: the folders scroll sideways
    where they do not fit (a phone), the filters wrap under each other only below the width of a phone's row. */
-.folder-row { display: flex; align-items: center; gap: var(--ui-space-1); margin: var(--ui-space-2) 0 var(--ui-space-1); padding: var(--ui-space-1) 0; overflow-x: auto; scrollbar-width: thin; }
+.folder-row, .filter-chips { display: flex; align-items: center; gap: var(--ui-space-1); padding: 3px 2px; overflow-x: auto; scrollbar-width: none; }
+.folder-row::-webkit-scrollbar, .filter-chips::-webkit-scrollbar { display: none; }
+.folder-row { margin: 0 -2px var(--ui-space-1); }
 .folder-chip, .filter-chip { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: calc(var(--ui-space-6) + var(--ui-space-1)); padding: 0 var(--ui-space-3); border-radius: var(--ui-round);
   background: transparent; color: var(--ui-text-soft); font-size: var(--ui-size-label); white-space: nowrap; }
 .folder-chip.on, .filter-chip.on { background: var(--ui-on-fill); border-color: var(--accent); color: var(--ui-on-ink); }
@@ -291,13 +346,13 @@ tr.lib.unused .lib-uses { color: var(--muted); font-style: italic; }
 /* A slide being dragged: the folders it can go to are ringed, the one under it filled. */
 body.dragging-slides .folder-chip:not([data-folder="*"]):not(.folder-add) { border-style: dashed; border-color: var(--ui-accent-text); }
 .folder-chip.drop { background: var(--ui-picked); }
-.slides-head { align-items: flex-start; flex-wrap: nowrap; margin: var(--ui-space-1) 0 var(--ui-space-3); }
-.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); min-width: 0; }
-.filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; }
+.filter-row { min-width: 0; margin: 0 -2px var(--ui-space-3); }
+.filter-chips { min-width: 0; }
+.filter-chips > .link-button { flex: none; margin-left: var(--ui-space-2); font-size: var(--ui-size-label); }
+.filter-chip.filter-clear { border-style: dashed; color: var(--muted); }
 .filter-chip-words { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
 .filter-chip-caret { color: var(--muted); font-size: var(--ui-size-caption); }
 .filter-chip.on .filter-chip-caret { color: inherit; }
-.filter-count { color: var(--muted); font-size: var(--ui-size-label); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .filter-count .link-button, .empty .link-button { font-size: inherit; }
 .lib-folder { display: flex; align-items: center; gap: var(--ui-space-1); margin-top: 2px; color: var(--muted); font-size: var(--ui-size-caption); }
 .lib-folder .fp-icon { width: auto; }
@@ -307,71 +362,104 @@ h2.part.dup-group .dup-keep { font-weight: 400; }
 .dup-list { margin: var(--ui-space-2) 0; padding-left: var(--ui-space-6); }
 .dup-list small { color: var(--muted); }
 [draggable="true"] { -webkit-user-drag: element; }
-/* A phone: the filters scroll sideways as the folders do, the count under them. */
-@media (max-width: 700px) {
-  .slides-head { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); }
-  .filter-row { flex-direction: column; align-items: stretch; gap: var(--ui-space-1); }
-  .filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: var(--ui-space-1); max-width: 100%; box-sizing: border-box; }
-  .folder-chip, .filter-chip, .folder-more { min-height: var(--ui-space-8); }
-  .slides-head .list-tools { justify-content: flex-start; margin-left: 0; }
-}
-
-/* ---------------------------------------------------------------- every size (5c)
-   The page follows the room it has (a container query on main, so the zoom of ui.scale counts):
-   below about 1100 px the tables become one card per row, and the slide pictures share the width. */
+/* ---------------------------------------------------------------- every size
+   The list follows the room it has (a container query on main, so the zoom of ui.scale and a library beside this
+   one count): under about 860 px the table is one line each, as a phone's file manager has them: the picture, the
+   name, one grey line, ⋯. */
 main { container: lib / inline-size; }
-.tabs { flex-wrap: wrap; }
-@media (max-width: 700px) {
-  header.top { position: static; padding: 10px var(--ui-space-4); gap: var(--ui-space-2) 10px; }
-  header.top .logo { display: none; } /* (it would take a row of its own above the tabs) */
-  main { padding: var(--ui-space-2) var(--ui-space-4) 60px; }
-  .tabs button { font-size: var(--ui-size-heading); padding: 5px 9px; }
-}
-/* Below about 1100 px New… and Import… say only that (the tab says what is new; Import presentation… beside New since
-   2026-12-09); below 1000 px the one row (still one at 1000: library-check) has no room for a wide search: the search,
-   New… and Import… take a row of their own under the tabs. */
-@media (max-width: 1100px) {
-  .new-button .wide, .import-button .wide { display: none; }
-}
-@media (max-width: 999px) {
-  header.top { flex-wrap: wrap; gap: var(--ui-space-2) 10px; }
-  #search { order: 5; flex: 1 1 160px; max-width: none; margin-left: 0; }
-  .new-button, .import-button { order: 6; }
-  header.top::after { content: ""; order: 4; flex-basis: 100%; height: 0; margin-bottom: -8px; } /* (the break before the second row, no gap of its own) */
-  /* (Shorter of room, as at 844 px with ui.scale 1.5, the tabs wrap onto a line of their own rather than run under View ▾.) */
-  header.top .tabs { min-width: min-content; }
-}
-@media (max-width: 900px) {
-  .tabs button { font-size: var(--ui-size-heading); padding: 5px 9px; }
-}
-/* (1200: the full table with Export and the latest copy's link, and 44 px touch buttons, needs about 1180 px.) */
-@container lib (max-width: 1200px) {
-  table.talks, table.talks tbody, table.library, table.library tbody { display: block; }
-  table.talks thead, table.library thead { display: none; }
-  tr.talk { display: grid; grid-template-columns: repeat(3, auto) minmax(0, 1fr); align-items: baseline; gap: 2px 14px; padding: 10px 6px; border-bottom: var(--ui-line-width) solid var(--line); }
-  tr.talk td { display: block; padding: 0; border: 0; color: var(--muted); font-size: var(--ui-size-label); }
-  tr.talk td:nth-child(1) { grid-column: 1 / -1; color: var(--text); font-size: inherit; }
-  tr.talk td:nth-child(2)::after { content: " slides"; }
-  tr.talk td:nth-child(3) { grid-column: 1 / -1; order: 5; }
-  tr.talk td:nth-child(3) .chapters { max-width: none; }
-  tr.talk td:nth-child(5) { grid-column: 1 / -1; order: 6; margin-top: 6px; }
-  tr.talk .actions, tr.lib .actions { justify-content: flex-start; flex-wrap: wrap; }
+@container lib (max-width: 860px) {
+  table.talks, table.talks tbody { display: block; }
+  table.talks thead { display: none; }
+  tr.talk, tr.lib { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 64px; padding: var(--ui-space-2) 0; border-bottom: var(--ui-line-width) solid var(--line); }
+  table.talks tr:is(.talk, .lib) td { display: block; width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+  table.talks tr:is(.talk, .lib) td.row-name { flex: 1 1 auto; min-width: 0; }
+  table.talks tr:is(.talk, .lib) td:is(.row-n, .row-sections, .when, .lib-uses) { display: none; }
+  table.talks tr td.lib-pic { flex: none; width: 72px; }
+  tr.talk:hover, tr.talk.open, tr.lib:hover { background: var(--ui-hover); }
+  tr.pickable.selected { background: var(--ui-picked); }
+  .row-sub { display: block; }
+  .row-title { flex-wrap: nowrap; }
+  .row-title .title { white-space: nowrap; }
+  .row-title > :is(.mark, .export-latest, .export-latest-pair), .lib-folder { display: none; }
+  .row-title > .borrowed { flex: none; }
   tr.detail { display: block; }
-  tr.detail td { display: block; padding: 0 6px 18px; }
+  tr.detail td { display: block; padding: 0 0 var(--ui-space-4); }
   .slides { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--ui-space-3); }
-  tr.lib { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); padding: 10px 0; border-bottom: var(--ui-line-width) solid var(--line); }
-  tr.lib td { display: block; padding: 0; border: 0; }
-  tr.lib td.lib-pic { grid-row: 1 / 3; }
-  tr.lib td:last-child { grid-column: 1 / -1; }
-  .lib-uses { max-width: none; }
 }
-/* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
+/* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px; a chip stays its size
+   to the eye and takes the touch of 44. */
 @media (any-pointer: coarse) {
-  button, .button, select, #search { min-height: 44px; }
-  tr.talk .row-more, .talk-card .row-more { min-width: 44px; }  .menu-check { min-height: 44px; }
+  button, .button, select { min-height: 44px; }
+  .row-more { min-width: 44px; }
   .button { display: inline-flex; align-items: center; }
-  .card-more, tr.lib .row-more { opacity: 1; }
-  .card-more { min-height: 44px; min-width: 44px; }
+  .card-more { min-height: 0; opacity: 1; }
+  .card-more::after { content: ""; position: absolute; inset: -8px; }
+  .view-switch button { position: relative; width: 44px; height: 36px; min-height: 0; }
+  .view-switch button::after { content: ""; position: absolute; inset: -4px 0; }
+  .tool-options, .lib-add { width: 44px; height: 44px; justify-content: center; }
+  .folder-chip, .filter-chip, .folder-more { position: relative; min-height: var(--ui-space-8); }
+  :is(.folder-chip, .filter-chip, .folder-more)::after { content: ""; position: absolute; inset: -6px 0; }
+  .folder-row, .filter-chips { padding-top: 6px; padding-bottom: 6px; }
+  .account { width: 36px; height: 36px; }
+  .account::after { content: ""; position: absolute; inset: -4px; }
+}
+/* From 600 to 999 px the side bar is a rail: + alone, each section an icon over its word, as the editor's rail. */
+@media (max-width: 999px) {
+  body { --side: 88px; }
+  .side { align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) 6px var(--ui-space-3); }
+  .side .logo { margin: var(--ui-space-1) 0; }
+  .side button.new-button { align-self: center; justify-content: center; width: 48px; height: 48px; padding: 0; }
+  .new-words { display: none; }
+  .tabs { width: 100%; }
+  .tabs button, .side-foot { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: var(--ui-space-1) 2px; font-size: var(--ui-size-caption); line-height: 1.2; text-align: center; }
+  .side-foot .tab-words { white-space: normal; }
+  header.top { padding: 0 var(--ui-space-3) 0 var(--ui-space-4); }
+  .lib-row { padding: 0 var(--ui-space-4); }
+  main { padding: var(--ui-space-2) var(--ui-space-4) 72px; }
+}
+/* A phone: one row at the top (☰, the search, the account), the sections in a bar at the bottom, one + above it. */
+@media (max-width: 599px) {
+  body { --side: 0px; --top: 52px; --foot: calc(60px + env(safe-area-inset-bottom, 0px)); display: block; padding-bottom: var(--foot); }
+  .side { display: contents; }
+  .side > :not(nav) { display: none !important; }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; flex-direction: row; gap: 0; width: auto; height: var(--foot); padding: 0 var(--ui-space-1) env(safe-area-inset-bottom, 0px);
+    background: var(--panel); border-top: var(--ui-line-width) solid var(--line); }
+  .tabs button { flex: 1 1 0; min-width: 0; min-height: 0; gap: 3px; padding: 0; border-radius: 0; color: var(--muted); }
+  .tabs button:hover { background: none; }
+  .tabs button .ic { width: 56px; height: 28px; border-radius: var(--ui-radius); }
+  .tabs button.on { background: none; color: var(--text); }
+  .tabs button.on .ic { background: var(--ui-on-fill); color: var(--ui-on-ink); }
+  .tabs .side-extra { display: none; }
+  header.top { padding: 0 var(--ui-space-2) 0 var(--ui-space-1); gap: var(--ui-space-1); }
+  .top-button { display: grid; }
+  .top-tools :is(.ui-help, .ui-history, .ui-cog) { display: none; }
+  .search-box { max-width: none; }
+  .account { margin: 0 var(--ui-space-1); }
+  .lib-row { padding: 0 var(--ui-space-2); }
+  .lib-tab, .lib-add { min-height: 44px; }
+  .backup-offer:not(.attention) { display: none; }
+  .backup-offer.attention { flex: 1 1 100%; padding: var(--ui-space-2); text-align: left; }
+  main { padding: 0 var(--ui-space-4) 96px; }
+  main > .start-strip { order: 5; margin-top: var(--ui-space-6); }
+  .tool-line { min-height: 48px; margin: 0; }
+  .tool-options, .count-more { display: none; }
+  .talk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); }
+  .slides, .slides.words-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome, .first-run { margin: var(--ui-space-4) 0; padding: var(--ui-space-6) var(--ui-space-4); }
+  .fab { position: fixed; right: var(--ui-space-4); bottom: calc(var(--foot) + var(--ui-space-4)); z-index: 11; display: grid; place-items: center; width: 56px; height: 56px; padding: 0;
+    border: 0; border-radius: var(--ui-radius-dialog); background: var(--ui-accent-fill); color: var(--ui-accent-ink); box-shadow: var(--ui-float); }
+  .fab:active { background: var(--accent); }
+  .fab:disabled { opacity: var(--ui-disabled); }
+  .fab svg { width: 28px; height: 28px; }
+  /* While the keyboard is up, and while things are selected (their bar takes the bottom), neither is in the way. */
+  body.keys-up :is(.tabs, .fab), body.picking .fab, body.no-talks .fab { display: none; }
+  body.keys-up { padding-bottom: 0; }
+  .picked-bar { left: 0; right: 0; bottom: 0; transform: none; z-index: 13; width: auto; max-width: none; min-height: var(--foot); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    padding: var(--ui-space-2) var(--ui-space-2) calc(var(--ui-space-2) + env(safe-area-inset-bottom, 0px)) var(--ui-space-3); border-width: var(--ui-line-width) 0 0; border-radius: 0; }
+  .picked-bar > * { flex: none; }
+  .picked-bar .picked-clear { order: -1; margin-left: calc(-1 * var(--ui-space-2)); }
+  #toast { bottom: calc(var(--foot) + 84px); }
+  body.picking #toast { bottom: calc(var(--foot) + var(--ui-space-3)); }
 }
 .export-latest { margin-left: 10px; font-size: var(--ui-size-caption); color: var(--muted); text-decoration: none; white-space: nowrap; }
 .export-latest:hover { color: var(--ui-accent-text); text-decoration: underline; }
@@ -379,11 +467,11 @@ main { container: lib / inline-size; }
 .export-latest-pair { white-space: nowrap; }
 
 /* Several libraries (library/libraries.js): another library beside the open one. */
-#libraries.on { border-color: var(--ui-accent-text); color: var(--ui-accent-text); }
 .badge { display: inline-block; padding: 1px var(--ui-space-2); border-radius: var(--ui-round); border: var(--ui-line-width) solid var(--accent); color: var(--ui-accent-text); font-size: var(--ui-size-caption); }
-body.side-by-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); grid-template-rows: auto 1fr; }
-body.side-by-side > header.top { grid-column: 1 / -1; }
-#other { padding: var(--ui-space-3) 18px 60px; border-left: var(--ui-line-width) solid var(--line); background: var(--panel); overflow: auto; max-height: calc(100vh - 60px); position: sticky; top: 0; }
+/* (It stands at the right of the open library's tabs and list, under the top bar, with its own list of which library.) */
+body.side-by-side { grid-template-columns: var(--side) minmax(0, 1fr) minmax(300px, 34%); }
+#other { grid-column: 3; grid-row: 2 / -1; align-self: start; position: sticky; top: var(--top); max-height: calc(100vh / var(--ui-scale, 1) - var(--top)); overflow: auto;
+  padding: var(--ui-space-3) var(--ui-space-4) 60px; border-left: var(--ui-line-width) solid var(--line); background: var(--panel); }
 #other[hidden] { display: none; }
 #other h3 { margin: 16px 0 6px; font-size: var(--ui-size-label); color: var(--muted); font-weight: 700; text-transform: none; }
 #other .hint { font-size: var(--ui-size-label); color: var(--muted); }
@@ -401,9 +489,9 @@ body.side-by-side > header.top { grid-column: 1 / -1; }
 .other-act { padding: 3px var(--ui-space-2); border: 0; border-radius: var(--ui-radius); background: none; color: var(--ui-accent-text); font: inherit; font-size: var(--ui-size-label); cursor: pointer; }
 .other-act:hover, .other-act:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .button.small { padding: 2px var(--ui-space-2); font-size: var(--ui-size-caption); }
-@media (max-width: 700px) {
-  body.side-by-side { display: block; }
-  #other { border-left: 0; border-top: var(--ui-line-width) solid var(--line); max-height: none; position: static; }
+@media (max-width: 760px) {
+  body.side-by-side { grid-template-columns: var(--side) minmax(0, 1fr); }
+  #other { grid-column: 2; grid-row: auto; border-left: 0; border-top: var(--ui-line-width) solid var(--line); max-height: none; position: static; }
 }
 .other-ask { max-width: 520px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); background: var(--panel); color: var(--text); padding: 20px 22px; }
 .other-ask::backdrop { background: var(--ui-scrim); }
@@ -431,12 +519,8 @@ body.side-by-side > header.top { grid-column: 1 / -1; }
 .new-talk-more summary { cursor: pointer; font-size: var(--ui-size-label); color: var(--muted, inherit); }
 .new-talk-error { color: var(--ui-danger); margin: 8px 0 0; }
 
-/* Several libraries (library/shared.js; the browser version). The library's name in the status line is the switcher. */
-.library-switch { display: inline-flex; align-items: center; gap: var(--ui-space-1); padding: 2px var(--ui-space-2); border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-.library-switch:hover, .library-switch[aria-expanded="true"] { border-color: var(--line); background: var(--panel); }
-.library-caret { color: var(--muted); font-size: var(--ui-size-caption); }
-.library-tag { margin-left: 0; }
-body.library-readonly :is(#new, #import, .start-strip) { display: none; }
+/* Several libraries (library/shared.js; the browser version): the row of tabs is above, with the frame. */
+body.library-readonly :is(#new, #fab, .start-strip) { display: none; }
 /* The one component that adds a library: the first visit's welcome and the switcher's dialog. */
 .add-library-part { margin: var(--ui-space-4) 0 0; font-size: var(--ui-size-label); color: var(--muted); font-weight: 700; }
 .add-library .first-run-row { margin-top: var(--ui-space-2); }

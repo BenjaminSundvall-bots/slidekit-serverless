@@ -1,10 +1,11 @@
 (() => {
   // shared.js: several libraries on the library page of the browser version (Shared Libraries, ROADMAP; Benjamin,
-  // 2026-12-26). The library's name in the status line is the switcher: the libraries on this device, the open one
-  // ticked, an added one with a quiet tag (read only, shared, not trusted), and Add a library…. One component adds a
+  // 2026-12-26). The libraries on this device are a row of tabs above the list (2026-12-29): the open one marked, each
+  // with how it is backed up, an added one with a quiet mark (read only, not trusted), "+" for Add a library…, and the
+  // open one's menu (its backup, trust, another library beside it, remove). One component adds a
   // library (adder): a new one kept on this device, by its name, or one that is on GitHub, picked by name among the
   // repositories the pasted key reaches (core/backup.js's chooser; its address typed is the way out). A first
-  // visit shows it as the welcome (welcome), the switcher shows the same in a dialog (add). A library that was not
+  // visit shows it as the welcome (welcome), the tabs' + shows the same in a dialog (add). A library that was not
   // made on this device is asked about once (Trust this library?). "Copy to…" copies a slide or a presentation into
   // another library by name, with a note of where it came from; a slide with such a note says so on the Slides tab,
   // with "Update available" when its original has changed (the comparison is core/borrowed.js, the editor's too).
@@ -24,7 +25,7 @@
   const libraries = async () => {
     known = (await get("/api/libraries")).libraries.filter((l) => !l.builtin && l.there);
     here = (known.find((l) => l.open) || { path: here }).path;
-    local.set("library:known", known.map((l) => ({ path: l.path, name: l.name, open: l.open, own: l.own, previous: l.previous, from: l.from, readonly: l.readonly, tag: l.tag })));
+    local.set("library:known", known.map((l) => ({ path: l.path, name: l.name, open: l.open, own: l.own, previous: l.previous, from: l.from, readonly: l.readonly, tag: l.tag, ahead: l.ahead })));
     return known;
   };
   const isOpen = (l) => (here ? l.path === here : !!l.open);
@@ -137,7 +138,7 @@
     if (matchMedia("(pointer: fine)").matches) made.focus();  // (not on a phone: its keyboard would cover the card)
   }
 
-  // From the switcher: the same component in a dialog.
+  // From the tabs' + (and the open library's menu): the same component in a dialog.
   async function add() {
     const names = (await libraries().catch(() => [])).map((l) => l.name);
     const dialog = h("dialog", { className: "other-ask library-ask add-library-ask" });
@@ -167,11 +168,11 @@
     return true;
   }
   const trustQuestion = (named) => core.ask({ title: "Trust this library?", className: "trust-ask",
-    text: `Slides can run code. ${named} was not made on this device, and code from a library you do not trust could read your other libraries and your GitHub key. Trust it only if you know who writes its slides. You can change this later from the library's name.`,
+    text: `Slides can run code. ${named} was not made on this device, and code from a library you do not trust could read your other libraries and your GitHub key. Trust it only if you know who writes its slides. You can change this later from the library's tab.`,
     choices: [{ key: "trust", label: "Trust it", tip: "Its slides' code runs where they are shown, as your own slides' code does" },
       { key: "no", label: "Add it without running its code", safe: true, tip: "Its slides are shown without their code; everything else works" }] });
 
-  // ---------------------------------------------------------------- the switcher
+  // ---------------------------------------------------------------- opening and removing a library
   async function open(library) {
     try {
       if (!(await trustAsked(library.path, library, library.from))) return again();
@@ -179,27 +180,30 @@
       again();
     } catch (error) { say("Could not open it: " + error.message, true); }
   }
-  async function menu(anchor, where) {
+  // The library's menu, from its tab: first how its backup stands and what to do about it (the page's words and
+  // actions, library.js backUp), then what is known of an added one, the other library beside it, and the ways to add
+  // and remove libraries.
+  async function menu(anchor) {
     let list;
     try { list = await libraries(); } catch (error) { return say(error.message, true); }
-    const here = list.find((l) => l.open), s = (where && where.shared) || {};
-    const removable = list.filter((l) => !l.open);
+    const here = list.find((l) => l.open), s = (whereNow && whereNow.shared) || {};
+    const removable = list.filter((l) => !l.open), beside = !document.getElementById("other").hidden;
     window.SlideMenu.open(anchor, [
-      { heading: "Libraries on this device" },
-      ...list.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : ""), note: l.from ? `github.com/${l.from}` : "on this device only", radio: true, on: l.open, run: () => { if (!l.open) open(l); } })),
+      ...(backup ? [{ heading: backup.words }, ...backup.entries, "-"] : []),
+      ...(here && !s.own ? [{ heading: (s.from ? `From github.com/${s.from}` : "Added to this device") + (s.tag ? ` · ${s.tag}` : "") },
+        { label: s.trusted ? "Stop running this library's code" : "Trust this library…", tip: s.trusted ? "Its slides are shown without their code from now on" : "Let its slides' code run where they are shown",
+          run: async () => {
+            const answer = s.trusted ? "no" : await trustQuestion(s.from || here.name);
+            if (!answer) return;
+            try { await post("/api/libraries/trust", { path: here.path, trusted: answer === "trust" }); again(); } catch (error) { say(error.message, true); }
+          } }, "-"] : []),
+      { label: beside ? "Hide the library beside this one" : "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
       "-",
       { label: "Add a library…", tip: "A new library on this device, or one that is on GitHub", run: add },
-      ...(here && !s.own ? [{ label: s.trusted ? "Stop running this library's code" : "Trust this library…", tip: s.trusted ? "Its slides are shown without their code from now on" : "Let its slides' code run where they are shown",
-        run: async () => {
-          const answer = s.trusted ? "no" : await trustQuestion(s.from || here.name);
-          if (!answer) return;
-          try { await post("/api/libraries/trust", { path: here.path, trusted: answer === "trust" }); again(); } catch (error) { say(error.message, true); }
-        } }] : []),
       ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library off this device. One that is on GitHub stays there; one that is only here is asked about twice",
         sub: removable.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : "only here"), run: () => remove(l) })) }] : []),
-      "-",
-      { label: "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
-    ], { gap: 4, label: "Libraries", focus: true });
+    ], { gap: 4, label: `The library ${here ? here.name : ""}`, focus: true });
+    drawTabs();
   }
   async function remove(library, force = false) {
     // One that is only on this device: its name typed, since nothing else has a copy.
@@ -219,17 +223,70 @@
       say("Could not remove it: " + error.message, true);
     }
   }
-  // The status line's "Library: <name>" as the switcher's button, with its tag.
-  function switcher(el, where) {
-    const s = where.shared || {};
-    const name = h("button", { type: "button", className: "library-switch", ariaHaspopup: "menu", title: "Your libraries: open another one, or add one" },
-      h("span", { className: "library-name" }, where.name || "Library"), h("span", { className: "library-caret", ariaHidden: "true" }, "▾"));
-    name.addEventListener("click", () => menu(name, where));
-    const tip = s.readonly ? "You can read, present and copy from this library, not change it: GitHub does not let your key write to its repository"
-      : !s.trusted ? "Its slides are shown without their code. The library's name has Trust this library…" : "A library you added from GitHub and may change";
-    el.removeAttribute("title");
-    el.replaceChildren("Library: ", name, s.tag ? h("span", { className: "mark library-tag", title: tip }, s.tag) : "");
+  // ---------------------------------------------------------------- the libraries as tabs
+  // Every library of this device is a tab above the list (Benjamin, 2026-12-29), the open one marked; a click on
+  // another opens it, a click on the open one opens its menu, and "+" at the end adds a library. Each tab carries how
+  // its library is backed up, since it is the library that is backed up: the open one's full state (the page's
+  // backUp, from /api/sync/brief), another one's from what /api/libraries says without asking GitHub (`from`: its
+  // repository; `ahead`: versions not sent yet). The words are in the tab's tooltip and its name for a screen reader.
+  let whereNow = null;  // what the page was told of the open library (/api/presentations)
+  let backup = null;    // the open library's backup, from the page: { mark, words, attention, entries }
+  const icon = (name, className) => { const el = h("span", { className: "ic" + (className ? " " + className : ""), ariaHidden: "true" }); el.innerHTML = window.SlideIcons.svg(name, 16); return el; };
+  const kept = (l) => (isOpen(l) && backup ? backup
+    : l.from ? (l.ahead > 0 ? { mark: "cloud-up", words: `On GitHub (${l.from}); ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet` } : { mark: "cloud", words: `On GitHub: ${l.from}` })
+      : { mark: "device", words: "On this device only" });
+  const TAGS = { "read only": "You can read, present and copy from this library, not change it: GitHub does not let your key write to its repository",
+    "not trusted": "Its slides are shown without their code. The library's menu has Trust this library…", shared: "A library you added from GitHub and may change" };
+  function drawTabs() {
+    const host = document.getElementById("lib-tabs");
+    if (!host || !whereNow) return;
+    const list = known.some(isOpen) ? known : [{ path: here, name: whereNow.name, own: true, from: "", tag: (whereNow.shared || {}).tag || "" }, ...known.filter((l) => l.path !== here)];
+    const focused = host.contains(document.activeElement) ? document.activeElement.dataset.path : null;
+    const strip = h("div", { className: "lib-tablist", role: "tablist", ariaLabel: "Libraries on this device" }, ...list.map((l) => {
+      const on = isOpen(l), state = kept(l), tag = l.tag || "";
+      const said = `${l.name}: ${state.words}` + (tag ? ` · ${tag}` : "");
+      const b = h("button", { type: "button", role: "tab", className: "lib-tab" + (on ? " on library-switch" : ""), ariaSelected: String(on), tabIndex: on ? 0 : -1,
+        title: said + (on ? "\nThis library's menu: its backup, another library beside it, add or remove a library" : "\nOpen this library")
+          + (tag ? "\n" + tag.split(", ").map((t) => TAGS[t] || "").filter(Boolean).join("\n") : ""), ariaLabel: said + (on ? ", open" : "") },
+        icon(state.mark, "lib-state"), h("span", { className: "library-name" }, l.name),
+        tag ? icon(/read only/.test(tag) ? "lock" : "shield", "lib-tag") : null,
+        on ? h("span", { className: "library-caret", ariaHidden: "true" }, "▾") : null);
+      b.dataset.path = l.path;
+      b.dataset.state = state.attention ? "attention" : state.mark;
+      if (on) { b.setAttribute("aria-haspopup", "menu"); b.addEventListener("click", () => menu(b)); }
+      else {
+        b.addEventListener("click", () => open(l));
+        // (A right-click, or a long press with a finger: this library's own short menu.)
+        b.addEventListener("contextmenu", (event) => {
+          event.preventDefault();
+          window.SlideMenu.open(null, [{ heading: state.words + (tag ? ` · ${tag}` : "") }, { label: "Open", run: () => open(l) }, "-",
+            { label: "Remove from this device…", tip: "Take it off this device. One that is on GitHub stays there; one that is only here is asked about twice", run: () => remove(l) }],
+          { at: { x: event.clientX, y: event.clientY }, gap: 4, label: `The library ${l.name}`, focus: true });
+        });
+      }
+      return b;
+    }));
+    // (← and → move along the tabs, as in any row of tabs.)
+    strip.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const all = [...strip.querySelectorAll(".lib-tab")], k = all.indexOf(document.activeElement);
+      if (k < 0) return;
+      event.preventDefault();
+      all[(k + (event.key === "ArrowRight" ? 1 : all.length - 1)) % all.length].focus();
+    });
+    const plus = h("button", { type: "button", className: "lib-add", title: "Add a library: a new one on this device, or one that is on GitHub", ariaLabel: "Add a library…" }, icon("plus"));
+    plus.addEventListener("click", add);
+    const scrolled = (host.firstChild || {}).scrollLeft || 0;
+    host.replaceChildren(strip, plus);
+    strip.scrollLeft = scrolled;
+    const now = strip.querySelector(".lib-tab.on");
+    if (now && (now.offsetLeft < strip.scrollLeft || now.offsetLeft + now.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = Math.max(0, now.offsetLeft - 16);
+    if (focused) [...strip.querySelectorAll(".lib-tab")].find((b) => b.dataset.path === focused)?.focus({ preventScroll: true });
   }
+  // The page knows which library is open (and what is known of an added one): the tabs are drawn.
+  function tabs(where) { whereNow = where; if (where && where.path) here = where.path; drawTabs(); }
+  // The page says how the open library's backup stands (null: not known).
+  function setBackup(state) { backup = state; drawTabs(); }
 
   // ---------------------------------------------------------------- Copy to…
   const targets = () => known.filter((l) => !isOpen(l) && !l.readonly);
@@ -251,7 +308,7 @@
     if (Array.isArray(name)) return copyMany(name, title);
     try {
       const all = await libraries(), here = all.find((l) => l.open), list = targets();
-      if (!list.length) return say("There is no other library of yours to copy to. Add one from the library's name.");
+      if (!list.length) return say("There is no other library of yours to copy to. Add one with the + beside the libraries' tabs.");
       const look = await post("/api/libraries/borrow", { kind, name, from: here.path, look: true });
       const first = list.find((l) => l.previous) || list[0];
       // A slide that holds code runs it in the library it goes to: said in one line, before it is copied.
@@ -272,7 +329,7 @@
   async function copyMany(names, title) {
     try {
       const all = await libraries(), here = all.find((l) => l.open), list = targets();
-      if (!list.length) return say("There is no other library of yours to copy to. Add one from the library's name.");
+      if (!list.length) return say("There is no other library of yours to copy to. Add one with the + beside the libraries' tabs.");
       let code = 0;
       for (const name of names) code += (await post("/api/libraries/borrow", { kind: "slide", name, from: here.path, look: true })).code.length;
       const first = list.find((l) => l.previous) || list[0];
@@ -335,6 +392,7 @@
   async function load() {
     try {
       await libraries();
+      drawTabs();
       const answer = await get("/api/borrowed");
       const was = JSON.stringify(borrowed);
       borrowed = answer;
@@ -344,5 +402,5 @@
     } catch (error) { borrowed = borrowed || null; }
   }
 
-  window.SlideShared = { welcome, add, fromGitHub, at, switcher, copyEntry, copySlides, compareEntry, stateOf, checker, badge, talkBadge, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
+  window.SlideShared = { welcome, add, fromGitHub, at, tabs, backup: setBackup, copyEntry, copySlides, compareEntry, stateOf, checker, badge, talkBadge, load, readonly: () => !!(known.find(isOpen) || {}).readonly };
 })();

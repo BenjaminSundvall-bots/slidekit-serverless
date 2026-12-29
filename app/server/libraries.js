@@ -119,9 +119,17 @@
     const previous = (await shared()).previous;
     for (const p of paths) {
       const found = await libraries.info(p);
+      // (here: `ahead`, how many versions the library has that its copy on GitHub lacks, as its own git knows it without
+      // asking GitHub (0 with none, or without a copy to compare with): each library's tab says how it is backed up, 2026-12-29.)
+      const from = await libraries.repository(p).catch(() => "");
+      let ahead = 0;
+      if (from && S.git) {
+        const count = await S.git.exec(p, "rev-list", "--count", "@{u}..HEAD").catch(() => null);
+        if (count && count.status === 0 && /^\d+$/.test(count.stdout.trim())) ahead = parseInt(count.stdout.trim(), 10);
+      }
       out.push({ path: p, name: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
         builtin: false, there: await libraries.is_library(p),
-        own: !Object.keys(found).length || found.mine === true, previous: p === previous, from: await libraries.repository(p).catch(() => ""),
+        own: !Object.keys(found).length || found.mine === true, previous: p === previous, from, ahead,
         readonly: found.readonly === true, trusted: !Object.keys(found).length || found.trusted === true, asked: !Object.keys(found).length || found.asked === true,
         tag: libraries.tag(found) });
     }

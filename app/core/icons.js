@@ -19,6 +19,27 @@
     more: '<path d="M5 10h.01M10 10h.01M15 10h.01" style="stroke-width:3"/>',
     fold: '<path d="M5.5 8 10 12.5 14.5 8"/>',
     plus: '<path d="M10 5v10M5 10h10"/>',
+    // the library page (library/library.js, shared.js): its bars, its sections, a library's backup on its tab
+    menu: '<path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/>',
+    search: '<circle cx="8.5" cy="8.5" r="5"/><path d="M12.2 12.2 16.5 16.5"/>',
+    person: '<circle cx="10" cy="7" r="3.2"/><path d="M3.8 16.5a6.2 6.2 0 0 1 12.4 0"/>',
+    presentations: '<path d="M2.5 4h15v9.5h-15zM10 13.5v3M6.5 16.5h7"/>',
+    slides: '<path d="M6 3.5h11.5v8H6z"/><path d="M14 11.5v5H2.5v-8H6"/>',
+    layouts: '<path d="M3.5 4.5h13v11h-13zM3.5 8h13M9 8v7.5"/>',
+    themes: '<path d="M10 3a7 7 0 1 0 0 14c1.1 0 1.6-.8 1.3-1.7-.4-1.2.3-2.2 1.6-2.2H15a2.5 2.5 0 0 0 2-2.6C17 6.3 13.9 3 10 3z"/><path d="M6.3 10h.01M8 6.7h.01M12 6.5h.01" style="stroke-width:2.4"/>',
+    fonts: '<path d="M2.5 15.5 6.5 4.5h1l4 11M4 12h6"/><path d="M17 15.5v-5.2M17 12.9a2.3 2.6 0 1 1-4.6 0 2.3 2.6 0 0 1 4.6 0z"/>',
+    list: '<path d="M7 5.5h10M7 10h10M7 14.5h10M3.2 5.5h.01M3.2 10h.01M3.2 14.5h.01"/>',
+    grid: '<path d="M3.5 3.5h5.5v5.5H3.5zM11 3.5h5.5v5.5H11zM3.5 11h5.5v5.5H3.5zM11 11h5.5v5.5H11z"/>',
+    options: '<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>',
+    feedback: '<path d="M3.5 4.5h13v8.5H9l-3.5 3v-3h-2z"/><path d="M10 6.6v2.6M10 11v.2"/>',
+    help: '<circle cx="10" cy="10" r="7"/><path d="M7.8 8a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.8-1.1 1.6M10 14.3v.2"/>',
+    device: '<path d="M4 4.5h12v8.5H4zM2 15.5h16"/>',
+    cloud: '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/>',
+    "cloud-ok": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M7.3 10.3 9.2 12.2 12.7 8.5"/>',
+    "cloud-up": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M10 12.5V8M8 9.8l2-2 2 2"/>',
+    "cloud-warn": '<path d="M5.2 14.5a3.7 3.7 0 0 1-.6-7.35 4.9 4.9 0 0 1 9.5-.75 4.05 4.05 0 0 1-.3 8.1z"/><path d="M10 7.8v2.7M10 12.4v.2"/>',
+    lock: '<path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 6 0V9"/>',
+    shield: '<path d="M10 2.8 16 5v4.5c0 3.6-2.5 6.3-6 7.7-3.5-1.4-6-4.1-6-7.7V5z"/>',
   };
   const svg = (name, size = 20) => `<svg viewBox="0 0 20 20" width="${size}" height="${size}" aria-hidden="true">${PATHS[name] || ""}</svg>`;
   window.SlideIcons = { svg, has: (name) => name in PATHS, add: (more) => Object.assign(PATHS, more) };

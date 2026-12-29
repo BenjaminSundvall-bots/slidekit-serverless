@@ -6,11 +6,11 @@ a tab, with a strip to start a new presentation. It is a page of its own: `index
 
 | File | Global | What it is |
 |---|---|---|
-| `tab.js` | `SlideTab` | the one tab component: each tab is a spec given to `define` (title, hosts, search words, New, nouns, `show`, `filter`, `actions`, `remove`); it owns the tab buttons, the one search box and New button, the selection as in a file manager (`item`, `listed`, `paint`: click, second click opens, Shift, Ctrl, Ctrl+A, Esc, arrows by row in a grid, Delete) and the bar of actions at the bottom |
+| `tab.js` | `SlideTab` | the one tab component: each tab is a spec given to `define` (title, hosts, search words, New, nouns, `show`, `filter`, `actions`, `remove`); it owns the section buttons (the side bar's column, a phone's bottom bar), the one search box, the List | Grid switch, the selection as in a file manager (`item`, `listed`, `paint`: click, second click opens, Shift, Ctrl, Ctrl+A, Esc, arrows by row in a grid, Delete) and the bar of actions at the bottom |
 | `library.js`, `library.css` | `SlideLibraryPage` | the page: the four tabs' specs, Presentations' grid or list and Slides' rows with their ⋯ menus, the New presentation strip |
 | `looks.js`, `looks.css` | `SlideLooks` | the Themes and Layouts tabs, fetched when one is first opened: the editor's picker (`core/picker.js`: the Themes and Layout panels' tiles, built-ins copy-only, ✎ and copy in the corner, usage on hover), each tile one of the tab's things (tab.js), narrowed by the top bar's search; a second click opens the editor (`&look=theme:<name>`), where every change to a look is made; New theme… and New layout… (`make`), the copy icon "… (copy)" |
 | `libraries.js` | `SlideLibraries` | the Libraries panel: several libraries side by side, copying and moving between them |
-| `shared.js` | `SlideShared` | the browser version's several libraries: the switcher (the library's name in the status line), the one component that adds a library (`adder`: the first visit's welcome and the switcher's "Add a library" dialog; its "from GitHub" half signs in or takes a key and lists the repositories with `core/backup.js`'s field and chooser; `fromGitHub()` opens it again when GitHub comes back from a sign-in), the trust question, "Copy to…" (offered at once: the libraries known at the last visit are kept in the browser, `library:known`), and on the Slides tab where a copied slide came from, "Update available" and the Borrowed slides filter (the comparison is `core/borrowed.js`) |
+| `shared.js` | `SlideShared` | the browser version's several libraries: the libraries as tabs under the top bar (`tabs`: one per library with its backup mark, the open one's menu; `backup` takes the open library's state from the page), the one component that adds a library (`adder`: the first visit's welcome and the switcher's "Add a library" dialog; its "from GitHub" half signs in or takes a key and lists the repositories with `core/backup.js`'s field and chooser; `fromGitHub()` opens it again when GitHub comes back from a sign-in), the trust question, "Copy to…" (offered at once: the libraries known at the last visit are kept in the browser, `library:known`), and on the Slides tab where a copied slide came from, "Update available" and the Borrowed slides filter (the comparison is `core/borrowed.js`) |
 
 How it talks to the others: it reads and writes through the server (`/api/presentations`,
 `/api/library`, `/api/looks` and the rest, listed in `app/backend/routes/__init__.py`), and opens the other pages
@@ -27,3 +27,9 @@ and Delete folder; the editor's place line and Slide menu use the same). The fil
 Show in the library). Where there is no `/api/folders` (the Python server) the folders are listed from the slides
 and the actions that need the routes are left out. The
 in-page questions are `core.js`'s `ask`, shared with the editor.
+
+The frame (2026-12-29, DECISIONS) is one grid on `body`: the side bar (`#side`: + New, the sections, Fonts…, Send feedback…),
+the top bar (`header.top`: ☰ on a phone, the search, Help, Version history, Preferences, the account), the libraries'
+tabs (`#libs`), `main` (the line of tools `#tools`, then the section's host) and the panel of a second library (`#other`).
+CSS alone makes it a rail of icons under 1000 px and, under 600 px, a bottom bar of sections with one `#fab`; the list's
+compact lines come from a container query on `main`, so they also appear when a second library takes the room.

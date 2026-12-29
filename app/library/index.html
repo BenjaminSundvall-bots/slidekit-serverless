@@ -11,44 +11,45 @@
 <link rel="stylesheet" href="/library/library.css">
 </head>
 <body>
-<!-- The library page, which ./run opens: every presentation, and on the second tab every slide
+<!-- The library page, which the tool opens on: every presentation, and under Slides every slide
      of the library, in the folders the person made. Its files are in this folder; it shares core/core.js with the
      other pages and reaches them by their addresses. -->
-<header class="top">
-  <img class="logo" src="/core/icons/mark-plain.svg" alt="slide-deck" title="slide-deck" width="44" height="44">
-  <nav class="tabs" aria-label="What to list">
-    <button id="tab-talks" type="button" class="on" title="Every presentation">Presentations</button>
-    <button id="tab-slides" type="button" title="Every slide of the library, in your folders, and where each is used">Slides</button>
-    <button id="tab-layouts" type="button" title="The layouts a slide can pick: the tool's own and the library's, and an editor for them">Layouts</button>
-    <button id="tab-themes" type="button" title="The themes: the tool's own and the library's, and an editor for them">Themes</button>
-    <button id="fonts-open" type="button" aria-haspopup="dialog" title="Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts">Fonts…</button>
+<!-- A file manager in the app's own look (2026-12-29): the sections in a side bar (a bar at the bottom on a phone), the
+     search across the top, every library of this device as a tab, one quiet line of tools, then the list. -->
+<aside id="side" class="side" aria-label="The library's sections">
+  <img class="logo" src="/core/icons/mark-plain.svg" alt="slide-deck" title="slide-deck" width="36" height="36">
+  <button id="new" type="button" class="button primary new-button" aria-haspopup="menu" title="New presentation, slide or folder; or bring a presentation in from PowerPoint or Beamer"><span class="ic" data-icon="plus"></span><span class="new-words">New</span></button>
+  <nav class="tabs" aria-label="Sections">
+    <button id="tab-talks" type="button" class="on" aria-current="page" title="Every presentation"><span class="ic" data-icon="presentations"></span><span class="tab-words">Presentations</span></button>
+    <button id="tab-slides" type="button" title="Every slide of the library, in your folders, and where each is used"><span class="ic" data-icon="slides"></span><span class="tab-words">Slides</span></button>
+    <button id="tab-layouts" type="button" title="The layouts a slide can pick: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="layouts"></span><span class="tab-words">Layouts</span></button>
+    <button id="tab-themes" type="button" title="The themes: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="themes"></span><span class="tab-words">Themes</span></button>
+    <button id="fonts-open" type="button" class="side-extra" aria-haspopup="dialog" title="Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts"><span class="ic" data-icon="fonts"></span><span class="tab-words">Fonts…</span></button>
   </nav>
-  <input id="search" type="search" placeholder="Search ( / )" aria-label="Search presentations and slides">
-  <button id="new" type="button" class="button primary new-button">New…</button>
-  <button id="import" type="button" class="button import-button" aria-haspopup="dialog" title="A PowerPoint (.pptx) or Beamer (.tex) file as a new presentation in this library; Google Slides through a .pptx; what could not be carried is said after">Import<span class="wide"> presentation</span>…</button>
-  <span class="view-wrap">
-    <button id="view" type="button" aria-haspopup="menu" aria-expanded="false" title="What the list shows, and your other libraries">View ▾</button>
-    <span id="view-menu" class="view-menu" role="menu" hidden>
-      <label class="menu-check" id="thumbs-label" title="Small pictures of the slides; without them a slide shows its words"><input id="thumbs" type="checkbox"> Pictures of slides</label>
-      <label class="menu-check" id="archived-label" title="Open the Archived section at the bottom of the list: presentations you archived, kept as they are; their slides are still found by the search"><input id="archived" type="checkbox"> Archived presentations</label>
-      <hr>
-      <button id="libraries" type="button" role="menuitem" title="Your other libraries and the tool's own examples, side by side with this one: open one, or copy and move slides, presentations, themes and layouts between them">Other libraries…</button>
-      <hr>
-      <button id="feedback" type="button" role="menuitem" title="Report a problem or an idea (opens GitLab; you need an account in the project)">Send feedback…</button>
-    </span>
-  </span>
+  <button id="feedback" type="button" class="side-foot" title="Report a problem or an idea (opens GitLab; you need an account in the project)"><span class="ic" data-icon="feedback"></span><span class="tab-words">Send feedback…</span></button>
+</aside>
+<header class="top">
+  <button id="menu" type="button" class="top-button" aria-haspopup="menu" aria-label="Menu" title="Menu: what the list shows, import, fonts, version history, preferences, help"><span class="ic" data-icon="menu"></span></button>
+  <label class="search-box"><span class="ic" data-icon="search"></span><input id="search" type="search" placeholder="Search" aria-label="Search presentations and slides"></label>
+  <span class="top-tools" id="top-tools"></span>
 </header>
+<div id="libs" class="lib-row">
+  <div id="lib-tabs" class="lib-tabs"></div>
+  <span id="where" title="The library these pages show: a folder of plain files"></span>
+</div>
 <main>
-  <p id="status"><span id="count"></span> <span id="where" title="The library these pages show: a folder of plain files"></span></p>
+  <div id="tools" class="tool-line" role="toolbar" aria-label="How the list is shown"><span id="tool-sort"></span><span id="count" role="status"></span><span id="tool-view"></span></div>
   <div id="talks"></div>
   <div id="found"></div>
   <div id="slides" hidden></div>
   <div id="looks" hidden></div>
 </main>
 <aside id="other" hidden aria-label="Another library, side by side"></aside>
+<button id="fab" type="button" class="fab" aria-label="New presentation" title="New presentation"><span class="ic" data-icon="plus"></span></button>
 <div id="toast" role="status" hidden></div>
 <script src="/core/core.js"></script>
 <script src="/core/feedback.js"></script>
+<script src="/core/icons.js"></script>
 <script src="/core/menu.js"></script>
 <script src="/core/other-device.js"></script>
 <script src="/core/folders.js"></script>

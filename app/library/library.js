@@ -9,9 +9,9 @@
   // /api/search); the other pages are reached by their addresses (core.js: urls).
   const core = window.SlideCore, { get, post, h, button, urls, local, ask } = core;
   // The mark at the top left, live: a slide at rest, turning into the winking face under the pointer (core.js icons.hover).
-  const logoImg = document.querySelector("header.top img.logo");
+  const logoImg = document.querySelector("img.logo");
   if (logoImg) {
-    const mark = core.icons.live(44);
+    const mark = core.icons.live(36);
     mark.classList.add("logo");
     mark.removeAttribute("aria-hidden");
     mark.setAttribute("role", "img");
@@ -22,8 +22,11 @@
   const foundEl = document.getElementById("found");
   const searchEl = document.getElementById("search");
   const toastEl = document.getElementById("toast");
-  const thumbsEl = document.getElementById("thumbs");
-  const archivedEl = document.getElementById("archived");
+  // What the list shows (the ☰ menu on a phone, the options button beside List and Grid elsewhere): pictures of slides,
+  // and the Archived section open. Both are preferences; `checked` as when they were boxes of a View menu.
+  const thumbsEl = { checked: true }, archivedEl = { checked: false };
+  const icon = (name, size = 20) => { const el = h("span", { className: "ic", ariaHidden: "true" }); el.innerHTML = window.SlideIcons.svg(name, size); return el; };
+  for (const el of document.querySelectorAll(".ic[data-icon]")) { el.innerHTML = window.SlideIcons.svg(el.dataset.icon, 20); el.setAttribute("aria-hidden", "true"); }
   const slidesEl = document.getElementById("slides");
   const looksEl = document.getElementById("looks");
   // The Themes and Layouts tabs are looks.js, fetched when one of them is first opened: galleries
@@ -178,7 +181,7 @@
   async function newTalk() {
     if (HOSTED) {
       // The press shows at once: the editor's first opening in a browser can take a moment.
-      const pressed = [...document.querySelectorAll("button.start, #new")];
+      const pressed = [...document.querySelectorAll("button.start, #new, #fab")];
       if (pressed.some((b) => b.disabled)) return;
       const starts = pressed.filter((b) => b.classList.contains("start")), said = starts.map((b) => b.textContent);
       pressed.forEach((b) => { b.disabled = true; });
@@ -524,7 +527,7 @@
   }
   // One date column (library audit item 6): when it was last opened here, or when it last changed for one
   // never opened here; the presentation's own date and both times in the cell's tooltip and in Sort by.
-  const COLUMNS = [["title", "Presentation"], ["slides", "Slides"], ["chapters", "Sections"], ["opened", "Last opened"]];
+  const COLUMNS = [["title", "Name"], ["slides", "Slides"], ["chapters", "Sections"], ["opened", "Last opened"]];
   const SORTS = [["opened", "Last opened"], ["changed", "Last changed"], ["title", "Title"], ["date", "Date of the presentation"], ["slides", "Number of slides"]];
   // A day in plain words, as Google Slides says it: today (with the time where there is one), yesterday, 2 Dec, 2 Dec 2025.
   function plainDay(ms, withTime) {
@@ -546,7 +549,7 @@
   // where no picture can be drawn or pictures of slides are off. Kept per talk while it is unchanged, so
   // a search typed letter by letter moves the same pictures instead of asking for them again.
   const covers = new Map();
-  // Pictures of slides are shown: the View menu's box ticked, and a server that can draw them.
+  // Pictures of slides are shown: "Pictures of slides" ticked, and a server that can draw them.
   const drawn = () => thumbsEl.checked && pictures && core.pictures.known() !== false;
   // show() once `el` has been in view for 300 ms: a live frame where no picture can be drawn. A search typed letter by
   // letter replaces its cards before that, so it makes no frames, and a long list loads only the cards looked at
@@ -587,30 +590,51 @@
     return element;
   }
 
-  // Grid or List (library audit item 5): Grid a card per presentation, List the sortable table (tab.js's switch;
-  // Grid by default, as Google Slides shows recent files).
+  // ---------------------------------------------------------------- the line of tools above the list
+  // One quiet line (2026-12-29): the order at the left, as words and an arrow that open the menu of orders; how many
+  // there are; at the right what the list shows (pictures, archived: the options button; in the ☰ menu on a phone) and
+  // List or Grid (tab.js's switch). Each section fills it as it draws; Layouts and Themes have nothing to say there.
+  const toolsEl = document.getElementById("tools"), toolSort = document.getElementById("tool-sort"), toolView = document.getElementById("tool-view"), countEl = document.getElementById("count");
+  function sortButton(words, arrow, rows) {
+    const b = h("button", { type: "button", className: "tool-sort", title: "The order of the list", ariaLabel: `Sorted by: ${words}` },
+      h("span", { className: "tool-sort-words" }, words), h("span", { className: "tool-sort-arrow", ariaHidden: "true" }, arrow));
+    b.setAttribute("aria-haspopup", "menu");
+    b.addEventListener("click", () => window.SlideMenu.open(b, rows(), { gap: 4, focus: true, label: "Sort by", names: { menu: "row-menu sort-menu", tool: false },
+      closed: (how) => { if (how === "key" && b.isConnected) b.focus(); } }));
+    return b;
+  }
+  const viewEntries = () => [
+    ...(["talks", "slides"].includes(tabs.now()) ? [{ label: "Pictures of slides", tip: "Small pictures of the slides; without them a slide shows its words", on: thumbsEl.checked, run: () => setThumbs(!thumbsEl.checked) }] : []),
+    ...(tabs.now() === "talks" ? [{ label: "Archived presentations", tip: "Open the Archived section at the bottom of the list: presentations you archived, kept as they are; their slides are still found by the search",
+      on: archivedEl.checked, run: () => setArchived(!archivedEl.checked) }] : [])];
+  function toolLine(sort, count, id) {
+    const had = toolsEl.contains(document.activeElement) ? document.activeElement.className : "";
+    const options = h("button", { type: "button", className: "tool-options", title: "What the list shows: pictures of slides, archived presentations", ariaLabel: "What the list shows" }, icon("options", 18));
+    options.setAttribute("aria-haspopup", "menu");
+    options.addEventListener("click", () => window.SlideMenu.open(options, viewEntries(), { end: true, gap: 4, focus: true, label: "What the list shows", names: { menu: "row-menu", tool: false } }));
+    toolSort.replaceChildren(sort || "");
+    countEl.replaceChildren(...[].concat(count || []));
+    toolView.replaceChildren(...(id ? [options, tabs.switcher(id)] : []));
+    toolsEl.hidden = !sort && !count && !id;
+    if (had === "tool-sort" || had === "tool-options") toolsEl.querySelector("." + had)?.focus({ preventScroll: true });
+  }
+  // List or Grid (library audit item 5): Grid a card per presentation, List a line each; the order is chosen in the line of tools.
   const viewAs = () => tabs.as("talks");
-  function listHead(words, count) {
-    const switcher = tabs.switcher("talks");
-    // The grid has no column headings to click, and the list's one date column sorts by Last opened only: the order is chosen here too.
-    const order = h("label", { className: "sort-by" }, "Sort by ",
-      (() => {
-        const select = h("select", { ariaLabel: "Sort the presentations by" }, ...SORTS.map(([k, l]) => h("option", { value: k }, l)));
-        if (sort.by === "chapters") select.append(h("option", { value: "chapters" }, "Number of sections"));
-        select.value = sort.by;
-        select.addEventListener("change", () => { sort = { by: select.value, up: false }; render(); talksEl.querySelector(".sort-by select")?.focus(); });
-        return select;
-      })());
-    return h("div", { className: "list-head" },
-      words.length && count ? h("h2", { className: "part" }, `Presentations that match (${count})`) : h("span"),
-      h("span", { className: "list-tools" }, order, switcher));
+  function talkSort() {
+    const all = [...SORTS, ...(sort.by === "chapters" ? [["chapters", "Number of sections"]] : [])];
+    // (Title runs A to Z, the others newest or most first; Reverse the order turns either round.)
+    const arrow = (sort.by === "title") !== sort.up ? "↑" : "↓";
+    return sortButton((all.find(([k]) => k === sort.by) || all[0])[1], arrow, () => [
+      ...all.map(([key, label]) => ({ label, radio: true, on: sort.by === key, run: () => { sort = { by: key, up: false }; render(); toolsEl.querySelector(".tool-sort")?.focus(); } })),
+      "-", { label: "Reverse the order", on: sort.up, run: () => { sort = { ...sort, up: !sort.up }; render(); toolsEl.querySelector(".tool-sort")?.focus(); } }]);
   }
 
   // The ⋯ menu of a presentation, in the list and the grid (the grid has no Present button of its own).
-  function talkEntries(talk, grid) {
+  function talkEntries(talk) {
     const ref = talk.id || talk.name;
     return [
-      ...(grid ? [{ label: "Present", hint: "Start the slide show: the Presenter view for you, the slides in a second window for the audience", run: () => { location.href = presenting(ref); } }] : []),
+      { label: "Open", hint: "Open the presentation's editor: slides, sections, order, and each slide's content", run: () => { location.href = urls.editor(ref); } },
+      { label: "Present", hint: "Start the slide show: the Presenter view for you, the slides in a second window for the audience", run: () => { location.href = presenting(ref); } },
       { label: talk.name === open ? "Hide its slides" : "Show its slides", hint: "Its slides as small pictures, by section, under this presentation", run: () => show(talk.name) },
       "-",
       { label: "Read", hint: "The slides with their slide notes and your notes, as a reader has them", run: () => { location.href = urls.handout(ref); } },
@@ -628,7 +652,7 @@
   // One card of the grid: slide 1's picture, the title, how many slides and when it changed, ⋯.
   function talkCard(talk) {
     const url = urls.editor(talk.id || talk.name);
-    const more = tabs.more({ title: "More: Present, Read, Export, Duplicate, Archive", label: `More for ${talk.title}`, entries: () => talkEntries(talk, true) });
+    const more = tabs.more({ title: "More: Open, Present, Read, Export, Duplicate, Archive", label: `More for ${talk.title}`, entries: () => talkEntries(talk) });
     const card = h("div", { className: "talk-card" + (talk.name === open ? " open" : "") + (talk.archived ? " archived" : "") },
       h("a", { className: "card-pic", href: url, tabIndex: -1, title: `Open ${talk.title}` }, cover(talk)),
       h("div", { className: "card-foot" },
@@ -647,6 +671,7 @@
 
   function render() {
     startStrip();
+    document.body.classList.toggle("no-talks", tabs.now() === "talks" && !talks.length);  // (an empty library's own button is the one way to begin: no + beside it on a phone)
     if (tabs.now() === "slides") return renderSlides();
     // Themes and Layouts count nothing (tab.js empties the count); Presentations is drawn when its tab opens.
     if (tabs.now() !== "talks") return;
@@ -654,9 +679,9 @@
     const words = query.split(/\s+/).filter(Boolean);
     const hidden = talks.filter((t) => t.archived).length;
     const total = talks.reduce((sum, t) => sum + t.slides, 0);
-    document.getElementById("count").textContent =
-      `${talks.length} presentation${talks.length === 1 ? "" : "s"} · ${total} slide${total === 1 ? "" : "s"}` + (hidden ? ` · ${hidden} archived` : "");
+    const counted = [`${talks.length} presentation${talks.length === 1 ? "" : "s"}`, h("span", { className: "count-more" }, ` · ${total} slide${total === 1 ? "" : "s"}` + (hidden ? ` · ${hidden} archived` : ""))];
     if (!talks.length) {
+      toolLine(null, null, "");
       // An empty library offers the two ways to begin: the tool's examples (the pitch and the tutorial), copied in as presentations of its own, or a new one.
       const tutorial = button("Start with the examples", "Copy the two presentations that come with the tool into this library: a short one on why to use it and a tutorial, both made with it, to read, present and take slides from", async () => {
         tutorial.disabled = true;
@@ -698,8 +723,8 @@
       const toggle = h("button", { type: "button", className: "archived-toggle", ariaExpanded: String(shelfOpen),
         title: shelfOpen ? "Fold the archived presentations away" : "Show the archived presentations" },
         h("span", { className: "archived-arrow" }, shelfOpen ? "▾" : "▸"), ` Archived (${shelved.length})`);
-      // (The View menu's box is the same switch: ticking it remembers and draws.)
-      toggle.addEventListener("click", () => { archivedEl.click(); talksEl.querySelector(".archived-toggle")?.focus(); });
+      // (The same switch as "Archived presentations" in what the list shows: it remembers and draws.)
+      toggle.addEventListener("click", () => { setArchived(!archivedEl.checked); talksEl.querySelector(".archived-toggle")?.focus(); });
       return h("section", { className: "archived-part", ariaLabel: "Archived presentations" },
         h("div", { className: "archived-head" }, toggle,
           h("span", { className: "hint" }, "Kept as they are, out of the way. Select one and choose Unarchive to bring it back.")),
@@ -712,7 +737,8 @@
       th.addEventListener("keydown", (event) => { if (event.key === "Enter") choose(); });
       return th;
     }), h("th", {}));
-    const head2 = sorted.length ? listHead(words, sorted.length) : "";
+    toolLine(talkSort(), counted, "talks");
+    const head2 = words.length && sorted.length ? h("h2", { className: "part" }, `Presentations that match (${sorted.length})`) : "";
     if (viewAs() === "grid") {
       const grid = (list) => h("div", { className: "talk-grid" }, ...list.flatMap(talkCard));
       talksEl.replaceChildren(head2, listed.length ? grid(listed) : "", shelf(() => grid(shelved)));
@@ -721,25 +747,26 @@
     }
     const rowsOf = (list) => list.flatMap((talk) => {
       // Links name the presentation by its id (2026-12-01), so a renamed or moved folder keeps them working.
-      const ref = talk.id || talk.name;
-      const url = urls.editor(ref);
-      // Open and Present on the row, the rest in ⋯ (newcomer audit item 15, core 4): fewer buttons, the main one first to the eye.
-      const more = tabs.more({ title: "More: Read, Present on this screen only, Export, Duplicate, Archive", label: `More for ${talk.title}`, entries: () => talkEntries(talk, false) });
-      const actions = h("div", { className: "actions" },
-        h("a", { className: "button", href: presenting(ref), title: "Start the slide show: you get the Presenter view (notes, next slide, timer) and the audience gets the slides in a second window" }, "Present"),
-        h("a", { className: "button primary", href: url, title: "Open the presentation's editor: slides, sections, order, and each slide's content" }, "Open"),
-        more);
+      const url = urls.editor(talk.id || talk.name);
+      // One line each, as a file manager's (2026-12-29): the picture, the name, then how many slides, the sections and
+      // when; where the page is narrow the columns fold into one grey line under the name (.row-sub). Open and Present
+      // are the ⋯ menu's first entries (a second click, or Enter, opens).
+      const more = tabs.more({ title: "More: Open, Present, Read, Export, Duplicate, Archive", label: `More for ${talk.title}`, entries: () => talkEntries(talk) });
+      const actions = h("div", { className: "actions" }, more);
       actions.addEventListener("click", (event) => event.stopPropagation());
-      // A click anywhere on the row opens the presentation (library audit item 2), as in PowerPoint and Google Slides; its slides are in ⋯.
+      const count = `${talk.slides} slide${talk.slides === 1 ? "" : "s"}`;
       const row = h("tr", { className: "talk" + (talk.name === open ? " open" : "") + (talk.archived ? " archived" : "") },
-        h("td", {}, h("div", { className: "talk-main" }, h("a", { className: "row-pic", href: url, tabIndex: -1 }, cover(talk)),
-          h("span", { className: "title" }, h("a", { href: url }, talk.title)), HOSTED ? window.SlideShared.talkBadge(talk.name) : null, latestExport(talk),
-          talk.archived ? h("span", { className: "mark" }, "archived") : null, talk.error ? h("div", { className: "error" }, talk.error) : null)),
-        h("td", {}, String(talk.slides)),
-        h("td", {}, h("div", { className: "chapters", title: talk.chapters.join(" · ") }, talk.chapters.length ? `${talk.chapters.length}: ${talk.chapters.join(" · ")}` : "")),
-        h("td", { className: "when" + (talk.opened ? "" : " not-opened"), title: whenHint(talk) }, when(talk)), h("td", {}, actions));
+        h("td", { className: "row-name" }, h("div", { className: "talk-main" }, h("a", { className: "row-pic", href: url, tabIndex: -1 }, cover(talk)),
+          h("div", { className: "row-text" },
+            h("div", { className: "row-title" }, h("span", { className: "title" }, h("a", { href: url, title: talk.title }, talk.title)), HOSTED ? window.SlideShared.talkBadge(talk.name) : null, latestExport(talk),
+              talk.archived ? h("span", { className: "mark" }, "archived") : null),
+            h("div", { className: "row-sub", title: whenHint(talk) }, count + (when(talk) ? ` · ${when(talk)}` : "")),
+            talk.error ? h("div", { className: "error" }, talk.error) : null))),
+        h("td", { className: "row-n" }, String(talk.slides)),
+        h("td", { className: "row-sections" }, h("div", { className: "chapters", title: talk.chapters.join(" · ") }, talk.chapters.length ? `${talk.chapters.length}: ${talk.chapters.join(" · ")}` : "")),
+        h("td", { className: "when" + (talk.opened ? "" : " not-opened"), title: whenHint(talk) }, when(talk)), h("td", { className: "row-end" }, actions));
       row.dataset.name = talk.name;
-      // A click on the row selects it, a second click opens it (selection, above); Open on the row opens at once.
+      // A click on the row selects it, a second click opens it (selection, above).
       tabs.item(row, "talks", talk.name, () => { location.href = url; }, more);
       return talk.name === open ? [row, h("tr", { className: "detail" }, h("td", { colSpan: COLUMNS.length + 1 }, detail(talk)))] : [row];
     });
@@ -862,15 +889,26 @@
       title: groups ? "Slides whose content is the same as another slide's, side by side: keep one of each" : "No two slides of the library have the same content" }, groups ? `Duplicates (${groups})` : "Duplicates");
     dup.dataset.filter = "dup";
     dup.addEventListener("click", () => setView({ dup: !view.dup }, at("dup")));
-    const sort = filterChip("sort", "Sort", "Sort: " + filters.SORTS.find(([v]) => v === view.sort)[1],
-      () => filters.SORTS.map(([value, label]) => ({ label, radio: true, on: view.sort === value, run: () => setView({ sort: value }, at("sort")) })));
-    sort.classList.remove("on");
-    const narrowed = filters.active(view) || searchEl.value.trim();
-    const clear = narrowed ? button("Clear filters", "Show every slide" + (view.folder === undefined ? "" : " of this folder") + " again", () => { searchEl.value = ""; setView({ ...filters.blank(), folder: view.folder, sort: view.sort }, ".filter-chip"); }, "link-button filter-clear") : null;
-    const of = view.folder === undefined ? library.length : library.filter((s) => (s.topic || "") === view.folder).length;
-    const count = h("span", { className: "filter-count", role: "status" }, narrowed ? `${shown} of ${of} slide${of === 1 ? "" : "s"}` : `${of} slide${of === 1 ? "" : "s"}`, clear ? " · " : null, clear);
     const check = view.from && HOSTED ? window.SlideShared.checker() : null;
-    return h("div", { className: "filter-row", role: "group", ariaLabel: "Filters" }, h("div", { className: "filter-chips" }, used, has, layout, changed, from, check, dup, sort), count);
+    // (While the list is narrowed, the way back to all of it stands first in the row, where a phone shows it without scrolling.)
+    const narrowed = filters.active(view) || searchEl.value.trim();
+    const clear = narrowed ? button("Clear filters", "Show every slide" + (view.folder === undefined ? "" : " of this folder") + " again", () => { searchEl.value = ""; setView({ ...filters.blank(), folder: view.folder, sort: view.sort }, ".filter-chip"); }, "filter-chip filter-clear") : null;
+    return h("div", { className: "filter-row", role: "group", ariaLabel: "Filters" }, h("div", { className: "filter-chips" }, clear, used, has, layout, changed, from, check, dup));
+  }
+  // The order of the slides, for the line of tools: its words and an arrow (Name runs A to Z, the others newest or most first).
+  const slideSort = () => {
+    const b = sortButton(filters.SORTS.find(([v]) => v === view.sort)[1], view.sort === "name" ? "↑" : "↓",
+      () => filters.SORTS.map(([value, label]) => ({ label, radio: true, on: view.sort === value, run: () => setView({ sort: value }, ".tool-sort") })));
+    b.dataset.filter = "sort";
+    return b;
+  };
+  // How many slides there are, and of how many while the list is narrowed.
+  function slideCount(shown) {
+    const narrowed = filters.active(view) || searchEl.value.trim();
+    const of = view.folder === undefined ? library.length : library.filter((s) => (s.topic || "") === view.folder).length;
+    const unused = library.filter((s) => !s.uses.length).length, inFolders = folderList().filter((f) => f.count).length;
+    return h("span", { className: "filter-count", title: `${library.length} slide${library.length === 1 ? "" : "s"} in the library` + (inFolders ? ` · ${inFolders} folder${inFolders === 1 ? "" : "s"}` : "") + (unused ? ` · ${unused} in no presentation` : "") },
+      narrowed ? `${shown} of ${of} slide${of === 1 ? "" : "s"}` : `${of} slide${of === 1 ? "" : "s"}`);
   }
   // The row of folders: All slides, Not in a folder, then each folder with how many slides it holds; the chosen one
   // narrows the list. A folder's ⋯ renames and deletes it; a slide dragged onto one moves there. On a phone the row
@@ -946,7 +984,7 @@
   const known = () => folders.names(talks, folderList().map((f) => f.folder));
   let dragged = [];  // the slides being dragged onto a folder
   function renderSlides() {
-    if (!library) { slidesEl.replaceChildren(h("p", { className: "empty" }, "Reading the library…")); return; }
+    if (!library) { toolLine(null, null, ""); slidesEl.replaceChildren(h("p", { className: "empty" }, "Reading the library…")); return; }
     const words = searchEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     // (The browser version: what is known of the slides copied from another library: library/shared.js.)
     const shared = HOSTED ? window.SlideShared : null;
@@ -957,11 +995,10 @@
       && words.every((w) => [s.slide, s.id || "", s.title, label(s.topic || ""), ...s.uses.map((u) => u.title)].join(" ").toLowerCase().includes(w))), view.sort);
     // (Duplicates: the slides that are the same stand side by side, each group under a line of its own.)
     const groups = view.dup ? [...new Set(shown.map((s) => s.same))].map((same) => shown.filter((s) => s.same === same)) : [shown];
-    const unused = library.filter((s) => !s.uses.length).length, inFolders = folderList().filter((f) => f.count).length;
-    document.getElementById("count").textContent = `${library.length} slide${library.length === 1 ? "" : "s"}` + (inFolders ? ` · ${inFolders} folder${inFolders === 1 ? "" : "s"}` : "") + (unused ? ` · ${unused} in no presentation` : "");
     tabs.listed("slides", groups.flat().map((s) => s.slide));
     const grid = tabs.as("slides") === "grid", can = !readOnly();
-    const head = [folderRow(names), h("div", { className: "list-head slides-head" }, filterRow(shown.length, context), h("span", { className: "list-tools" }, tabs.switcher("slides")))];
+    toolLine(slideSort(), slideCount(shown.length), "slides");
+    const head = [folderRow(names), filterRow(shown.length, context)];
     if (!shown.length) {
       const narrowed = filters.active(view) || words.length;
       slidesEl.replaceChildren(...head, h("p", { className: "empty" }, !library.length ? "The library has no slides yet. A new presentation starts with one."
@@ -1005,16 +1042,20 @@
         // being drawn answers "not yet", and is asked for again a few times.
         const picture = drawn() ? h("img", { className: "lib-thumb", loading: "lazy", alt: "", width: 96, height: 54, draggable: false }) : null;
         if (picture) core.pictures.load(picture, urls.slideThumb(slide.slide, slide.pic), () => picture.remove());
+        // (One grey line under the name where the page is narrow: its folder and where it is used; the columns elsewhere.)
+        const sub = [placeOf(slide), usedIn(slide)].filter(Boolean).join(" · ");
         item = h("tr", { className: "lib" + (slide.uses.length ? "" : " unused") },
           h("td", { className: "lib-pic" }, picture),
           // (Its folder's path and its id only in the tooltip: library audit, small fix on jargon.)
-          h("td", {}, h("a", { className: "title", href: alone, draggable: false, title: `Open this slide by itself in the editor\nIts folder: slides/${folderOf(slide)}/` + (slide.id ? `\nIts id: ${slide.id}` : "") }, slide.title),
-            slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null, shared ? shared.badge(slide.slide) : null,
-            placeOf(slide) ? h("div", { className: "lib-folder", title: `The folder slides/${slide.topic}/` }, folders.icon(), placeOf(slide)) : null),
+          h("td", { className: "row-name" }, h("div", { className: "row-title" }, h("a", { className: "title", href: alone, draggable: false, title: `Open this slide by itself in the editor\nIts folder: slides/${folderOf(slide)}/` + (slide.id ? `\nIts id: ${slide.id}` : "") }, slide.title),
+            slide.manuscript ? h("span", { className: "mark", title: "It has slide notes" }, "slide notes") : null, shared ? shared.badge(slide.slide) : null),
+            placeOf(slide) ? h("div", { className: "lib-folder", title: `The folder slides/${slide.topic}/` }, folders.icon(), placeOf(slide)) : null,
+            h("div", { className: "row-sub", title: sub }, sub)),
           h("td", { className: "lib-uses" }, ...(slide.uses.length
             ? slide.uses.flatMap((u, k) => [k ? ", " : "", h("a", { href: urls.editor(u.talk, slide.slide), title: `Open ${u.title} at this slide` }, `${u.title} (${u.n})`)])
             : ["in no presentation"])),
-          h("td", {}, h("div", { className: "actions" }, more)));
+          h("td", { className: "when", title: slide.changed ? `Last changed: ${slide.changed}` : "" }, slide.changed ? plainDay(new Date(slide.changed.slice(0, 10) + "T12:00:00").getTime()) : ""),
+          h("td", { className: "row-end" }, h("div", { className: "actions" }, more)));
       }
       item.dataset.slide = slide.slide;
       // Dragged onto a folder of the row above, it moves there; one of several selected takes the others with it.
@@ -1033,7 +1074,14 @@
       // A click selects the slide, a second click opens it by itself (selection, above).
       return tabs.item(item, "slides", slide.slide, () => { location.href = alone; }, more);
     };
-    const listOf = (slides) => (grid ? h("div", { className: drawn() ? "slides" : "slides words-view" }, ...slides.map(one)) : h("table", { className: "talks library" }, h("tbody", {}, ...slides.map(one))));
+    // The list's headings; a click on one orders the list by it (the same orders as the line of tools has).
+    const heading = () => h("thead", {}, h("tr", {}, h("th", { className: "lib-pic" }), ...[["name", "Name"], ["used", "Used in"], ["changed", "Changed"]].map(([key, label]) => {
+      const th = h("th", { className: view.sort === key ? "sorted" + (key === "name" ? " up" : "") : "", tabIndex: 0, title: "Sort by this" }, label);
+      th.addEventListener("click", () => setView({ sort: key }));
+      th.addEventListener("keydown", (event) => { if (event.key === "Enter") setView({ sort: key }); });
+      return th;
+    }), h("th", {})));
+    const listOf = (slides) => (grid ? h("div", { className: drawn() ? "slides" : "slides words-view" }, ...slides.map(one)) : h("table", { className: "talks library" }, heading(), h("tbody", {}, ...slides.map(one))));
     slidesEl.replaceChildren(...head, ...groups.flatMap((slides) => {
       if (!view.dup) return [listOf(slides)];
       const all = library.filter((s) => s.same === slides[0].same);
@@ -1052,26 +1100,27 @@
     }
   }
   // ---------------------------------------------------------------- the four tabs (tab.js)
-  // Every tab has the same top bar (Benjamin, 2026-12-04): the search box, searching what the tab lists, and its New button.
-  // (Import presentation… shows on this tab only, beside New presentation…)
-  document.getElementById("import").addEventListener("click", importNow);
-  tabs.define({ id: "talks", title: "Presentations", hosts: [talksEl, foundEl], view: ["thumbs-label", "archived-label", "import"], noun: ["presentation", "presentations"],
+  // Every section has the same top bar (Benjamin, 2026-12-04): the search box, searching what the section lists
+  // ("Search in <the library's name>"); what New makes is newMenu's, below.
+  const libraryName = () => (HOSTED && libraryWhere.name) || "the library";
+  tabs.define({ id: "talks", title: "Presentations", hosts: [talksEl, foundEl], noun: ["presentation", "presentations"],
     views: { key: "library.view", fallback: "grid", label: "Show the presentations as", grid: ["Grid", "A card with a picture of slide 1 for each presentation"],
       list: ["List", "One line for each presentation, sorted by the column you click"] },
-    search: ["Search ( / )", "Search presentations and slides"], make: ["presentation", "Make a new presentation and put it together from slides you have", () => newTalk()],
+    search: [() => `Search in ${libraryName()}`, "Search presentations and slides"], make: ["presentation", "Make a new presentation and put it together from slides you have", () => newTalk()],
     show: () => find(), filter: () => find(), actions: talkActions, remove: (keys) => deleteTalks(talksOf(keys)) });
-  tabs.define({ id: "slides", title: "Slides", hosts: [slidesEl], view: ["thumbs-label"], noun: ["slide", "slides"], address: slidesAddress,
+  tabs.define({ id: "slides", title: "Slides", hosts: [slidesEl], noun: ["slide", "slides"], address: slidesAddress,
     views: { key: "library.slides_view", fallback: "list", label: "Show the slides as", grid: ["Grid", "A picture of each slide"],
       list: ["List", "One line for each slide, with the presentations that show it"] },
-    search: ["Search slides ( / )", "Search slides"], make: ["slide", "Make a slide on its own in the library and open it in the editor; add it to presentations later", () => newSlide(view.folder || "")],
+    search: [() => `Search in ${libraryName()}`, "Search slides"], make: ["slide", "Make a slide on its own in the library and open it in the editor; add it to presentations later", () => newSlide(view.folder || "")],
     show: () => { if (!library && talks.length) readLibrary(); render(); }, filter: () => { tabs.address(); render(); }, actions: slideActions, remove: (keys) => slideAction("delete", slidesOf(keys)) });
   // Themes and Layouts are looks.js, fetched when one of them is first opened; their search narrows the tiles at once.
   for (const [id, kind, hint] of [["layouts", "layout", "Make a layout of the library's own and open it in the editor on a test slide"],
     ["themes", "theme", "Make a theme of the library's own, starting as a copy of the default theme, and open it in the editor"]]) {
-    tabs.define({ id, title: id[0].toUpperCase() + id.slice(1), hosts: [looksEl], noun: [kind, id], search: [`Search ${id} ( / )`, `Search ${id} by name`], instant: true,
+    tabs.define({ id, title: id[0].toUpperCase() + id.slice(1), hosts: [looksEl], noun: [kind, id], search: [`Search ${id}`, `Search ${id} by name`], instant: true,
       make: [kind, hint, () => looksScript().then(() => window.SlideLooks.make(kind))],
       show: () => {
         startStrip();
+        toolLine(null, null, "");
         looksScript().then(() => window.SlideLooks.show(kind, looksEl)).then(() => window.SlideLooks.filter(searchEl.value),
           (error) => looksEl.replaceChildren(h("p", { className: "empty" }, error.message)));
       },
@@ -1127,36 +1176,53 @@
   // first visit waits for the examples to be fetched: nothing here says a library was made on this device yet.
   const HOSTED = typeof window.SLIDE_BASE === "string";
   const early = () => { if (HOSTED && !local.get("library:made", false) && !document.querySelector(".first-run")) firstRunBrowser({ offer: "/lib/slides" }); };
-  // Beside the library's name, where its other copy is (GET /api/sync/brief, asked again every minute while the page
-  // shows): one kept on this device only says so, with the way to a copy on GitHub (core/backup.js's dialog); one
-  // that has a copy says where and since when, or what went wrong with a way to try again.
+  // How the open library is backed up (GET /api/sync/brief, asked again every minute while the page shows), said where
+  // the library is (Benjamin, 2026-12-29: it is the library that is backed up, not the account): a mark on its tab,
+  // the first block of its tab's menu (library/shared.js), and one quiet line at the end of the row of tabs (on a
+  // phone only while something needs doing). One kept on this device only says so, with the way to a copy on GitHub
+  // (core/backup.js's dialog); one that has a copy says where and since when, what waits and when it goes, or what
+  // went wrong with a way to try again.
   let backUpTimer = 0, backUpWhere = null;
   async function backUp(where = backUpWhere) {
     backUpWhere = where;
     const brief = await get("/api/sync/brief").catch(() => null);
     document.querySelector(".backup-offer")?.remove();
-    if (!brief) return;
+    account();  // (a key saved or a sign-in ended since: the circle at the top right follows)
+    if (!brief) { window.SlideShared.backup(null); return; }
     const line = h("span", { className: "backup-offer" });
-    const retry = (words, tip) => button(words, tip, async () => { line.textContent = "Trying again…"; await post("/api/sync/now", {}).catch(() => null); backUp(); }, "link-button");
+    const again = async () => { line.textContent = "Trying again…"; await post("/api/sync/now", {}).catch(() => null); backUp(); };
     const repo = brief.repo ? h("a", { href: "https://github.com/" + brief.repo, target: "_blank", rel: "noopener noreferrer", title: "Open it on GitHub" }, brief.repo) : "GitHub";
+    // mark: the tab's picture; said: the line's words (with the link); words: the same as plain text; act: [label, hint, run].
+    let mark = "cloud-ok", attention = false, said = [], act = null;
     if (!brief.upstream) {
-      line.append("On this device only · ", button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it",
-        () => core.backUp({ name: where && where.name, path: where && where.path, done: () => backUp() }), "link-button"));
+      mark = "device"; said = ["On this device only"];
+      act = ["Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it",
+        () => core.backUp({ name: where && where.name, path: where && where.path, done: () => backUp() })];
     } else if (brief.signed_out) {
-      line.append("Signed out of GitHub · ", button("Sign in again", "Syncing waits until you do; your library is safe on this device",
-        () => core.backupModule().then((kit) => kit.signInNow({ then: "sync" })).then((went) => { if (!went) core.openHistory(); }), "link-button"));
+      mark = "cloud-warn"; attention = true; said = ["Signed out of GitHub"];
+      act = ["Sign in again", "Syncing waits until you do; your library is safe on this device",
+        () => core.backupModule().then((kit) => kit.signInNow({ then: "sync" })).then((went) => { if (!went) core.openHistory(); })];
     } else if (brief.paused) {
-      line.append("Backup paused: the copy on GitHub changed the same lines · ", button("Choose which to keep", "Version history lists the files, with keep mine or take theirs for each", () => core.openHistory(), "link-button"));
+      mark = "cloud-warn"; attention = true; said = ["Backup paused: the copy on GitHub changed the same lines"];
+      act = ["Choose which to keep", "Version history lists the files, with keep mine or take theirs for each", () => core.openHistory()];
     } else if (brief.problem) {
-      line.append("Backup failed: " + brief.problem.replace(/\.$/, "") + " · ", retry("Try again", "Bring in what GitHub has, then send what it lacks"));
+      mark = "cloud-warn"; attention = true; said = ["Backup failed: " + brief.problem.replace(/\.$/, "")];
+      act = ["Try again", "Bring in what GitHub has, then send what it lacks", again];
+    } else if (brief.ahead) {
+      mark = "cloud-up"; said = ["Backed up to ", repo, ` · ${core.unsent(brief)}`];
+      act = ["Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after your last change)" : ""), again];
     } else {
-      line.append("Backed up to ", repo, brief.ahead ? ` · ${core.unsent(brief)} · ` : ` · ${core.ago(brief.synced)}`,
-        brief.ahead ? retry("Send now", "Send them to GitHub now" + (brief.auto ? " (they go by themselves a minute after your last change)" : "")) : "");
+      said = ["Backed up to ", repo, ` · ${core.ago(brief.synced)}`];
     }
-    document.getElementById("status").append(line);
+    line.append(...said, ...(act ? [" · ", button(act[0], act[1], act[2], "link-button")] : []));
+    line.classList.toggle("attention", attention);
+    document.getElementById("libs").append(line);
+    window.SlideShared.backup({ mark, attention, words: line.textContent.split(" · ").slice(0, act ? -1 : undefined).join(" · "),
+      entries: [...(act ? [{ label: act[0], tip: act[1], run: act[2] }] : []),
+        ...(brief.upstream && brief.repo ? [{ label: `Open ${brief.repo} on GitHub`, tip: "The repository that holds the copy, in a new tab", run: () => window.open("https://github.com/" + brief.repo, "_blank", "noopener") }] : [])] });
     clearInterval(backUpTimer);
     // (Every ten seconds while versions wait: asking is what lets the worker send them, and the line follows.)
-    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) backUp(); }, brief && brief.ahead > 0 ? 10000 : 60000);
+    backUpTimer = setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open], .sd-menu")) backUp(); }, brief && brief.ahead > 0 ? 10000 : 60000);
   }
   function firstRun(where) {
     if (HOSTED) local.set("library:made", !where.first);
@@ -1215,25 +1281,15 @@
     }, "make-own");
   }
 
-  // Fonts…, beside the tabs: the one Fonts window (core/fonts.js), as the editor's More fonts… opens it.
-  document.getElementById("fonts-open").addEventListener("click", () => core.fontsWindow({ toast: (text, bad) => toast([text], bad) }));
+  // Fonts…, under the sections: the one Fonts window (core/fonts.js), as the editor's More fonts… opens it.
+  const openFonts = () => core.fontsWindow({ toast: (text, bad) => toast([text], bad) });
+  document.getElementById("fonts-open").addEventListener("click", openFonts);
 
-  // Several libraries: a panel beside this one (library/libraries.js, fetched on first use).
-  const librariesButton = document.getElementById("libraries");
+  // Several libraries: a panel beside this one (library/libraries.js, fetched on first use). The open library's menu
+  // (its tab) shows and hides it; this button is what libraries.js marks as on, and is not on the page itself.
+  const librariesButton = h("button", { type: "button", id: "libraries" });
   let librariesReady = null;
-  // The bar's View menu (library audit item 3): pictures of slides, archived presentations, other
-  // libraries; what used to fill a second row of the bar. Esc or a click elsewhere closes it.
-  const viewButton = document.getElementById("view"), viewMenu = document.getElementById("view-menu");
-  const viewOpen = (on) => {
-    viewMenu.hidden = !on;
-    viewButton.setAttribute("aria-expanded", String(on));
-    if (on) viewMenu.querySelector("input:not([hidden]), button")?.focus();
-  };
-  viewButton.addEventListener("click", () => viewOpen(viewMenu.hidden));
-  document.addEventListener("pointerdown", (event) => { if (!viewMenu.hidden && !event.target.closest(".view-wrap")) viewOpen(false); }, true);
-  tabs.menuKeys(viewMenu, () => [...viewMenu.querySelectorAll("input, button")].filter((e) => e.offsetParent), () => { viewOpen(false); viewButton.focus(); });
   librariesButton.addEventListener("click", async () => {
-    viewOpen(false);
     librariesReady = librariesReady || core.load("/library/libraries.js").catch(() => { throw new Error("could not load libraries.js"); });
     try {
       await librariesReady;
@@ -1242,8 +1298,106 @@
       toast([error.message], true);
     }
   });
-  // View → Send feedback… (core/feedback.js): a new issue on the tool's GitLab, its template and the version, browser and page filled in.
-  document.getElementById("feedback").addEventListener("click", () => { viewOpen(false); if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); });
+  // Send feedback… (core/feedback.js): a new issue on the tool's GitLab, its template and the version, browser and page filled in.
+  const sendFeedback = () => { if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); };
+  document.getElementById("feedback").addEventListener("click", sendFeedback);
+  // What the list shows: the two switches, kept as preferences (the options button's menu, the ☰ menu).
+  function setThumbs(on) { thumbsEl.checked = on; core.choose("library.thumbnails", on); render(); find(); }
+  function setArchived(on) { archivedEl.checked = on; core.choose("library.archived", on); render(); }
+
+  // ---------------------------------------------------------------- New: the + button
+  // One button makes new things (2026-12-29): "+ New" at the top of the side bar, with a menu of everything that can
+  // be made; on a phone one "+" at the bottom right, which makes what the section lists: a presentation at once
+  // (straight into the editor), under Slides a small menu (slide, folder), a layout or a theme.
+  const newEl = document.getElementById("new"), fabEl = document.getElementById("fab");
+  const newRows = () => {
+    const can = !readOnly() && !libraryWhere.readonly, foldersToo = HOSTED && can;
+    return [
+      { label: "New presentation", tip: tabs.make("talks")[1], run: () => newTalk() },
+      { label: "New slide…", tip: tabs.make("slides")[1], run: () => newSlide(tabs.now() === "slides" ? view.folder || "" : "") },
+      ...(foldersToo ? [{ label: "New folder…", tip: "A folder of your own for slides", run: () => { if (tabs.now() !== "slides") tabs.show("slides"); folderAction("new"); } }] : []),
+      "-",
+      { label: "New layout…", tip: tabs.make("layouts")[1], run: () => tabs.make("layouts")[2]() },
+      { label: "New theme…", tip: tabs.make("themes")[1], run: () => tabs.make("themes")[2]() },
+      "-",
+      { label: "Import presentation…", tip: "A PowerPoint (.pptx) or Beamer (.tex) file as a new presentation in this library; Google Slides through a .pptx; what could not be carried is said after", run: importNow }];
+  };
+  newEl.addEventListener("click", () => window.SlideMenu.open(newEl, newRows(), { gap: 4, focus: true, label: "New" }));
+  fabEl.addEventListener("click", () => {
+    const now = tabs.now();
+    if (now === "talks") return newTalk();
+    if (now === "slides" && HOSTED && !readOnly()) return window.SlideMenu.open(fabEl, newRows().slice(1, 3), { gap: 8, end: true, focus: true, label: "New" });
+    return tabs.make(now)[2]();
+  });
+  // As a section opens: what the + at the bottom right makes there, in its name and tooltip.
+  tabs.hooks.shown = (id) => {
+    document.body.classList.toggle("no-talks", id === "talks" && !talks.length);
+    const what = { talks: "New presentation", slides: "New slide or folder", layouts: "New layout", themes: "New theme" }[id];
+    fabEl.title = what;
+    fabEl.setAttribute("aria-label", what);
+    if (id === "slides") fabEl.setAttribute("aria-haspopup", "menu"); else fabEl.removeAttribute("aria-haspopup");
+  };
+
+  // ---------------------------------------------------------------- the top bar
+  // ☰ (a phone, where the side bar is the bar of sections at the bottom): what the list shows, Import, Fonts, Version
+  // history, Preferences, Help and Send feedback. Wider, these are the options button, + New, the side bar and the
+  // buttons at the top right.
+  const menuEl = document.getElementById("menu");
+  menuEl.addEventListener("click", () => window.SlideMenu.open(menuEl, [
+    ...(viewEntries().length ? [{ heading: "Show" }, ...viewEntries(), "-"] : []),
+    ...(readOnly() || libraryWhere.readonly ? [] : [{ label: "Import presentation…", tip: "A PowerPoint (.pptx) or Beamer (.tex) file as a new presentation in this library", run: importNow }]),
+    { label: "Fonts…", tip: "Every font there is; get one from Google Fonts", run: openFonts },
+    "-",
+    { label: "Version history…", tip: "The library's versions, and syncing", run: () => core.openHistory() },
+    { label: "Preferences…", tip: "Colours, fonts, size, keys", run: () => core.openPrefs(menuEl) },
+    { label: "Help: what is where", run: () => core.coach.toggle("library") },
+    { label: "Send feedback…", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", run: sendFeedback },
+  ], { gap: 4, focus: true, label: "Menu" }));
+  // The account at the top right is the GitHub account and nothing else (a library's backup is on its tab): who is
+  // signed in, Sign in or Sign out, and GitHub's page for what the tool may use. Left out where there is no key, no
+  // sign-in and none offered here (the search field takes the room). What was known at the last visit is drawn first.
+  const topTools = document.getElementById("top-tools");
+  function drawAccount(hub) {
+    const was = document.getElementById("account");
+    if (!hub || !(hub.saved || hub.signed_out || hub.signin)) { was?.remove(); return; }
+    const who = hub.name || hub.login || "";
+    const words = hub.saved ? (hub.kind === "app" ? `Signed in to GitHub as ${who || "you"}` : `A GitHub key ending in …${hub.ending} is saved on this device`)
+      : hub.signed_out ? "Signed out of GitHub" : "Not signed in to GitHub";
+    const b = h("button", { type: "button", id: "account", className: "account", title: words, ariaLabel: "GitHub account: " + words },
+      hub.saved && who ? h("span", { className: "account-initial", ariaHidden: "true" }, who.trim()[0].toUpperCase()) : icon("person", 18),
+      hub.signed_out ? h("span", { className: "account-dot", ariaHidden: "true" }) : null);
+    b.setAttribute("aria-haspopup", "menu");
+    const signIn = () => core.backupModule().then((kit) => kit.signInNow({ then: "sync" })).then((went) => { if (!went) core.openHistory(); });
+    const manage = (hub.signin && hub.signin.manage) || "https://github.com/settings/installations";
+    b.addEventListener("click", () => window.SlideMenu.open(b, [{ heading: words },
+      ...(hub.saved && hub.kind === "app" ? [
+        { label: "Manage on GitHub…", tip: "Which repositories the tool may use, and removing it from your account: GitHub → Settings → Applications", run: () => window.open(manage, "_blank", "noopener") },
+        { label: "Sign out", tip: "Remove the sign-in from this device (syncing stops until you sign in again)",
+          run: async () => { try { await post("/api/github/token", { token: "" }); toast(["Signed out of GitHub on this device."]); } catch (error) { toast([error.message], true); } account(); backUp(); } }]
+        : hub.saved ? [{ label: "Manage the key…", tip: "Version history, More: use it on another device, replace it or remove it", run: () => core.openHistory() }]
+          : [{ label: hub.signed_out ? "Sign in again" : "Sign in with GitHub", tip: "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", run: signIn }]),
+    ], { end: true, gap: 4, focus: true, label: "GitHub account" }));
+    if (was) was.replaceWith(b); else topTools.append(b);
+  }
+  async function account() {
+    if (!HOSTED) return;
+    const hub = await get("/api/github/token").catch(() => null);
+    if (!hub) return;
+    const kept = { saved: !!hub.saved, kind: hub.kind, ending: hub.ending, name: hub.name, login: hub.login, signed_out: !!hub.signed_out, signin: hub.signin ? { manage: hub.signin.manage } : null };
+    remember("account", kept);
+    drawAccount(kept);
+  }
+  // A phone's keyboard: the bar of sections and the + leave while it is up (the part of the window seen shrinks:
+  // visualViewport, as the editor's phone.js reads it), so neither sits on the keyboard.
+  const keyboardUp = () => {
+    const vv = window.visualViewport, a = document.activeElement, typing = !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type);
+    const covered = vv && Math.abs(vv.scale - 1) < 0.01 ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    const up = covered > 120 || (typing && matchMedia("(pointer: coarse) and (max-width: 599px)").matches);
+    if (document.body.classList.contains("keys-up") !== up) document.body.classList.toggle("keys-up", up);
+  };
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", keyboardUp); window.visualViewport.addEventListener("scroll", keyboardUp); }
+  document.addEventListener("focusin", keyboardUp);
+  document.addEventListener("focusout", () => setTimeout(keyboardUp, 0));
   window.SlideLibraryPage = { toast, ask, reload: () => load(), redraw: () => render(), showSlides: (change) => { view = { ...filters.blank(), ...change }; tabs.show("slides"); }, button: librariesButton, makeOwn: () => makeOwn(libraryWhere) };
 
   async function load() {
@@ -1264,15 +1418,18 @@
         : where.readonly ? ["Library: ", h("span", { className: "badge", title: "The examples that come with the installed tool: to read, present and export, never changed. Make a library of your own to change them (the welcome above)" }, "the tool's examples, read only")]
         : where.examples ? ["Library: ", h("span", { className: "badge", title: "The examples that come with the tool, in its own folder: what you change here changes the tool's repository" }, "tool's own examples")]
           : ["Demo library ", makeOwn(where)]));
-      // The browser version: the library's name is the switcher (library/shared.js), with what is known of an added one.
+      // The browser version: the libraries are the row of tabs (library/shared.js), the open one with what is known of an added one.
       if (HOSTED) window.SlideShared.at(where); // (which library this is, for "Copy to…": known before the list of libraries is asked for)
-      if (HOSTED && where.own && where.name && !where.format) window.SlideShared.switcher(whereEl, where);
+      if (HOSTED && where.own && where.name) { window.SlideShared.tabs(where); if (!where.format) whereEl.replaceChildren(); }
+      whereEl.hidden = !whereEl.childNodes.length;
+      tabs.words();
       document.body.classList.toggle("library-readonly", !!(HOSTED && where.shared && where.shared.readonly));
       if (where.format) toast([where.format.charAt(0).toUpperCase() + where.format.slice(1) + "."]);
       firstRun(where);
     } catch (error) {
       talksEl.replaceChildren(h("p", { className: "empty" },
         "The list could not be loaded. This page needs the server that ", h("code", {}, "./run"), " starts."));
+      toolLine(null, null, "");
       return;
     }
     for (const name of Object.keys(details)) delete details[name];
@@ -1291,15 +1448,13 @@
   // ? beside the clock and the cog (review question 30): the coach marks, as the key ? and F1 open them.
   const helpButton = button("?", `What is where, and the keys (${core.keys.label("library.help")})`, () => core.coach.toggle("library"), "ui-help");
   helpButton.ariaLabel = "Help: what is where";
-  document.querySelector("header.top").append(helpButton, core.historyButton(), core.prefsButton());
+  topTools.append(helpButton, core.historyButton(), core.prefsButton());
+  if (HOSTED) { drawAccount(remembered("account", null)); account(); }
   if (linked.get("q")) searchEl.value = linked.get("q");
-  tabs.show(["#slides", "#themes", "#layouts"].includes(location.hash.split("?")[0]) ? location.hash.split("?")[0].slice(1) : "talks");
   thumbsEl.checked = core.pref("library.thumbnails", true) !== false;
-  thumbsEl.addEventListener("change", () => { core.choose("library.thumbnails", thumbsEl.checked); render(); find(); });
-  // The Archived section at the bottom open or folded, as left; the View menu's box is the same switch.
-  archivedEl.checked = core.pref("library.archived", false) === true;
-  archivedEl.addEventListener("change", () => { core.choose("library.archived", archivedEl.checked); render(); });
-  // Both boxes are preferences: switched in another window or in settings.json, this page follows.
+  archivedEl.checked = core.pref("library.archived", false) === true;  // (the Archived section at the bottom open or folded, as left)
+  tabs.show(["#slides", "#themes", "#layouts"].includes(location.hash.split("?")[0]) ? location.hash.split("?")[0].slice(1) : "talks");
+  // Both switches are preferences: switched in another window or in settings.json, this page follows.
   core.onPrefs(() => {
     const pictures = core.pref("library.thumbnails", true) !== false, shelf = core.pref("library.archived", false) === true;
     if (pictures === thumbsEl.checked && shelf === archivedEl.checked) return;
@@ -1317,12 +1472,12 @@
     title: "The library",
     steps: [
       { title: "Finding things", areas: [{ at: "nav.tabs", say: "Presentations, slides, layouts and themes: everything in this library." },
-        { at: "#search", say: "Search all of it as you type." },
-        { at: "#new", say: "Start a new presentation." },
-        { at: "#import", say: "Or bring one in from PowerPoint, Google Slides or Beamer." }] },
+        { at: ".search-box", say: "Search all of it as you type." },
+        { at: () => [newEl, fabEl].find((el) => el.getClientRects().length), say: "Start a new presentation, a slide or a folder, or bring a presentation in from PowerPoint, Google Slides or Beamer." },
+        { at: "#lib-tabs", say: "Your libraries, each with how it is backed up. The open one's tab has its menu; + adds a library." }] },
       { title: "Your presentations", areas: [{ at: ".start-strip", say: "Or start from one of your themes." },
         { at: "#talks", say: "Your presentations. A click selects one, a second click opens it; Shift or Ctrl selects more." },
-        { at: "#view", say: "Grid or list, archived ones, other libraries." }] },
+        { at: "#tools", say: "The order, and a list or a grid; what the list shows." }] },
       { title: "Versions and settings", areas: [{ at: "header .ui-history", say: "Version history: recent versions, and all of them with syncing." },
         { at: "header .ui-cog", say: "Preferences: colours, fonts, keys." }] },
     ],
