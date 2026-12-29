@@ -11275,7 +11275,10 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
       const from = await libraries.repository(p).catch(() => "");
       let ahead = 0;
       if (from && S.git) {
-        const count = await S.git.exec(p, "rev-list", "--count", "@{u}..HEAD").catch(() => null);
+        // (The two ends compared first: when they are the same version nothing waits, and the history is not walked.)
+        const ends = await S.git.exec(p, "rev-parse", "HEAD", "@{u}").catch(() => null);
+        const same = ends && ends.status === 0 && (() => { const o = ends.stdout.trim().split(/\s+/); return o.length === 2 && o[0] === o[1]; })();
+        const count = same ? null : await S.git.exec(p, "rev-list", "--count", "@{u}..HEAD").catch(() => null);
         if (count && count.status === 0 && /^\d+$/.test(count.stdout.trim())) ahead = parseInt(count.stdout.trim(), 10);
       }
       out.push({ path: p, name: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
@@ -15607,7 +15610,9 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
         if (!builtin) await libraries.remember(root_);
         await S.places.set_config({ library: root_ }, deck.CONFIG);
         S.pictures.RENDER.keys.clear();
-        return h.send_json({ path: root_, libraries: await libraries.known() });
+        // (here: the list of libraries is not in the answer: reading it asks each library's git how it stands, and the
+        // page waits for this answer before it shows the library; it asks GET /api/libraries afterwards. 2026-12-29)
+        return h.send_json({ path: root_ });
       }
       let target = text("to") || deck.HOME;
       target = deck.is_examples(libraries.folder_named(target)) ? libraries.BUILTIN : target;

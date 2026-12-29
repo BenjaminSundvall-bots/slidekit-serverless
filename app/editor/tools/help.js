@@ -58,8 +58,8 @@
     T("shortcuts", "Keyboard shortcuts", { icon: "font", ppt: "Keyboard Shortcuts", gs: "Keyboard shortcuts", run: () => shortcuts() }),
     T("differences", "How this differs from PowerPoint", { icon: "notes", run: () => differences() }),
     soon("tips", "Tips as you go", "A quiet hint when a feature would help, one at a time, gone for good once dismissed."),
-    // A new issue on GitLab, prefilled (core/feedback.js; slide-home's).
-    T("feedback", "Send feedback", { icon: "feedback", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
+    // A new issue on GitHub, prefilled (core/feedback.js; slide-home's).
+    T("feedback", "Send feedback", { icon: "feedback", tip: "Report a problem or an idea (opens GitHub; you need a GitHub account)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
     T("about", `About ${core.product}`, { icon: "notes", run: () => about() }),
     T("preferences", "Preferences", { icon: "theme", ppt: "Options", gs: "Settings", run: (c) => c.ws.preferences() }),
   ]);

@@ -288,9 +288,11 @@
   // where its title is typed. The strip folds away and stays folded (this browser).
   let themeCards = null; // the themes as /api/looks lists them, read once
   let libraryWhere = {};
+  // (Not shown since 2026-12-29, Benjamin: "+ New" starts a presentation, and its theme is chosen in the editor. The
+  // code is kept for a later "New from a theme".)
   async function startStrip(again = false) {
     const was = document.querySelector(".start-strip");
-    const wanted = tabs.now() === "talks" && talks.length && !libraryWhere.readonly && !searchEl.value.trim();
+    const wanted = false && tabs.now() === "talks" && talks.length && !libraryWhere.readonly && !searchEl.value.trim();
     if (was && wanted && !again) return; // (kept as it is: render() runs at every letter typed)
     was?.remove();
     if (!wanted) return;
@@ -1480,7 +1482,7 @@
       toast([error.message], true);
     }
   });
-  // Send feedback… (core/feedback.js): a new issue on the tool's GitLab, its template and the version, browser and page filled in.
+  // Send feedback… (core/feedback.js): a new issue on the tool's GitHub repository, its questions and the version, browser and page filled in.
   const sendFeedback = () => { if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); };
   document.getElementById("feedback").addEventListener("click", sendFeedback);
   // What the list shows: the two switches, kept as preferences (the options button's menu, the ☰ menu).
@@ -1535,7 +1537,7 @@
     { label: "Version history…", tip: "The library's versions, and syncing", run: () => core.openHistory() },
     { label: "Preferences…", tip: "Colours, fonts, size, keys", run: () => core.openPrefs(menuEl) },
     { label: "Help: what is where", run: () => core.coach.toggle("library") },
-    { label: "Send feedback…", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", run: sendFeedback },
+    { label: "Send feedback…", tip: "Report a problem or an idea (opens GitHub; you need a GitHub account)", run: sendFeedback },
   ], { gap: 4, focus: true, label: "Menu" }));
   // The account at the top right is the GitHub account and nothing else (a library's backup is on its tab): who is
   // signed in, Sign in or Sign out, and GitHub's page for what the tool may use. Left out where there is no key, no
@@ -1692,7 +1694,7 @@
         { at: ".search-box", say: "Search all of it as you type: presentations, slides, layouts and themes." },
         { at: () => [newEl, fabEl].find((el) => el.getClientRects().length), say: "Start a new presentation, a slide or a folder, or bring a presentation in from PowerPoint, Google Slides or Beamer." },
         { at: "#lib-tabs", say: "Your libraries, each with how it is backed up. The open one's tab has its menu; + adds a library." }] },
-      { title: "Your presentations", areas: [{ at: ".start-strip", say: "Or start from one of your themes." },
+      { title: "Your presentations", areas: [
         { at: "#talks", say: "Your presentations. A click selects one, a second click opens it; Shift or Ctrl selects more." },
         { at: "#tools", say: "The order, and a list or a grid; what the list shows. Under Slides: the folders (in the side bar on a computer) and Filter." }] },
       { title: "Versions and settings", areas: [{ at: "header .ui-history", say: "Version history: recent versions, and all of them with syncing." },

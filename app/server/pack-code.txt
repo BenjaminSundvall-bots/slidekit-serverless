@@ -3154,13 +3154,13 @@ window.SlideExport = (() => {
   return { dialog, settings, fileName, printFile };
 })();
 // feedback.js: Feedback (the editor's top right, Help → Send feedback…, the library page's View menu) opens a new issue
-// on the tool's GitLab in a new tab, its description begun: three questions, then a line of facts (the version and its
+// on the tool's GitHub repository in a new tab, its description begun: three questions, then a line of facts (the version and its
 // commit, the browser, the system, the page, the window's size). Nothing of the person's: no slide text, name, id or
-// path. Its last line asks GitLab for the label feedback (a quick action; one who may not set labels gets none).
-// Nothing is sent by the tool: the issue is written and submitted on GitLab. ISSUES is the one place that holds the
+// path. The address asks GitHub for the label feedback (given when the repository has that label and the person may set it).
+// Nothing is sent by the tool: the issue is written and submitted on GitHub (a GitHub account is needed). ISSUES is the one place that holds the
 // project's address (scripts/docs-site.py reads it here for the docs pages' "Something wrong or missing?").
 (() => {
-  const ISSUES = "https://gitlab.liu.se/ailab-tools/slide-tool/-/issues/new";
+  const ISSUES = "https://github.com/BenjaminSundvall-bots/slidekit-serverless/issues/new";
 
   // The browser and the system in words, from what the browser says of itself: "Firefox 140.0", "Linux".
   function browser(ua = navigator.userAgent) {
@@ -3179,8 +3179,8 @@ window.SlideExport = (() => {
   function url({ page = "", version = "", build = "" } = {}) {
     const facts = [`${window.SlideCore.product} ${version || "(version unknown)"}${build ? ` (${build})` : ""}`, browser(), system(), page, `window ${innerWidth} × ${innerHeight}`].filter(Boolean).join(", ");
     const q = new URLSearchParams();
-    q.set("issue[title]", "");
-    q.set("issue[description]", ["**What happened, or your idea**", "", "", "**What I expected**", "", "", "**Steps**", "", "1. ", "", "---", facts, "", "/label ~feedback"].join("\n"));
+    q.set("labels", "feedback");
+    q.set("body", ["**What happened, or your idea**", "", "", "**What I expected**", "", "", "**Steps**", "", "1. ", "", "---", facts].join("\n"));
     return ISSUES + "?" + q.toString();
   }
 
@@ -37361,7 +37361,7 @@ html.sp-looking .lp-layer { display: none; }
       moved: ["Download as PowerPoint", "Beamer"], movedSay: "Moved here", run: (c) => c.ws.exportNow() }),
     T("print", "Print", { key: "editor.print", ppt: "Print", gs: "Print", state: notLone, run: (c) => c.ws.printNow() }),
     soon("share", "Share with others", "Several people editing the same presentation at once, each seeing where the others are.", { ppt: "Share", gs: "Share" }),
-    soon("open-web", "Open in the browser, from GitLab", "The tool as a web page: a library kept on GitLab, edited from any browser with nothing installed."),
+    soon("open-web", "Open in the browser, from GitHub", "The tool as a web page: a library kept on GitHub, edited from any browser with nothing installed."),
     T("slide-size", "Slide size", { ppt: "Slide Size", gs: "Page setup", state: notLone,
       tip: "Every slide of this presentation in 16:9, 4:3, 16:10 or A4: text keeps its size, the layouts fit the new width", run: (c) => c.ws.slideSize() }),
     T("all-presentations", "Back to all presentations", { icon: "undo", run: (c) => { location.href = c.lone ? core.urls.library("slides") : core.urls.library(); } }),
@@ -37441,8 +37441,8 @@ html.sp-looking .lp-layer { display: none; }
     T("shortcuts", "Keyboard shortcuts", { icon: "font", ppt: "Keyboard Shortcuts", gs: "Keyboard shortcuts", run: () => shortcuts() }),
     T("differences", "How this differs from PowerPoint", { icon: "notes", run: () => differences() }),
     soon("tips", "Tips as you go", "A quiet hint when a feature would help, one at a time, gone for good once dismissed."),
-    // A new issue on GitLab, prefilled (core/feedback.js; slide-home's).
-    T("feedback", "Send feedback", { icon: "feedback", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
+    // A new issue on GitHub, prefilled (core/feedback.js; slide-home's).
+    T("feedback", "Send feedback", { icon: "feedback", tip: "Report a problem or an idea (opens GitHub; you need a GitHub account)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
     T("about", `About ${core.product}`, { icon: "notes", run: () => about() }),
     T("preferences", "Preferences", { icon: "theme", ppt: "Options", gs: "Settings", run: (c) => c.ws.preferences() }),
   ]);
@@ -40996,7 +40996,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     <button id="tab-themes" type="button" title="The themes: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="themes"></span><span class="tab-words">Themes</span></button>
     <button id="fonts-open" type="button" class="side-extra" aria-haspopup="dialog" title="Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts"><span class="ic" data-icon="fonts"></span><span class="tab-words">Fonts…</span></button>
   </nav>
-  <button id="feedback" type="button" class="side-foot" title="Report a problem or an idea (opens GitLab; you need an account in the project)"><span class="ic" data-icon="feedback"></span><span class="tab-words">Send feedback…</span></button>
+  <button id="feedback" type="button" class="side-foot" title="Report a problem or an idea (opens GitHub; you need a GitHub account)"><span class="ic" data-icon="feedback"></span><span class="tab-words">Send feedback…</span></button>
 </aside>
 <header class="top">
   <button id="menu" type="button" class="top-button" aria-haspopup="menu" aria-label="Menu" title="Menu: what the list shows, import, fonts, version history, preferences, help"><span class="ic" data-icon="menu"></span></button>
@@ -42101,9 +42101,11 @@ button.borrowed-update:hover { background: var(--panel); }
   // where its title is typed. The strip folds away and stays folded (this browser).
   let themeCards = null; // the themes as /api/looks lists them, read once
   let libraryWhere = {};
+  // (Not shown since 2026-12-29, Benjamin: "+ New" starts a presentation, and its theme is chosen in the editor. The
+  // code is kept for a later "New from a theme".)
   async function startStrip(again = false) {
     const was = document.querySelector(".start-strip");
-    const wanted = tabs.now() === "talks" && talks.length && !libraryWhere.readonly && !searchEl.value.trim();
+    const wanted = false && tabs.now() === "talks" && talks.length && !libraryWhere.readonly && !searchEl.value.trim();
     if (was && wanted && !again) return; // (kept as it is: render() runs at every letter typed)
     was?.remove();
     if (!wanted) return;
@@ -43293,7 +43295,7 @@ button.borrowed-update:hover { background: var(--panel); }
       toast([error.message], true);
     }
   });
-  // Send feedback… (core/feedback.js): a new issue on the tool's GitLab, its template and the version, browser and page filled in.
+  // Send feedback… (core/feedback.js): a new issue on the tool's GitHub repository, its questions and the version, browser and page filled in.
   const sendFeedback = () => { if (window.SlideFeedback) window.SlideFeedback.open({ page: "library" }); };
   document.getElementById("feedback").addEventListener("click", sendFeedback);
   // What the list shows: the two switches, kept as preferences (the options button's menu, the ☰ menu).
@@ -43348,7 +43350,7 @@ button.borrowed-update:hover { background: var(--panel); }
     { label: "Version history…", tip: "The library's versions, and syncing", run: () => core.openHistory() },
     { label: "Preferences…", tip: "Colours, fonts, size, keys", run: () => core.openPrefs(menuEl) },
     { label: "Help: what is where", run: () => core.coach.toggle("library") },
-    { label: "Send feedback…", tip: "Report a problem or an idea (opens GitLab; you need an account in the project)", run: sendFeedback },
+    { label: "Send feedback…", tip: "Report a problem or an idea (opens GitHub; you need a GitHub account)", run: sendFeedback },
   ], { gap: 4, focus: true, label: "Menu" }));
   // The account at the top right is the GitHub account and nothing else (a library's backup is on its tab): who is
   // signed in, Sign in or Sign out, and GitHub's page for what the tool may use. Left out where there is no key, no
@@ -43505,7 +43507,7 @@ button.borrowed-update:hover { background: var(--panel); }
         { at: ".search-box", say: "Search all of it as you type: presentations, slides, layouts and themes." },
         { at: () => [newEl, fabEl].find((el) => el.getClientRects().length), say: "Start a new presentation, a slide or a folder, or bring a presentation in from PowerPoint, Google Slides or Beamer." },
         { at: "#lib-tabs", say: "Your libraries, each with how it is backed up. The open one's tab has its menu; + adds a library." }] },
-      { title: "Your presentations", areas: [{ at: ".start-strip", say: "Or start from one of your themes." },
+      { title: "Your presentations", areas: [
         { at: "#talks", say: "Your presentations. A click selects one, a second click opens it; Shift or Ctrl selects more." },
         { at: "#tools", say: "The order, and a list or a grid; what the list shows. Under Slides: the folders (in the side bar on a computer) and Filter." }] },
       { title: "Versions and settings", areas: [{ at: "header .ui-history", say: "Version history: recent versions, and all of them with syncing." },

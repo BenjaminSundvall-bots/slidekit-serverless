@@ -22,7 +22,7 @@
       moved: ["Download as PowerPoint", "Beamer"], movedSay: "Moved here", run: (c) => c.ws.exportNow() }),
     T("print", "Print", { key: "editor.print", ppt: "Print", gs: "Print", state: notLone, run: (c) => c.ws.printNow() }),
     soon("share", "Share with others", "Several people editing the same presentation at once, each seeing where the others are.", { ppt: "Share", gs: "Share" }),
-    soon("open-web", "Open in the browser, from GitLab", "The tool as a web page: a library kept on GitLab, edited from any browser with nothing installed."),
+    soon("open-web", "Open in the browser, from GitHub", "The tool as a web page: a library kept on GitHub, edited from any browser with nothing installed."),
     T("slide-size", "Slide size", { ppt: "Slide Size", gs: "Page setup", state: notLone,
       tip: "Every slide of this presentation in 16:9, 4:3, 16:10 or A4: text keeps its size, the layouts fit the new width", run: (c) => c.ws.slideSize() }),
     T("all-presentations", "Back to all presentations", { icon: "undo", run: (c) => { location.href = c.lone ? core.urls.library("slides") : core.urls.library(); } }),

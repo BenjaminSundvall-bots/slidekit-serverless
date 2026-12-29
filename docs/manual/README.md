@@ -1,7 +1,7 @@
 # The manual
 
 **This is the old README's text as of 0.5, kept but not maintained page by page.** Where it and the generated
-[Quick reference](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/keys.html) disagree, the Quick reference wins.
+Quick reference (made by `scripts/docs-site.py`; not published on GitHub yet) disagree, the Quick reference wins.
 
 **Since 2026-12-26 the tool is a page:** <https://benjaminsundvall-bots.github.io/slidekit-serverless/>, with nothing to install. Your libraries are kept in the
 browser and are backed up to GitHub (Back up to GitHub… on the library page). These pages were written for the installed tool, so three things
@@ -10,11 +10,8 @@ to know while reading them: a `./slide …` command is the command line of a clo
 has no Chat panel, and does not import PowerPoint or Beamer files (`./convert DIR import|export` does, on a library folder).
 
 Everything the tool does, in long form. The [README](../../README.md) is the short version, and
-three pages on the [docs site](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/) are made
-from the code at every change, so they are never behind it:
-[every tool](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/tools.html),
-[every key and setting](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/keys.html) and
-[coming from PowerPoint](https://ailab-tools.gitlab-pages.liu.se/slide-tool/docs/powerpoint.html).
+three pages are made from the code by `scripts/docs-site.py`, so they are never behind it: every tool,
+every key and setting, and coming from PowerPoint. They are not published on GitHub yet.
 Where a page here and one of those disagree about a key or a tool's name, the generated page is right.
 
 ## Getting going

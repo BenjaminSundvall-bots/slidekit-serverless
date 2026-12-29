@@ -190,7 +190,7 @@ keys on the bar, and **Alt+/ searches every command by name**. Items that do not
 greyed; things planned but not built yet are there too, greyed with a small red SOON stamp, and a
 click on one says what it will do (Preferences → Editor → Coming soon hides
 them). At the top right are **Feedback** (also Help → Send feedback… and the library page's View menu: a new issue on the
-tool's GitLab, in a new tab, begun with the version, the browser, the system, the page and the window's size, and nothing
+tool's GitHub repository, in a new tab, begun with the version, the browser, the system, the page and the window's size, and nothing
 from your slides; you write and send it there, with an account in the project), **Export** (the presentation as one file
 to hand out, your own copy with the speaker notes, or a PDF, made by `./slide export` and handed to the browser to
 save), **Present ▾** and Preferences.

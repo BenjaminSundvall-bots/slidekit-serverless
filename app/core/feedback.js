@@ -1,11 +1,11 @@
 // feedback.js: Feedback (the editor's top right, Help → Send feedback…, the library page's View menu) opens a new issue
-// on the tool's GitLab in a new tab, its description begun: three questions, then a line of facts (the version and its
+// on the tool's GitHub repository in a new tab, its description begun: three questions, then a line of facts (the version and its
 // commit, the browser, the system, the page, the window's size). Nothing of the person's: no slide text, name, id or
-// path. Its last line asks GitLab for the label feedback (a quick action; one who may not set labels gets none).
-// Nothing is sent by the tool: the issue is written and submitted on GitLab. ISSUES is the one place that holds the
+// path. The address asks GitHub for the label feedback (given when the repository has that label and the person may set it).
+// Nothing is sent by the tool: the issue is written and submitted on GitHub (a GitHub account is needed). ISSUES is the one place that holds the
 // project's address (scripts/docs-site.py reads it here for the docs pages' "Something wrong or missing?").
 (() => {
-  const ISSUES = "https://gitlab.liu.se/ailab-tools/slide-tool/-/issues/new";
+  const ISSUES = "https://github.com/BenjaminSundvall-bots/slidekit-serverless/issues/new";
 
   // The browser and the system in words, from what the browser says of itself: "Firefox 140.0", "Linux".
   function browser(ua = navigator.userAgent) {
@@ -24,8 +24,8 @@
   function url({ page = "", version = "", build = "" } = {}) {
     const facts = [`${window.SlideCore.product} ${version || "(version unknown)"}${build ? ` (${build})` : ""}`, browser(), system(), page, `window ${innerWidth} × ${innerHeight}`].filter(Boolean).join(", ");
     const q = new URLSearchParams();
-    q.set("issue[title]", "");
-    q.set("issue[description]", ["**What happened, or your idea**", "", "", "**What I expected**", "", "", "**Steps**", "", "1. ", "", "---", facts, "", "/label ~feedback"].join("\n"));
+    q.set("labels", "feedback");
+    q.set("body", ["**What happened, or your idea**", "", "", "**What I expected**", "", "", "**Steps**", "", "1. ", "", "---", facts].join("\n"));
     return ISSUES + "?" + q.toString();
   }
 
