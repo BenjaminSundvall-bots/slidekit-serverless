@@ -683,7 +683,9 @@
       if (at >= 0) ended(shown.indexOf(at) + 1, clock, () => singleNow(false, false, { at, clock }));
       keptReady(fromStart);
     };
-    const changed = () => { if (document.fullscreenElement) went = true; else if (went) leave(); };
+    // Leaving full screen (Esc, F11) does not end the presentation: it stays, over the page, and the bar's full screen
+    // button takes it back. Edit (E) in the bar is the way back to the editor. (2026-12-30; before, Esc ended it.)
+    const changed = () => { if (document.fullscreenElement) went = true; };
     const heard = (event) => {
       if (!window.SlideSanitize.fromOurs(event, [frame.contentWindow])) return;
       let data = null;
@@ -696,7 +698,7 @@
     if (!box.isConnected) document.body.append(box); // (one made ahead is there already, unless the click came before it was)
     document.documentElement.classList.add("presenting");
     // Asked for in the same instant as the click or key, or the browser refuses it.
-    if (box.requestFullscreen) box.requestFullscreen().catch(() => { /* refused: shown over the page, Esc leaves */ });
+    if (box.requestFullscreen) box.requestFullscreen().catch(() => { /* refused: shown over the page; Edit (E) leaves */ });
     frame.addEventListener("load", () => {
       // The bar's switch to the Presenter view (from Slides, or from Read opened there): the editor's own Presenter view
       // takes over, at that slide. Left in this box, its audience window would end full screen, which here means "leave".

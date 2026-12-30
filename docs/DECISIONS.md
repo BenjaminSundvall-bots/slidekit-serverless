@@ -4264,3 +4264,12 @@ card does it. A pass over the tool's older texts follows.
   (4) the teleprompter's panel had the fully round radius and was drawn as an ellipse: it has the dialog radius.
 - Not done, known: Python browser checks that name the old cards' classes are listed in the report, not changed.
 - Who: Benjamin asked; built by Claude, 2026-12-30.
+
+## 2026-12-30: Esc does not end a presentation
+
+Benjamin: "esc when presenting shouldn't close the presentation (happened in single slide mode, full screened)".
+Presented from the editor, the slides are in a box over the page, in full screen; the editor took the end of full
+screen (which the browser does on Esc, and a page cannot stop) for "leave". Now leaving full screen leaves the
+presentation where it is, over the page, and the bar's full screen button takes it back. Esc pressed there does
+nothing more. The way back to the editor is Edit in the bar (E), which that view lacked: it comes back at the slide
+on show. Rejected: Esc a second time to leave (two presses in a row are one slip).

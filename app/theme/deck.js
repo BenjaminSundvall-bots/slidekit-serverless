@@ -2721,6 +2721,9 @@ window.SlideShapes = (() => {
     if (!exported && !printing && thumb === null) {
       if (audience) edit = () => { if (pipe) pipe.postMessage({ kind: "edit", file: fileNow() }); window.close(); };
       else if (!host && !receiver) edit = () => { location.href = `/editor/?talk=${encodeURIComponent(deck.name)}&slide=${encodeURIComponent(fileNow())}`; };
+      // Shown over the editor (Present there): Edit goes back to it, at this slide. The one way out: Esc never ends a
+      // presentation (Benjamin, 2026-12-30: "esc when presenting shouldn't close the presentation").
+      else if (host && host.single && window.parent !== window) edit = () => tell(window.parent, { namespace: "deck-single", kind: "leave" });
       window.SlideDeck = {
         deck,
         config,
@@ -2916,9 +2919,6 @@ window.SlideShapes = (() => {
           tip.hidden = true;
           event.preventDefault();
           event.stopPropagation();
-        } else if (host && host.single && event.key === "Escape" && !document.fullscreenElement && !marking() && !document.querySelector(".r-overlay") && window.parent !== window) {
-          // Laid over the editor where full screen was refused: Esc leaves, as leaving full screen does.
-          tell(window.parent, { namespace: "deck-single", kind: "leave" });
         }
       }, true);
       if (host && host.single) root.classList.add("deck-single");
