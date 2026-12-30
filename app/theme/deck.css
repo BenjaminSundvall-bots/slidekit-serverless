@@ -26,12 +26,12 @@
 @layer app {
 
 :root {
-  --accent: #5bb8ff;
-  --muted: #9aa0a6;
-  --panel: #1b1e24;
-  --background: #111317;
-  --text: #e8eaed;
-  --heading: #ffffff;
+  --accent: #ffc82e;
+  --muted: #adacab;
+  --panel: #2b2a27;
+  --background: #1d1c1a;
+  --text: #e9e7e3;
+  --heading: #f7f5f1;
   --font: Inter, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif; /* (the generic theme's; Inter comes with the tool, its faces declared by a theme naming it) */
   --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
   /* reveal.js reads these two for its overlays (help, overview). */

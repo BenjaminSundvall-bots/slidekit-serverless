@@ -85,7 +85,7 @@ def main():
     code, answer = post("/api/look/delete", {"kind": "theme", "name": "plainer"})
     expect(code == 409 and answer.get("used") == ["fights"], f"deleting a theme in use is refused, naming who uses it: {code} {answer}")
     code, answer = post("/api/look/delete", {"kind": "theme", "name": "plainer", "force": True})
-    expect(code == 200 and not os.path.exists(os.path.join(work, "themes", "plainer")) and accent("fights") == "#2563eb",
+    expect(code == 200 and not os.path.exists(os.path.join(work, "themes", "plainer")) and accent("fights") == "#b45309",
            "deleted when meant; the talk falls back to the generic theme")
     # --- light and dark are themes of their own
     def drawn(talk):
@@ -96,11 +96,11 @@ def main():
     expect(names.get("generic", {}).get("label") == "Generic light" and names.get("generic-dark", {}).get("label") == "Generic dark"
            and names["generic-dark"].get("extends") == "generic" and names["generic-dark"].get("scheme") == "dark" and names["generic"].get("scheme") == "light"
            and "liu-dark" not in names, f"Generic light and Generic dark are two themes, the dark one extending the light: {sorted(names)}")
-    expect(names["generic-dark"]["palette"].get("background") == "#14161b" and names["generic"]["palette"].get("background") == "#ffffff"
+    expect(names["generic-dark"]["palette"].get("background") == "#1d1c1a" and names["generic"]["palette"].get("background") == "#fdfcfa"
            and names["liu"]["fonts"].get("heading", "").startswith("Calibri"), "the list gives each theme's colours and fonts, for its swatch card")
     post("/api/settings", {"deck": "fights", "set": {"theme": {"name": "generic-dark"}}})
     dark_css = get("/theme/looks/theme/generic-dark.css", raw=True)
-    expect(drawn("fights") == ["#14161b", True] and "/* theme generic: theme.css */" in dark_css and "--theme-scheme: dark" in dark_css,
+    expect(drawn("fights") == ["#1d1c1a", True] and "/* theme generic: theme.css */" in dark_css and "--theme-scheme: dark" in dark_css,
            "Generic dark draws dark, with Generic's own CSS under its palette")
     # --- Duplicate as dark: a theme of the library's own extending the light one, with a palette made from it
     code, answer = post("/api/look/duplicate-dark", {"kind": "theme", "name": "liu"})

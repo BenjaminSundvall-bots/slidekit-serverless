@@ -944,7 +944,7 @@ button.ui-help:hover, button.ui-cog:hover, button.ui-history:hover, button.ui-co
    fonts, in the editor's Theme menu and the library page's Themes tab. Its colours are the
    theme's, whatever the pages' scheme; a thin edge keeps a white or black card apart from the menu. */
 .theme-swatch {
-  --sw-bg: #ffffff; --sw-text: #1f2328; --sw-heading: #0b0d12; --sw-accent: #2563eb; --sw-panel: #f2f4f7;
+  --sw-bg: #fdfcfa; --sw-text: #2b2a27; --sw-heading: #1d1c1a; --sw-accent: #b45309; --sw-panel: #f2efe9;
   --sw-heading-font: system-ui, sans-serif; --sw-body-font: system-ui, sans-serif;
   position: relative; display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; flex: none;
   box-sizing: border-box; width: 112px; height: 63px; padding: 6px 9px 6px 12px; overflow: hidden; text-align: left;
@@ -46007,12 +46007,12 @@ window.SlideCommentMarks = (() => {
 @layer app {
 
 :root {
-  --accent: #5bb8ff;
-  --muted: #9aa0a6;
-  --panel: #1b1e24;
-  --background: #111317;
-  --text: #e8eaed;
-  --heading: #ffffff;
+  --accent: #ffc82e;
+  --muted: #adacab;
+  --panel: #2b2a27;
+  --background: #1d1c1a;
+  --text: #e9e7e3;
+  --heading: #f7f5f1;
   --font: Inter, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif; /* (the generic theme's; Inter comes with the tool, its faces declared by a theme naming it) */
   --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
   /* reveal.js reads these two for its overlays (help, overview). */
@@ -47935,6 +47935,7 @@ window.SlideShapes = (() => {
     root.classList.toggle("thumb", thumb !== null);
     root.classList.toggle("workspace", workspace);
     if (theme.accent) root.style.setProperty("--accent", theme.accent);
+    root.classList.toggle("own-accent", !!theme.accent);  // (a theme may draw differently for a talk's own accent: generic/theme.css)
 
     const all = (full || deck).slides.map((s) => s.text).join("\n"); // (a hidden slide the run may show needs its plugins too)
     const wants = {
@@ -49316,6 +49317,7 @@ window.SlideShapes = (() => {
           root.dataset.theme = name;
           if (/^[a-z]+$/.test(next.colour || "")) root.dataset.colour = next.colour; else delete root.dataset.colour;
           if (next.accent) root.style.setProperty("--accent", next.accent); else root.style.removeProperty("--accent");
+          root.classList.toggle("own-accent", !!next.accent);
           const wasFramed = root.classList.contains("framed");
           const isFramed = getComputedStyle(root).getPropertyValue("--deck-frame").trim() === "1";
           root.classList.toggle("framed", isFramed);
@@ -53352,8 +53354,17 @@ window.SlideReferences = (() => {
 /* The generic theme's own CSS: a clean look without a brand ("Generic light"; "Generic dark",
    theme/themes/generic-dark, extends it with a dark palette and draws with this CSS too, with
    the class dark on the page). Its colours, fonts, sizes and footer are in theme.json. Content
-   starts at the top left; a short bar in the accent colour sits under a slide's heading; the
-   title and section slides are filled with the accent colour, the closing slide is centred. */
+   starts at the top left; a short bar in the highlight colour sits under a slide's heading; the
+   closing slide is centred.
+   The colours go with the tool's own (Benjamin, 2026-12-30: "The very blue default theme looks out of place"):
+   warm paper and charcoal, and the tool's yellow as --highlight, the colour of what is only drawn (the bar, a
+   quotation's line, the section slide). The palette's accent is a colour words can be read in and on: a deep
+   amber on the light theme, the yellow itself on the dark one. The title slide is charcoal with the bar in
+   yellow; a section slide is yellow with charcoal words. A talk with an accent of its own (:root.own-accent,
+   deck.js) has that colour in the highlight's place, and its title and section slides filled with it, words white. */
+
+:root { --highlight: #ffc82e; --ink: #1d1c1a; }
+:root.own-accent { --highlight: var(--accent); }
 
 :root { --pad-top: 56px; --pad-right: 80px; --pad-bottom: 72px; --pad-left: 80px; --gap: 56px; }
 :root.dark { --r-overlay-element-bg-color: 240, 240, 240; --r-overlay-element-fg-color: 0, 0, 0; }
@@ -53363,44 +53374,54 @@ window.SlideReferences = (() => {
 .slide-body { justify-content: flex-start; align-items: flex-start; text-align: left; }
 .reveal h1, .reveal h2 { letter-spacing: -0.015em; }
 .reveal .slide-body > .el-text:first-child > h2:first-child::after {
-  content: ""; display: block; width: 56px; height: 4px; margin-top: 0.38em; border-radius: 2px; background: var(--accent);
+  content: ""; display: block; width: 64px; height: 5px; margin-top: 0.38em; border-radius: 3px; background: var(--highlight);
 }
-.reveal blockquote { border-left-color: var(--accent); }
+.reveal blockquote { border-left-color: var(--highlight); }
 .reveal .slide-body img, .reveal .slide-body video { max-height: 470px; }
 
 /* The frame: the chapter bar at the top, the footer's slots along the bottom. */
 .reveal .chrome-chapters { left: var(--pad-left); right: var(--pad-right); top: 24px; }
 .reveal .chrome-footer { left: var(--pad-left); right: var(--pad-right); bottom: 22px; font-size: 14px; color: var(--muted); }
 
-/* Title and section slides: the accent fills the slide, the words are white. */
-.reveal section:is(.title, .section) { --slide-background: var(--accent); --text: #ffffff; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.82); }
-.reveal section:is(.title, .section) { color: #ffffff; }
+/* The title slide: charcoal, the words white, the bar and marks yellow. */
+.reveal section.title { --slide-background: var(--ink); --text: #f3f2ef; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.78); --accent: var(--highlight); --panel: #33322f; color: #f3f2ef; }
+:root.dark .reveal section.title { --slide-background: #131211; }
+.reveal section.title .chrome-chapters { color: rgba(255, 255, 255, 0.75); --chapter-mark: var(--highlight); }
+/* A section slide: yellow, the words charcoal. */
+.reveal section.section { --slide-background: var(--highlight); --text: var(--ink); --heading: var(--ink); --muted: rgba(29, 28, 26, 0.74); --accent: var(--ink); --panel: rgba(29, 28, 26, 0.08); color: var(--ink); }
+.reveal section.section .slide-body > .el-text:first-child > h2:first-child::after { background: var(--ink); }
+.reveal section.section .chrome-chapters { color: rgba(29, 28, 26, 0.74); --chapter-mark: var(--ink); }
+/* A talk's own accent: both are filled with it, the words white (as before 2026-12-30). */
+:root.own-accent .reveal section:is(.title, .section) { --slide-background: var(--highlight); --text: #ffffff; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.82); --accent: #ffffff; --panel: rgba(255, 255, 255, 0.14); color: #ffffff; }
+:root.own-accent .reveal section:is(.title, .section) .slide-body > .el-text:first-child > h2:first-child::after { background: #ffffff; }
+:root.own-accent .reveal section:is(.title, .section) .chrome-chapters { color: rgba(255, 255, 255, 0.75); --chapter-mark: #ffffff; }
 .reveal section:is(.title, .section) .slide-body { justify-content: center; padding-left: 120px; padding-right: 120px; }
 .reveal section.title h1 { font-size: 64px; line-height: 1.1; margin-bottom: 0.3em; }
 .reveal section.section h2 { font-size: 54px; }
-.reveal section:is(.title, .section) .slide-body > .el-text:first-child > h2:first-child::after { background: #ffffff; }
-.reveal section:is(.title, .section) .chrome-chapters { color: rgba(255, 255, 255, 0.75); --chapter-mark: #ffffff; }
+.reveal section.title .slide-body > .el-text:first-child > h1:first-child::after {
+  content: ""; display: block; width: 96px; height: 6px; margin-top: 0.34em; border-radius: 3px; background: var(--highlight);
+}
 
 /* Statement: centred, a heading's short line too. */
 .reveal section.statement .slide-body > .el-text:first-child > h2:first-child::after { margin-left: auto; margin-right: auto; }
-.reveal section.statement blockquote { border-left: 5px solid var(--accent); }
+.reveal section.statement blockquote { border-left: 5px solid var(--highlight); }
 {
   "name": "generic",
   "label": "Generic light",
   "palette": {
-    "accent": "#2563eb",
-    "background": "#ffffff",
-    "text": "#1f2328",
-    "heading": "#0b0d12",
-    "muted": "#5c6670",
-    "panel": "#f2f4f7",
-    "alert": "#d92d20",
-    "ok": "#12805c"
+    "accent": "#b45309",
+    "background": "#fdfcfa",
+    "text": "#2b2a27",
+    "heading": "#1d1c1a",
+    "muted": "#6a6762",
+    "panel": "#f2efe9",
+    "alert": "#c9283a",
+    "ok": "#1f7a54"
   },
   "scheme": "light",
   "code": {
-    "background": "#f6f8fa",
-    "text": "#24292f",
+    "background": "#f4f1eb",
+    "text": "#2b2a27",
     "keyword": "#cf222e",
     "string": "#0a3069",
     "title": "#8250df",
@@ -53409,7 +53430,7 @@ window.SlideReferences = (() => {
     "number": "#0550ae",
     "variable": "#953800",
     "attribute": "#0550ae",
-    "comment": "#57606a",
+    "comment": "#6a6762",
     "meta": "#0550ae",
     "class": "#8250df",
     "code": "#0550ae"
@@ -53449,19 +53470,19 @@ window.SlideReferences = (() => {
   "label": "Generic dark",
   "extends": "generic",
   "palette": {
-    "accent": "#6ea8ff",
-    "background": "#14161b",
-    "text": "#e6e8eb",
-    "heading": "#ffffff",
-    "muted": "#9aa3ad",
-    "panel": "#1e2128",
-    "alert": "#ff6b6b",
-    "ok": "#3ecf8e"
+    "accent": "#ffc82e",
+    "background": "#1d1c1a",
+    "text": "#e9e7e3",
+    "heading": "#f7f5f1",
+    "muted": "#adacab",
+    "panel": "#2b2a27",
+    "alert": "#ff7466",
+    "ok": "#5fcf9a"
   },
   "scheme": "dark",
   "code": {
-    "background": "#282c34",
-    "text": "#abb2bf",
+    "background": "#131211",
+    "text": "#d6d3cd",
     "keyword": "#c678dd",
     "string": "#98c379",
     "title": "#61afef",
@@ -53470,7 +53491,7 @@ window.SlideReferences = (() => {
     "number": "#d19a66",
     "variable": "#e06c75",
     "attribute": "#d19a66",
-    "comment": "#969ba5",
+    "comment": "#9c988f",
     "meta": "#61afef",
     "class": "#e5c07b",
     "code": "#56b6c2"
@@ -53660,7 +53681,7 @@ window.SlideReferences = (() => {
 /* The address also on title and section slides (their layouts leave the footer off: --keep-footer keeps it); no
    code on them, and nothing on the closing slide, which shows the address itself. */
 .reveal section:is(.title, .section) { --keep-footer: flex; }
-.reveal section:is(.title, .section) .chrome-footer { color: rgba(255, 255, 255, 0.82); }
+.reveal section:is(.title, .section) .chrome-footer { color: var(--muted); }
 .reveal section:is(.title, .section) .chrome-logo { display: none; }
 {
   "name": "pitch",

@@ -2,19 +2,19 @@
   "name": "generic",
   "label": "Generic light",
   "palette": {
-    "accent": "#2563eb",
-    "background": "#ffffff",
-    "text": "#1f2328",
-    "heading": "#0b0d12",
-    "muted": "#5c6670",
-    "panel": "#f2f4f7",
-    "alert": "#d92d20",
-    "ok": "#12805c"
+    "accent": "#b45309",
+    "background": "#fdfcfa",
+    "text": "#2b2a27",
+    "heading": "#1d1c1a",
+    "muted": "#6a6762",
+    "panel": "#f2efe9",
+    "alert": "#c9283a",
+    "ok": "#1f7a54"
   },
   "scheme": "light",
   "code": {
-    "background": "#f6f8fa",
-    "text": "#24292f",
+    "background": "#f4f1eb",
+    "text": "#2b2a27",
     "keyword": "#cf222e",
     "string": "#0a3069",
     "title": "#8250df",
@@ -23,7 +23,7 @@
     "number": "#0550ae",
     "variable": "#953800",
     "attribute": "#0550ae",
-    "comment": "#57606a",
+    "comment": "#6a6762",
     "meta": "#0550ae",
     "class": "#8250df",
     "code": "#0550ae"

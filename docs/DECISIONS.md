@@ -4097,3 +4097,20 @@ doing (github.progress: "Looking at the versions on GitHub (40 so far)…", "Get
 "Sending to GitHub: version 2 of 5"); where the words hold "N of M" the bar is filled to that share, else a band
 runs along it. Add library / Open library ask twice a second and show the words as the line; the Back up dialog's
 waiting stages have the same bar. With reduced motion the band still moves, slowly: it is the only sign of life.
+
+## 2026-12-30: The default slide themes go with the tool's colours
+
+Benjamin: "Make the default light and dark slide themes match the default tool colors. They don't have to use the
+exact same colors (they may), but they should go well with the tool. The very blue default theme looks out of place."
+Generic light is warm paper (#fdfcfa) and charcoal (#1d1c1a); Generic dark is the tool's own dark (#1d1c1a, panels
+#2b2a27). The tool's yellow (#ffc82e) is the theme's --highlight: what is only drawn (the bar under a heading, a
+quotation's line, the section slide's fill). The palette's accent stays a colour words can be read in and on,
+because the tool writes words in it (links, list marks, .accent) and on it (a table's head, a shape's label in the
+background colour): a deep amber (#b45309) on light, the yellow itself on dark. The title slide is charcoal with
+white words and a yellow bar; a section slide is yellow with charcoal words. A talk with its own accent
+(:root.own-accent, set by deck.js) has that colour as the highlight and title and section slides filled with it,
+words white, as before. deck.css's fallback colours (seen before a theme loads, and on the "could not start" page)
+and the theme swatch's defaults follow. Rejected: yellow as the palette's accent on the light theme (white words on
+yellow, yellow words on white: neither reads). Not changed: fonts and sizes (existing slides keep their layout);
+the PowerPoint and Beamer exports read the palette, so they get the new colours but draw title and section slides
+their own way. tests/looks-check.py's four expected colours were updated with the theme.

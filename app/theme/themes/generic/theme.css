@@ -1,8 +1,17 @@
 /* The generic theme's own CSS: a clean look without a brand ("Generic light"; "Generic dark",
    theme/themes/generic-dark, extends it with a dark palette and draws with this CSS too, with
    the class dark on the page). Its colours, fonts, sizes and footer are in theme.json. Content
-   starts at the top left; a short bar in the accent colour sits under a slide's heading; the
-   title and section slides are filled with the accent colour, the closing slide is centred. */
+   starts at the top left; a short bar in the highlight colour sits under a slide's heading; the
+   closing slide is centred.
+   The colours go with the tool's own (Benjamin, 2026-12-30: "The very blue default theme looks out of place"):
+   warm paper and charcoal, and the tool's yellow as --highlight, the colour of what is only drawn (the bar, a
+   quotation's line, the section slide). The palette's accent is a colour words can be read in and on: a deep
+   amber on the light theme, the yellow itself on the dark one. The title slide is charcoal with the bar in
+   yellow; a section slide is yellow with charcoal words. A talk with an accent of its own (:root.own-accent,
+   deck.js) has that colour in the highlight's place, and its title and section slides filled with it, words white. */
+
+:root { --highlight: #ffc82e; --ink: #1d1c1a; }
+:root.own-accent { --highlight: var(--accent); }
 
 :root { --pad-top: 56px; --pad-right: 80px; --pad-bottom: 72px; --pad-left: 80px; --gap: 56px; }
 :root.dark { --r-overlay-element-bg-color: 240, 240, 240; --r-overlay-element-fg-color: 0, 0, 0; }
@@ -12,24 +21,34 @@
 .slide-body { justify-content: flex-start; align-items: flex-start; text-align: left; }
 .reveal h1, .reveal h2 { letter-spacing: -0.015em; }
 .reveal .slide-body > .el-text:first-child > h2:first-child::after {
-  content: ""; display: block; width: 56px; height: 4px; margin-top: 0.38em; border-radius: 2px; background: var(--accent);
+  content: ""; display: block; width: 64px; height: 5px; margin-top: 0.38em; border-radius: 3px; background: var(--highlight);
 }
-.reveal blockquote { border-left-color: var(--accent); }
+.reveal blockquote { border-left-color: var(--highlight); }
 .reveal .slide-body img, .reveal .slide-body video { max-height: 470px; }
 
 /* The frame: the chapter bar at the top, the footer's slots along the bottom. */
 .reveal .chrome-chapters { left: var(--pad-left); right: var(--pad-right); top: 24px; }
 .reveal .chrome-footer { left: var(--pad-left); right: var(--pad-right); bottom: 22px; font-size: 14px; color: var(--muted); }
 
-/* Title and section slides: the accent fills the slide, the words are white. */
-.reveal section:is(.title, .section) { --slide-background: var(--accent); --text: #ffffff; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.82); }
-.reveal section:is(.title, .section) { color: #ffffff; }
+/* The title slide: charcoal, the words white, the bar and marks yellow. */
+.reveal section.title { --slide-background: var(--ink); --text: #f3f2ef; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.78); --accent: var(--highlight); --panel: #33322f; color: #f3f2ef; }
+:root.dark .reveal section.title { --slide-background: #131211; }
+.reveal section.title .chrome-chapters { color: rgba(255, 255, 255, 0.75); --chapter-mark: var(--highlight); }
+/* A section slide: yellow, the words charcoal. */
+.reveal section.section { --slide-background: var(--highlight); --text: var(--ink); --heading: var(--ink); --muted: rgba(29, 28, 26, 0.74); --accent: var(--ink); --panel: rgba(29, 28, 26, 0.08); color: var(--ink); }
+.reveal section.section .slide-body > .el-text:first-child > h2:first-child::after { background: var(--ink); }
+.reveal section.section .chrome-chapters { color: rgba(29, 28, 26, 0.74); --chapter-mark: var(--ink); }
+/* A talk's own accent: both are filled with it, the words white (as before 2026-12-30). */
+:root.own-accent .reveal section:is(.title, .section) { --slide-background: var(--highlight); --text: #ffffff; --heading: #ffffff; --muted: rgba(255, 255, 255, 0.82); --accent: #ffffff; --panel: rgba(255, 255, 255, 0.14); color: #ffffff; }
+:root.own-accent .reveal section:is(.title, .section) .slide-body > .el-text:first-child > h2:first-child::after { background: #ffffff; }
+:root.own-accent .reveal section:is(.title, .section) .chrome-chapters { color: rgba(255, 255, 255, 0.75); --chapter-mark: #ffffff; }
 .reveal section:is(.title, .section) .slide-body { justify-content: center; padding-left: 120px; padding-right: 120px; }
 .reveal section.title h1 { font-size: 64px; line-height: 1.1; margin-bottom: 0.3em; }
 .reveal section.section h2 { font-size: 54px; }
-.reveal section:is(.title, .section) .slide-body > .el-text:first-child > h2:first-child::after { background: #ffffff; }
-.reveal section:is(.title, .section) .chrome-chapters { color: rgba(255, 255, 255, 0.75); --chapter-mark: #ffffff; }
+.reveal section.title .slide-body > .el-text:first-child > h1:first-child::after {
+  content: ""; display: block; width: 96px; height: 6px; margin-top: 0.34em; border-radius: 3px; background: var(--highlight);
+}
 
 /* Statement: centred, a heading's short line too. */
 .reveal section.statement .slide-body > .el-text:first-child > h2:first-child::after { margin-left: auto; margin-right: auto; }
-.reveal section.statement blockquote { border-left: 5px solid var(--accent); }
+.reveal section.statement blockquote { border-left: 5px solid var(--highlight); }

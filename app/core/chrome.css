@@ -157,7 +157,7 @@ button.ui-help:hover, button.ui-cog:hover, button.ui-history:hover, button.ui-co
    fonts, in the editor's Theme menu and the library page's Themes tab. Its colours are the
    theme's, whatever the pages' scheme; a thin edge keeps a white or black card apart from the menu. */
 .theme-swatch {
-  --sw-bg: #ffffff; --sw-text: #1f2328; --sw-heading: #0b0d12; --sw-accent: #2563eb; --sw-panel: #f2f4f7;
+  --sw-bg: #fdfcfa; --sw-text: #2b2a27; --sw-heading: #1d1c1a; --sw-accent: #b45309; --sw-panel: #f2efe9;
   --sw-heading-font: system-ui, sans-serif; --sw-body-font: system-ui, sans-serif;
   position: relative; display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; flex: none;
   box-sizing: border-box; width: 112px; height: 63px; padding: 6px 9px 6px 12px; overflow: hidden; text-align: left;

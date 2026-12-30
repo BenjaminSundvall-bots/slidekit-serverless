@@ -1124,6 +1124,7 @@ window.SlideShapes = (() => {
     root.classList.toggle("thumb", thumb !== null);
     root.classList.toggle("workspace", workspace);
     if (theme.accent) root.style.setProperty("--accent", theme.accent);
+    root.classList.toggle("own-accent", !!theme.accent);  // (a theme may draw differently for a talk's own accent: generic/theme.css)
 
     const all = (full || deck).slides.map((s) => s.text).join("\n"); // (a hidden slide the run may show needs its plugins too)
     const wants = {
@@ -2505,6 +2506,7 @@ window.SlideShapes = (() => {
           root.dataset.theme = name;
           if (/^[a-z]+$/.test(next.colour || "")) root.dataset.colour = next.colour; else delete root.dataset.colour;
           if (next.accent) root.style.setProperty("--accent", next.accent); else root.style.removeProperty("--accent");
+          root.classList.toggle("own-accent", !!next.accent);
           const wasFramed = root.classList.contains("framed");
           const isFramed = getComputedStyle(root).getPropertyValue("--deck-frame").trim() === "1";
           root.classList.toggle("framed", isFramed);

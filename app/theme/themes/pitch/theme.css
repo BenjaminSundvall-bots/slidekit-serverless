@@ -17,5 +17,5 @@
 /* The address also on title and section slides (their layouts leave the footer off: --keep-footer keeps it); no
    code on them, and nothing on the closing slide, which shows the address itself. */
 .reveal section:is(.title, .section) { --keep-footer: flex; }
-.reveal section:is(.title, .section) .chrome-footer { color: rgba(255, 255, 255, 0.82); }
+.reveal section:is(.title, .section) .chrome-footer { color: var(--muted); }
 .reveal section:is(.title, .section) .chrome-logo { display: none; }

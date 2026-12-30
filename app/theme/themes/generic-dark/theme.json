@@ -3,19 +3,19 @@
   "label": "Generic dark",
   "extends": "generic",
   "palette": {
-    "accent": "#6ea8ff",
-    "background": "#14161b",
-    "text": "#e6e8eb",
-    "heading": "#ffffff",
-    "muted": "#9aa3ad",
-    "panel": "#1e2128",
-    "alert": "#ff6b6b",
-    "ok": "#3ecf8e"
+    "accent": "#ffc82e",
+    "background": "#1d1c1a",
+    "text": "#e9e7e3",
+    "heading": "#f7f5f1",
+    "muted": "#adacab",
+    "panel": "#2b2a27",
+    "alert": "#ff7466",
+    "ok": "#5fcf9a"
   },
   "scheme": "dark",
   "code": {
-    "background": "#282c34",
-    "text": "#abb2bf",
+    "background": "#131211",
+    "text": "#d6d3cd",
     "keyword": "#c678dd",
     "string": "#98c379",
     "title": "#61afef",
@@ -24,7 +24,7 @@
     "number": "#d19a66",
     "variable": "#e06c75",
     "attribute": "#d19a66",
-    "comment": "#969ba5",
+    "comment": "#9c988f",
     "meta": "#61afef",
     "class": "#e5c07b",
     "code": "#56b6c2"
