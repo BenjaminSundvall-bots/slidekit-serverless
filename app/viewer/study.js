@@ -7,7 +7,7 @@
 // It shows the talk for reading: chapter by chapter, each slide as a small still copy with
 // its handout text (the slide file's <aside class="lecture-notes">) beside it. Mode "handout" is
 // that page and nothing else, made for paper. Mode "student" (Read) is the talk itself in
-// the viewer's shell (shell.js, shared with the cockpit): the bar with Read | Present, the
+// the viewer's shell (shell.js, shared with the cockpit): the bar, the
 // contents at the left, and in the middle one slide at a time with its handout text under it,
 // the reader's own notes beside it if they are wanted (under it on a phone), the overview with
 // its search, the search of the whole talk, Follow while it is presented live, and Print (the
@@ -215,7 +215,7 @@
     }
 
     // ---------------------------------------------------------------- Study mode
-    // The viewer's shell (shell.js), as in the cockpit: the bar with Study | Present, the contents
+    // The viewer's shell (shell.js), as in the cockpit: the bar, the contents
     // at the left (chapters, the slide shown, those seen, those with a note), and in the middle the
     // reading view of one slide: the slide, the reader's notes beside it at its height (if wanted;
     // N or one click hides them, and they stay hidden), and the handout text under it on paper, in
@@ -266,9 +266,8 @@
     const overviewButton = shell.button("overview", "Overview: every slide, section by section; type to search it (O)", () => api.overview.toggle());
     const notesButton = shell.button("notes", `Your notes beside each slide, if you want them; off stays off (${keyOf("notes")})`, () => setNotes(!notesOn()), { label: "Your notes" });
     // Copy link to this slide: a button of its own (it was in Print's menu, cohesion audit 23).
-    const linkButton = shell.button("link", "Copy link to this slide: it opens this presentation in Read at this slide, and follows the slide when slides move", () => copyLink(), { className: "st-link" });
+    const linkButton = shell.button("link", "Copy link to this slide", () => copyLink(), { className: "st-link" });
     const moreButton = shell.button("print", "Print, and your notes as a file", () => shell.menu(moreButton, moreItems()));
-    const helpButton = shell.button("help", `What is where, and the keys (${keyOf("help")})`, () => showKeys());
     const phoneButton = shell.button("more", "Search, overview, notes, print", () => shell.menu(phoneButton, phoneItems()), { className: "vw-phone" });
     const liveButton = h("button", { type: "button", className: "vw-live", hidden: true, title: "The audience still sees the slide on show. Present takes you back to it." });
     liveButton.addEventListener("click", () => switchTo("present"));
@@ -292,7 +291,7 @@
       const i = idOf(byNumber) === idNow(liveNow.file) ? byNumber : places.find((j) => idOf(j) === idNow(liveNow.file));
       if (i === undefined || i === api.here()) return;
       steering = true;
-      api.go(i);
+      api.move(i);
       steering = false;
     }
     async function lookLive() {
@@ -308,17 +307,17 @@
     if (live && !inside) { lookLive(); setInterval(lookLive, 2000); }
     const cog = core.prefsButton();
     const top = shell.bar({
-      mode: "study", title: meta.title || deck.title || "", contents: contentsButton, switchKey: "read.present",
+      title: meta.title || deck.title || "", contents: contentsButton,
       back: live && !inside && viewer.library ? viewer.library() : null,
-      onSwitch: (to) => switchTo(to),
-      right: [liveButton, followButton, searchBox, overviewButton, notesButton, linkButton, moreButton, h("i", { className: "vw-sep" }), helpButton, cog, phoneButton],
+      right: [liveButton, followButton, searchBox, overviewButton, notesButton, linkButton, moreButton, h("i", { className: "vw-sep" }), cog, phoneButton],
     });
     const anyNotes = () => Object.keys(notes).length > 0;
     // A link to the slide shown, by its id: it opens this presentation in Read at that slide, also once
     // slides have been moved about (theme/deck.js keeps the address on the id).
+    // (The control bar's own, theme/deck.js: the same link from its place box.)
     async function copyLink() {
-      const link = location.href.split("#")[0] + "#" + (idOf(api.here()) || "");
-      try { await navigator.clipboard.writeText(link); say("The link to this slide is copied: " + link); } catch (error) { say("Copy this link to the slide: " + link); }
+      const { link, ok } = await api.bar.copyLink();
+      say(ok ? "Link copied" : "Copy this link: " + link);
     }
     function moreItems() {
       return [
@@ -334,7 +333,7 @@
         ["Search", "Search this presentation", () => { root.classList.add("st-searching"); search.focus(); }],
         ["Overview", "Every slide, section by section", () => api.overview.toggle()],
         [notesOn() ? "Hide your notes" : "Show your notes", "Your notes under each slide", () => setNotes(!notesOn())],
-        ["Copy link to this slide", "A link that opens this presentation in Read at this slide (it follows the slide when slides move)", copyLink],
+        ["Copy link to this slide", "", copyLink],
         null, ...moreItems()];
     }
     // The help (core/coach.js): ? outlines Read's areas a few at a time and lists its keys as bound.
@@ -349,11 +348,11 @@
         { title: "Searching and your notes", areas: [{ at: ".st-search-box", say: "Search the slides, their text and your notes." },
           { at: () => notesButton, say: "Your notes beside each slide, kept in this browser." }] },
         { title: "Sharing and presenting", areas: [{ at: () => linkButton, say: "A link to this slide, to send." }, { at: () => moreButton, say: "Print, and your notes as a file." },
-          { at: ".vw-modes", say: "Present: the Presenter view, for giving the talk." }] },
+          { at: ".deck-modes", say: "Slides, Presenter view, Read." }] },
       ],
       keys: () => (mine = ["read.search", "read.notes", "read.present", "read.full", "read.help"].map((action) => String(k(action)).toUpperCase()), pen = PEN.filter(([key]) => !mine.includes(key)), [["→  ↓  Space  Enter", "Next (and the next step of a slide)"], ["←  ↑  Backspace", "Previous"], ["Home  End", "First or last slide"], ["Shift+↑  Shift+↓", "First slide of the section before or after"],
         ["O", "Overview, every slide by section; type to search it"], [k("read.search"), "Search the slides, their text and your notes"],
-        [k("read.notes"), "Your notes beside the slide, on or off"], [k("read.present"), "Present: the Presenter view"],
+        [k("read.notes"), "Your notes beside the slide, on or off"], [k("read.present"), "Presenter view"], ["Ctrl+←  Ctrl+→", "Back from a jump, and forward"],
         // (Read's own keys come first, above: a pen letter or F that one of them has is not listed with a second meaning.
         // By default N is Your notes, so the numbered marker is chosen in the pen's bar, and F is the slide alone.)
         [pen.map(([key]) => key).join("  "), `The pen: ${pen.map(([, name]) => name).join(", ")} on the slide${pen.length < PEN.length ? `; the ${PEN.filter((one) => !pen.includes(one)).map(([, name]) => name).join(" and the ")} in the pen's bar` : ""} (Esc puts it away; Shift held: a straight segment in the pen's stroke; marks are not kept)`],
@@ -363,13 +362,16 @@
     });
     function showKeys() { core.coach.toggle("read"); }
 
-    // Present: the cockpit. From the cockpit (inside), back to it; otherwise the cockpit opens here, at this slide.
+    // The control bar's switch (theme/deck.js, SlideControls): the Presenter view, or the slides on this screen, at this slide.
+    // Read opened from the Presenter view (inside) says so to it; otherwise the other mode opens here.
     function switchTo(to) {
-      if (to !== "present") return;
       const i = Math.max(0, api.here());
-      if (inside) { window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: "present", file: idOf(i), i }), "*"); return; }
-      location.href = `${viewer.base || location.pathname}?present&slide=${encodeURIComponent(idOf(i))}#/${i}`;
+      if (inside) { window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: to, file: idOf(i), i }), "*"); return; }
+      location.href = to === "present" ? `${viewer.base || location.pathname}?present&slide=${encodeURIComponent(idOf(i))}#/${i}` : `${viewer.base || location.pathname}?single#/${i}`;
     }
+    api.toMode = switchTo;
+    api.help = showKeys;
+    api.modeKeys = { present: keyOf("present") };
 
     // ---------------------------------------------------------------- the contents
     const items = [];
@@ -475,8 +477,8 @@
       const w = strip.clientWidth, base = ghostBefore.hidden ? 0 : w, x = strip.scrollLeft;
       // Typing in one's notes, or selecting text, never changes slide: the strip goes back.
       if (typing()) { besides(); return; }
-      if (x < base - w / 2 && here > 0) api.go(here - 1);
-      else if (x > base + w / 2 && here < places.length - 1) api.go(here + 1);
+      if (x < base - w / 2 && here > 0) api.move(here - 1);
+      else if (x > base + w / 2 && here < places.length - 1) api.move(here + 1);
       else besides();
     }
     // A finger on a touch screen: Read moves the strip itself. The browser keeps the up-and-down scroll
@@ -844,12 +846,12 @@
     // export): the presentation opens at its start, and says so quietly.
     const linkedId = (/^#\/?([a-z][a-z0-9-]*)$/i.exec(viewer.hash || "") || [])[1];
     const unknownLink = linkedId && !places.some((i) => (deck.slides[i].id || "") === linkedId);
-    if (wanted !== undefined) api.go(wanted);
+    if (wanted !== undefined) api.move(wanted);
     else if (unknownLink) {
-      api.go(0);
+      api.move(0);
       say("The link named a slide that is not in this presentation (or not in this copy of it), so it opens at the start.");
     } else if (!addressed && !inside && left > 0) {
-      api.go(left);
+      api.move(left);
       const start = h("button", { type: "button" }, "Start from the beginning");
       start.addEventListener("click", () => { api.go(0); said.hidden = true; });
       say(`Opened where you left off: slide ${left + 1}. `, start);
@@ -875,8 +877,8 @@
         let data = null;
         try { data = JSON.parse(event.data); } catch (error) { return; }
         if (!data || data.namespace !== "viewer-shell") return;
-        if (data.act === "go") { const i = places.find((j) => idOf(j) === idNow(data.file || "")); if (i !== undefined) { api.go(i); } }
-        else if (data.act === "live") { liveButton.hidden = !data.n; liveButton.textContent = `Live: slide ${data.n}`; liveButton.title = `The audience still sees slide ${data.n}${data.title ? ": " + data.title : ""}. Present takes you back to it.`; }
+        if (data.act === "go") { const i = places.find((j) => idOf(j) === idNow(data.file || "")); if (i !== undefined) { api.move(i); } }
+        else if (data.act === "live") { liveButton.hidden = !data.n; liveButton.textContent = `Live: slide ${data.n}`; liveButton.title = `The audience still sees slide ${data.n}${data.title ? ": " + data.title : ""}. Presenter takes you back to it.`; }
       });
       window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: "ready" }), "*");
     }

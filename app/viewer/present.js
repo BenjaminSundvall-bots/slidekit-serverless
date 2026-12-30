@@ -11,7 +11,7 @@
 // and one bar of controls along the bottom that is always there: previous and next, the
 // slide's number, the chapter before and after, the overview, the marking tools, a black
 // screen for the audience, the clock, and End. Along the top, the bar it shares with Study mode
-// (shell.js): the talk's name, the contents, Study | Present, the keys and the cog.
+// (shell.js): the talk's name, the contents and the cog. The switch between the modes is in the control bar (SlideControls, deck.js).
 //
 // This page and the audience's window find each other on the presenter channel, by the talk's
 // name, so it does not matter which was opened first or by whom: the editor's Present opens
@@ -61,8 +61,7 @@ window.SlidePresent = { start() {
     if (typeof placeStrip === "function") requestAnimationFrame(() => placeStrip(true));
   };
   takeRatio();
-  const count = h("span", { className: "pv-count", title: "The slide on show, of the slides shown" });
-  const clock = h("span", { className: "pv-clock", title: "Time since the presentation started, and the time of day" }, "0:00");
+  const clock = h("span", { className: "pv-clock deck-said", title: "Time since the presentation started, and the time of day" }, "0:00");
   const notes = h("div", { className: "pv-notes" });
   const say = h("div", { className: "pv-say", hidden: true });
   const black = h("div", { className: "pv-black" }, "The audience sees a black screen (B)");
@@ -79,22 +78,21 @@ window.SlidePresent = { start() {
     if (!state.win) told("The browser blocked the window. Allow pop-ups for this page (the icon in the address bar), then try again.", [button("Open the audience's window", "", openWindow, "pv-main")]);
     else say.hidden = true;
   }
-  // The audience's window, opened or closed from one button (and a key, keys.presenter.audience-window):
-  // it says whether the window is open, closed, or on the other screen. Closing it this way does not
-  // end the presentation (closing it by hand does, as before). The Checklist's item uses the same.
-  const windowButton = h("button", { type: "button", className: "pv-tool pv-window" });
-  windowButton.dataset.tool = "window";
-  windowButton.addEventListener("click", () => { toggleWindow(); view.focus(); });
-  // Beside it, in the bar's empty middle: which window to share in a meeting (Teams, Zoom, Meet), by its title, and a
-  // button that brings it to the front; or that it is closed, and a button that opens it.
+  // The audience's window: one button in the bar that says what it is and whether it is open, closed or on the other
+  // screen, in words; a click lists what can be done (show it, close it, open it). A key toggles it
+  // (keys.presenter.audience-window). Closing it this way does not end the presentation (closing it by hand does).
+  // The Checklist's item uses the same.
   let name = talk; // the presentation's title, once read (below)
-  const shareText = h("span", { className: "pv-share-text" });
-  const shareButton = h("button", { type: "button", className: "pv-share-show" });
-  const share = h("div", { className: "pv-share" }, shareText, shareButton);
-  shareButton.addEventListener("click", () => {
-    view.focus();
-    if (state.attached && !state.closingOnPurpose) showWindow(); else toggleWindow(true);
-  });
+  const windowSaid = h("span", { className: "pv-window-state deck-state" });
+  const windowButton = window.SlideControls.button('<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>', "Audience window", () => {
+    const open = state.attached && !state.closingOnPurpose;
+    window.SlideShell.menu(windowButton, open ? [["Show window", `Bring “Audience View: ${name}” to the front`, () => { view.focus(); showWindow(); }], ["Close window", "The presentation goes on here", () => { toggleWindow(false); view.focus(); }]]
+      : [["Open window", "For the projector, or to share in a meeting", () => { toggleWindow(true); view.focus(); }]]);
+  }, "Audience window");
+  windowButton.classList.add("pv-window");
+  windowButton.dataset.tool = "window";
+  windowButton.setAttribute("aria-haspopup", "menu");
+  windowButton.append(windowSaid, h("span", { className: "deck-caret" }, "▾"));
   // The audience's window to the front. Opened by the editor, or by this page before it was loaded again, it is found by
   // its name; a window that is not this one's to reach gives a new empty one instead, closed at once.
   function showWindow() {
@@ -112,18 +110,12 @@ window.SlidePresent = { start() {
   function windowState() {
     const open = state.attached && !state.closingOnPurpose;
     const away = open && state.placedAway;
-    windowButton.textContent = open ? (away ? "Audience: other screen" : "Audience: open") : "Audience: closed";
-    windowButton.title = open ? "The audience's window is open" + (away ? ", on the other screen" : "") + ". Click to close it (the presentation goes on here)"
-      : "No audience's window. Click to open it: move it to the projector and press F in it for full screen";
-    windowButton.setAttribute("aria-pressed", String(open));
-    windowButton.classList.toggle("on", open);
+    windowSaid.textContent = open ? (away ? "other screen" : "open") : "closed";
+    windowSaid.classList.toggle("on", open);
+    const key = core.keys.label("presenter.audience-window");
+    windowButton.dataset.tip = open ? (state.refused ? `Find “Audience View: ${name}” in the taskbar` : `In a meeting, share “Audience View: ${name}”`) : "Audience window: closed" + (key ? ` (${key})` : "");
+    windowButton.setAttribute("aria-label", `Audience window: ${windowSaid.textContent}`);
     if (!open) state.refused = false;
-    shareText.textContent = open ? `Share the window named Audience View: ${name}` : "The audience window is closed";
-    shareText.title = open ? `In Teams, Zoom or Meet, share the window named “Audience View: ${name}”; this one is “Presenter View: ${name}”` : "";
-    shareButton.textContent = open ? "Show audience window" : "Open audience window";
-    shareButton.title = !open ? "Open the presentation in a window of its own, for the projector or to share in a meeting"
-      : state.refused ? `The browser did not bring it to the front. Choose “Audience View: ${name}” in the taskbar or with Alt+Tab`
-        : `Bring “Audience View: ${name}” to the front`;
   }
   function toggleWindow(want) {
     const open = state.attached && !state.closingOnPurpose;
@@ -281,14 +273,13 @@ window.SlidePresent = { start() {
       const stepped = sameSlide && typeof data.step === "number" && data.step > (state.step ?? -1);
       state.step = typeof data.step === "number" ? data.step : -1;
       Object.assign(state, { file: data.file, n: data.n, total: data.total, chapters: !!data.chapters, first: !!data.first, final: !!data.last });
+      Object.assign(state, { id: data.id || "", trail: data.trail || {} });
       if (sameSlide) {
         if (stepped) stepOn();
-        count.textContent = `${data.n} / ${data.total}`;
         refresh();
         return;
       }
       state.notesFor = data.n;
-      count.textContent = `${data.n} / ${data.total}`; // the slide's number among those shown: the same file may be shown at several places
       // "[pause]", "[pause 5s]" or "[pause 2m]" in the notes: a mark the Teleprompter holds at (shown as a small chip elsewhere).
       // (A slide with handout text but no notes says so above the folded text: an export without the speaker notes has none at all.)
       const spoken = (data.notes || "").replace(/<details[\s\S]*$/i, "").replace(/<[^>]+>/g, "").trim();
@@ -396,6 +387,8 @@ window.SlidePresent = { start() {
         return;
       }
     }
+    // Back to where one jumped from, and forward again (the jump history is the preview's: theme/deck.js).
+    if (event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { take(); cockpit("travel", event.key === "ArrowLeft" ? -1 : 1); return; }
     if (is("end")) { take(); if (!event.repeat) askEnd(); return; }
     if (is("read")) { take(); toStudy(); return; } // Read here, over the cockpit: the audience sees nothing of it
     if (plainKey && !toolInHand && /^[0-9]$/.test(event.key)) { take(); typed = (typed + event.key).slice(0, 4); note(`Go to slide ${typed}: Enter`); return; }
@@ -455,7 +448,8 @@ window.SlidePresent = { start() {
   const liveBeat = setInterval(() => { if (!state.ended && state.file) tellLive(); }, 10000);
   window.addEventListener("pagehide", () => tellLive(true));
 
-  function end(file, edit, heard) {
+  // `single`: the presentation goes on as Slides, on this screen, at slide `single` (from 0): the audience's window closes.
+  function end(file, edit, heard, single) {
     if (state.ended) return;
     state.ended = true;
     clearInterval(liveBeat);
@@ -463,10 +457,11 @@ window.SlidePresent = { start() {
     const stopped = file || state.file;
     clearInterval(state.clock);
     if (state.blank) pipe.say("blank", { on: false });
-    if (!heard) pipe.say("end", { file: stopped, n: state.n, edit: !!edit });
+    if (!heard) pipe.say("end", { file: stopped, n: state.n, edit: !!edit, single: single !== undefined });
     try { if (state.win) state.win.close(); } catch (error) { /* already closed */ }
     leaveStudy();
     if (embedded) return; // the page around this one takes over
+    if (single !== undefined) { location.replace(viewer.address("single", single || "0")); return; }
     if (edit && viewer.editor(stopped)) { location.href = viewer.editor(stopped); return; }
     // Read, at this slide (among the slides Read has: the presentation's own, whatever this run showed), says it has ended.
     const here = film.find((f) => f.i === state.full);
@@ -481,21 +476,18 @@ window.SlidePresent = { start() {
   }
 
   // ---------------------------------------------------------------- the bar of controls
+  // The control bar every mode has (theme/deck.js, SlideControls), docked along the bottom: back and forward, previous, the
+  // place, next, overview, pen, full screen, help, the switch Slides | Presenter | Read; then what only this view has.
   // Icons are lines on a 20 by 20 grid, drawn in the button's colour; no icon font.
   const ICONS = {
-    prev: '<path d="M12.5 4.5 7 10l5.5 5.5"/>',
-    next: '<path d="M7.5 4.5 13 10l-5.5 5.5"/>',
     up: '<path d="M5 9.5l5-5 5 5M5 15.5l5-5 5 5"/>',
     down: '<path d="M5 4.5l5 5 5-5M5 10.5l5 5 5-5"/>',
-    overview: '<path d="M3.5 3.5h13v13h-13zM3.5 7.8h13M3.5 12.2h13M7.8 3.5v13M12.2 3.5v13"/>',
-    pen: '<path d="M11.5 3.5l5 5-6.3 6.3H7.4l-1.9-1.9v-2.8zM5.5 12.9l-2 3.6h3.9"/><path d="M12.5 16.5h4"/>',
     blank: '<path d="M3.5 4.5h13v9h-13zM10 13.5v3M7 16.5h6"/><path d="M5.5 6.5h9v5h-9z" fill="currentColor"/>',
     white: '<path d="M3.5 4.5h13v9h-13zM10 13.5v3M7 16.5h6"/><path d="M5.5 6.5h9v5h-9z"/>',
     pause: '<path d="M7.5 5v10M12.5 5v10"/>',
     start: '<path d="M7 4.5l8 5.5-8 5.5z"/>',
     reset: '<path d="M4.6 10a5.4 5.4 0 1 0 1.6-3.9"/><path d="M4.5 3.5v3h3"/>',
-    window: '<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>',
-    help: '<path d="M7.2 7.4a2.9 2.9 0 1 1 4.6 2.4c-1 .7-1.7 1.2-1.7 2.5"/><path d="M10.1 15.6v.2"/>',
+    teleprompter: '<path d="M5 3.5h10v6H5z"/><path d="M7 5.8h6M7 7.6h4"/><path d="M10 9.5v4M6.5 16.5h7"/>',
     wait: '<path d="M6 3.5h8M6 16.5h8"/><path d="M7 3.5c0 3.5 6 4 6 6.5s-6 3-6 6.5M13 3.5c0 3.5-6 4-6 6.5s6 3 6 6.5"/>',
     again: '<path d="M5.5 4.5v11"/><path d="M15 4.5 8.5 10l6.5 5.5z"/>',
     sound: '<path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/>',
@@ -503,6 +495,7 @@ window.SlidePresent = { start() {
   };
   const svg = (paths) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${paths}</svg>`;
   const tools = {};
+  // A button over the slide (the video's): an icon or a word, its name on hover.
   function tool(id, icon, tip, run, className) {
     const b = h("button", { type: "button", title: tip, className: "pv-tool " + (className || "") });
     b.dataset.tool = id;
@@ -513,26 +506,45 @@ window.SlidePresent = { start() {
     tools[id] = b;
     return b;
   }
-  const gap = () => h("i", { className: "pv-sep" });
-  const bar = h("div", { className: "pv-bar" },
-    tool("prev", "prev", "Previous (←)", () => cockpit("prev")),
-    count,
-    tool("next", "next", "Next (→ or Space)", () => cockpit("next")),
-    tool("chapter-up", "up", `First slide of the section before (${core.keys.label("presenter.chapter-prev") || "no key"})`, () => cockpit("chapter", -1)),
-    tool("chapter-down", "down", `First slide of the section after (${core.keys.label("presenter.chapter-next") || "no key"})`, () => cockpit("chapter", 1)),
-    tool("overview", "overview", "Overview, here; choosing a slide takes the audience there (O)", () => cockpit("overview")),
-    gap(),
-    tool("blank", "blank", "Black screen for the audience, and back (B)", () => blank(undefined, false), "pv-blank"),
-    tool("white", "white", "White screen for the audience, and back (W)", () => blank(undefined, true), "pv-white-tool"),
-    share,
-    clock,
-    tool("clock", "pause", "Pause the clock, or start it again", pauseClock),
-    tool("reset", "reset", "Start the clock from 0:00", resetClock),
-    gap(),
-    windowButton,
-    button("End", "End the presentation, at once (Q, here or in the audience's window, asks first)", () => end(), "pv-end"));
-  bar.setAttribute("role", "toolbar");
+  // A button of the control bar: the bar's own kind (SlideControls.button), known here by its name.
+  function barTool(id, icon, tip, run, word) {
+    const b = window.SlideControls.button(ICONS[icon], tip, (event) => { run(); if (event.detail > 0) view.focus(); }, word);
+    b.dataset.tool = id;
+    tools[id] = b;
+    return b;
+  }
+  const keyed = (action) => { const key = core.keys.label("presenter." + action); return key ? ` (${key})` : ""; };
+  const gap = (className) => h("i", { className: className || "deck-sep" });
+  const endButton = window.SlideControls.button("", "End presentation", () => end(), "End");
+  endButton.classList.add("pv-end", "deck-end");
+  const controls = window.SlideControls.build({
+    mode: "present", modes: true, compact: 1400, modeKeys: { read: core.keys.label("presenter.read") },
+    run: {
+      prev: () => cockpit("prev"), next: () => cockpit("next"), overview: () => cockpit("overview"), annotate: () => cockpit("mark", "tool", "pen"),
+      fullscreen: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); view.focus(); },
+      help: () => core.coach.toggle("present"),
+      number: (n) => { cockpit("goto", n); view.focus(); }, back: () => cockpit("travel", -1), forward: () => cockpit("travel", 1),
+      // The slide on show by its id, in this view: the link holds when slides are moved about.
+      link: () => location.href.split(/[?#]/)[0] + "?present#" + (state.id || "/" + Math.max(0, state.n - 1)),
+      // Read opens here, over this view (the audience sees nothing of it); Slides ends this view and shows the talk on this screen.
+      mode: (to) => (to === "read" ? toStudy() : end(undefined, false, false, Math.max(0, state.n - 1))),
+    },
+    extras: [
+      barTool("chapter-up", "up", "Section before" + keyed("chapter-prev"), () => cockpit("chapter", -1)),
+      barTool("chapter-down", "down", "Section after" + keyed("chapter-next"), () => cockpit("chapter", 1)),
+      Object.assign(barTool("blank", "blank", "Black screen (B)", () => blank(undefined, false)), { className: "deck-black" }),
+      barTool("white", "white", "White screen (W)", () => blank(undefined, true)),
+      gap("pv-gap"),
+      clock,
+      barTool("clock", "pause", "Pause clock", pauseClock),
+      barTool("reset", "reset", "Reset clock", resetClock),
+      windowButton,
+      endButton],
+  });
+  const bar = controls.el;
+  bar.classList.add("pv-bar");
   bar.setAttribute("aria-label", "Presenting");
+  document.addEventListener("fullscreenchange", () => controls.set({ full: !!document.fullscreenElement }));
   // ---------------------------------------------------------------- the Pen, in a row under the slide on show
   // Its tools have a row of their own between the slide and the filmstrip (2026-12-22, Benjamin): always in sight, never
   // over the slide. The keys are the same as ever (L P A R C N X, 1 to 6, [ ] D U Delete).
@@ -554,10 +566,9 @@ window.SlidePresent = { start() {
   requestAnimationFrame(() => [pen, strip, bar].forEach((row) => rows.observe(row)));
   function refresh() {
     const m = state.marking;
-    tools.prev.disabled = !!state.first;
-    tools.next.disabled = !!state.final;
+    controls.set({ n: state.n, total: state.total, first: !!state.first, last: !!state.final, overview: state.overview, marking: !!(m && m.tool),
+      back: (state.trail || {}).back || null, forward: (state.trail || {}).forward || null });
     tools["chapter-up"].disabled = tools["chapter-down"].disabled = !state.chapters;
-    tools.overview.classList.toggle("on", state.overview);
     if (m.busy) penBar.close();
     penBar.show(m);
     tools.blank.classList.toggle("on", state.blank && !state.white);
@@ -566,7 +577,8 @@ window.SlidePresent = { start() {
     view.classList.toggle("pv-whitened", state.blank && !!state.white);
     black.textContent = state.white ? "The audience sees a white screen (W)" : "The audience sees a black screen (B)";
     tools.clock.innerHTML = svg(ICONS[state.stopped ? "start" : "pause"]);
-    tools.clock.title = state.stopped ? "Start the clock again" : "Pause the clock";
+    tools.clock.dataset.tip = state.stopped ? "Start clock" : "Pause clock";
+    tools.clock.setAttribute("aria-label", tools.clock.dataset.tip);
   }
 
   // ---------------------------------------------------------------- the slide's videos, played for the audience
@@ -631,12 +643,12 @@ window.SlidePresent = { start() {
       { title: "What you and they see", areas: [{ at: ".pv-now", say: "What the audience sees. Draw on it with the Pen: its tools are under it." },
         { at: ".pv-side", say: "Your speaker notes, only here. A− and A+ set their size." }] },
       { title: "Finding your way", areas: [{ at: ".pv-strip", say: "The slides before and after, by section. A click shows one; its eye hides it for this run." },
-        { at: ".vw-modes", say: "Read: the slides with their text, here only. The audience sees nothing of it." },
+        { at: ".deck-modes", say: "Slides, Presenter view, Read. Read opens here only." },
         { at: ".pv-checklist", say: "A checklist before you start." }] },
-      { title: "Running the talk", areas: [{ at: core.coach.span(".pv-bar > .pv-tool", ".pv-bar .pv-white-tool"), say: "Move through the talk, the overview, black or white screen." },
+      { title: "Running the talk", areas: [{ at: core.coach.span('.pv-bar [data-action="prev"]', '.pv-bar [data-action="help"]'), say: "Move through the talk, the overview, the pen." },
+        { at: core.coach.span('.pv-bar [data-tool="chapter-up"]', '.pv-bar [data-tool="white"]'), say: "Sections, black or white screen." },
         { at: ".pv-clock", say: "Time since you started, and the time of day." },
-        { at: ".pv-window", say: "The audience's window: open it, or close it." },
-        { at: ".pv-share", say: "In Teams, Zoom or Meet, share the window with this name." },
+        { at: ".pv-window", say: "The audience's window: show, open or close it." },
         { at: ".pv-end", say: "End the presentation." }] },
     ],
     keys: () => [["next", "Next"], ["prev", "Previous"], [["first", "last"], "First or last slide"], [["chapter-prev", "chapter-next"], "First slide of the section before or after"], ["overview", "Overview, in this window; a click on a slide takes the audience there"],
@@ -645,6 +657,7 @@ window.SlidePresent = { start() {
       [["colour-1", "colour-2", "colour-3", "colour-4", "colour-5", "colour-6", "thinner", "thicker", "dash"], "With a tool in hand: colour, line width, line type"],
       [["undo-pen", "redo-pen"], "Undo or redo the Pen's marks, step by step"], [["undo-mark", "clear-marks"], "Take away the last mark, or every mark on the slide"],
       ["blank", "Black screen for the audience, and back"], ["white", "White screen for the audience, and back"], [null, "Go to slide 12 (with no marking tool in hand)", "12  Enter"],
+      [null, "Back from a jump, and forward", "Ctrl+←  Ctrl+→"],
       ["video", "Play or pause the slide's video for the audience"], [["notes-down", "notes-up"], "Scroll the notes"],
       ["teleprompter", "The Teleprompter on and off (while on: Space pauses it, + and - set its pace)"], ["hide-slide", "Hide the slide on show, for this run only"],
       [null, "Teams, Zoom or Meet: share the window named Audience View, not this one, Presenter View", "In a meeting"],
@@ -717,7 +730,7 @@ window.SlidePresent = { start() {
   // double-click on its head puts it back at the top centre.
   const band = h("div", { className: "pv-band" });
   const corner = h("div", { className: "pv-band-corner", title: "Drag to make the notes larger or smaller" });
-  const pace = h("span", { className: "tp-pace", title: "Words a minute (+ faster, - slower); Space pauses" });
+  const pace = h("span", { className: "tp-pace deck-soft", title: "Words a minute (+ faster, - slower); Space pauses" });
   // In the band itself (2026-12-01), along its bottom: always there, quiet. − and + step the pace
   // (5 words, or 1 line, a minute); a click on the number types an exact one (Enter, Esc); the
   // opacity, the type's size, Pop out and Close. A pace changed while presenting is for this run
@@ -1121,9 +1134,9 @@ window.SlidePresent = { start() {
   bandDrag(corner, true);
   band.addEventListener("dblclick", (event) => { if (tp.on && !event.target.closest("button, input, .tp-bar")) setPref({ "presenter.teleprompter.place": "top" }).then(applyLayout); });
   window.addEventListener("resize", () => tpMeasure(false));
-  const teleTool = tool("teleprompter", '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 3.5h10v6H5z"/><path d="M7 5.8h6M7 7.6h4"/><path d="M10 9.5v4M6.5 16.5h7"/></svg>', "Teleprompter: the notes in big type at the top centre, near the camera, scrolling at your reading pace (T)", tpToggle);
-  bar.insertBefore(teleTool, bar.querySelector(".pv-end"));
-  bar.insertBefore(pace, bar.querySelector(".pv-end"));
+  const teleTool = barTool("teleprompter", "teleprompter", "Teleprompter" + keyed("teleprompter"), tpToggle, "Teleprompter");
+  bar.insertBefore(teleTool, windowButton);
+  bar.insertBefore(pace, windowButton);
 
   // ---------------------------------------------------------------- the filmstrip
   // Below the slide on show: a few slides before and after it, the one on show in the middle,
@@ -1138,8 +1151,8 @@ window.SlidePresent = { start() {
   const strip = h("div", { className: "pv-strip" });
   const track = h("div", { className: "pv-track" });
   strip.append(track);
-  const chapterInfo = h("span", { className: "pv-chapter", title: "The section on show, and the slide's place in it" });
-  count.after(chapterInfo);
+  const chapterInfo = h("span", { className: "pv-chapter deck-soft", title: "The section on show, and the slide's place in it" });
+  clock.before(chapterInfo);
   let film = [];
   // The slides with marks from this run (their places in the presentation, as annotate.js tells of them): a pen badge on each in the filmstrip.
   const marked = new Set();
@@ -1273,19 +1286,16 @@ window.SlidePresent = { start() {
   }
 
   // ---------------------------------------------------------------- the shell: the bar along the top, the contents, Study mode
-  // The same bar as Study mode's (shell.js): the talk's name, Study | Present in the middle, the
-  // keys and the cog at the right. Study (S, or the switch) opens Study mode here, over the
-  // cockpit, at the slide on show; the cockpit goes on underneath (the clock, the audience's
-  // window, a clicker heard there), and the audience sees nothing of what is read. Present (or S
-  // there) comes back to the slide the audience sees, and says how to go to the one being read.
+  // The same bar along the top as Read's (shell.js): the talk's name, the Checklist and the cog. Read (S, or the
+  // control bar's switch) opens Read here, over the cockpit, at the slide on show; the cockpit goes on underneath
+  // (the clock, the audience's window, a clicker heard there), and the audience sees nothing of what is read. Presenter
+  // (or S there) comes back to the slide the audience sees, and says how to go to the one being read.
   const shell = window.SlideShell;
   const contentsButton = shell.button("contents", "Contents: the sections and slides; a click takes the audience there too", () => showContents(!room.contents));
   const top = shell.bar({
-    mode: "present", title: talk, contents: contentsButton, switchKey: "presenter.read",
+    title: talk, contents: contentsButton,
     back: !embedded && viewer.library ? viewer.library() : null,
-    onSwitch: (to) => { if (to === "study") toStudy(); },
-    right: [button("Checklist", "The checklist before you start: screens, the audience's window, sound, pictures, the clicker…", () => preflight(), "pv-checklist"),
-      tool("help", "help", `What is where, and the keys (${core.keys.label("presenter.help") || "?"})`, () => core.coach.toggle("present")), core.prefsButton()],
+    right: [button("Checklist", "The checklist before you start: screens, the audience's window, sound, pictures, the clicker…", () => preflight(), "pv-checklist"), core.prefsButton()],
   });
   const contentsBox = h("div", { className: "pv-contents-box" });
   let contents = null;
@@ -1336,6 +1346,7 @@ window.SlidePresent = { start() {
     const data = parsed(event);
     if (!data ||data.namespace !== "viewer-shell") return;
     if (data.act === "ready") { tellStudy({ act: "go", file: state.file }); liveNow(); if (document.documentElement.classList.contains("pv-studying")) studyFrame.contentWindow.focus(); }
+    else if (data.act === "single") end(undefined, false, false, Math.max(0, ((film.find((f) => (f.file === data.file || (f.id && f.id === data.file)) && f.n) || {}).n || Number(data.i) + 1 || 1) - 1));
     else if (data.act === "present") {
       leaveStudy();
       view.focus();

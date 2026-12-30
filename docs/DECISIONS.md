@@ -4155,3 +4155,51 @@ and the page number would jump); rewriting slides when a presentation's size cha
 in every other presentation); scaling a slide to fill and cropping it. Not done: the PowerPoint and Beamer writers
 lay every slide out at the presentation's page (adapt), as before; the Python reference server does not know the
 rule for slides without a size or `"fit"`. Who: Benjamin asked; built by Claude, 2026-12-30.
+
+## 2026-12-30: One control bar and one mode switch for Slides, Presenter and Read; Present opens on this screen; a jump history of the viewer's own
+
+- Decision: (1) **One bar.** The three ways a presentation is shown (on this screen, the presenter view, Read) have one
+  control bar: one piece of code (`SlideControls` in `app/theme/deck.js`) and one stylesheet (`.deck-controls` in
+  `deck.css`). The order is the same everywhere: previous, the place ("12 / 49"; a click opens a box to type a number
+  and to copy a link), next, overview, pen, full screen, help, then the mode switch; what only one mode has comes after
+  a line (the presenter view: sections, black and white screen, clock, Teleprompter, Audience window, End). It floats
+  bottom right in Slides and in Read (on the slide, shown while the pointer is over it, as before in Slides) and is docked
+  along the bottom of the presenter view.
+  (2) **One switch.** Three buttons, Slides, Presenter and Read, the one in use lit, the slide kept. It replaces the
+  Read | Present switch at the top of the presenter view and Read and the two icons of the old floating bar. S keeps
+  its meaning (presenter view ↔ Read). From the presenter view, Slides ends the presenter view and closes the
+  audience's window.
+  (3) **Words.** "Audience: open" and the icon beside it are now "Audience window" with its state (open, closed, other
+  screen) and a small menu (Show window, Close window, Open window), and "Teleprompter" in words. The bar is icons
+  otherwise, after the rule in DESIGN-LANGUAGE.md (few words).
+  (4) **Present's default** in the editor (the button, F5, Ctrl+Enter) and in the library is the presentation on this
+  screen. The presenter view is the menu's other entry; Shift+F5 opens it at the slide you are on, and the preference
+  `presenter.default_mode: "cockpit"` gives F5 back to it.
+  (5) **Jump history.** The viewer keeps its own list of jumps (a link from slide to slide, a choice in the overview,
+  contents or filmstrip, a slide by number, a search result in Read). Ctrl+← goes back, Ctrl+→ forward; Back and
+  Forward buttons appear in the bar after a jump and name the slide. Next and previous, Home and End and the steps by
+  section are not jumps. The browser's history is not used: links between slides no longer add entries to it. "Copy
+  link" gives the address of the slide by its id, which opens that slide in every mode; `#/4` still works.
+- Reason: Benjamin: "I want the way to switch between these modes to be in that component. All three modes are built
+  into a presentation, so i want a *unified* way to switch between all three so it feels coherent (and also less to
+  learn for new users and less code). Also, i want the default option for the present button in the editor to be the
+  single/full screen present instead of the presenter view." On the history: "maybe its nice to be able to go back to
+  the previous page with browsers back and forward like you can now? Ctrl+arrow could be still be used for going back
+  and forth in the jump history, but keeping the jump history as an internal thing instead of using the browsers
+  history?" So one Back in the browser still leaves the presentation, however many slides were visited, and
+  Alt+arrows stay the browser's. Ctrl+arrows were free in the viewer (reveal.js ignores keys held with Ctrl).
+- Not done, known: the list is in memory, so it is forgotten when the mode is switched or the page loaded again; moves
+  made in the audience's own window are not recorded; on a Mac Ctrl+arrows may belong to the system (the buttons are
+  the way there, and on touch). Hover previews of linked slides and a shared slide tile are a separate piece of work.
+  The bar's colours are its own (a dark bar over any slide), written in deck.css, not the chrome's roles.
+- Who: Benjamin asked; built by Claude, 2026-12-30.
+
+## 2026-12-30: Few words; the Slide size dialog is three cards
+
+Benjamin, of the Slide size dialog (a sentence of sizes, three explained choices, four buttons): "You use too much
+text. People are lazy and won't read anything if it just looks like a wall of text. Use icons and less text wherever
+possible, and save longer full sentences for where it is actually needed. Even then, prefer shorter sentences (but
+with proper grammar still)". The rule is in docs/DESIGN-LANGUAGE.md (Rules, Words, "Few of them") and binds all later
+work. The dialog is now "16:9 slide, 4:5 page" and three cards, each a small drawing of the page and the slide, a
+label and a two-word note (Show whole · Scaled to fit; Adapt · Here only; Resize slide · Everywhere); choosing a
+card does it. A pass over the tool's older texts follows.

@@ -12,7 +12,7 @@ in Read instead). The pages themselves use `?thumb=N`, `?receiver`, `?page` and 
 | File | Global | What it is |
 |---|---|---|
 | `viewer.js` | `SlideViewer`, `SLIDE_HOST` | reads the mode and sets the host for `theme/deck.js`; the adapter, the only place the tool and an exported file differ |
-| `shell.js`, `.css` | `SlideShell` | what Read and Present share: the top bar, the Read / Present switch, the contents |
+| `shell.js`, `.css` | `SlideShell` | what Read and Present share: the top bar and the contents. The switch between Slides, Presenter and Read is in the control bar, `SlideControls` in `app/theme/deck.js` (one bar for all three modes, with the jump history; styles in `deck.css`) |
 | `present.js`, `.css` | `SlidePresent`, `SlidePresenter`, `SlideTeleprompter` | the Presenter view: previews, notes, filmstrip, Pen, black and white screens, Teleprompter (its `[step auto]` cues do the click as it scrolls past); the previews are where events `if presenter` happen (theme/events.js) |
 | `preflight.js` | `SlidePreflight` | the Checklist before a talk |
 | `study.js`, `.css` | `SlideReading`, `SlideReadFull` | Read: slides with their handout text, one's own notes, Follow the lecture; the paper pages a PDF is printed from |

@@ -5,7 +5,7 @@
 //   ?present    the cockpit: the speaker view (present.js), which opens the audience's window
 //   ?study      Study mode: the slides with their handout text and the reader's own notes (study.js);
 //               ?study&inside is Study mode opened from the cockpit, over it in a frame
-//   (both in the same shell, shell.js: one bar with a Study | Present switch, the contents)
+//   (both in the same shell, shell.js: one top bar, the contents; the switch between the modes is in the control bar of deck.js)
 //   ?single     Present on this screen only: the talk full screen, no cockpit
 //   ?audience   the audience's window, opened by the cockpit
 //   (nothing)   the talk as it is shown; an exported file opens in Study mode instead
@@ -132,7 +132,7 @@
     need("present", CHROME).then(core).then(() => need("present", ["/core/fuzzy.js", "/viewer/shell.css", "/viewer/present.css", "/viewer/shell.js", ...PEN, "/viewer/present.js", "/viewer/preflight.js"]))
       .then(() => window.SlidePresent.start(), (error) => { document.body.textContent = "The presenter view could not start: " + error.message; });
   } else if (mode === "study") {
-    // The same shell as the cockpit (shell.js: the bar, the Study/Present switch, the contents), and core.js for the keys.
+    // The same shell as the cockpit (shell.js: the bar, the contents), and core.js for the keys.
     const loading = need("study", CHROME).then(core).then(() => need("study", ["/viewer/shell.css", "/viewer/study.css", "/viewer/shell.js", "/viewer/study.js"]));
     // The tab's icon: Read's open page (the page's own link is the presenting one), unless Read is opened over the cockpit.
     if (!params.has("inside")) loading.then(() => window.SlideCore.icons.set("read"), () => {});

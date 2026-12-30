@@ -120,8 +120,9 @@ The default scheme, before and after it replaced the first blue on near-black:
 
 ## Presenting from the editor
 
-**Present** (F5 or Ctrl+Enter) shows the presentation from its first slide, as a presentation is given; the
-small button beside it (Shift+F5) starts at the slide you are on. The presentation opens in a window of its own for the audience:
+**Present** (F5 or Ctrl+Enter) shows the presentation from its first slide on this screen, full screen (since
+2026-12-30; Esc leaves it). **Presenter view** is the other entry in the ▾ beside it (Shift+F5 opens it at the slide you
+are on), and the control bar's switch goes from one to the other during a presentation. With the presenter view the presentation opens in a window of its own for the audience:
 move it to the projector and press F in it for full screen. The tab you pressed Present in
 becomes the presenter view, which is where you work while you talk: the slide on show, large
 enough to draw on, the next slide, your speaker notes with the slide notes folded under
@@ -139,15 +140,16 @@ them, and one bar along the bottom that is always shown:
 | black or white screen | the audience's screen goes black and back (B or .), or white (W or ,); your own still shows the slide |
 | the slide's video (under the slide, when it has one) | play or pause for the audience (V), from the start the slide gives it, 10 s back or on, sound off or on, and where it is (m:ss / m:ss); a slide with several videos has a list to choose one |
 | clock | the time since the start and the time of day; pause and start again, and back to 0:00 |
-| Share the window named Audience View: … | for a meeting in Teams, Zoom or Meet: which window to share, by its title. *Show audience window* brings it to the front; with none open it says so and opens one. Not shown in a narrow window (under 1100 px) |
-| window, Teleprompter, End | close the audience's window, or open it again at the slide on show, its marks with it (the presentation goes on); the Teleprompter (T); end, at once (Q asks first) |
+| Teleprompter | the Teleprompter on and off (T); the button says its name |
+| Audience window: open / closed / other screen | says what it is and its state in words. A click lists what can be done: *Show window* (brings it to the front) and *Close window* (the presentation goes on here), or *Open window* when there is none, at the slide on show, its marks with it. Its hover text names the window to share in Teams, Zoom or Meet: "Audience View: …" |
+| End | ends the presentation, at once (Q asks first) |
 
 Along the top is **the bar the presenter view shares with Read**: the presentation's name and where
-you are, a *Read | Present* switch in the middle (both always shown, the one in use lit), the
-keys (?) and the cog. *Read* (or S) opens Read right there, at the slide on show, to
+you are, the Checklist and the cog. The switch between Slides, Presenter and Read is in the control bar along the
+bottom (see [Presenting](presenting.md)), with the keys (?). *Read* (or S) opens Read right there, at the slide on show, to
 look something up or read ahead: the presenter view goes on underneath (the clock, the audience's
 window, a clicker), and nothing you read there reaches the audience; a small "Live: slide 7" in
-Read's bar says where they are. *Present* (or S again) comes back to the slide the audience
+Read's bar says where they are. *Presenter* (or S again) comes back to the slide the audience
 sees and says how to go to the one you were reading (its number, then Enter). With no
 audience's window open yet, it simply comes back at the slide you read. The button at the left
 of the bar opens the **contents** over the slide: the sections and their slides, the one on
@@ -158,14 +160,14 @@ The presenter view is the viewer's cockpit, laid over the editor; opened by its 
 and offers to open the audience's window.
 
 **Present is a split button**, as Google Slides' "Slideshow ▾" and PowerPoint's Slide Show
-are. Its main part always does the same, from the start: the presenter view with the audience's
-window (F5 or Ctrl+Enter). It never turns into whatever was used last, which would surprise
+are. Its main part always does the same, from the start: the presentation on this screen, full screen
+(F5 or Ctrl+Enter; since 2026-12-30, before that the presenter view). It never turns into whatever was used last, which would surprise
 you right before a presentation; the preference `presenter.default_mode` (`cockpit`, `single` or
 `read`) changes what it does, and its hover text says what that is. The ▾ beside it lists
-every way to open the presentation, each with its key: *Present with presenter view* (F5), *from this
-slide* (Shift+F5), *Present on this screen only* (Alt+F5: the presentation full screen in this tab,
-no presenter view, for presenting straight from a laptop; ← →, B and W, a slide's number and
-Enter, Esc to leave), *Read* (Alt+Shift+F5, in a new tab) and *Export…*. All of them
+every way to open the presentation, each with its key: *On this screen* (F5: the presentation full screen in
+this tab, for presenting straight from a laptop; ← →, B and W, a slide's number and Enter, Esc to leave), *On
+this screen, from this slide* (Alt+F5), *Presenter view* (from the start; F5 only when the preference says
+`cockpit`), *Presenter view, from this slide* (Shift+F5), *Read* (Alt+Shift+F5, in a new tab) and *Export…*. All of them
 are the same viewer. The two find each other by the presentation's name, so a
 window that was closed can be opened again with the window button.
 

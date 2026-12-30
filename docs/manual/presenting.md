@@ -19,13 +19,32 @@ Part of [the manual](README.md).
 | V | play or pause the slide's video (in the presenter view: in the audience's window) |
 | E | open the editor page on the slide on screen (see [Editing a slide](editing-a-slide.md)) |
 | S | switch between the presenter view and Read (from the presenter view, Read opens over it and the audience sees nothing of it) |
+| Ctrl+← Ctrl+→ | back to the slide you jumped from, and forward again (see *Jumps* below) |
 | N | in Read: your notes beside the slide, on or off (off stays off) |
 | / | in Read: search the slides, their slide notes and your notes |
 | ? | all keys |
 
-Moving the mouse brings up a small bar bottom right with the same actions as buttons:
-previous, next, overview, mark, edit, full screen and help. It fades out two seconds after the mouse
-stops, together with the pointer, and stays while the pointer rests on it.
+**One control bar** is in every way a presentation is shown, with the same buttons in the same order:
+previous, the place ("12 / 49"), next, overview, pen, full screen, help, and then a switch between the
+three modes: **Slides** (the presentation on this screen), **Presenter** (the presenter view) and **Read**. The
+one in use is lit; a click on another opens it at the same slide. Where a presentation is only shown, and in Read, the bar
+floats bottom right over the slide: moving the mouse (in Read: over the slide) brings it up, and it fades out two
+seconds after the mouse stops, together with the pointer, and stays while the pointer rests on it. In the
+presenter view it is docked along the bottom and always there, with what only that view has after it. On a narrow
+screen the switch is icons only, and on a phone Help is left out.
+
+A click on the place opens a small box: type a slide's number and Enter to go there, or **Copy link** for the
+address of the slide on show. The link names the slide by its id (`…/?single#good-results`), so it holds when
+slides are moved about, and it opens that slide in every mode.
+
+**Jumps.** The viewer keeps its own list of jumps: following a link from one slide to another, choosing a slide
+in the overview, in a contents list or the filmstrip, going to a slide by its number, a search result in Read.
+Next and previous are not jumps. **Ctrl+←** goes back to where you jumped from and **Ctrl+→** forward again; a
+new jump after going back drops the forward part, as in a browser. After a jump a Back button appears at the
+start of the bar (and Forward once you have gone back); its hover text names the slide it returns to. It is the
+way on a touch screen and on a Mac, where Ctrl+arrows belong to the system. The browser's own Back is untouched:
+it still leaves the presentation in one step. In the presenter view the audience's window follows a jump and a
+jump back as any other move. The list is forgotten when the mode is switched or the page loaded again.
 
 ![The control bar](../screenshots/controls.png)
 

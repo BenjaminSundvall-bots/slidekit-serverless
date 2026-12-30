@@ -457,33 +457,76 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
    Its areas are numbered in the layout's order: a thing says its own in data-in-area (deck.js). */
 
 
-/* The control bar bottom right (deck.js, controlBar): the same dark pill in every theme, so it
-   reads on white and on dark slides alike; the highlight is the theme's accent colour. It is
-   sized in screen pixels, not slide pixels, and is shown by the class "shown". */
+/* The control bar (deck.js, SlideControls): one bar for Slides, the Presenter view and Read, the same dark pill in every
+   theme and scheme, so it reads on white and on dark slides alike. Floating bottom right over the slide (Slides, Read),
+   shown by the class "shown"; docked along the bottom of the Presenter view. Sized in screen pixels, not slide pixels.
+   Its colours are its own (the tool's page colours are not loaded where a presentation is only shown). */
 .deck-controls {
-  position: fixed; right: 16px; bottom: 14px; z-index: 40; display: flex; gap: 2px; padding: 5px 7px;
-  background: rgba(34, 38, 46, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+  --bar-ink: #e8eaed; --bar-on: #ffffff; --bar-hover: rgba(255, 255, 255, 0.1); --bar-line: rgba(255, 255, 255, 0.16);
+  z-index: 40; box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 5px 7px;
+  background: rgba(34, 38, 46, 0.9); color: var(--bar-ink); font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: default;
+}
+.deck-controls.floating {
+  position: fixed; right: 16px; bottom: 14px; max-width: calc(100% - 16px); border: 1px solid var(--bar-line); border-radius: 12px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); backdrop-filter: blur(6px);
-  opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; cursor: default;
+  opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s;
 }
-.deck-controls.shown { opacity: 1; visibility: visible; }
+.deck-controls.floating.shown { opacity: 1; visibility: visible; }
+.deck-controls.docked { position: relative; flex-wrap: wrap; row-gap: 4px; padding: 6px 10px; background: #22262e; }
 .deck-controls button {
-  position: relative; display: grid; place-items: center; width: 38px; height: 34px; padding: 0; margin: 0;
-  border: 0; border-radius: 8px; background: none; color: #e8eaed; cursor: pointer;
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 38px; height: 34px; padding: 0; margin: 0;
+  border: 0; border-radius: 8px; background: none; color: var(--bar-ink); font: inherit; white-space: nowrap; cursor: pointer;
 }
-.deck-controls svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.deck-controls button:hover, .deck-controls button:focus-visible, .deck-controls button.on { color: var(--accent); background: rgba(255, 255, 255, 0.08); }
-.deck-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.deck-controls button:disabled { color: #e8eaed; background: none; opacity: 0.32; cursor: default; }
+.deck-controls button[hidden] { display: none; }
+.deck-controls button.worded { padding: 0 10px; }
+.deck-controls svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.deck-controls button:hover, .deck-controls button:focus-visible { color: var(--bar-on); background: var(--bar-hover); }
+.deck-controls button.on { color: #1d1c1a; background: #f3f1ee; }
+.deck-controls button:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+.deck-controls button:disabled { color: var(--bar-ink); background: none; opacity: 0.32; cursor: default; }
+.deck-controls .deck-place { min-width: 58px; padding: 0 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.deck-controls .deck-sep { flex: none; width: 1px; height: 22px; margin: 0 5px; background: var(--bar-line); }
+/* Slides, Presenter, Read: the three always there, the one in use lit. */
+.deck-modes { flex: none; display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(0, 0, 0, 0.32); }
+.deck-controls .deck-modes button { height: 30px; min-width: 34px; border-radius: 8px; }
+.deck-controls .deck-modes button.on { cursor: default; }
+.deck-controls.compact .deck-modes button { padding: 0; }
+.deck-controls.compact .deck-modes button span { display: none; }
+.deck-controls.tiny { gap: 0; padding: 4px; }
+.deck-controls.tiny button { min-width: 32px; }
+.deck-controls.tiny .deck-place { min-width: 46px; padding: 0 2px; }
+.deck-controls.tiny .deck-sep { margin: 0 3px; }
+.deck-controls.tiny [data-action="help"] { display: none; }
+@media (any-pointer: coarse) { .deck-controls button { height: 40px; } .deck-controls .deck-modes button { height: 36px; } }
+/* What a mode adds after the line: words on the bar (a clock), a state in a word (open, closed), a ▾, a black screen on. */
+.deck-controls .deck-said { color: #ffffff; }
+.deck-controls .deck-said small, .deck-controls .deck-soft { color: #c3c7cf; }
+.deck-controls .deck-said.stopped { color: #ffb199; }
+.deck-controls .deck-state { padding: 2px 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); font-size: 12px; }
+.deck-controls .deck-state.on { background: #f3f1ee; color: #1d1c1a; }
+.deck-controls .deck-caret { font-size: 10px; opacity: 0.8; }
+.deck-controls button.deck-black.on { background: #000000; color: #ffffff; box-shadow: inset 0 0 0 1px #ffffff; }
 /* The tooltip: the action and its key, above the button so it never leaves the screen. */
-.deck-controls button::after {
-  content: attr(data-tip); position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
-  padding: 5px 10px; white-space: nowrap; font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #ffffff;
+.deck-controls button[data-tip]::after {
+  content: attr(data-tip); position: absolute; z-index: 2; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+  padding: 5px 10px; white-space: nowrap; font: 400 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #ffffff;
   background: rgba(22, 25, 31, 0.95); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
   opacity: 0; visibility: hidden; transition: opacity 0.15s; pointer-events: none;
 }
-.deck-controls button:last-child::after { left: auto; right: -6px; transform: none; }
+.deck-controls.floating > button:last-child::after, .deck-controls.floating > :last-child button:last-child::after, .deck-controls > .deck-end::after { left: auto; right: -6px; transform: none; }
+.deck-controls.docked > button:nth-child(-n+3)::after, .deck-controls.floating > button:nth-child(-n+2)::after { left: -6px; transform: none; }
 .deck-controls button:hover::after, .deck-controls button:focus-visible::after { opacity: 1; visibility: visible; }
+@media (hover: none) { .deck-controls button[data-tip]::after { display: none; } }
+/* The box over the place: a slide's number to go to, and the link to this slide. */
+.deck-go {
+  position: absolute; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 6px; padding: 6px 8px; white-space: nowrap;
+  background: rgba(34, 38, 46, 0.97); border: 1px solid var(--bar-line); border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+}
+.deck-go input { box-sizing: border-box; width: 52px; height: 30px; padding: 0 6px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: #ffffff; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.deck-go input.deck-link { width: 220px; text-align: left; }
+.deck-go input:focus-visible { outline: 2px solid #ffffff; outline-offset: 0; }
+.deck-go button { height: 30px; margin-left: 4px; background: var(--bar-hover); }
+.deck-go button::after { display: none; }
 @media print { .deck-controls { display: none; } }
 
 /* A slide's manuscript is for the handout, the student file and the speaker view; never on the slide. */

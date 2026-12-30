@@ -8275,11 +8275,11 @@ window.SlideSanitize = (() => {
   "read.notes.folded": false,
 
   // ---------------------------------------------------------------- the presenter view
-  // What the editor's main Present button (and F5) does: "cockpit" (the presenter view, with the presentation
-  // in a window of its own for the audience), "single" (the presentation on this screen only, full screen,
-  // no presenter view) or "read" (Read; "study", its name before, is read the same). It never changes by itself to what was used last:
-  // the ▾ beside it has the others.
-  "presenter.default_mode": "cockpit",
+  // What the editor's main Present button (and F5) does: "single" (the presentation on this screen, full screen;
+  // the default since 2026-12-30), "cockpit" (the Presenter view, with the presentation in a window of its own for
+  // the audience) or "read" (Read; "study", its name before, is read the same). It never changes by itself to what
+  // was used last: the ▾ beside it has the others, and the viewer's own bar switches between the three.
+  "presenter.default_mode": "single",
   // Keep the presentation ready (true): once "Present on this screen only" was used in the editor, the presentation
   // stays loaded behind the editor, made again a second after each change is saved, so that it starts at once every
   // time. It uses more memory. Never on a phone. false: it is loaded when the pointer rests on Present, or on the click.
@@ -39166,9 +39166,9 @@ html.sp-looking .lp-layer { display: none; }
   const toggleSetting = (key) => async () => { await core.post("/api/preferences", { set: { [key]: core.pref(key, true) === false } }); await core.prefsChanged(); };
   window.SlideTools.register([
     // View
-    T("present", "Present with presenter view", { key: "editor.present", icon: "play", ppt: "From Beginning", gs: "Presenter view", state: notLone, run: (c) => c.ws.present(true) }),
-    T("present-here", "Present with presenter view, from this slide", { key: "editor.present-here", ppt: "From Current Slide", gs: "Present from current slide", state: notLone, run: (c) => c.ws.presentHere() }),
-    T("present-single", "Present on this screen only", { key: "editor.present-single", gs: "Present", state: notLone, run: (c) => c.ws.single() }),
+    T("present", "Present", { key: "editor.present", icon: "play", ppt: "From Beginning", gs: "Presenter view", state: notLone, run: (c) => c.ws.present(true) }),
+    T("present-here", "Presenter view, from this slide", { key: "editor.present-here", ppt: "From Current Slide", gs: "Present from current slide", state: notLone, run: (c) => c.ws.presentHere() }),
+    T("present-single", "Present on this screen, from this slide", { key: "editor.present-single", gs: "Present", state: notLone, run: (c) => c.ws.single() }),
     T("read", "Read", { key: "editor.read", icon: "handout", ppt: "Reading View", state: notLone, run: (c) => c.ws.read() }),
     soon("rehearse", "Rehearse timings", "Run through the talk with a clock on each slide, and see where the time went.", { ppt: "Rehearse Timings" }),
     soon("whiteboard", "Whiteboard while presenting", "A blank page pulled in for a moment while presenting, the talk carrying on where it was."),
@@ -40061,10 +40061,18 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
    the three things that can be done, each a name and what it does. */
 .ws-size-all { display: flex; align-items: baseline; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 0; color: var(--menu-note); font-size: var(--menu-note-size); cursor: pointer; }
 .ws-size-all input { flex: none; margin: 0; }
-.ws-fit-list { margin: var(--ui-space-2) 0 0; }
-.ws-fit-list dt { font-weight: 700; margin-top: var(--ui-space-2); }
-.ws-fit-list dd { margin: 0; color: var(--menu-note); font-size: var(--menu-note-size); }
-.ws-fit-now { margin-left: var(--ui-space-2); padding: 0 var(--ui-space-1); font-weight: 400; font-size: var(--ui-size-caption); color: var(--ui-muted); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.ws-fit-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ui-space-2); margin-top: var(--ui-space-3); }
+.ws-fit-card { display: flex; flex-direction: column; align-items: center; gap: var(--ui-space-1); padding: var(--ui-space-3) var(--ui-space-2); font: inherit; color: var(--ui-text); text-align: center;
+  background: var(--ui-raised); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); cursor: pointer; }
+.ws-fit-card:hover { background: var(--ui-hover); }
+.ws-fit-card.now { background: var(--ui-picked); box-shadow: 0 0 0 2px var(--ui-accent); }
+.ws-fit-pic { width: 44px; height: 44px; }
+.ws-fit-pic .page { fill: var(--ui-sunken); stroke: var(--ui-muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.ws-fit-pic .slide { fill: var(--ui-accent); stroke: var(--ui-text); stroke-width: 1; stroke-dasharray: none; }
+.ws-fit-pic .mark { fill: none; stroke: var(--ui-text); stroke-width: 1; }
+.ws-fit-label { font-weight: 700; }
+.ws-fit-note { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.ws-fit-ask .core-ask-choices [data-choice] { display: none; }  /* (the cards are the choices) */
 // workspace.js: the frame of the editor page (/editor/?talk=<name>), where ./run and the
 // library page open a talk. Only that page loads this file (main.js fetches it): a talk that
 // is only shown or presented, a thumbnail and an exported file never do.
@@ -40654,7 +40662,8 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     dropReady();
     document.title = "Presenter View: " + name;
     const pipe = core.channel(deck.name);
-    function end(place) {
+    // `single`: the Presenter view's switch to Slides: the presentation goes on, on this screen, where it was.
+    function end(place, single) {
       if (!speaking) return;
       const at = place === undefined ? speaking.at : place; // the talk's place among all slides, hidden ones too
       let ran = null; // where the presenter view stopped, and its clock
@@ -40668,12 +40677,13 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       document.title = document.title.replace(/^Presenter View: /, "");
       if (at >= 0) view.go(at);
       ui.list.focus();
-      if (ran && ran.n) ended(ran.n, ran.clock, () => presentNow(false, { at, clock: ran.clock }));
+      if (single && at >= 0) singleNow(false, false, { at, clock: ran ? ran.clock : 0 });
+      else if (ran && ran.n) ended(ran.n, ran.clock, () => presentNow(false, { at, clock: ran.clock }));
     }
     pipe.hear((data) => {
       if (!speaking) return;
       if (data.kind === "at") speaking.at = typeof data.full === "number" ? data.full : shown[data.n - 1]; // (this run may show other slides than the presentation: full is the place among all)
-      else if (data.kind === "end") end();
+      else if (data.kind === "end") end(undefined, !!data.single);
       // The Audience button closes that window and the presentation goes on: the presenter view has it from here, and
       // says "end" if the next one it opens is closed by hand.
       else if (data.kind === "close") clearInterval(speaking.watch);
@@ -40816,25 +40826,24 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     // The bar at the top: the way back and the talk's name at the left, Present at the right.
     const bar = document.querySelector(".edit-bar");
     // Present is a split button, as Google Slides' "Slideshow ▾" and PowerPoint's Slide Show are:
-    // the main part always does the same thing, from the start (the speaker view, unless the
-    // preference presenter.default_mode says otherwise; it never turns into what was used last,
-    // which would surprise right before a talk), and the ▾ lists every way to open the talk,
-    // each with its key.
-    const DEFAULT = () => core.pref("presenter.default_mode", "cockpit");
-    const MODES = {
-      cockpit: { label: "Present with presenter view", tip: "the presentation opens in a window of its own for the audience and this tab becomes the presenter view" },
-      single: { label: "Present on this screen only", tip: "the presentation full screen here, no presenter view: ← →, B and W, a slide's number and Enter, Esc to leave" },
-      study: { label: "Read", tip: "the slides with their slide notes and your notes, as an exported file opens" },
-    };
-    const openAs = (mode, fromStart) => (mode === "single" ? singleNow(fromStart) : (mode === "study" || mode === "read") ? studyNow() : presentNow(fromStart));
+    // the main part always does the same thing, from the start: the slides on this screen, full screen
+    // (2026-12-30; the Presenter view if the preference presenter.default_mode says "cockpit"; it never turns
+    // into what was used last, which would surprise right before a talk), and the ▾ lists every way to open
+    // the talk, each with its key. The viewer's own bar switches between Slides, Presenter view and Read.
+    const DEFAULT = () => { const mode = core.pref("presenter.default_mode", "single"); return mode === "study" ? "read" : ["cockpit", "read"].includes(mode) ? mode : "single"; };
+    const MODES = { single: "Present on this screen", cockpit: "Presenter view", read: "Read" };
+    const openAs = (mode, fromStart) => (mode === "single" ? singleNow(fromStart) : mode === "read" ? studyNow() : presentNow(fromStart));
     const present = button("▶ Present", "", () => openAs(DEFAULT(), true), "edit-done ws-present");
-    const sayMain = () => { present.title = `${MODES[DEFAULT()] ? MODES[DEFAULT()].label : MODES.cockpit.label}, from the start: ${(MODES[DEFAULT()] || MODES.cockpit).tip} (${core.keys.label("editor.present")})`; };
+    const sayMain = () => { present.title = `${MODES[DEFAULT()]} (${core.keys.label("editor.present")})`; };
     sayMain();
     core.onPrefs(sayMain);
-    const first = button("▾", "More ways to present: with the presenter view, on this screen only, Read, Export", (event) => window.SlideToolbar.openMenu(event.currentTarget, [
-      { id: "present-cockpit", icon: "play", label: "Present with presenter view", keys: core.keys.label("editor.present"), run: () => presentNow(true) },
-      { id: "present-cockpit-here", icon: "end", label: "Present with presenter view, from this slide", keys: core.keys.label("editor.present-here"), run: () => presentNow(false) },
-      { id: "present-single", icon: "slide", label: "Present on this screen only", keys: core.keys.label("editor.present-single"), run: () => singleNow(false) },
+    // (The main button's key stands beside the entry it opens.)
+    const mainKey = (mode) => (DEFAULT() === mode ? core.keys.label("editor.present") : "");
+    const first = button("▾", "More ways to present", (event) => window.SlideToolbar.openMenu(event.currentTarget, [
+      { id: "present-single-start", icon: "slide", label: "On this screen", keys: mainKey("single"), run: () => singleNow(true) },
+      { id: "present-single", icon: "end", label: "On this screen, from this slide", keys: core.keys.label("editor.present-single"), run: () => singleNow(false) },
+      { id: "present-cockpit", icon: "play", label: "Presenter view", keys: mainKey("cockpit"), run: () => presentNow(true) },
+      { id: "present-cockpit-here", icon: "end", label: "Presenter view, from this slide", keys: core.keys.label("editor.present-here"), run: () => presentNow(false) },
       { id: "present-study", icon: "handout", label: "Read", keys: core.keys.label("editor.read"), run: () => studyNow() },
       "-",
       { id: "present-export", icon: "share", label: "Export…", keys: core.keys.label("editor.export"), run: () => openExport() },
@@ -40845,7 +40854,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     // the pointer or a finger the viewer itself is loaded too; ▾ and its entries ask only for what both ways need.
     {
       let resting = null;
-      const mode = () => (DEFAULT() === "single" ? "single" : "cockpit");
+      const mode = () => (DEFAULT() === "cockpit" ? "cockpit" : "single");
       present.addEventListener("pointerenter", (event) => { if (event.pointerType !== "touch") resting = setTimeout(() => makeReady(mode(), true, true), 80); });
       present.addEventListener("pointerleave", () => clearTimeout(resting));
       present.addEventListener("touchstart", () => makeReady(mode(), true, true), { passive: true });
@@ -41138,21 +41147,41 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       if (!f) return;
       const page = deck.size || "16:9", made = core.sizeSaid(f.name), here = core.sizeSaid(page);
       if (!f.differs) {
-        await core.ask({ title: "Slide size", notice: true, action: "Close", text: [`This slide was made for ${made}, the shape of this presentation's page${made === here ? "" : ` (${here})`}: it fills the page.`,
-          "A slide made for a page of another shape is shown whole, as it was made, and can be adapted here. File → Page size… changes this presentation's page."] });
+        await core.ask({ title: "Slide size", notice: true, action: "Close", text: [`${core.sizeShape(f.name)} slide, ${core.sizeShape(page)} page: it fills the page.`] });
         return;
       }
+      // Three cards, each a small drawing and a few words; choosing one does it (Benjamin, 2026-12-30: "You use too
+      // much text … Use icons and less text wherever possible": docs/DESIGN-LANGUAGE.md, Words).
+      const P = core.slideSize(page), S = core.slideSize(f.name), box = 44;
+      const fitIn = (w, h) => { const k = Math.min(box / w, box / h); return [w * k, h * k]; };
+      const [pw, ph] = fitIn(P.width, P.height), k = Math.min(pw / S.width, ph / S.height), sw = S.width * k, sh = S.height * k;
+      const NS = "http://www.w3.org/2000/svg";
+      const draw = (kind) => {
+        const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${box} ${box}`); svg.setAttribute("class", "ws-fit-pic"); svg.setAttribute("aria-hidden", "true");
+        const rect = (x, y, w, h, cls) => { const r = document.createElementNS(NS, "rect"); for (const [n, v] of [["x", x], ["y", y], ["width", w], ["height", h], ["rx", 1.5], ["class", cls]]) r.setAttribute(n, v); svg.append(r); };
+        const px = (box - pw) / 2, py = (box - ph) / 2;
+        rect(px, py, pw, ph, kind === "whole" ? "page" : "page slide");                       // the page (the slide fills it when adapted or made)
+        if (kind === "whole") rect((box - sw) / 2, (box - sh) / 2, sw, sh, "slide");          // the slide, whole, in it
+        if (kind === "make") rect(px + 3, py + 3, pw - 6, ph - 6, "mark");                     // (the slide itself changes: a second edge)
+        return svg;
+      };
+      const card = (key, label, note, now) => {
+        const b = el("button", { type: "button", className: "ws-fit-card" + (now ? " now" : ""), ...(now ? { "aria-current": "true" } : {}) }, draw(key),
+          el("span", { className: "ws-fit-label" }, label), el("span", { className: "ws-fit-note" }, note));
+        b.addEventListener("click", () => { const real = b.closest("dialog").querySelector(`[data-choice="${key}"]`); if (real) real.click(); });
+        return b;
+      };
       const answer = await core.ask({ title: "Slide size", className: "ws-fit-ask",
-        text: [`Made for ${made}. This presentation's page is ${here}.`,
-          el("dl", { className: "ws-fit-list" },
-            el("dt", {}, "Show whole", f.whole ? el("span", { className: "ws-fit-now" }, "now") : null), el("dd", {}, "As it was made, scaled to fit the page, with empty bands beside it."),
-            el("dt", {}, "Adapt to this page", f.whole ? null : el("span", { className: "ws-fit-now" }, "now")), el("dd", {}, "Laid out at this page's size, in this presentation only. Things placed by hand keep their positions."),
-            el("dt", {}, "Make it this page's size"), el("dd", {}, "The slide itself becomes this size, wherever it is shown. Things placed by hand keep their positions and may need moving. Ctrl+Z takes it back."))],
-        choices: [{ key: "whole", label: "Show whole", primary: !f.whole }, { key: "adapt", label: "Adapt to this page", primary: f.whole }, { key: "make", label: "Make it this page's size" }] });
+        text: [`${core.sizeShape(f.name)} slide, ${core.sizeShape(page)} page`,
+          el("div", { className: "ws-fit-cards" },
+            card("whole", "Show whole", "Scaled to fit", f.whole),
+            card("adapt", "Adapt", "Here only", !f.whole),
+            card("make", "Resize slide", "Everywhere", false))],
+        choices: [{ key: "whole", label: "Show whole" }, { key: "adapt", label: "Adapt" }, { key: "make", label: "Resize slide" }] });
       if (answer === "make") {
         if (!(window.SlideEditor.host && window.SlideEditor.host.setSize)) return;
         window.SlideEditor.host.setSize(core.slideSize(page).name === "16:9" && !core.slideSize(page).own ? null : page);
-        api.toast(`This slide is ${here} now, wherever it is shown. Things placed by hand kept their positions. Ctrl+Z takes it back.`);
+        api.toast(`Slide resized to ${core.sizeShape(page)}. Ctrl+Z undoes it.`);
       } else if ((answer === "whole" || answer === "adapt") && (answer === "whole") !== f.whole) {
         if (!(await api.settle())) return;
         window.SlideOutline.act("fit", view.here(), view.here(), answer);
@@ -42535,7 +42564,8 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
     const chosen = talksOf(keys), back = chosen.every((t) => t.archived);
     return [
       ...(chosen.length === 1 ? [["Open", "Open it in the editor (Enter, or click it again)", () => tabs.open("talks"), true],
-        ["Present", "Start the slide show: the Presenter view for you, the slides in a second window for the audience", () => { location.href = presenting(chosen[0].id || chosen[0].name); }],
+        // (On this screen, as the editor's Present; the viewer's bar switches to the Presenter view and Read.)
+        ["Present", "On this screen", () => { location.href = urls.single(chosen[0].id || chosen[0].name); }],
         // (The copies to send in one place, as the ⋯ menu has them together: the bar stays one line.)
         // (One way to export, the Export dialog, whose formats include PowerPoint and Beamer: Benjamin, 2026-12-09.)
         ["Export…", EXPORT_HINT, () => exportTalk(chosen[0])]] : []),
@@ -43112,11 +43142,11 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
     const ref = talk.id || talk.name;
     return [
       { label: "Open", hint: "Open the presentation's editor: slides, sections, order, and each slide's content", run: () => { location.href = urls.editor(ref); } },
-      { label: "Present", hint: "Start the slide show: the Presenter view for you, the slides in a second window for the audience", run: () => { location.href = presenting(ref); } },
+      { label: "Present", hint: "On this screen", run: () => { location.href = urls.single(ref); } },
       { label: talk.name === open ? "Hide its slides" : "Show its slides", hint: "Its slides as small pictures, by section, under this presentation", run: () => show(talk.name) },
       "-",
       { label: "Read", hint: "The slides with their slide notes and your notes, as a reader has them", run: () => { location.href = urls.handout(ref); } },
-      { label: "Present on this screen only", hint: "Only the presentation, from its first slide, in a new tab: no presenter view", run: () => window.open(urls.show(ref), "_blank") },
+      { label: "Presenter view", hint: "Notes and clock here, the slides in a second window", run: () => { location.href = presenting(ref); } },
       { label: "Export…", hint: EXPORT_HINT, run: () => exportTalk(talk) },
       "-",
       { label: "Duplicate with the same slides", hint: "A new presentation that shows the same slide files: a change shows in both", run: () => duplicate(talk, true) },
@@ -46591,33 +46621,76 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
    Its areas are numbered in the layout's order: a thing says its own in data-in-area (deck.js). */
 
 
-/* The control bar bottom right (deck.js, controlBar): the same dark pill in every theme, so it
-   reads on white and on dark slides alike; the highlight is the theme's accent colour. It is
-   sized in screen pixels, not slide pixels, and is shown by the class "shown". */
+/* The control bar (deck.js, SlideControls): one bar for Slides, the Presenter view and Read, the same dark pill in every
+   theme and scheme, so it reads on white and on dark slides alike. Floating bottom right over the slide (Slides, Read),
+   shown by the class "shown"; docked along the bottom of the Presenter view. Sized in screen pixels, not slide pixels.
+   Its colours are its own (the tool's page colours are not loaded where a presentation is only shown). */
 .deck-controls {
-  position: fixed; right: 16px; bottom: 14px; z-index: 40; display: flex; gap: 2px; padding: 5px 7px;
-  background: rgba(34, 38, 46, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+  --bar-ink: #e8eaed; --bar-on: #ffffff; --bar-hover: rgba(255, 255, 255, 0.1); --bar-line: rgba(255, 255, 255, 0.16);
+  z-index: 40; box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 5px 7px;
+  background: rgba(34, 38, 46, 0.9); color: var(--bar-ink); font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: default;
+}
+.deck-controls.floating {
+  position: fixed; right: 16px; bottom: 14px; max-width: calc(100% - 16px); border: 1px solid var(--bar-line); border-radius: 12px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); backdrop-filter: blur(6px);
-  opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; cursor: default;
+  opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s;
 }
-.deck-controls.shown { opacity: 1; visibility: visible; }
+.deck-controls.floating.shown { opacity: 1; visibility: visible; }
+.deck-controls.docked { position: relative; flex-wrap: wrap; row-gap: 4px; padding: 6px 10px; background: #22262e; }
 .deck-controls button {
-  position: relative; display: grid; place-items: center; width: 38px; height: 34px; padding: 0; margin: 0;
-  border: 0; border-radius: 8px; background: none; color: #e8eaed; cursor: pointer;
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 38px; height: 34px; padding: 0; margin: 0;
+  border: 0; border-radius: 8px; background: none; color: var(--bar-ink); font: inherit; white-space: nowrap; cursor: pointer;
 }
-.deck-controls svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.deck-controls button:hover, .deck-controls button:focus-visible, .deck-controls button.on { color: var(--accent); background: rgba(255, 255, 255, 0.08); }
-.deck-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.deck-controls button:disabled { color: #e8eaed; background: none; opacity: 0.32; cursor: default; }
+.deck-controls button[hidden] { display: none; }
+.deck-controls button.worded { padding: 0 10px; }
+.deck-controls svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.deck-controls button:hover, .deck-controls button:focus-visible { color: var(--bar-on); background: var(--bar-hover); }
+.deck-controls button.on { color: #1d1c1a; background: #f3f1ee; }
+.deck-controls button:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+.deck-controls button:disabled { color: var(--bar-ink); background: none; opacity: 0.32; cursor: default; }
+.deck-controls .deck-place { min-width: 58px; padding: 0 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.deck-controls .deck-sep { flex: none; width: 1px; height: 22px; margin: 0 5px; background: var(--bar-line); }
+/* Slides, Presenter, Read: the three always there, the one in use lit. */
+.deck-modes { flex: none; display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(0, 0, 0, 0.32); }
+.deck-controls .deck-modes button { height: 30px; min-width: 34px; border-radius: 8px; }
+.deck-controls .deck-modes button.on { cursor: default; }
+.deck-controls.compact .deck-modes button { padding: 0; }
+.deck-controls.compact .deck-modes button span { display: none; }
+.deck-controls.tiny { gap: 0; padding: 4px; }
+.deck-controls.tiny button { min-width: 32px; }
+.deck-controls.tiny .deck-place { min-width: 46px; padding: 0 2px; }
+.deck-controls.tiny .deck-sep { margin: 0 3px; }
+.deck-controls.tiny [data-action="help"] { display: none; }
+@media (any-pointer: coarse) { .deck-controls button { height: 40px; } .deck-controls .deck-modes button { height: 36px; } }
+/* What a mode adds after the line: words on the bar (a clock), a state in a word (open, closed), a ▾, a black screen on. */
+.deck-controls .deck-said { color: #ffffff; }
+.deck-controls .deck-said small, .deck-controls .deck-soft { color: #c3c7cf; }
+.deck-controls .deck-said.stopped { color: #ffb199; }
+.deck-controls .deck-state { padding: 2px 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); font-size: 12px; }
+.deck-controls .deck-state.on { background: #f3f1ee; color: #1d1c1a; }
+.deck-controls .deck-caret { font-size: 10px; opacity: 0.8; }
+.deck-controls button.deck-black.on { background: #000000; color: #ffffff; box-shadow: inset 0 0 0 1px #ffffff; }
 /* The tooltip: the action and its key, above the button so it never leaves the screen. */
-.deck-controls button::after {
-  content: attr(data-tip); position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
-  padding: 5px 10px; white-space: nowrap; font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #ffffff;
+.deck-controls button[data-tip]::after {
+  content: attr(data-tip); position: absolute; z-index: 2; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+  padding: 5px 10px; white-space: nowrap; font: 400 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #ffffff;
   background: rgba(22, 25, 31, 0.95); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
   opacity: 0; visibility: hidden; transition: opacity 0.15s; pointer-events: none;
 }
-.deck-controls button:last-child::after { left: auto; right: -6px; transform: none; }
+.deck-controls.floating > button:last-child::after, .deck-controls.floating > :last-child button:last-child::after, .deck-controls > .deck-end::after { left: auto; right: -6px; transform: none; }
+.deck-controls.docked > button:nth-child(-n+3)::after, .deck-controls.floating > button:nth-child(-n+2)::after { left: -6px; transform: none; }
 .deck-controls button:hover::after, .deck-controls button:focus-visible::after { opacity: 1; visibility: visible; }
+@media (hover: none) { .deck-controls button[data-tip]::after { display: none; } }
+/* The box over the place: a slide's number to go to, and the link to this slide. */
+.deck-go {
+  position: absolute; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 6px; padding: 6px 8px; white-space: nowrap;
+  background: rgba(34, 38, 46, 0.97); border: 1px solid var(--bar-line); border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+}
+.deck-go input { box-sizing: border-box; width: 52px; height: 30px; padding: 0 6px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: #ffffff; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.deck-go input.deck-link { width: 220px; text-align: left; }
+.deck-go input:focus-visible { outline: 2px solid #ffffff; outline-offset: 0; }
+.deck-go button { height: 30px; margin-left: 4px; background: var(--bar-hover); }
+.deck-go button::after { display: none; }
 @media print { .deck-controls { display: none; } }
 
 /* A slide's manuscript is for the handout, the student file and the speaker view; never on the slide. */
@@ -47543,6 +47616,178 @@ window.SlideShapes = (() => {
   // draws and what the presenter page's controls steer: the cockpit.
   const cockpit = leading && params.has("relay");
   const printing = /[?&]print-pdf\b/.test(location.search) || params.get("view") === "print";
+  // ---------------------------------------------------------------- the control bar (window.SlideControls)
+  // One bar for the three ways a presentation is shown: Slides (the talk on this screen), Presenter (the cockpit,
+  // viewer/present.js) and Read (viewer/study.js). The same buttons in the same order with the same look in all three:
+  // back and forward in the jump history (only once there is one), previous, the place ("12 / 49": a click types a
+  // number or copies a link to the slide), next, overview, pen, full screen, help, then the switch between the three
+  // modes; what only one mode has comes after a line (`extras`). The page says what each button does (`run`) and where
+  // the talk is (`set`); the bar knows nothing else of it. Styles: deck.css, .deck-controls.
+  const BAR_ICONS = {
+    back: '<path d="M8 6.5 4.5 10 8 13.5"/><path d="M4.5 10h7a4 4 0 0 1 4 4v1"/>',
+    forward: '<path d="M12 6.5l3.5 3.5-3.5 3.5"/><path d="M15.5 10h-7a4 4 0 0 0-4 4v1"/>',
+    prev: '<path d="M12.5 4.5 7 10l5.5 5.5"/>',
+    next: '<path d="M7.5 4.5 13 10l-5.5 5.5"/>',
+    overview: '<path d="M3.5 3.5h13v13h-13zM3.5 7.8h13M3.5 12.2h13M7.8 3.5v13M12.2 3.5v13"/>',
+    annotate: '<path d="M11.5 3.5l5 5-6.3 6.3H7.4l-1.9-1.9v-2.8zM5.5 12.9l-2 3.6h3.9"/><path d="M12.5 16.5h4"/>',
+    edit: '<path d="M4 16l.7-3.4 8.6-8.6a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.4 15.3zM12.2 5.1l2.7 2.7"/>',
+    fullscreen: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>',
+    help: '<path d="M7.2 7.4a2.9 2.9 0 1 1 4.6 2.4c-1 .7-1.7 1.2-1.7 2.5"/><path d="M10.1 15.6v.2"/>',
+    link: '<path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/>',
+    single: '<path d="M3.5 4.5h13v11h-13z"/><path d="M8.5 7.5l4 2.5-4 2.5z"/>',
+    present: '<path d="M3.5 4.5h13v11h-13zM11.5 4.5v11"/><path d="M13.5 7.5h1M13.5 10h1M5.5 12.5h4"/>',
+    read: '<path d="M10 5.5c-1.6-1.2-3.9-1.6-6.5-1.3v11c2.6-.3 4.9.1 6.5 1.3 1.6-1.2 3.9-1.6 6.5-1.3v-11c-2.6-.3-4.9.1-6.5 1.3zM10 5.5v11"/>',
+  };
+  const BAR_MODES = [["single", "Slides", "Slides: on this screen"], ["present", "Presenter", "Presenter view"], ["read", "Read", "Read"]];
+  window.SlideControls = {
+    icon: (name) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${BAR_ICONS[name] || name}</svg>`,
+    // A button of the bar: an icon (a name above, or an svg's paths), its name on hover, and a word beside it if given.
+    button(icon, tip, run, word) {
+      const button = document.createElement("button");
+      button.type = "button";
+      if (icon) button.innerHTML = window.SlideControls.icon(icon);
+      if (word) { const said = document.createElement("span"); said.textContent = word; button.append(said); button.classList.add("worded"); }
+      button.dataset.tip = tip;
+      button.setAttribute("aria-label", tip);
+      // After a mouse click the button would keep the focus, and Space would press it again.
+      button.addEventListener("click", (event) => { run(event); if (event.detail > 0) button.blur(); });
+      return button;
+    },
+    // o: { mode: "single" | "present" | "read", run: { prev, next, overview, annotate, fullscreen, help, number(n), back, forward,
+    // link() (the address of the slide on show), mode(to) }, modes (the switch: false where there is one mode only),
+    // floating (fades two seconds after the pointer rests), extras: [elements] }.
+    build(o) {
+      const { button, icon } = window.SlideControls, run = o.run;
+      const bar = document.createElement("div");
+      bar.className = "deck-controls" + (o.floating ? " floating" : " docked");
+      bar.dataset.mode = o.mode;
+      bar.setAttribute("role", "toolbar");
+      bar.setAttribute("aria-label", "Presentation controls");
+      const buttons = {};
+      const add = (name, tip, act, word) => { buttons[name] = button(name, tip, act, word); buttons[name].dataset.action = name; bar.append(buttons[name]); return buttons[name]; };
+      add("back", "Back (Ctrl+←)", () => run.back()).hidden = true;
+      add("forward", "Forward (Ctrl+→)", () => run.forward()).hidden = true;
+      add("prev", "Previous (←)", () => run.prev());
+      const place = document.createElement("button");
+      place.type = "button";
+      place.className = "deck-place";
+      place.dataset.action = "place";
+      place.dataset.tip = "Go to slide, copy link";
+      place.setAttribute("aria-label", "Go to a slide by its number, or copy a link to this slide");
+      place.setAttribute("aria-haspopup", "dialog");
+      bar.append(place);
+      add("next", "Next (→)", () => run.next());
+      add("overview", "Overview (O)", () => run.overview());
+      if (run.annotate) add("annotate", "Pen (P)", () => run.annotate());
+      add("fullscreen", "Full screen (F)", () => run.fullscreen());
+      add("help", "Help (?)", () => run.help());
+      const line = () => { const made = document.createElement("i"); made.className = "deck-sep"; return made; };
+      if (o.modes !== false) {
+        const modes = document.createElement("div");
+        modes.className = "deck-modes";
+        modes.setAttribute("role", "group");
+        modes.setAttribute("aria-label", "Slides, Presenter view or Read");
+        for (const [name, word, tip] of BAR_MODES) {
+          const on = name === o.mode;
+          const one = button(name, tip + ((o.modeKeys || {})[name] ? ` (${o.modeKeys[name]})` : ""), () => { if (!on) run.mode(name); }, word);
+          one.dataset.mode = name;
+          one.setAttribute("aria-pressed", String(on));
+          one.classList.toggle("on", on);
+          modes.append(one);
+        }
+        bar.append(line(), modes);
+      }
+      if ((o.extras || []).length) bar.append(line(), ...o.extras);
+      // Enter and Space on a focused button press it; they must not also turn the slide.
+      bar.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") event.stopPropagation(); });
+
+      // The place: a click opens a small box above it, a number to go to and the link to this slide.
+      let pop = null, now = { n: 0, total: 0 };
+      const shut = () => { if (!pop) return; pop.remove(); pop = null; place.classList.remove("on"); document.removeEventListener("pointerdown", away, true); };
+      const away = (event) => { if (pop && !pop.contains(event.target) && !place.contains(event.target)) shut(); };
+      async function copyLink() {
+        const link = run.link();
+        let ok = false;
+        try { await navigator.clipboard.writeText(link); ok = true; } catch (error) { /* no clipboard here: the link is shown to copy by hand */ }
+        return { link, ok };
+      }
+      place.addEventListener("click", () => {
+        if (pop) { shut(); return; }
+        pop = document.createElement("div");
+        pop.className = "deck-go";
+        pop.setAttribute("role", "dialog");
+        pop.setAttribute("aria-label", "Go to slide");
+        const field = Object.assign(document.createElement("input"), { type: "text", inputMode: "numeric", value: String(now.n || ""), size: 4 });
+        field.setAttribute("aria-label", "Slide number");
+        const of = document.createElement("span");
+        of.textContent = "/ " + now.total;
+        const copy = button("link", "Copy link to this slide", async () => {
+          const { link, ok } = await copyLink();
+          if (!pop) return;
+          if (ok) { copy.lastChild.textContent = "Copied"; setTimeout(shut, 900); return; }
+          const shown = Object.assign(document.createElement("input"), { type: "text", readOnly: true, value: link, className: "deck-link" });
+          shown.setAttribute("aria-label", "Link to this slide");
+          copy.replaceWith(shown);
+          shown.select();
+        }, "Copy link");
+        copy.dataset.action = "link";
+        // (The keys typed here are the field's, never the talk's.)
+        pop.addEventListener("keydown", (event) => {
+          event.stopPropagation();
+          if (event.key === "Escape") { event.preventDefault(); shut(); place.focus(); }
+          else if (event.key === "Enter" && event.target === field) {
+            event.preventDefault();
+            const n = Number(field.value);
+            shut();
+            if (Number.isFinite(n) && field.value.trim()) run.number(Math.max(1, Math.min(now.total || 1, Math.round(n))));
+          }
+        });
+        pop.append(field, of, copy);
+        bar.append(pop);
+        pop.style.left = Math.max(0, Math.min(place.offsetLeft + place.offsetWidth / 2 - pop.offsetWidth / 2, bar.clientWidth - pop.offsetWidth)) + "px";
+        place.classList.add("on");
+        document.addEventListener("pointerdown", away, true);
+        field.select();
+      });
+
+      // Where there is little room the switch is icons only (their names on hover), then the buttons narrower and no Help.
+      const room = () => { const w = (bar.parentElement || bar).clientWidth; bar.classList.toggle("compact", w < (o.compact || 760)); bar.classList.toggle("tiny", w < 500); };
+      if (window.ResizeObserver) requestAnimationFrame(() => { if (!bar.parentElement) return; new ResizeObserver(room).observe(bar.parentElement); room(); });
+
+      // Floating: it fades in when the pointer moves over `o.area` (the page) or the screen is tapped, and out two
+      // seconds after, but stays while the pointer rests on it, a button has the keyboard, or its box is open.
+      if (o.floating) {
+        let timer;
+        const held = () => bar.matches(":hover") || bar.querySelector(":focus-visible") || pop;
+        const hide = () => { if (held()) timer = setTimeout(hide, 500); else bar.classList.remove("shown"); };
+        const show = () => { bar.classList.add("shown"); clearTimeout(timer); timer = setTimeout(hide, 2000); };
+        const area = o.area || document;
+        area.addEventListener("pointermove", show);
+        area.addEventListener("pointerdown", show); // a tap on a touch screen
+        bar.addEventListener("focusin", show);
+      }
+      const jumpTip = (word, key, to) => `${word}${to ? ` to ${to.n}${to.title ? ": " + to.title : ""}` : ""} (${key})`;
+      return {
+        el: bar, buttons, copyLink,
+        // What the page knows now: { n, total, first, last, overview, full, marking, back, forward } (any of them).
+        set(state) {
+          now = { ...now, ...state };
+          place.textContent = now.total ? `${now.n} / ${now.total}` : "";
+          buttons.prev.disabled = !!now.first;
+          buttons.next.disabled = !!now.last;
+          buttons.overview.classList.toggle("on", !!now.overview);
+          buttons.fullscreen.classList.toggle("on", !!now.full);
+          if (buttons.annotate) buttons.annotate.classList.toggle("on", !!now.marking);
+          for (const [name, word, key] of [["back", "Back", "Ctrl+←"], ["forward", "Forward", "Ctrl+→"]]) {
+            buttons[name].hidden = !now[name];
+            buttons[name].dataset.tip = jumpTip(word, key, now[name]);
+            buttons[name].setAttribute("aria-label", buttons[name].dataset.tip);
+          }
+        },
+      };
+    },
+  };
+
   // The page around the talk: the editor, or a mode of the viewer (viewer/viewer.js), in the tool
   // and in an exported file alike. The viewer's cockpit draws no talk of its own.
   const host = window.SLIDE_HOST || null;
@@ -47606,7 +47851,7 @@ window.SlideShapes = (() => {
     slideNumber: "c/t",
     transition: "slide",
     transitionSpeed: "fast",
-    controls: false, // the bar from controlBar() below replaces reveal's corner arrows
+    controls: false, // the control bar (SlideControls above) replaces reveal's corner arrows
     progress: true,
     center: false,
     pdfSeparateFragments: false,
@@ -47887,96 +48132,8 @@ window.SlideShapes = (() => {
     }
   }
 
-  // The small bar bottom right: previous, next, overview, edit, full screen, help. It fades in
-  // when the pointer moves (or the screen is tapped) and out two seconds after it stops, but
-  // stays while the pointer rests on it or a button has keyboard focus. A YouTube player swallows
-  // pointer movement inside its frame, so there the bar only reacts outside the video.
-  const ICONS = {
-    prev: '<path d="M12.5 4.5 7 10l5.5 5.5"/>',
-    next: '<path d="M7.5 4.5 13 10l-5.5 5.5"/>',
-    overview: '<path d="M3.5 3.5h13v13h-13zM3.5 7.8h13M3.5 12.2h13M7.8 3.5v13M12.2 3.5v13"/>',
-    annotate: '<path d="M11.5 3.5l5 5-6.3 6.3H7.4l-1.9-1.9v-2.8zM5.5 12.9l-2 3.6h3.9"/><path d="M12.5 16.5h4"/>',
-    edit: '<path d="M4 16l.7-3.4 8.6-8.6a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.4 15.3zM12.2 5.1l2.7 2.7"/>',
-    fullscreen: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>',
-    help: '<path d="M7.2 7.4a2.9 2.9 0 1 1 4.6 2.4c-1 .7-1.7 1.2-1.7 2.5"/><path d="M10.1 15.6v.2"/>',
-    read: '<path d="M10 5.5c-1.6-1.2-3.9-1.6-6.5-1.3v11c2.6-.3 4.9.1 6.5 1.3 1.6-1.2 3.9-1.6 6.5-1.3v-11c-2.6-.3-4.9.1-6.5 1.3zM10 5.5v11"/>',
-    present: '<path d="M3.5 4.5h13v9h-13zM10 13.5v3M7 16.5h6"/><path d="M8.5 7l3.5 2-3.5 2z"/>',
-  };
   // Another mode of the viewer, with the talk at the same slide (the same page or file, another address).
   const switchMode = (to) => { location.href = location.pathname + "?" + to + location.hash; };
-  function controlBar(edit, overview, annotate) {
-    const Reveal = window.Reveal;
-    const viewport = Reveal.getViewportElement() || document.documentElement;
-    const actions = [
-      ["prev", "Previous (←)", () => Reveal.prev()],
-      ["next", "Next (→)", () => Reveal.next()],
-      ["overview", "Overview (O)", () => overview.toggle()],
-      annotate && ["annotate", "Pen: draw on the slide (L P A R C N X)", annotate],
-      edit && ["edit", "Edit this slide (E)", edit],
-      // (In Read, the slide alone: viewer/study.js. Elsewhere the page.)
-      ["fullscreen", "Fullscreen (F)", () => (reading === "student" && window.SlideReadFull ? window.SlideReadFull() : document.fullscreenElement ? document.exitFullscreen() : viewport.requestFullscreen())],
-      ["help", "Help (?)", () => Reveal.toggleHelp()],
-      // The viewer's other modes (viewer/viewer.js), the same in the tool and in an exported file.
-      window.SlideViewer && reading !== "student" && ["read", "Read: each slide with its slide notes, and your notes", () => switchMode("read")],
-      window.SlideViewer && reading !== "student" && ["present", "Present: the presenter view, with the presentation in a window of its own for the audience", () => switchMode("present")],
-    ].filter(Boolean);
-    const bar = make("div", "deck-controls");
-    bar.setAttribute("role", "toolbar");
-    bar.setAttribute("aria-label", "Presentation controls");
-    const buttons = {};
-    for (const [name, label, run] of actions) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.action = name;
-      button.dataset.tip = label;
-      button.setAttribute("aria-label", label);
-      button.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${ICONS[name]}</svg>`;
-      button.addEventListener("click", (event) => {
-        run();
-        // After a mouse click the button would keep focus and Space would press it again.
-        if (event.detail > 0) button.blur();
-      });
-      buttons[name] = button;
-      bar.append(button);
-    }
-    // Enter and Space on a focused button press it; they must not also turn the slide.
-    bar.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") event.stopPropagation(); });
-    document.querySelector(".reveal").append(bar);
-    // A snapshot says what it is: when it was made, from which version, and whether it holds the speaker notes.
-    if (snapshot && exported.about) {
-      const about = make("div", "deck-about" + (exported.about.notes ? " private" : ""), exported.about.line);
-      about.title = exported.about.version || ""; // (git's version on hover only)
-      document.querySelector(".reveal").append(about);
-    }
-
-    const refresh = () => {
-      const steps = Reveal.availableFragments();
-      buttons.prev.disabled = Reveal.isFirstSlide() && !steps.prev;
-      buttons.next.disabled = Reveal.isLastSlide() && !steps.next;
-      buttons.overview.classList.toggle("on", overview.isOpen());
-      buttons.fullscreen.classList.toggle("on", !!document.fullscreenElement);
-      if (buttons.edit) buttons.edit.classList.toggle("on", document.documentElement.classList.contains("editing"));
-      if (buttons.annotate) buttons.annotate.classList.toggle("on", document.documentElement.classList.contains("marking"));
-    };
-    document.addEventListener("deck-marking", refresh);
-    for (const name of ["slidechanged", "fragmentshown", "fragmenthidden", "overviewshown", "overviewhidden"]) Reveal.on(name, refresh);
-    document.addEventListener("fullscreenchange", refresh);
-    document.addEventListener("deck-editing", refresh);
-    document.addEventListener("deck-overview", refresh);
-    refresh();
-
-    let timer;
-    const held = () => bar.matches(":hover") || bar.querySelector(":focus-visible");
-    const hide = () => { if (held()) timer = setTimeout(hide, 500); else bar.classList.remove("shown"); };
-    const show = () => {
-      bar.classList.add("shown");
-      clearTimeout(timer);
-      timer = setTimeout(hide, 2000);
-    };
-    document.addEventListener("pointermove", show);
-    document.addEventListener("pointerdown", show); // a tap on a touch screen
-    bar.addEventListener("focusin", show);
-  }
 
   // One slide file becomes its slide: the file's content inside a new <section>, or the
   // file's own <section>. A talk may show a slide at several places, so a slide in the page is
@@ -48658,7 +48815,12 @@ window.SlideShapes = (() => {
     };
     if (thumb === null && !workspace) {
       byId();
-      window.addEventListener("hashchange", byId);
+      // (An address typed on an open page is a jump: the place it left goes into the jump history, once reveal.js has moved.)
+      window.addEventListener("hashchange", () => {
+        byId();
+        const ready = window.Reveal.isReady && window.Reveal.isReady(), from = ready ? here() : -1;
+        if (ready) setTimeout(() => jumped(from), 0);
+      });
     }
     // Connectors follow what they are attached to, as the slide on screen is drawn (theme/deck.js: connect).
     const reconnect = () => { const shown = window.Reveal.getCurrentSlide && window.Reveal.getCurrentSlide(); if (shown) window.SlideShapes.connect(shown); };
@@ -48764,6 +48926,7 @@ window.SlideShapes = (() => {
     // channel(); this file is also the whole of an exported talk and loads nothing else). The
     // window says where it is and what is marked on it, and does what a speaker view says.
     let pipe = null, obeying = false, videos = null, dismissed = false;
+    let trailNow = () => ({ back: null, forward: null }); // (the jump history's two ends, once it is there: below)
     // Q here asks in the presenter view, never on the audience's screen (viewer/present.js, askEnd); until that is
     // answered, Enter and Esc here answer it too. With no presenter view to ask, Q closes this window.
     const quitting = { alone: null, asked: false };
@@ -48950,7 +49113,7 @@ window.SlideShapes = (() => {
         if (params.has("relay")) {
           // The speaker view also wants to know which slide this is and what its notes say.
           const now = Reveal.getCurrentSlide();
-          tell(upstream(), { namespace: "deck-present", kind: "at", file: fileNow(), n: placeOf(now) + 1, total: order.length, full: (deck.places || [])[placeOf(now)] ?? placeOf(now), notes: Reveal.getSlideNotes(now) || "",
+          tell(upstream(), { namespace: "deck-present", kind: "at", file: fileNow(), id: (deck.slides[placeOf(now)] || {}).id || "", trail: trailNow(), n: placeOf(now) + 1, total: order.length, full: (deck.places || [])[placeOf(now)] ?? placeOf(now), notes: Reveal.getSlideNotes(now) || "",
             step: Reveal.getIndices().f === undefined ? -1 : Reveal.getIndices().f, // (the fragment shown: a step within the slide is not a new slide)
             chapters: chaptered, first: Reveal.isFirstSlide() && !Reveal.availableFragments().prev, last: Reveal.isLastSlide() && !Reveal.availableFragments().next });
         }
@@ -48964,6 +49127,7 @@ window.SlideShapes = (() => {
         if (data && data.method === "setState" && window.SlideEvents) setTimeout(() => { if (window.SlideEvents.follow((data.args || [])[0])) told(); }, 0);
       });
       document.addEventListener("deck-run", told); // (a run changed: the place and the total are said again)
+      document.addEventListener("deck-trail", told); // (a jump, or back from one: the bar's Back and Forward)
       // Moved on from a hidden slide gone to on demand: the visit is over (the presenter view takes it out of every window).
       if (params.has("relay")) Reveal.on("slidechanged", () => { if (run.visit >= 0 && (deck.places || [])[placeOf(Reveal.getCurrentSlide())] !== run.visit) tell(upstream(), { namespace: "deck-present", kind: "visit-left" }); });
       if (params.has("relay")) told();
@@ -49098,11 +49262,66 @@ window.SlideShapes = (() => {
       if (!workspace) ahead();
     }
     // Going to the slide at place `i` of the talk, and the place of the slide on screen.
-    const go = (i) => {
+    // `move` is a step like any other; `go` is a jump, kept in the jump history below.
+    const move = (i) => {
       const target = topsAt(i)[0];
       if (target) Reveal.slide(Reveal.getIndices(target).h, 0);
     };
     const here = () => placeOf(Reveal.getCurrentSlide());
+    // The jump history: the viewer's own, never the browser's (one Back there still leaves the presentation). A jump is
+    // a link from one slide to another, a slide chosen in the overview or a contents list, a slide's number, a search
+    // result in Read; next and previous are not. Ctrl+← goes back to where one jumped from, Ctrl+→ forward again; a new
+    // jump after going back drops the forward part, as in a browser. The bar shows both as buttons (SlideControls).
+    const trail = { back: [], forward: [] };
+    const trailSaid = () => document.dispatchEvent(new CustomEvent("deck-trail"));
+    const jumped = (from) => {
+      if (from < 0 || from === here()) return;
+      trail.back.push(from);
+      if (trail.back.length > 100) trail.back.shift();
+      trail.forward.length = 0;
+      trailSaid();
+    };
+    const go = (i) => { const from = here(); move(i); jumped(from); };
+    const travel = (by) => {
+      const from = by < 0 ? trail.back : trail.forward, to = by < 0 ? trail.forward : trail.back;
+      if (!from.length) return false;
+      to.push(here());
+      move(from.pop());
+      trailSaid();
+      return true;
+    };
+    const titleAt = (i) => {
+      const top = topsAt(i)[0], heading = top && top.querySelector("h1, h2, h3");
+      const title = ((top && top.dataset.name) || (heading ? heading.textContent : "")).replace(/\s+/g, " ").trim();
+      return title.length > 40 ? title.slice(0, 39) + "…" : title;
+    };
+    trailNow = () => { const say = (list) => (list.length ? { n: list[list.length - 1] + 1, title: titleAt(list[list.length - 1]) } : null); return { back: say(trail.back), forward: say(trail.forward) }; };
+    document.addEventListener("deck-run", () => { trail.back.length = trail.forward.length = 0; trailSaid(); }); // (another run: the places are other slides)
+    if (thumb === null && !printing && !workspace) {
+      document.addEventListener("keydown", (event) => {
+        if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+        if (/^(input|textarea|select)$/i.test(event.target.tagName) || event.target.isContentEditable || editing()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        travel(event.key === "ArrowLeft" ? -1 : 1);
+      }, true);
+      Reveal.registerKeyboardShortcut("Ctrl + ← , →", "Back to where you jumped from, and forward again");
+      // A link on a slide to another slide of this presentation (#<its id>, #/<its number from 0>): gone to here, as a
+      // jump, without a new entry in the browser's history.
+      slides.addEventListener("click", (event) => {
+        const link = event.target.closest && event.target.closest("a[href^='#']");
+        const to = link && !link.dataset.go && !editing() && /^#\/?([a-z0-9][a-z0-9-]*)$/i.exec(link.getAttribute("href"));
+        if (!to || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const at = /^\d+$/.test(to[1]) ? Number(to[1]) : deck.slides.findIndex((s) => (s.id || "") === to[1]);
+        if (at < 0 || !topsAt(at)[0]) return;
+        event.preventDefault();
+        go(at);
+      });
+      // reveal.js's own overview (a presentation without sections): the slide it closes on is the one chosen.
+      let before = -1;
+      Reveal.on("overviewshown", () => { before = here(); });
+      Reveal.on("overviewhidden", () => { jumped(before); before = -1; });
+    }
     // The overview: reveal.js's own for a talk without chapters, the one by chapter for a talk with them.
     const plain = { toggle: () => Reveal.toggleOverview(), isOpen: () => Reveal.isOverview(), close: () => Reveal.toggleOverview(false), key: () => false };
     const byChapter = thumb === null && !printing ? chapterOverview() : plain;
@@ -49177,7 +49396,8 @@ window.SlideShapes = (() => {
         else if (data.act === "next") Reveal.next();
         else if (data.act === "chapter") { if (chaptered) chapterStep(first); }
         else if (data.act === "overview") overview.toggle();
-        else if (data.act === "goto") Reveal.slide(Math.max(0, Number(first) - 1)); // a slide's number typed in the speaker view
+        else if (data.act === "goto") go(Math.max(0, Number(first) - 1)); // a slide chosen in the speaker view, or its number typed there: a jump
+        else if (data.act === "travel") travel(Number(first)); // back and forward in the jump history
         else if (data.act === "mark") mark(...data.args);
         else if (data.act === "key") {
           if (first.key === "Escape") { if (marking()) mark("off"); else if (overview.isOpen()) { if (!overview.key("Escape")) overview.close(); } else if (Reveal.isOverlayOpen()) Reveal.hidePreview(); }
@@ -49228,7 +49448,7 @@ window.SlideShapes = (() => {
     }
     function chapterStep(step) {
       const now = groups.findIndex((group) => group.items.includes(here()));
-      if (groups[now + step]) go(groups[now + step].items[0]);
+      if (groups[now + step]) move(groups[now + step].items[0]);
     }
 
     // The overview of a talk with chapters: one band per chapter, its title at the left and its
@@ -49617,7 +49837,7 @@ window.SlideShapes = (() => {
     // In a snapshot the marking tools find what they need here (they never talk to another window there).
     if (snapshot && !window.SlideDeck) window.SlideDeck = { deck, config, overview, leading: false, upstream, peer: () => null, copyOf, go, here };
     const view = {
-      deck, config, copyOf, go, here, groups, mode: reading, overview, switchMode: window.SlideViewer ? switchMode : null, slide: leafAt, fit: (section) => fits.get(section) || fitOf(section),
+      deck, config, copyOf, go, move, here, groups, mode: reading, overview, switchMode: window.SlideViewer ? switchMode : null, slide: leafAt, fit: (section) => fits.get(section) || fitOf(section),
     };
     if (host && host.start) {
       // A page that builds on this one (the editor, the handout) takes over from here.
@@ -49627,7 +49847,43 @@ window.SlideShapes = (() => {
     // The bar of buttons: not in the speaker view's previews, and not in the window an audience
     // watches while a speaker view steers it (the controls are in the speaker view). A talk that
     // is only shown, and an exported file's Present mode, are the only window: they keep it.
-    if (thumb === null && !printing && !paper && !receiver && !audience) controlBar(edit, overview, canMark ? () => mark("strip") : null);
+    if (thumb === null && !printing && !paper && !receiver && !audience) {
+      const viewport = Reveal.getViewportElement() || document.documentElement, read = reading === "student";
+      const idNow = () => (deck.slides[here()] || {}).id || "";
+      const bar = window.SlideControls.build({
+        mode: read ? "read" : "single", floating: true, modes: !!window.SlideViewer, compact: read ? 900 : 760,
+        // (In Read the bar is on the slide, and comes only when the pointer is on the slide.)
+        area: read ? document.querySelector(".reveal") : document, modeKeys: view.modeKeys,
+        run: {
+          prev: () => Reveal.prev(), next: () => Reveal.next(), overview: () => overview.toggle(), annotate: canMark ? () => mark("strip") : null,
+          // (In Read, the slide alone: viewer/study.js. Elsewhere the page.)
+          fullscreen: () => (read && window.SlideReadFull ? window.SlideReadFull() : document.fullscreenElement ? document.exitFullscreen() : viewport.requestFullscreen()),
+          help: () => (view.help ? view.help() : Reveal.toggleHelp()),
+          number: (n) => go(n - 1), back: () => travel(-1), forward: () => travel(1),
+          // The slide by its id, in this mode: the link holds when slides are moved about.
+          link: () => location.href.split(/[?#]/)[0] + (read ? "?read" : host && host.single ? "?single" : "") + "#" + (idNow() || "/" + Reveal.getIndices().h),
+          // The viewer's other modes (viewer/viewer.js), the same in the tool and in an exported file.
+          mode: (to) => (view.toMode ? view.toMode(to) : switchMode(to)),
+        },
+        extras: edit ? [Object.assign(window.SlideControls.button("edit", "Edit (E)", edit), { className: "deck-edit" })] : [],
+      });
+      document.querySelector(".reveal").append(bar.el);
+      view.bar = bar;
+      // A snapshot says what it is: when it was made, from which version, and whether it holds the speaker notes.
+      if (snapshot && exported.about) {
+        const about = make("div", "deck-about" + (exported.about.notes ? " private" : ""), exported.about.line);
+        about.title = exported.about.version || ""; // (git's version on hover only)
+        document.querySelector(".reveal").append(about);
+      }
+      const refresh = () => {
+        const steps = Reveal.availableFragments();
+        bar.set({ n: here() + 1, total: order.length, first: Reveal.isFirstSlide() && !steps.prev, last: Reveal.isLastSlide() && !steps.next, overview: overview.isOpen(),
+          full: !!document.fullscreenElement || root.classList.contains("st-full"), marking: root.classList.contains("marking"), ...trailNow() });
+      };
+      for (const name of ["slidechanged", "fragmentshown", "fragmenthidden", "overviewshown", "overviewhidden"]) Reveal.on(name, refresh);
+      for (const name of ["deck-marking", "fullscreenchange", "deck-overview", "deck-trail", "deck-run"]) document.addEventListener(name, refresh);
+      refresh();
+    }
     // A page for reading or printing (?page, ?pairs); Study mode is started by the viewer as its host.
     if (reading && window.SlideReading && !(host && host.start)) window.SlideReading.start(view);
     // A slide's number typed, then Enter, goes there (as in PowerPoint): 0 to the first slide, a number past the end to the
@@ -54633,15 +54889,17 @@ window.SlidePreflight = (() => {
    it shares with Study mode (shell.css). */
 
 html, body { height: 100%; margin: 0; background: var(--ui-desk); color: var(--ui-text); font: var(--ui-size-body)/1.4 var(--ui-font); }
-button {
+/* (Not the control bar's buttons: theme/deck.css draws those, the same in every mode.) */
+button:where(:not(.deck-controls *)) {
   font: inherit; color: var(--ui-text); background: var(--ui-raised); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius); padding: 5px 11px;
   cursor: pointer; text-decoration: none; white-space: nowrap;
 }
-button:hover { border-color: var(--ui-muted); }
-button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-button:disabled { opacity: var(--ui-disabled); cursor: default; }
-button:disabled:hover { border-color: transparent; }
-button.pv-end, .pv-main { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+button:where(:not(.deck-controls *)):hover { border-color: var(--ui-muted); }
+button:where(:not(.deck-controls *)):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+button:where(:not(.deck-controls *)):disabled { opacity: var(--ui-disabled); cursor: default; }
+button:where(:not(.deck-controls *)):disabled:hover { border-color: transparent; }
+
+.pv-main { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
 
 .present-view {
   position: fixed; inset: var(--vw-bar-h, 0px) 0 0 0; display: grid; grid-template: "stage side" minmax(0, 1fr) "pen side" auto "bar bar" auto / minmax(0, 1fr) var(--pv-side, 360px); gap: 0; background: var(--ui-desk); outline: none;
@@ -54680,7 +54938,6 @@ button.pv-end, .pv-main { background: var(--ui-accent-fill); border-color: var(-
 .pv-blanked .pv-now { outline: 4px solid #000000; filter: brightness(0.45); }
 .pv-whitened .pv-now { outline-color: #ffffff; filter: brightness(1.5) contrast(0.6); }
 .pv-whitened .pv-black { background: #ffffff; color: #000000; }
-.pv-tool.pv-white-tool.on { border-color: var(--ui-text); background: #ffffff; color: #000000; }
 /* A slide's number being typed (Enter goes there), or a short note. */
 .pv-jump { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 6px 14px; border-radius: var(--ui-radius); background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-accent); font-weight: 700; pointer-events: none; z-index: 3; }
 .pv-jump[hidden] { display: none; }
@@ -54704,28 +54961,19 @@ button.pv-end, .pv-main { background: var(--ui-accent-fill); border-color: var(-
 .pv-pen { grid-area: pen; display: flex; justify-content: center; align-items: center; min-width: 0; box-sizing: border-box; padding: 2px 6px; background: var(--ui-bar);
   border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); }
 
-/* The bar: always there, never fading. */
-.pv-bar {
-  grid-column: 1 / -1; zoom: var(--ui-scale, 1); display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 56px; box-sizing: border-box; padding: var(--ui-space-2) var(--ui-space-3);
-  background: var(--ui-bar); border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent);
-}
+/* The bar: the control bar every mode has (theme/deck.css, .deck-controls), docked along the bottom, always there.
+   Here only what this view adds to it: the clock, the audience's window, End. */
+.pv-bar { grid-column: 1 / -1; zoom: var(--ui-scale, 1); min-height: 48px; }
+.pv-bar .pv-gap { flex: 1 1 8px; }
 .pv-tool { display: inline-grid; place-items: center; width: 30px; height: 34px; padding: 0; border-color: transparent; background: transparent; }
 .pv-tool:hover { background: var(--ui-hover); }
 .pv-tool svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pv-tool.on { border-color: transparent; background: var(--ui-on-fill); color: var(--ui-on-ink); }
-.pv-tool.pv-blank.on { border-color: var(--ui-warn); color: var(--ui-warn); background: #000000; }
-.pv-sep { width: 1px; height: 24px; margin: 0 4px; background: color-mix(in srgb, var(--ui-text) 16%, transparent); }
-.pv-count { min-width: 64px; text-align: center; color: var(--ui-text); font-weight: 700; font-size: var(--ui-size-heading); white-space: nowrap; }
 .pv-gap { flex: 1 1 auto; }
-/* Which window to share in a meeting: in the bar's empty middle, two short lines at most, never a row of its own. */
-.pv-share { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); padding: 0 10px; font-size: var(--ui-size-caption); line-height: 1.25; color: var(--ui-muted); }
-.pv-share-text { min-width: 0; overflow: hidden; overflow-wrap: anywhere; text-align: right; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.pv-share-show { flex: none; padding: var(--ui-space-1) 9px; color: var(--ui-muted); background: transparent; }
-.pv-share-show:hover { color: var(--ui-text); }
-.pv-clock { font: 700 var(--ui-size-title)/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-text); white-space: pre; margin-right: 2px; }
-.pv-clock small { font-size: var(--ui-size-body); font-weight: 400; color: var(--ui-muted); }
-.pv-clock.stopped { color: var(--ui-warn); }
-.pv-end { margin-left: 6px; }
+.pv-clock { font: 700 var(--ui-size-title)/1 var(--ui-font); font-variant-numeric: tabular-nums; white-space: pre; margin: 0 2px 0 6px; }
+.pv-clock small { font-size: var(--ui-size-body); font-weight: 400; }
+.pv-bar button.pv-end { margin-left: 6px; padding: 0 14px; background: var(--ui-accent-fill); color: var(--ui-accent-ink); font-weight: 700; }
+.pv-bar button.pv-end:hover { background: var(--ui-accent); color: var(--ui-accent-ink); }
 
 /* At the right: the talk's name, the next slide and the notes. */
 .pv-side {
@@ -54906,7 +55154,7 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-chapter { max-width: clamp(70px, calc(100vw - 1240px), 260px); margin: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
 .pv-chapter:empty { display: none; }
 /* (With the Teleprompter's pace in the bar too, a narrow screen leaves the chapter to the strip's band title.) */
-@media (max-width: 1500px) { .pv-tele .pv-chapter { display: none; } }
+@media (max-width: 1500px) { .pv-chapter { display: none; } }
 /* Pre-flight (viewer/preflight.js): one screen over the presenter view, calm; green means ready. */
 .pf { position: fixed; z-index: 90; inset: max(4vh, 24px) max(6vw, 16px); display: flex; flex-direction: column; background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-dialog); box-shadow: 0 20px 60px var(--ui-shadow); font: var(--ui-size-body)/1.4 var(--ui-font); }
 .pf-head { display: flex; align-items: baseline; gap: 14px; padding: 14px 18px var(--ui-space-2); border-bottom: var(--ui-line-width) solid var(--ui-line); }
@@ -54957,13 +55205,11 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
   .present-view.pv-filmstrip .pv-strip { display: none; }
   .pv-side .pv-next, .pv-side .pv-next-head, .pv-side .pv-grip-next, .pv-grip-side { display: none; }
   /* One row of the bar: what is least needed while talking is left to the keys and the full size. */
-  .pv-bar { padding: 2px var(--ui-space-2); min-height: 0; }
+  .pv-bar { padding: 2px var(--ui-space-2); min-height: 0; flex-wrap: nowrap; overflow: hidden; }
   .pv-bar [data-tool="chapter-up"], .pv-bar [data-tool="chapter-down"], .pv-bar [data-tool="reset"], .pv-bar [data-tool="preflight"], .pv-bar [data-tool="white"] { display: none; }
   .pv-clock small { display: none; }
 }
 @media (max-width: 1100px) {
-  .pv-share > * { display: none; } /* (no empty middle: the window button and its name stay) */
-  .pv-bar .pv-sep { display: none; }
   .pv-chapter { display: none; }
 }
 /* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
@@ -54971,7 +55217,7 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
   .pv-tool { width: 44px; height: 44px; }
   .pv-tool.pv-wide { min-width: 44px; }
   button.pv-size, button.tp-popout { min-width: 44px; min-height: 44px; }
-  .pv-end, .pv-share-show, .pv-say button, .pv-ask button { min-height: 44px; }
+  .pv-end, .pv-say button, .pv-ask button { min-height: 44px; }
   .pv-notes summary { min-height: 44px; display: flex; align-items: center; }
   .pv-film { min-width: 78px; }
   .pv-pick { min-height: 44px; }
@@ -55024,12 +55270,18 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-run[hidden] { display: none; }
 .pv-run-reset { flex: none; padding: 2px var(--ui-space-2); }
 
-/* The audience's window (open, closed, on the other screen) and the Checklist: buttons with words. */
-.pv-tool.pv-window { width: auto; min-width: 0; padding: 0 10px; font: 700 var(--ui-size-caption) var(--ui-font); white-space: nowrap; }
-.pv-tool.pv-window.on { color: var(--ui-accent-text); }
+/* The audience's window: what it is and whether it is open, in words; a click lists what can be done. And the Checklist. */
+.pv-bar.compact button:not(.worded) { min-width: 34px; }
+.pv-bar.tiny .pv-window > span:nth-of-type(1), .pv-bar.tiny [data-tool="teleprompter"] > span { display: none; }
+.pv-bar.tiny [data-tool="teleprompter"] { padding: 0; }
+/* (Where the bar wraps, the Teleprompter starts the row that ends in End, at the right.) */
+.pv-bar [data-tool="teleprompter"] { margin-left: auto; }
+.pv-bar.tiny .pv-clock small, .pv-bar.tiny [data-tool="reset"] { display: none; }
+.pv-bar.tiny .pv-window { padding: 0 4px; gap: 4px; }
+.pv-bar.tiny button.pv-end { margin-left: 2px; padding: 0 10px; }
 .pv-checklist { white-space: nowrap; }
-@media (any-pointer: coarse) { .pv-checklist, .pv-tool.pv-window { min-height: 44px; } }
-
+@media (any-pointer: coarse) { .pv-checklist { min-height: 44px; } }
+.pv-bar .pv-chapter, .pv-bar .tp-pace { color: inherit; }
 // present.js: the speaker view, the viewer's Present mode (/presentations/<name>/?present#/<slide>,
 // or an exported file opened with ?present; viewer/viewer.js starts it). Everything it needs from
 // outside comes through the viewer's adapter (window.SlideViewer), so the tool and an exported
@@ -55043,7 +55295,7 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 // and one bar of controls along the bottom that is always there: previous and next, the
 // slide's number, the chapter before and after, the overview, the marking tools, a black
 // screen for the audience, the clock, and End. Along the top, the bar it shares with Study mode
-// (shell.js): the talk's name, the contents, Study | Present, the keys and the cog.
+// (shell.js): the talk's name, the contents and the cog. The switch between the modes is in the control bar (SlideControls, deck.js).
 //
 // This page and the audience's window find each other on the presenter channel, by the talk's
 // name, so it does not matter which was opened first or by whom: the editor's Present opens
@@ -55093,8 +55345,7 @@ window.SlidePresent = { start() {
     if (typeof placeStrip === "function") requestAnimationFrame(() => placeStrip(true));
   };
   takeRatio();
-  const count = h("span", { className: "pv-count", title: "The slide on show, of the slides shown" });
-  const clock = h("span", { className: "pv-clock", title: "Time since the presentation started, and the time of day" }, "0:00");
+  const clock = h("span", { className: "pv-clock deck-said", title: "Time since the presentation started, and the time of day" }, "0:00");
   const notes = h("div", { className: "pv-notes" });
   const say = h("div", { className: "pv-say", hidden: true });
   const black = h("div", { className: "pv-black" }, "The audience sees a black screen (B)");
@@ -55111,22 +55362,21 @@ window.SlidePresent = { start() {
     if (!state.win) told("The browser blocked the window. Allow pop-ups for this page (the icon in the address bar), then try again.", [button("Open the audience's window", "", openWindow, "pv-main")]);
     else say.hidden = true;
   }
-  // The audience's window, opened or closed from one button (and a key, keys.presenter.audience-window):
-  // it says whether the window is open, closed, or on the other screen. Closing it this way does not
-  // end the presentation (closing it by hand does, as before). The Checklist's item uses the same.
-  const windowButton = h("button", { type: "button", className: "pv-tool pv-window" });
-  windowButton.dataset.tool = "window";
-  windowButton.addEventListener("click", () => { toggleWindow(); view.focus(); });
-  // Beside it, in the bar's empty middle: which window to share in a meeting (Teams, Zoom, Meet), by its title, and a
-  // button that brings it to the front; or that it is closed, and a button that opens it.
+  // The audience's window: one button in the bar that says what it is and whether it is open, closed or on the other
+  // screen, in words; a click lists what can be done (show it, close it, open it). A key toggles it
+  // (keys.presenter.audience-window). Closing it this way does not end the presentation (closing it by hand does).
+  // The Checklist's item uses the same.
   let name = talk; // the presentation's title, once read (below)
-  const shareText = h("span", { className: "pv-share-text" });
-  const shareButton = h("button", { type: "button", className: "pv-share-show" });
-  const share = h("div", { className: "pv-share" }, shareText, shareButton);
-  shareButton.addEventListener("click", () => {
-    view.focus();
-    if (state.attached && !state.closingOnPurpose) showWindow(); else toggleWindow(true);
-  });
+  const windowSaid = h("span", { className: "pv-window-state deck-state" });
+  const windowButton = window.SlideControls.button('<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>', "Audience window", () => {
+    const open = state.attached && !state.closingOnPurpose;
+    window.SlideShell.menu(windowButton, open ? [["Show window", `Bring “Audience View: ${name}” to the front`, () => { view.focus(); showWindow(); }], ["Close window", "The presentation goes on here", () => { toggleWindow(false); view.focus(); }]]
+      : [["Open window", "For the projector, or to share in a meeting", () => { toggleWindow(true); view.focus(); }]]);
+  }, "Audience window");
+  windowButton.classList.add("pv-window");
+  windowButton.dataset.tool = "window";
+  windowButton.setAttribute("aria-haspopup", "menu");
+  windowButton.append(windowSaid, h("span", { className: "deck-caret" }, "▾"));
   // The audience's window to the front. Opened by the editor, or by this page before it was loaded again, it is found by
   // its name; a window that is not this one's to reach gives a new empty one instead, closed at once.
   function showWindow() {
@@ -55144,18 +55394,12 @@ window.SlidePresent = { start() {
   function windowState() {
     const open = state.attached && !state.closingOnPurpose;
     const away = open && state.placedAway;
-    windowButton.textContent = open ? (away ? "Audience: other screen" : "Audience: open") : "Audience: closed";
-    windowButton.title = open ? "The audience's window is open" + (away ? ", on the other screen" : "") + ". Click to close it (the presentation goes on here)"
-      : "No audience's window. Click to open it: move it to the projector and press F in it for full screen";
-    windowButton.setAttribute("aria-pressed", String(open));
-    windowButton.classList.toggle("on", open);
+    windowSaid.textContent = open ? (away ? "other screen" : "open") : "closed";
+    windowSaid.classList.toggle("on", open);
+    const key = core.keys.label("presenter.audience-window");
+    windowButton.dataset.tip = open ? (state.refused ? `Find “Audience View: ${name}” in the taskbar` : `In a meeting, share “Audience View: ${name}”`) : "Audience window: closed" + (key ? ` (${key})` : "");
+    windowButton.setAttribute("aria-label", `Audience window: ${windowSaid.textContent}`);
     if (!open) state.refused = false;
-    shareText.textContent = open ? `Share the window named Audience View: ${name}` : "The audience window is closed";
-    shareText.title = open ? `In Teams, Zoom or Meet, share the window named “Audience View: ${name}”; this one is “Presenter View: ${name}”` : "";
-    shareButton.textContent = open ? "Show audience window" : "Open audience window";
-    shareButton.title = !open ? "Open the presentation in a window of its own, for the projector or to share in a meeting"
-      : state.refused ? `The browser did not bring it to the front. Choose “Audience View: ${name}” in the taskbar or with Alt+Tab`
-        : `Bring “Audience View: ${name}” to the front`;
   }
   function toggleWindow(want) {
     const open = state.attached && !state.closingOnPurpose;
@@ -55313,14 +55557,13 @@ window.SlidePresent = { start() {
       const stepped = sameSlide && typeof data.step === "number" && data.step > (state.step ?? -1);
       state.step = typeof data.step === "number" ? data.step : -1;
       Object.assign(state, { file: data.file, n: data.n, total: data.total, chapters: !!data.chapters, first: !!data.first, final: !!data.last });
+      Object.assign(state, { id: data.id || "", trail: data.trail || {} });
       if (sameSlide) {
         if (stepped) stepOn();
-        count.textContent = `${data.n} / ${data.total}`;
         refresh();
         return;
       }
       state.notesFor = data.n;
-      count.textContent = `${data.n} / ${data.total}`; // the slide's number among those shown: the same file may be shown at several places
       // "[pause]", "[pause 5s]" or "[pause 2m]" in the notes: a mark the Teleprompter holds at (shown as a small chip elsewhere).
       // (A slide with handout text but no notes says so above the folded text: an export without the speaker notes has none at all.)
       const spoken = (data.notes || "").replace(/<details[\s\S]*$/i, "").replace(/<[^>]+>/g, "").trim();
@@ -55428,6 +55671,8 @@ window.SlidePresent = { start() {
         return;
       }
     }
+    // Back to where one jumped from, and forward again (the jump history is the preview's: theme/deck.js).
+    if (event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { take(); cockpit("travel", event.key === "ArrowLeft" ? -1 : 1); return; }
     if (is("end")) { take(); if (!event.repeat) askEnd(); return; }
     if (is("read")) { take(); toStudy(); return; } // Read here, over the cockpit: the audience sees nothing of it
     if (plainKey && !toolInHand && /^[0-9]$/.test(event.key)) { take(); typed = (typed + event.key).slice(0, 4); note(`Go to slide ${typed}: Enter`); return; }
@@ -55487,7 +55732,8 @@ window.SlidePresent = { start() {
   const liveBeat = setInterval(() => { if (!state.ended && state.file) tellLive(); }, 10000);
   window.addEventListener("pagehide", () => tellLive(true));
 
-  function end(file, edit, heard) {
+  // `single`: the presentation goes on as Slides, on this screen, at slide `single` (from 0): the audience's window closes.
+  function end(file, edit, heard, single) {
     if (state.ended) return;
     state.ended = true;
     clearInterval(liveBeat);
@@ -55495,10 +55741,11 @@ window.SlidePresent = { start() {
     const stopped = file || state.file;
     clearInterval(state.clock);
     if (state.blank) pipe.say("blank", { on: false });
-    if (!heard) pipe.say("end", { file: stopped, n: state.n, edit: !!edit });
+    if (!heard) pipe.say("end", { file: stopped, n: state.n, edit: !!edit, single: single !== undefined });
     try { if (state.win) state.win.close(); } catch (error) { /* already closed */ }
     leaveStudy();
     if (embedded) return; // the page around this one takes over
+    if (single !== undefined) { location.replace(viewer.address("single", single || "0")); return; }
     if (edit && viewer.editor(stopped)) { location.href = viewer.editor(stopped); return; }
     // Read, at this slide (among the slides Read has: the presentation's own, whatever this run showed), says it has ended.
     const here = film.find((f) => f.i === state.full);
@@ -55513,21 +55760,18 @@ window.SlidePresent = { start() {
   }
 
   // ---------------------------------------------------------------- the bar of controls
+  // The control bar every mode has (theme/deck.js, SlideControls), docked along the bottom: back and forward, previous, the
+  // place, next, overview, pen, full screen, help, the switch Slides | Presenter | Read; then what only this view has.
   // Icons are lines on a 20 by 20 grid, drawn in the button's colour; no icon font.
   const ICONS = {
-    prev: '<path d="M12.5 4.5 7 10l5.5 5.5"/>',
-    next: '<path d="M7.5 4.5 13 10l-5.5 5.5"/>',
     up: '<path d="M5 9.5l5-5 5 5M5 15.5l5-5 5 5"/>',
     down: '<path d="M5 4.5l5 5 5-5M5 10.5l5 5 5-5"/>',
-    overview: '<path d="M3.5 3.5h13v13h-13zM3.5 7.8h13M3.5 12.2h13M7.8 3.5v13M12.2 3.5v13"/>',
-    pen: '<path d="M11.5 3.5l5 5-6.3 6.3H7.4l-1.9-1.9v-2.8zM5.5 12.9l-2 3.6h3.9"/><path d="M12.5 16.5h4"/>',
     blank: '<path d="M3.5 4.5h13v9h-13zM10 13.5v3M7 16.5h6"/><path d="M5.5 6.5h9v5h-9z" fill="currentColor"/>',
     white: '<path d="M3.5 4.5h13v9h-13zM10 13.5v3M7 16.5h6"/><path d="M5.5 6.5h9v5h-9z"/>',
     pause: '<path d="M7.5 5v10M12.5 5v10"/>',
     start: '<path d="M7 4.5l8 5.5-8 5.5z"/>',
     reset: '<path d="M4.6 10a5.4 5.4 0 1 0 1.6-3.9"/><path d="M4.5 3.5v3h3"/>',
-    window: '<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>',
-    help: '<path d="M7.2 7.4a2.9 2.9 0 1 1 4.6 2.4c-1 .7-1.7 1.2-1.7 2.5"/><path d="M10.1 15.6v.2"/>',
+    teleprompter: '<path d="M5 3.5h10v6H5z"/><path d="M7 5.8h6M7 7.6h4"/><path d="M10 9.5v4M6.5 16.5h7"/>',
     wait: '<path d="M6 3.5h8M6 16.5h8"/><path d="M7 3.5c0 3.5 6 4 6 6.5s-6 3-6 6.5M13 3.5c0 3.5-6 4-6 6.5s6 3 6 6.5"/>',
     again: '<path d="M5.5 4.5v11"/><path d="M15 4.5 8.5 10l6.5 5.5z"/>',
     sound: '<path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/>',
@@ -55535,6 +55779,7 @@ window.SlidePresent = { start() {
   };
   const svg = (paths) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${paths}</svg>`;
   const tools = {};
+  // A button over the slide (the video's): an icon or a word, its name on hover.
   function tool(id, icon, tip, run, className) {
     const b = h("button", { type: "button", title: tip, className: "pv-tool " + (className || "") });
     b.dataset.tool = id;
@@ -55545,26 +55790,45 @@ window.SlidePresent = { start() {
     tools[id] = b;
     return b;
   }
-  const gap = () => h("i", { className: "pv-sep" });
-  const bar = h("div", { className: "pv-bar" },
-    tool("prev", "prev", "Previous (←)", () => cockpit("prev")),
-    count,
-    tool("next", "next", "Next (→ or Space)", () => cockpit("next")),
-    tool("chapter-up", "up", `First slide of the section before (${core.keys.label("presenter.chapter-prev") || "no key"})`, () => cockpit("chapter", -1)),
-    tool("chapter-down", "down", `First slide of the section after (${core.keys.label("presenter.chapter-next") || "no key"})`, () => cockpit("chapter", 1)),
-    tool("overview", "overview", "Overview, here; choosing a slide takes the audience there (O)", () => cockpit("overview")),
-    gap(),
-    tool("blank", "blank", "Black screen for the audience, and back (B)", () => blank(undefined, false), "pv-blank"),
-    tool("white", "white", "White screen for the audience, and back (W)", () => blank(undefined, true), "pv-white-tool"),
-    share,
-    clock,
-    tool("clock", "pause", "Pause the clock, or start it again", pauseClock),
-    tool("reset", "reset", "Start the clock from 0:00", resetClock),
-    gap(),
-    windowButton,
-    button("End", "End the presentation, at once (Q, here or in the audience's window, asks first)", () => end(), "pv-end"));
-  bar.setAttribute("role", "toolbar");
+  // A button of the control bar: the bar's own kind (SlideControls.button), known here by its name.
+  function barTool(id, icon, tip, run, word) {
+    const b = window.SlideControls.button(ICONS[icon], tip, (event) => { run(); if (event.detail > 0) view.focus(); }, word);
+    b.dataset.tool = id;
+    tools[id] = b;
+    return b;
+  }
+  const keyed = (action) => { const key = core.keys.label("presenter." + action); return key ? ` (${key})` : ""; };
+  const gap = (className) => h("i", { className: className || "deck-sep" });
+  const endButton = window.SlideControls.button("", "End presentation", () => end(), "End");
+  endButton.classList.add("pv-end", "deck-end");
+  const controls = window.SlideControls.build({
+    mode: "present", modes: true, compact: 1400, modeKeys: { read: core.keys.label("presenter.read") },
+    run: {
+      prev: () => cockpit("prev"), next: () => cockpit("next"), overview: () => cockpit("overview"), annotate: () => cockpit("mark", "tool", "pen"),
+      fullscreen: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); view.focus(); },
+      help: () => core.coach.toggle("present"),
+      number: (n) => { cockpit("goto", n); view.focus(); }, back: () => cockpit("travel", -1), forward: () => cockpit("travel", 1),
+      // The slide on show by its id, in this view: the link holds when slides are moved about.
+      link: () => location.href.split(/[?#]/)[0] + "?present#" + (state.id || "/" + Math.max(0, state.n - 1)),
+      // Read opens here, over this view (the audience sees nothing of it); Slides ends this view and shows the talk on this screen.
+      mode: (to) => (to === "read" ? toStudy() : end(undefined, false, false, Math.max(0, state.n - 1))),
+    },
+    extras: [
+      barTool("chapter-up", "up", "Section before" + keyed("chapter-prev"), () => cockpit("chapter", -1)),
+      barTool("chapter-down", "down", "Section after" + keyed("chapter-next"), () => cockpit("chapter", 1)),
+      Object.assign(barTool("blank", "blank", "Black screen (B)", () => blank(undefined, false)), { className: "deck-black" }),
+      barTool("white", "white", "White screen (W)", () => blank(undefined, true)),
+      gap("pv-gap"),
+      clock,
+      barTool("clock", "pause", "Pause clock", pauseClock),
+      barTool("reset", "reset", "Reset clock", resetClock),
+      windowButton,
+      endButton],
+  });
+  const bar = controls.el;
+  bar.classList.add("pv-bar");
   bar.setAttribute("aria-label", "Presenting");
+  document.addEventListener("fullscreenchange", () => controls.set({ full: !!document.fullscreenElement }));
   // ---------------------------------------------------------------- the Pen, in a row under the slide on show
   // Its tools have a row of their own between the slide and the filmstrip (2026-12-22, Benjamin): always in sight, never
   // over the slide. The keys are the same as ever (L P A R C N X, 1 to 6, [ ] D U Delete).
@@ -55586,10 +55850,9 @@ window.SlidePresent = { start() {
   requestAnimationFrame(() => [pen, strip, bar].forEach((row) => rows.observe(row)));
   function refresh() {
     const m = state.marking;
-    tools.prev.disabled = !!state.first;
-    tools.next.disabled = !!state.final;
+    controls.set({ n: state.n, total: state.total, first: !!state.first, last: !!state.final, overview: state.overview, marking: !!(m && m.tool),
+      back: (state.trail || {}).back || null, forward: (state.trail || {}).forward || null });
     tools["chapter-up"].disabled = tools["chapter-down"].disabled = !state.chapters;
-    tools.overview.classList.toggle("on", state.overview);
     if (m.busy) penBar.close();
     penBar.show(m);
     tools.blank.classList.toggle("on", state.blank && !state.white);
@@ -55598,7 +55861,8 @@ window.SlidePresent = { start() {
     view.classList.toggle("pv-whitened", state.blank && !!state.white);
     black.textContent = state.white ? "The audience sees a white screen (W)" : "The audience sees a black screen (B)";
     tools.clock.innerHTML = svg(ICONS[state.stopped ? "start" : "pause"]);
-    tools.clock.title = state.stopped ? "Start the clock again" : "Pause the clock";
+    tools.clock.dataset.tip = state.stopped ? "Start clock" : "Pause clock";
+    tools.clock.setAttribute("aria-label", tools.clock.dataset.tip);
   }
 
   // ---------------------------------------------------------------- the slide's videos, played for the audience
@@ -55663,12 +55927,12 @@ window.SlidePresent = { start() {
       { title: "What you and they see", areas: [{ at: ".pv-now", say: "What the audience sees. Draw on it with the Pen: its tools are under it." },
         { at: ".pv-side", say: "Your speaker notes, only here. A− and A+ set their size." }] },
       { title: "Finding your way", areas: [{ at: ".pv-strip", say: "The slides before and after, by section. A click shows one; its eye hides it for this run." },
-        { at: ".vw-modes", say: "Read: the slides with their text, here only. The audience sees nothing of it." },
+        { at: ".deck-modes", say: "Slides, Presenter view, Read. Read opens here only." },
         { at: ".pv-checklist", say: "A checklist before you start." }] },
-      { title: "Running the talk", areas: [{ at: core.coach.span(".pv-bar > .pv-tool", ".pv-bar .pv-white-tool"), say: "Move through the talk, the overview, black or white screen." },
+      { title: "Running the talk", areas: [{ at: core.coach.span('.pv-bar [data-action="prev"]', '.pv-bar [data-action="help"]'), say: "Move through the talk, the overview, the pen." },
+        { at: core.coach.span('.pv-bar [data-tool="chapter-up"]', '.pv-bar [data-tool="white"]'), say: "Sections, black or white screen." },
         { at: ".pv-clock", say: "Time since you started, and the time of day." },
-        { at: ".pv-window", say: "The audience's window: open it, or close it." },
-        { at: ".pv-share", say: "In Teams, Zoom or Meet, share the window with this name." },
+        { at: ".pv-window", say: "The audience's window: show, open or close it." },
         { at: ".pv-end", say: "End the presentation." }] },
     ],
     keys: () => [["next", "Next"], ["prev", "Previous"], [["first", "last"], "First or last slide"], [["chapter-prev", "chapter-next"], "First slide of the section before or after"], ["overview", "Overview, in this window; a click on a slide takes the audience there"],
@@ -55677,6 +55941,7 @@ window.SlidePresent = { start() {
       [["colour-1", "colour-2", "colour-3", "colour-4", "colour-5", "colour-6", "thinner", "thicker", "dash"], "With a tool in hand: colour, line width, line type"],
       [["undo-pen", "redo-pen"], "Undo or redo the Pen's marks, step by step"], [["undo-mark", "clear-marks"], "Take away the last mark, or every mark on the slide"],
       ["blank", "Black screen for the audience, and back"], ["white", "White screen for the audience, and back"], [null, "Go to slide 12 (with no marking tool in hand)", "12  Enter"],
+      [null, "Back from a jump, and forward", "Ctrl+←  Ctrl+→"],
       ["video", "Play or pause the slide's video for the audience"], [["notes-down", "notes-up"], "Scroll the notes"],
       ["teleprompter", "The Teleprompter on and off (while on: Space pauses it, + and - set its pace)"], ["hide-slide", "Hide the slide on show, for this run only"],
       [null, "Teams, Zoom or Meet: share the window named Audience View, not this one, Presenter View", "In a meeting"],
@@ -55749,7 +56014,7 @@ window.SlidePresent = { start() {
   // double-click on its head puts it back at the top centre.
   const band = h("div", { className: "pv-band" });
   const corner = h("div", { className: "pv-band-corner", title: "Drag to make the notes larger or smaller" });
-  const pace = h("span", { className: "tp-pace", title: "Words a minute (+ faster, - slower); Space pauses" });
+  const pace = h("span", { className: "tp-pace deck-soft", title: "Words a minute (+ faster, - slower); Space pauses" });
   // In the band itself (2026-12-01), along its bottom: always there, quiet. − and + step the pace
   // (5 words, or 1 line, a minute); a click on the number types an exact one (Enter, Esc); the
   // opacity, the type's size, Pop out and Close. A pace changed while presenting is for this run
@@ -56153,9 +56418,9 @@ window.SlidePresent = { start() {
   bandDrag(corner, true);
   band.addEventListener("dblclick", (event) => { if (tp.on && !event.target.closest("button, input, .tp-bar")) setPref({ "presenter.teleprompter.place": "top" }).then(applyLayout); });
   window.addEventListener("resize", () => tpMeasure(false));
-  const teleTool = tool("teleprompter", '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 3.5h10v6H5z"/><path d="M7 5.8h6M7 7.6h4"/><path d="M10 9.5v4M6.5 16.5h7"/></svg>', "Teleprompter: the notes in big type at the top centre, near the camera, scrolling at your reading pace (T)", tpToggle);
-  bar.insertBefore(teleTool, bar.querySelector(".pv-end"));
-  bar.insertBefore(pace, bar.querySelector(".pv-end"));
+  const teleTool = barTool("teleprompter", "teleprompter", "Teleprompter" + keyed("teleprompter"), tpToggle, "Teleprompter");
+  bar.insertBefore(teleTool, windowButton);
+  bar.insertBefore(pace, windowButton);
 
   // ---------------------------------------------------------------- the filmstrip
   // Below the slide on show: a few slides before and after it, the one on show in the middle,
@@ -56170,8 +56435,8 @@ window.SlidePresent = { start() {
   const strip = h("div", { className: "pv-strip" });
   const track = h("div", { className: "pv-track" });
   strip.append(track);
-  const chapterInfo = h("span", { className: "pv-chapter", title: "The section on show, and the slide's place in it" });
-  count.after(chapterInfo);
+  const chapterInfo = h("span", { className: "pv-chapter deck-soft", title: "The section on show, and the slide's place in it" });
+  clock.before(chapterInfo);
   let film = [];
   // The slides with marks from this run (their places in the presentation, as annotate.js tells of them): a pen badge on each in the filmstrip.
   const marked = new Set();
@@ -56305,19 +56570,16 @@ window.SlidePresent = { start() {
   }
 
   // ---------------------------------------------------------------- the shell: the bar along the top, the contents, Study mode
-  // The same bar as Study mode's (shell.js): the talk's name, Study | Present in the middle, the
-  // keys and the cog at the right. Study (S, or the switch) opens Study mode here, over the
-  // cockpit, at the slide on show; the cockpit goes on underneath (the clock, the audience's
-  // window, a clicker heard there), and the audience sees nothing of what is read. Present (or S
-  // there) comes back to the slide the audience sees, and says how to go to the one being read.
+  // The same bar along the top as Read's (shell.js): the talk's name, the Checklist and the cog. Read (S, or the
+  // control bar's switch) opens Read here, over the cockpit, at the slide on show; the cockpit goes on underneath
+  // (the clock, the audience's window, a clicker heard there), and the audience sees nothing of what is read. Presenter
+  // (or S there) comes back to the slide the audience sees, and says how to go to the one being read.
   const shell = window.SlideShell;
   const contentsButton = shell.button("contents", "Contents: the sections and slides; a click takes the audience there too", () => showContents(!room.contents));
   const top = shell.bar({
-    mode: "present", title: talk, contents: contentsButton, switchKey: "presenter.read",
+    title: talk, contents: contentsButton,
     back: !embedded && viewer.library ? viewer.library() : null,
-    onSwitch: (to) => { if (to === "study") toStudy(); },
-    right: [button("Checklist", "The checklist before you start: screens, the audience's window, sound, pictures, the clicker…", () => preflight(), "pv-checklist"),
-      tool("help", "help", `What is where, and the keys (${core.keys.label("presenter.help") || "?"})`, () => core.coach.toggle("present")), core.prefsButton()],
+    right: [button("Checklist", "The checklist before you start: screens, the audience's window, sound, pictures, the clicker…", () => preflight(), "pv-checklist"), core.prefsButton()],
   });
   const contentsBox = h("div", { className: "pv-contents-box" });
   let contents = null;
@@ -56368,6 +56630,7 @@ window.SlidePresent = { start() {
     const data = parsed(event);
     if (!data ||data.namespace !== "viewer-shell") return;
     if (data.act === "ready") { tellStudy({ act: "go", file: state.file }); liveNow(); if (document.documentElement.classList.contains("pv-studying")) studyFrame.contentWindow.focus(); }
+    else if (data.act === "single") end(undefined, false, false, Math.max(0, ((film.find((f) => (f.file === data.file || (f.id && f.id === data.file)) && f.n) || {}).n || Number(data.i) + 1 || 1) - 1));
     else if (data.act === "present") {
       leaveStudy();
       view.focus();
@@ -56467,15 +56730,14 @@ window.SlidePresent = { start() {
     end, room: () => ({ ...room }),
   };
 } };
-/* shell.css: what Study mode and the cockpit share (viewer/shell.js): the bar along the top with
-   the Study/Present switch, the contents, menus and the keys. In the pages' colours (--ui-*), so
+/* shell.css: what Study mode and the cockpit share (viewer/shell.js): the bar along the top, the contents, menus and the keys. In the pages' colours (--ui-*), so
    both modes follow the same scheme, dark or light; the handout text stays paper (study.css). */
 
 :root { --vw-bar-h: calc(46px * var(--ui-scale, 1)); --vw-font: var(--ui-font), -apple-system, "Segoe UI", sans-serif; }
 
 .vw-bar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 50; zoom: var(--ui-scale, 1); box-sizing: border-box; height: 46px;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--ui-space-3); padding: 0 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-3); padding: 0 10px;
   background: var(--ui-bar); color: var(--ui-text); border-bottom: var(--ui-line-width) solid var(--ui-line); font: var(--ui-size-body)/1.3 var(--vw-font);
 }
 .vw-left, .vw-right { display: flex; align-items: center; gap: 2px; min-width: 0; }
@@ -56491,7 +56753,7 @@ window.SlidePresent = { start() {
   border: var(--ui-line-width) solid transparent; border-radius: var(--ui-radius); background: transparent; color: var(--ui-text); font: inherit; cursor: pointer; text-decoration: none; white-space: nowrap;
 }
 .vw-btn:hover { background: var(--ui-hover); }
-.vw-btn:focus-visible, .vw-mode:focus-visible, .vw-ol-item:focus-visible, .vw-menu button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+.vw-btn:focus-visible, .vw-ol-item:focus-visible, .vw-menu button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
 .vw-btn.on { background: var(--ui-on-fill); color: var(--ui-on-ink); border-color: transparent; }
 .vw-btn svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .vw-btn .vw-label { font-size: var(--ui-size-label); }
@@ -56502,14 +56764,6 @@ window.SlidePresent = { start() {
 .vw-phone { display: none; }
 .vw-sep { width: 1px; height: 22px; margin: 0 5px; background: var(--ui-line); }
 
-/* Study | Present: both always shown, the one in use lit in the accent. */
-.vw-modes { display: inline-flex; padding: 3px; border-radius: var(--ui-radius); background: var(--ui-sunken); border: var(--ui-line-width) solid var(--ui-line); }
-.vw-mode {
-  min-width: 86px; height: 30px; padding: 0 14px; border: 0; border-radius: var(--ui-radius); background: transparent; color: var(--ui-text-soft);
-  font: 700 var(--ui-size-label)/1 var(--vw-font); cursor: pointer;
-}
-.vw-mode:hover { color: var(--ui-text); background: var(--ui-hover); }
-.vw-mode.on { background: var(--ui-on-fill); color: var(--ui-on-ink); cursor: default; }
 /* Study opened from a talk being presented: a quiet word that the audience is elsewhere. */
 .vw-live { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; margin-right: 4px; border-radius: var(--ui-radius-dialog); border: var(--ui-line-width) solid var(--ui-line);
   background: transparent; color: var(--ui-text-soft); font: 700 var(--ui-size-label)/1 var(--vw-font); cursor: pointer; white-space: nowrap; }
@@ -56556,11 +56810,10 @@ window.SlidePresent = { start() {
 /* (The keys: core/coach.css.) */
 
 @media (max-width: 760px) {
-  .vw-bar { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--ui-space-1); padding: 0 var(--ui-space-1); }
+  .vw-bar { gap: var(--ui-space-1); padding: 0 var(--ui-space-1); }
   /* On a phone the mode's tools are in its ⋯ menu (the one marked to stay). */
   .vw-bar .vw-right > :not(.vw-keep) { display: none; }
   .vw-bar .vw-right > .vw-phone { display: inline-flex; }
-  .vw-mode { min-width: 0; padding: 0 10px; }
   .vw-where, .vw-back { display: none; }
   .vw-btn .vw-label { display: none; }
 }
@@ -56570,16 +56823,14 @@ window.SlidePresent = { start() {
   :root { --vw-bar-h: calc(56px * var(--ui-scale, 1)); }
   .vw-bar { height: 56px; }
   .vw-btn, .vw-bar .ui-cog { height: 44px; min-width: 44px; }
-  .vw-mode { height: 44px; }
-  .vw-modes { padding: 0; }
   .vw-ol-item { min-height: 44px; }
   .vw-menu button { min-height: 44px; align-items: center; }
   .vw-live { height: 44px; border-radius: var(--ui-round); }
 }
 @media print { .vw-bar, .vw-outline, .vw-menu, .coach { display: none !important; } }
 // shell.js: what Study mode (study.js) and the cockpit (present.js) share, so that the two look
-// and work as one viewer: the bar along the top (the talk's name, where one is, the Study/Present
-// switch in the middle, the mode's own tools at the right, the keys and the cog), the contents
+// and work as one viewer: the bar along the top (the talk's name, where one is, the mode's own
+// tools at the right and the cog), the contents
 // (chapters and slides, the one shown lit, those seen and those with a note of one's own marked),
 // small menus and a list of keys. The tool and an exported file run it alike (it is inlined there).
 // Colours are the pages' (--ui-*), as in the editor and on the library page; styles in shell.css.
@@ -56619,32 +56870,17 @@ window.SlideShell = (() => {
   const keyName = (action) => core.keys.label(action);
 
   // ---------------------------------------------------------------- the bar
-  // Left: the contents' button, the way back (the tool only), the talk's name and where one is.
-  // Middle: Read | Present, both always shown, the one in use lit. Right: what the mode adds.
-  function bar({ mode, title, back, contents, onSwitch, switchKey, right }) {
+  // Left: the contents' button, the way back (the tool only), the talk's name and where one is. Right: what the mode adds.
+  // (Slides, Presenter, Read are switched in the control bar: theme/deck.js, SlideControls.)
+  function bar({ title, back, contents, right }) {
     const name = h("span", { className: "vw-title" }, title || "");
     const where = h("span", { className: "vw-where" });
-    const study = h("button", { type: "button", className: "vw-mode" }, "Read");
-    const present = h("button", { type: "button", className: "vw-mode" }, "Present");
-    study.dataset.mode = "study";
-    present.dataset.mode = "present";
-    const key = switchKey ? keyName(switchKey) : "";
-    study.title = "Read: each slide with its slide notes, the contents, and your notes if you want them" + (mode === "present" ? `. The audience sees nothing of it${key ? ` (${key})` : ""}` : "");
-    present.title = "Present: the presenter view, with the presentation in a window of its own for the audience" + (mode === "study" && key ? ` (${key})` : "");
-    for (const b of [study, present]) {
-      const on = b.dataset.mode === mode;
-      b.setAttribute("aria-pressed", String(on));
-      b.classList.toggle("on", on);
-      b.addEventListener("click", (event) => { if (b.dataset.mode !== mode) onSwitch(b.dataset.mode); if (event.detail > 0) b.blur(); });
-    }
-    const modes = h("div", { className: "vw-modes", role: "group" }, study, present);
-    modes.setAttribute("aria-label", "Read or present");
     const left = h("div", { className: "vw-left" }, contents || null,
       back ? h("a", { className: "vw-btn vw-back", href: back, title: "Back to all presentations", innerHTML: svg("back") }) : null,
       h("div", { className: "vw-name" }, name, where));
-    const el = h("header", { className: "vw-bar" }, left, modes, h("div", { className: "vw-right" }, ...(right || [])));
+    const el = h("header", { className: "vw-bar" }, left, h("div", { className: "vw-right" }, ...(right || [])));
     el.setAttribute("role", "banner");
-    return { el, setTitle: (t) => { name.textContent = t; name.title = t; }, setWhere: (t) => { where.textContent = t; }, modes };
+    return { el, setTitle: (t) => { name.textContent = t; name.title = t; }, setWhere: (t) => { where.textContent = t; } };
   }
 
   // ---------------------------------------------------------------- the contents
@@ -56711,7 +56947,8 @@ window.SlideShell = (() => {
     }
     document.body.append(pop);
     const r = anchor.getBoundingClientRect();
-    pop.style.top = Math.round(r.bottom + 6) + "px";
+    // (Under its button; over it where there is no room under, as from the bar along the bottom.)
+    pop.style.top = Math.round(r.bottom + 6 + pop.offsetHeight > innerHeight ? Math.max(4, r.top - 6 - pop.offsetHeight) : r.bottom + 6) + "px";
     pop.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
     if (window.SlideCore) window.SlideCore.opened(anchor, pop); // (its button pressed while it is open)
     pop.querySelector("button").focus();
@@ -56808,8 +57045,9 @@ html.study-shell:not(.st-contents) .st-shell > .vw-outline { display: none; }
 .st-stage { flex: none; display: flex; justify-content: center; gap: var(--ui-space-4); }
 .st-slot { position: relative; flex: none; width: var(--st-slide-w, 640px); height: var(--st-slide-h, 360px); box-shadow: 0 2px 16px var(--ui-shadow); }
 .st-slot > .reveal { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--background); }
-/* The talk's own small bar sits in the slide's corner here, not the window's. */
-.study-shell .st-slot .deck-controls { position: absolute; right: 10px; bottom: 10px; }
+/* The control bar sits in the slide's corner here, not the window's: the same corner as where a talk is only shown. */
+.study-shell .st-slot .deck-controls { position: absolute; }
+.study-shell .st-slot .deck-controls.tiny { right: 6px; bottom: 6px; max-width: calc(100% - 12px); }
 
 /* The reader's notes: beside the slide, as tall as it. */
 .st-notes {
@@ -57015,7 +57253,7 @@ html.st-full .st-slot .deck-controls { display: none; }
 // It shows the talk for reading: chapter by chapter, each slide as a small still copy with
 // its handout text (the slide file's <aside class="lecture-notes">) beside it. Mode "handout" is
 // that page and nothing else, made for paper. Mode "student" (Read) is the talk itself in
-// the viewer's shell (shell.js, shared with the cockpit): the bar with Read | Present, the
+// the viewer's shell (shell.js, shared with the cockpit): the bar, the
 // contents at the left, and in the middle one slide at a time with its handout text under it,
 // the reader's own notes beside it if they are wanted (under it on a phone), the overview with
 // its search, the search of the whole talk, Follow while it is presented live, and Print (the
@@ -57223,7 +57461,7 @@ html.st-full .st-slot .deck-controls { display: none; }
     }
 
     // ---------------------------------------------------------------- Study mode
-    // The viewer's shell (shell.js), as in the cockpit: the bar with Study | Present, the contents
+    // The viewer's shell (shell.js), as in the cockpit: the bar, the contents
     // at the left (chapters, the slide shown, those seen, those with a note), and in the middle the
     // reading view of one slide: the slide, the reader's notes beside it at its height (if wanted;
     // N or one click hides them, and they stay hidden), and the handout text under it on paper, in
@@ -57274,9 +57512,8 @@ html.st-full .st-slot .deck-controls { display: none; }
     const overviewButton = shell.button("overview", "Overview: every slide, section by section; type to search it (O)", () => api.overview.toggle());
     const notesButton = shell.button("notes", `Your notes beside each slide, if you want them; off stays off (${keyOf("notes")})`, () => setNotes(!notesOn()), { label: "Your notes" });
     // Copy link to this slide: a button of its own (it was in Print's menu, cohesion audit 23).
-    const linkButton = shell.button("link", "Copy link to this slide: it opens this presentation in Read at this slide, and follows the slide when slides move", () => copyLink(), { className: "st-link" });
+    const linkButton = shell.button("link", "Copy link to this slide", () => copyLink(), { className: "st-link" });
     const moreButton = shell.button("print", "Print, and your notes as a file", () => shell.menu(moreButton, moreItems()));
-    const helpButton = shell.button("help", `What is where, and the keys (${keyOf("help")})`, () => showKeys());
     const phoneButton = shell.button("more", "Search, overview, notes, print", () => shell.menu(phoneButton, phoneItems()), { className: "vw-phone" });
     const liveButton = h("button", { type: "button", className: "vw-live", hidden: true, title: "The audience still sees the slide on show. Present takes you back to it." });
     liveButton.addEventListener("click", () => switchTo("present"));
@@ -57300,7 +57537,7 @@ html.st-full .st-slot .deck-controls { display: none; }
       const i = idOf(byNumber) === idNow(liveNow.file) ? byNumber : places.find((j) => idOf(j) === idNow(liveNow.file));
       if (i === undefined || i === api.here()) return;
       steering = true;
-      api.go(i);
+      api.move(i);
       steering = false;
     }
     async function lookLive() {
@@ -57316,17 +57553,17 @@ html.st-full .st-slot .deck-controls { display: none; }
     if (live && !inside) { lookLive(); setInterval(lookLive, 2000); }
     const cog = core.prefsButton();
     const top = shell.bar({
-      mode: "study", title: meta.title || deck.title || "", contents: contentsButton, switchKey: "read.present",
+      title: meta.title || deck.title || "", contents: contentsButton,
       back: live && !inside && viewer.library ? viewer.library() : null,
-      onSwitch: (to) => switchTo(to),
-      right: [liveButton, followButton, searchBox, overviewButton, notesButton, linkButton, moreButton, h("i", { className: "vw-sep" }), helpButton, cog, phoneButton],
+      right: [liveButton, followButton, searchBox, overviewButton, notesButton, linkButton, moreButton, h("i", { className: "vw-sep" }), cog, phoneButton],
     });
     const anyNotes = () => Object.keys(notes).length > 0;
     // A link to the slide shown, by its id: it opens this presentation in Read at that slide, also once
     // slides have been moved about (theme/deck.js keeps the address on the id).
+    // (The control bar's own, theme/deck.js: the same link from its place box.)
     async function copyLink() {
-      const link = location.href.split("#")[0] + "#" + (idOf(api.here()) || "");
-      try { await navigator.clipboard.writeText(link); say("The link to this slide is copied: " + link); } catch (error) { say("Copy this link to the slide: " + link); }
+      const { link, ok } = await api.bar.copyLink();
+      say(ok ? "Link copied" : "Copy this link: " + link);
     }
     function moreItems() {
       return [
@@ -57342,7 +57579,7 @@ html.st-full .st-slot .deck-controls { display: none; }
         ["Search", "Search this presentation", () => { root.classList.add("st-searching"); search.focus(); }],
         ["Overview", "Every slide, section by section", () => api.overview.toggle()],
         [notesOn() ? "Hide your notes" : "Show your notes", "Your notes under each slide", () => setNotes(!notesOn())],
-        ["Copy link to this slide", "A link that opens this presentation in Read at this slide (it follows the slide when slides move)", copyLink],
+        ["Copy link to this slide", "", copyLink],
         null, ...moreItems()];
     }
     // The help (core/coach.js): ? outlines Read's areas a few at a time and lists its keys as bound.
@@ -57357,11 +57594,11 @@ html.st-full .st-slot .deck-controls { display: none; }
         { title: "Searching and your notes", areas: [{ at: ".st-search-box", say: "Search the slides, their text and your notes." },
           { at: () => notesButton, say: "Your notes beside each slide, kept in this browser." }] },
         { title: "Sharing and presenting", areas: [{ at: () => linkButton, say: "A link to this slide, to send." }, { at: () => moreButton, say: "Print, and your notes as a file." },
-          { at: ".vw-modes", say: "Present: the Presenter view, for giving the talk." }] },
+          { at: ".deck-modes", say: "Slides, Presenter view, Read." }] },
       ],
       keys: () => (mine = ["read.search", "read.notes", "read.present", "read.full", "read.help"].map((action) => String(k(action)).toUpperCase()), pen = PEN.filter(([key]) => !mine.includes(key)), [["→  ↓  Space  Enter", "Next (and the next step of a slide)"], ["←  ↑  Backspace", "Previous"], ["Home  End", "First or last slide"], ["Shift+↑  Shift+↓", "First slide of the section before or after"],
         ["O", "Overview, every slide by section; type to search it"], [k("read.search"), "Search the slides, their text and your notes"],
-        [k("read.notes"), "Your notes beside the slide, on or off"], [k("read.present"), "Present: the Presenter view"],
+        [k("read.notes"), "Your notes beside the slide, on or off"], [k("read.present"), "Presenter view"], ["Ctrl+←  Ctrl+→", "Back from a jump, and forward"],
         // (Read's own keys come first, above: a pen letter or F that one of them has is not listed with a second meaning.
         // By default N is Your notes, so the numbered marker is chosen in the pen's bar, and F is the slide alone.)
         [pen.map(([key]) => key).join("  "), `The pen: ${pen.map(([, name]) => name).join(", ")} on the slide${pen.length < PEN.length ? `; the ${PEN.filter((one) => !pen.includes(one)).map(([, name]) => name).join(" and the ")} in the pen's bar` : ""} (Esc puts it away; Shift held: a straight segment in the pen's stroke; marks are not kept)`],
@@ -57371,13 +57608,16 @@ html.st-full .st-slot .deck-controls { display: none; }
     });
     function showKeys() { core.coach.toggle("read"); }
 
-    // Present: the cockpit. From the cockpit (inside), back to it; otherwise the cockpit opens here, at this slide.
+    // The control bar's switch (theme/deck.js, SlideControls): the Presenter view, or the slides on this screen, at this slide.
+    // Read opened from the Presenter view (inside) says so to it; otherwise the other mode opens here.
     function switchTo(to) {
-      if (to !== "present") return;
       const i = Math.max(0, api.here());
-      if (inside) { window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: "present", file: idOf(i), i }), "*"); return; }
-      location.href = `${viewer.base || location.pathname}?present&slide=${encodeURIComponent(idOf(i))}#/${i}`;
+      if (inside) { window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: to, file: idOf(i), i }), "*"); return; }
+      location.href = to === "present" ? `${viewer.base || location.pathname}?present&slide=${encodeURIComponent(idOf(i))}#/${i}` : `${viewer.base || location.pathname}?single#/${i}`;
     }
+    api.toMode = switchTo;
+    api.help = showKeys;
+    api.modeKeys = { present: keyOf("present") };
 
     // ---------------------------------------------------------------- the contents
     const items = [];
@@ -57483,8 +57723,8 @@ html.st-full .st-slot .deck-controls { display: none; }
       const w = strip.clientWidth, base = ghostBefore.hidden ? 0 : w, x = strip.scrollLeft;
       // Typing in one's notes, or selecting text, never changes slide: the strip goes back.
       if (typing()) { besides(); return; }
-      if (x < base - w / 2 && here > 0) api.go(here - 1);
-      else if (x > base + w / 2 && here < places.length - 1) api.go(here + 1);
+      if (x < base - w / 2 && here > 0) api.move(here - 1);
+      else if (x > base + w / 2 && here < places.length - 1) api.move(here + 1);
       else besides();
     }
     // A finger on a touch screen: Read moves the strip itself. The browser keeps the up-and-down scroll
@@ -57852,12 +58092,12 @@ html.st-full .st-slot .deck-controls { display: none; }
     // export): the presentation opens at its start, and says so quietly.
     const linkedId = (/^#\/?([a-z][a-z0-9-]*)$/i.exec(viewer.hash || "") || [])[1];
     const unknownLink = linkedId && !places.some((i) => (deck.slides[i].id || "") === linkedId);
-    if (wanted !== undefined) api.go(wanted);
+    if (wanted !== undefined) api.move(wanted);
     else if (unknownLink) {
-      api.go(0);
+      api.move(0);
       say("The link named a slide that is not in this presentation (or not in this copy of it), so it opens at the start.");
     } else if (!addressed && !inside && left > 0) {
-      api.go(left);
+      api.move(left);
       const start = h("button", { type: "button" }, "Start from the beginning");
       start.addEventListener("click", () => { api.go(0); said.hidden = true; });
       say(`Opened where you left off: slide ${left + 1}. `, start);
@@ -57883,8 +58123,8 @@ html.st-full .st-slot .deck-controls { display: none; }
         let data = null;
         try { data = JSON.parse(event.data); } catch (error) { return; }
         if (!data || data.namespace !== "viewer-shell") return;
-        if (data.act === "go") { const i = places.find((j) => idOf(j) === idNow(data.file || "")); if (i !== undefined) { api.go(i); } }
-        else if (data.act === "live") { liveButton.hidden = !data.n; liveButton.textContent = `Live: slide ${data.n}`; liveButton.title = `The audience still sees slide ${data.n}${data.title ? ": " + data.title : ""}. Present takes you back to it.`; }
+        if (data.act === "go") { const i = places.find((j) => idOf(j) === idNow(data.file || "")); if (i !== undefined) { api.move(i); } }
+        else if (data.act === "live") { liveButton.hidden = !data.n; liveButton.textContent = `Live: slide ${data.n}`; liveButton.title = `The audience still sees slide ${data.n}${data.title ? ": " + data.title : ""}. Presenter takes you back to it.`; }
       });
       window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: "ready" }), "*");
     }
@@ -57900,7 +58140,7 @@ html.st-full .st-slot .deck-controls { display: none; }
 //   ?present    the cockpit: the speaker view (present.js), which opens the audience's window
 //   ?study      Study mode: the slides with their handout text and the reader's own notes (study.js);
 //               ?study&inside is Study mode opened from the cockpit, over it in a frame
-//   (both in the same shell, shell.js: one bar with a Study | Present switch, the contents)
+//   (both in the same shell, shell.js: one top bar, the contents; the switch between the modes is in the control bar of deck.js)
 //   ?single     Present on this screen only: the talk full screen, no cockpit
 //   ?audience   the audience's window, opened by the cockpit
 //   (nothing)   the talk as it is shown; an exported file opens in Study mode instead
@@ -58027,7 +58267,7 @@ html.st-full .st-slot .deck-controls { display: none; }
     need("present", CHROME).then(core).then(() => need("present", ["/core/fuzzy.js", "/viewer/shell.css", "/viewer/present.css", "/viewer/shell.js", ...PEN, "/viewer/present.js", "/viewer/preflight.js"]))
       .then(() => window.SlidePresent.start(), (error) => { document.body.textContent = "The presenter view could not start: " + error.message; });
   } else if (mode === "study") {
-    // The same shell as the cockpit (shell.js: the bar, the Study/Present switch, the contents), and core.js for the keys.
+    // The same shell as the cockpit (shell.js: the bar, the contents), and core.js for the keys.
     const loading = need("study", CHROME).then(core).then(() => need("study", ["/viewer/shell.css", "/viewer/study.css", "/viewer/shell.js", "/viewer/study.js"]));
     // The tab's icon: Read's open page (the page's own link is the presenting one), unless Read is opened over the cockpit.
     if (!params.has("inside")) loading.then(() => window.SlideCore.icons.set("read"), () => {});

@@ -97,7 +97,8 @@
     const chosen = talksOf(keys), back = chosen.every((t) => t.archived);
     return [
       ...(chosen.length === 1 ? [["Open", "Open it in the editor (Enter, or click it again)", () => tabs.open("talks"), true],
-        ["Present", "Start the slide show: the Presenter view for you, the slides in a second window for the audience", () => { location.href = presenting(chosen[0].id || chosen[0].name); }],
+        // (On this screen, as the editor's Present; the viewer's bar switches to the Presenter view and Read.)
+        ["Present", "On this screen", () => { location.href = urls.single(chosen[0].id || chosen[0].name); }],
         // (The copies to send in one place, as the ⋯ menu has them together: the bar stays one line.)
         // (One way to export, the Export dialog, whose formats include PowerPoint and Beamer: Benjamin, 2026-12-09.)
         ["Export…", EXPORT_HINT, () => exportTalk(chosen[0])]] : []),
@@ -674,11 +675,11 @@
     const ref = talk.id || talk.name;
     return [
       { label: "Open", hint: "Open the presentation's editor: slides, sections, order, and each slide's content", run: () => { location.href = urls.editor(ref); } },
-      { label: "Present", hint: "Start the slide show: the Presenter view for you, the slides in a second window for the audience", run: () => { location.href = presenting(ref); } },
+      { label: "Present", hint: "On this screen", run: () => { location.href = urls.single(ref); } },
       { label: talk.name === open ? "Hide its slides" : "Show its slides", hint: "Its slides as small pictures, by section, under this presentation", run: () => show(talk.name) },
       "-",
       { label: "Read", hint: "The slides with their slide notes and your notes, as a reader has them", run: () => { location.href = urls.handout(ref); } },
-      { label: "Present on this screen only", hint: "Only the presentation, from its first slide, in a new tab: no presenter view", run: () => window.open(urls.show(ref), "_blank") },
+      { label: "Presenter view", hint: "Notes and clock here, the slides in a second window", run: () => { location.href = presenting(ref); } },
       { label: "Export…", hint: EXPORT_HINT, run: () => exportTalk(talk) },
       "-",
       { label: "Duplicate with the same slides", hint: "A new presentation that shows the same slide files: a change shows in both", run: () => duplicate(talk, true) },

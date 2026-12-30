@@ -91,6 +91,13 @@ The speaker-notes panel, the slide list and every other panel use `bar`, never `
 - **Status.** Never by colour alone: always an icon or a word. The save status does not animate.
 - **Motion.** Only in answer to an action: 120 ms hover and press, 180 ms a popup opening. Honour reduced motion.
 - **Words.** Plain words; expert terms in an advanced panel only. Minimal popup text. A button says what it does.
+  **Few of them** (Benjamin, 2026-12-30, of a dialog with three explained choices: "You use too much text. People
+  are lazy and won't read anything if it just looks like a wall of text. Use icons and less text wherever possible,
+  and save longer full sentences for where it is actually needed. Even then, prefer shorter sentences (but with
+  proper grammar still)"). So: a choice is a drawing or an icon and a label of one to three words, with at most a
+  note of a few words; choosing it does it. No paragraph explains what a label could say. A sentence is for what
+  cannot be undone or would surprise, and it is one short, whole sentence. A dialog with more than two lines of
+  running text is redrawn before it is shipped. What is left out goes in the manual, not in a tooltip essay.
 - **Contrast.** text 7:1 on every surface; text-soft 5.5:1; accent-ink on accent and the status colours 4.5:1;
   focus 3:1. The scheme check enforces this for every scheme.
 - **Other schemes.** A scheme sets every role above. The on-slide blue and red, the type scale, the space step and

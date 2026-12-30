@@ -30,7 +30,7 @@ writes for themselves in Read, kept in their browser and never in the slide's fi
 were called lecture notes until 2026-12-03; the file still says `lecture-notes`.)
 
 **Read** is the presentation for learning from, in the same shell as the presenter view: the same
-bar along the top with the *Read | Present* switch (S), the same colours and type, the same
+bar along the top, the same control bar on the slide with its switch between Slides, Presenter and Read (S opens the presenter view), Back and Forward after a jump (Ctrl+← Ctrl+→) and *Copy link* in its place box (the link button at the top copies the same link), the same colours and type, the same
 keys for moving (→ ↓ Space Enter for the next, ← ↑ Backspace for the previous, Shift+↑ ↓ by section, O for the overview, searched by typing). In the
 middle is one slide at a time with its slide notes under it, on paper, in a column of about
 70 characters made for reading at length; the slide stays in view while the text under it

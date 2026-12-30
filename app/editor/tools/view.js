@@ -7,9 +7,9 @@
   const toggleSetting = (key) => async () => { await core.post("/api/preferences", { set: { [key]: core.pref(key, true) === false } }); await core.prefsChanged(); };
   window.SlideTools.register([
     // View
-    T("present", "Present with presenter view", { key: "editor.present", icon: "play", ppt: "From Beginning", gs: "Presenter view", state: notLone, run: (c) => c.ws.present(true) }),
-    T("present-here", "Present with presenter view, from this slide", { key: "editor.present-here", ppt: "From Current Slide", gs: "Present from current slide", state: notLone, run: (c) => c.ws.presentHere() }),
-    T("present-single", "Present on this screen only", { key: "editor.present-single", gs: "Present", state: notLone, run: (c) => c.ws.single() }),
+    T("present", "Present", { key: "editor.present", icon: "play", ppt: "From Beginning", gs: "Presenter view", state: notLone, run: (c) => c.ws.present(true) }),
+    T("present-here", "Presenter view, from this slide", { key: "editor.present-here", ppt: "From Current Slide", gs: "Present from current slide", state: notLone, run: (c) => c.ws.presentHere() }),
+    T("present-single", "Present on this screen, from this slide", { key: "editor.present-single", gs: "Present", state: notLone, run: (c) => c.ws.single() }),
     T("read", "Read", { key: "editor.read", icon: "handout", ppt: "Reading View", state: notLone, run: (c) => c.ws.read() }),
     soon("rehearse", "Rehearse timings", "Run through the talk with a clock on each slide, and see where the time went.", { ppt: "Rehearse Timings" }),
     soon("whiteboard", "Whiteboard while presenting", "A blank page pulled in for a moment while presenting, the talk carrying on where it was."),

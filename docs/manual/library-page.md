@@ -20,7 +20,7 @@ heading sorts by it. One presentation is open at a time and shows its slides as 
 their sections' titles; the button beside List | Grid (☰ on a phone) → "Pictures of slides" swaps the pictures for the slides' words. A
 presentation you are done with can be archived (Archive in its ⋯ menu, `./slide archive <presentation>`, or
 `"archived": true` in its presentation file): it leaves the list until "Archived presentations" is ticked in the same place,
-and its slides are still found by the search. Each line's title opens it in the editor, and its ⋯ menu has Open, Present (the presenter view), Read, Present on this screen only (only the
+and its slides are still found by the search. Each line's title opens it in the editor, and its ⋯ menu has Open, Present (on this screen; since 2026-12-30), Read, Presenter view (before 2026-12-30: Present on this screen only; only the
 presentation, in a new tab), Export… (HTML, PDF, PowerPoint or Beamer), the two kinds of Duplicate and Archive.
 A selected presentation's bar has Open, Present, Export…, Archive
 and Delete…. Fonts… is under the sections; **+ New** makes a presentation, a slide, a folder, a layout or a theme, and its

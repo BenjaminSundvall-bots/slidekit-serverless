@@ -587,7 +587,8 @@
     dropReady();
     document.title = "Presenter View: " + name;
     const pipe = core.channel(deck.name);
-    function end(place) {
+    // `single`: the Presenter view's switch to Slides: the presentation goes on, on this screen, where it was.
+    function end(place, single) {
       if (!speaking) return;
       const at = place === undefined ? speaking.at : place; // the talk's place among all slides, hidden ones too
       let ran = null; // where the presenter view stopped, and its clock
@@ -601,12 +602,13 @@
       document.title = document.title.replace(/^Presenter View: /, "");
       if (at >= 0) view.go(at);
       ui.list.focus();
-      if (ran && ran.n) ended(ran.n, ran.clock, () => presentNow(false, { at, clock: ran.clock }));
+      if (single && at >= 0) singleNow(false, false, { at, clock: ran ? ran.clock : 0 });
+      else if (ran && ran.n) ended(ran.n, ran.clock, () => presentNow(false, { at, clock: ran.clock }));
     }
     pipe.hear((data) => {
       if (!speaking) return;
       if (data.kind === "at") speaking.at = typeof data.full === "number" ? data.full : shown[data.n - 1]; // (this run may show other slides than the presentation: full is the place among all)
-      else if (data.kind === "end") end();
+      else if (data.kind === "end") end(undefined, !!data.single);
       // The Audience button closes that window and the presentation goes on: the presenter view has it from here, and
       // says "end" if the next one it opens is closed by hand.
       else if (data.kind === "close") clearInterval(speaking.watch);
@@ -749,25 +751,24 @@
     // The bar at the top: the way back and the talk's name at the left, Present at the right.
     const bar = document.querySelector(".edit-bar");
     // Present is a split button, as Google Slides' "Slideshow ▾" and PowerPoint's Slide Show are:
-    // the main part always does the same thing, from the start (the speaker view, unless the
-    // preference presenter.default_mode says otherwise; it never turns into what was used last,
-    // which would surprise right before a talk), and the ▾ lists every way to open the talk,
-    // each with its key.
-    const DEFAULT = () => core.pref("presenter.default_mode", "cockpit");
-    const MODES = {
-      cockpit: { label: "Present with presenter view", tip: "the presentation opens in a window of its own for the audience and this tab becomes the presenter view" },
-      single: { label: "Present on this screen only", tip: "the presentation full screen here, no presenter view: ← →, B and W, a slide's number and Enter, Esc to leave" },
-      study: { label: "Read", tip: "the slides with their slide notes and your notes, as an exported file opens" },
-    };
-    const openAs = (mode, fromStart) => (mode === "single" ? singleNow(fromStart) : (mode === "study" || mode === "read") ? studyNow() : presentNow(fromStart));
+    // the main part always does the same thing, from the start: the slides on this screen, full screen
+    // (2026-12-30; the Presenter view if the preference presenter.default_mode says "cockpit"; it never turns
+    // into what was used last, which would surprise right before a talk), and the ▾ lists every way to open
+    // the talk, each with its key. The viewer's own bar switches between Slides, Presenter view and Read.
+    const DEFAULT = () => { const mode = core.pref("presenter.default_mode", "single"); return mode === "study" ? "read" : ["cockpit", "read"].includes(mode) ? mode : "single"; };
+    const MODES = { single: "Present on this screen", cockpit: "Presenter view", read: "Read" };
+    const openAs = (mode, fromStart) => (mode === "single" ? singleNow(fromStart) : mode === "read" ? studyNow() : presentNow(fromStart));
     const present = button("▶ Present", "", () => openAs(DEFAULT(), true), "edit-done ws-present");
-    const sayMain = () => { present.title = `${MODES[DEFAULT()] ? MODES[DEFAULT()].label : MODES.cockpit.label}, from the start: ${(MODES[DEFAULT()] || MODES.cockpit).tip} (${core.keys.label("editor.present")})`; };
+    const sayMain = () => { present.title = `${MODES[DEFAULT()]} (${core.keys.label("editor.present")})`; };
     sayMain();
     core.onPrefs(sayMain);
-    const first = button("▾", "More ways to present: with the presenter view, on this screen only, Read, Export", (event) => window.SlideToolbar.openMenu(event.currentTarget, [
-      { id: "present-cockpit", icon: "play", label: "Present with presenter view", keys: core.keys.label("editor.present"), run: () => presentNow(true) },
-      { id: "present-cockpit-here", icon: "end", label: "Present with presenter view, from this slide", keys: core.keys.label("editor.present-here"), run: () => presentNow(false) },
-      { id: "present-single", icon: "slide", label: "Present on this screen only", keys: core.keys.label("editor.present-single"), run: () => singleNow(false) },
+    // (The main button's key stands beside the entry it opens.)
+    const mainKey = (mode) => (DEFAULT() === mode ? core.keys.label("editor.present") : "");
+    const first = button("▾", "More ways to present", (event) => window.SlideToolbar.openMenu(event.currentTarget, [
+      { id: "present-single-start", icon: "slide", label: "On this screen", keys: mainKey("single"), run: () => singleNow(true) },
+      { id: "present-single", icon: "end", label: "On this screen, from this slide", keys: core.keys.label("editor.present-single"), run: () => singleNow(false) },
+      { id: "present-cockpit", icon: "play", label: "Presenter view", keys: mainKey("cockpit"), run: () => presentNow(true) },
+      { id: "present-cockpit-here", icon: "end", label: "Presenter view, from this slide", keys: core.keys.label("editor.present-here"), run: () => presentNow(false) },
       { id: "present-study", icon: "handout", label: "Read", keys: core.keys.label("editor.read"), run: () => studyNow() },
       "-",
       { id: "present-export", icon: "share", label: "Export…", keys: core.keys.label("editor.export"), run: () => openExport() },
@@ -778,7 +779,7 @@
     // the pointer or a finger the viewer itself is loaded too; ▾ and its entries ask only for what both ways need.
     {
       let resting = null;
-      const mode = () => (DEFAULT() === "single" ? "single" : "cockpit");
+      const mode = () => (DEFAULT() === "cockpit" ? "cockpit" : "single");
       present.addEventListener("pointerenter", (event) => { if (event.pointerType !== "touch") resting = setTimeout(() => makeReady(mode(), true, true), 80); });
       present.addEventListener("pointerleave", () => clearTimeout(resting));
       present.addEventListener("touchstart", () => makeReady(mode(), true, true), { passive: true });
@@ -1071,21 +1072,41 @@
       if (!f) return;
       const page = deck.size || "16:9", made = core.sizeSaid(f.name), here = core.sizeSaid(page);
       if (!f.differs) {
-        await core.ask({ title: "Slide size", notice: true, action: "Close", text: [`This slide was made for ${made}, the shape of this presentation's page${made === here ? "" : ` (${here})`}: it fills the page.`,
-          "A slide made for a page of another shape is shown whole, as it was made, and can be adapted here. File → Page size… changes this presentation's page."] });
+        await core.ask({ title: "Slide size", notice: true, action: "Close", text: [`${core.sizeShape(f.name)} slide, ${core.sizeShape(page)} page: it fills the page.`] });
         return;
       }
+      // Three cards, each a small drawing and a few words; choosing one does it (Benjamin, 2026-12-30: "You use too
+      // much text … Use icons and less text wherever possible": docs/DESIGN-LANGUAGE.md, Words).
+      const P = core.slideSize(page), S = core.slideSize(f.name), box = 44;
+      const fitIn = (w, h) => { const k = Math.min(box / w, box / h); return [w * k, h * k]; };
+      const [pw, ph] = fitIn(P.width, P.height), k = Math.min(pw / S.width, ph / S.height), sw = S.width * k, sh = S.height * k;
+      const NS = "http://www.w3.org/2000/svg";
+      const draw = (kind) => {
+        const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${box} ${box}`); svg.setAttribute("class", "ws-fit-pic"); svg.setAttribute("aria-hidden", "true");
+        const rect = (x, y, w, h, cls) => { const r = document.createElementNS(NS, "rect"); for (const [n, v] of [["x", x], ["y", y], ["width", w], ["height", h], ["rx", 1.5], ["class", cls]]) r.setAttribute(n, v); svg.append(r); };
+        const px = (box - pw) / 2, py = (box - ph) / 2;
+        rect(px, py, pw, ph, kind === "whole" ? "page" : "page slide");                       // the page (the slide fills it when adapted or made)
+        if (kind === "whole") rect((box - sw) / 2, (box - sh) / 2, sw, sh, "slide");          // the slide, whole, in it
+        if (kind === "make") rect(px + 3, py + 3, pw - 6, ph - 6, "mark");                     // (the slide itself changes: a second edge)
+        return svg;
+      };
+      const card = (key, label, note, now) => {
+        const b = el("button", { type: "button", className: "ws-fit-card" + (now ? " now" : ""), ...(now ? { "aria-current": "true" } : {}) }, draw(key),
+          el("span", { className: "ws-fit-label" }, label), el("span", { className: "ws-fit-note" }, note));
+        b.addEventListener("click", () => { const real = b.closest("dialog").querySelector(`[data-choice="${key}"]`); if (real) real.click(); });
+        return b;
+      };
       const answer = await core.ask({ title: "Slide size", className: "ws-fit-ask",
-        text: [`Made for ${made}. This presentation's page is ${here}.`,
-          el("dl", { className: "ws-fit-list" },
-            el("dt", {}, "Show whole", f.whole ? el("span", { className: "ws-fit-now" }, "now") : null), el("dd", {}, "As it was made, scaled to fit the page, with empty bands beside it."),
-            el("dt", {}, "Adapt to this page", f.whole ? null : el("span", { className: "ws-fit-now" }, "now")), el("dd", {}, "Laid out at this page's size, in this presentation only. Things placed by hand keep their positions."),
-            el("dt", {}, "Make it this page's size"), el("dd", {}, "The slide itself becomes this size, wherever it is shown. Things placed by hand keep their positions and may need moving. Ctrl+Z takes it back."))],
-        choices: [{ key: "whole", label: "Show whole", primary: !f.whole }, { key: "adapt", label: "Adapt to this page", primary: f.whole }, { key: "make", label: "Make it this page's size" }] });
+        text: [`${core.sizeShape(f.name)} slide, ${core.sizeShape(page)} page`,
+          el("div", { className: "ws-fit-cards" },
+            card("whole", "Show whole", "Scaled to fit", f.whole),
+            card("adapt", "Adapt", "Here only", !f.whole),
+            card("make", "Resize slide", "Everywhere", false))],
+        choices: [{ key: "whole", label: "Show whole" }, { key: "adapt", label: "Adapt" }, { key: "make", label: "Resize slide" }] });
       if (answer === "make") {
         if (!(window.SlideEditor.host && window.SlideEditor.host.setSize)) return;
         window.SlideEditor.host.setSize(core.slideSize(page).name === "16:9" && !core.slideSize(page).own ? null : page);
-        api.toast(`This slide is ${here} now, wherever it is shown. Things placed by hand kept their positions. Ctrl+Z takes it back.`);
+        api.toast(`Slide resized to ${core.sizeShape(page)}. Ctrl+Z undoes it.`);
       } else if ((answer === "whole" || answer === "adapt") && (answer === "whole") !== f.whole) {
         if (!(await api.settle())) return;
         window.SlideOutline.act("fit", view.here(), view.here(), answer);

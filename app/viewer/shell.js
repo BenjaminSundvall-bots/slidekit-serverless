@@ -1,6 +1,6 @@
 // shell.js: what Study mode (study.js) and the cockpit (present.js) share, so that the two look
-// and work as one viewer: the bar along the top (the talk's name, where one is, the Study/Present
-// switch in the middle, the mode's own tools at the right, the keys and the cog), the contents
+// and work as one viewer: the bar along the top (the talk's name, where one is, the mode's own
+// tools at the right and the cog), the contents
 // (chapters and slides, the one shown lit, those seen and those with a note of one's own marked),
 // small menus and a list of keys. The tool and an exported file run it alike (it is inlined there).
 // Colours are the pages' (--ui-*), as in the editor and on the library page; styles in shell.css.
@@ -40,32 +40,17 @@ window.SlideShell = (() => {
   const keyName = (action) => core.keys.label(action);
 
   // ---------------------------------------------------------------- the bar
-  // Left: the contents' button, the way back (the tool only), the talk's name and where one is.
-  // Middle: Read | Present, both always shown, the one in use lit. Right: what the mode adds.
-  function bar({ mode, title, back, contents, onSwitch, switchKey, right }) {
+  // Left: the contents' button, the way back (the tool only), the talk's name and where one is. Right: what the mode adds.
+  // (Slides, Presenter, Read are switched in the control bar: theme/deck.js, SlideControls.)
+  function bar({ title, back, contents, right }) {
     const name = h("span", { className: "vw-title" }, title || "");
     const where = h("span", { className: "vw-where" });
-    const study = h("button", { type: "button", className: "vw-mode" }, "Read");
-    const present = h("button", { type: "button", className: "vw-mode" }, "Present");
-    study.dataset.mode = "study";
-    present.dataset.mode = "present";
-    const key = switchKey ? keyName(switchKey) : "";
-    study.title = "Read: each slide with its slide notes, the contents, and your notes if you want them" + (mode === "present" ? `. The audience sees nothing of it${key ? ` (${key})` : ""}` : "");
-    present.title = "Present: the presenter view, with the presentation in a window of its own for the audience" + (mode === "study" && key ? ` (${key})` : "");
-    for (const b of [study, present]) {
-      const on = b.dataset.mode === mode;
-      b.setAttribute("aria-pressed", String(on));
-      b.classList.toggle("on", on);
-      b.addEventListener("click", (event) => { if (b.dataset.mode !== mode) onSwitch(b.dataset.mode); if (event.detail > 0) b.blur(); });
-    }
-    const modes = h("div", { className: "vw-modes", role: "group" }, study, present);
-    modes.setAttribute("aria-label", "Read or present");
     const left = h("div", { className: "vw-left" }, contents || null,
       back ? h("a", { className: "vw-btn vw-back", href: back, title: "Back to all presentations", innerHTML: svg("back") }) : null,
       h("div", { className: "vw-name" }, name, where));
-    const el = h("header", { className: "vw-bar" }, left, modes, h("div", { className: "vw-right" }, ...(right || [])));
+    const el = h("header", { className: "vw-bar" }, left, h("div", { className: "vw-right" }, ...(right || [])));
     el.setAttribute("role", "banner");
-    return { el, setTitle: (t) => { name.textContent = t; name.title = t; }, setWhere: (t) => { where.textContent = t; }, modes };
+    return { el, setTitle: (t) => { name.textContent = t; name.title = t; }, setWhere: (t) => { where.textContent = t; } };
   }
 
   // ---------------------------------------------------------------- the contents
@@ -132,7 +117,8 @@ window.SlideShell = (() => {
     }
     document.body.append(pop);
     const r = anchor.getBoundingClientRect();
-    pop.style.top = Math.round(r.bottom + 6) + "px";
+    // (Under its button; over it where there is no room under, as from the bar along the bottom.)
+    pop.style.top = Math.round(r.bottom + 6 + pop.offsetHeight > innerHeight ? Math.max(4, r.top - 6 - pop.offsetHeight) : r.bottom + 6) + "px";
     pop.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
     if (window.SlideCore) window.SlideCore.opened(anchor, pop); // (its button pressed while it is open)
     pop.querySelector("button").focus();

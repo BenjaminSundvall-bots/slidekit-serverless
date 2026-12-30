@@ -4,15 +4,17 @@
    it shares with Study mode (shell.css). */
 
 html, body { height: 100%; margin: 0; background: var(--ui-desk); color: var(--ui-text); font: var(--ui-size-body)/1.4 var(--ui-font); }
-button {
+/* (Not the control bar's buttons: theme/deck.css draws those, the same in every mode.) */
+button:where(:not(.deck-controls *)) {
   font: inherit; color: var(--ui-text); background: var(--ui-raised); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius); padding: 5px 11px;
   cursor: pointer; text-decoration: none; white-space: nowrap;
 }
-button:hover { border-color: var(--ui-muted); }
-button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-button:disabled { opacity: var(--ui-disabled); cursor: default; }
-button:disabled:hover { border-color: transparent; }
-button.pv-end, .pv-main { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
+button:where(:not(.deck-controls *)):hover { border-color: var(--ui-muted); }
+button:where(:not(.deck-controls *)):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+button:where(:not(.deck-controls *)):disabled { opacity: var(--ui-disabled); cursor: default; }
+button:where(:not(.deck-controls *)):disabled:hover { border-color: transparent; }
+
+.pv-main { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
 
 .present-view {
   position: fixed; inset: var(--vw-bar-h, 0px) 0 0 0; display: grid; grid-template: "stage side" minmax(0, 1fr) "pen side" auto "bar bar" auto / minmax(0, 1fr) var(--pv-side, 360px); gap: 0; background: var(--ui-desk); outline: none;
@@ -51,7 +53,6 @@ button.pv-end, .pv-main { background: var(--ui-accent-fill); border-color: var(-
 .pv-blanked .pv-now { outline: 4px solid #000000; filter: brightness(0.45); }
 .pv-whitened .pv-now { outline-color: #ffffff; filter: brightness(1.5) contrast(0.6); }
 .pv-whitened .pv-black { background: #ffffff; color: #000000; }
-.pv-tool.pv-white-tool.on { border-color: var(--ui-text); background: #ffffff; color: #000000; }
 /* A slide's number being typed (Enter goes there), or a short note. */
 .pv-jump { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 6px 14px; border-radius: var(--ui-radius); background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-accent); font-weight: 700; pointer-events: none; z-index: 3; }
 .pv-jump[hidden] { display: none; }
@@ -75,28 +76,19 @@ button.pv-end, .pv-main { background: var(--ui-accent-fill); border-color: var(-
 .pv-pen { grid-area: pen; display: flex; justify-content: center; align-items: center; min-width: 0; box-sizing: border-box; padding: 2px 6px; background: var(--ui-bar);
   border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent); }
 
-/* The bar: always there, never fading. */
-.pv-bar {
-  grid-column: 1 / -1; zoom: var(--ui-scale, 1); display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 56px; box-sizing: border-box; padding: var(--ui-space-2) var(--ui-space-3);
-  background: var(--ui-bar); border-top: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 12%, transparent);
-}
+/* The bar: the control bar every mode has (theme/deck.css, .deck-controls), docked along the bottom, always there.
+   Here only what this view adds to it: the clock, the audience's window, End. */
+.pv-bar { grid-column: 1 / -1; zoom: var(--ui-scale, 1); min-height: 48px; }
+.pv-bar .pv-gap { flex: 1 1 8px; }
 .pv-tool { display: inline-grid; place-items: center; width: 30px; height: 34px; padding: 0; border-color: transparent; background: transparent; }
 .pv-tool:hover { background: var(--ui-hover); }
 .pv-tool svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pv-tool.on { border-color: transparent; background: var(--ui-on-fill); color: var(--ui-on-ink); }
-.pv-tool.pv-blank.on { border-color: var(--ui-warn); color: var(--ui-warn); background: #000000; }
-.pv-sep { width: 1px; height: 24px; margin: 0 4px; background: color-mix(in srgb, var(--ui-text) 16%, transparent); }
-.pv-count { min-width: 64px; text-align: center; color: var(--ui-text); font-weight: 700; font-size: var(--ui-size-heading); white-space: nowrap; }
 .pv-gap { flex: 1 1 auto; }
-/* Which window to share in a meeting: in the bar's empty middle, two short lines at most, never a row of its own. */
-.pv-share { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); padding: 0 10px; font-size: var(--ui-size-caption); line-height: 1.25; color: var(--ui-muted); }
-.pv-share-text { min-width: 0; overflow: hidden; overflow-wrap: anywhere; text-align: right; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.pv-share-show { flex: none; padding: var(--ui-space-1) 9px; color: var(--ui-muted); background: transparent; }
-.pv-share-show:hover { color: var(--ui-text); }
-.pv-clock { font: 700 var(--ui-size-title)/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-text); white-space: pre; margin-right: 2px; }
-.pv-clock small { font-size: var(--ui-size-body); font-weight: 400; color: var(--ui-muted); }
-.pv-clock.stopped { color: var(--ui-warn); }
-.pv-end { margin-left: 6px; }
+.pv-clock { font: 700 var(--ui-size-title)/1 var(--ui-font); font-variant-numeric: tabular-nums; white-space: pre; margin: 0 2px 0 6px; }
+.pv-clock small { font-size: var(--ui-size-body); font-weight: 400; }
+.pv-bar button.pv-end { margin-left: 6px; padding: 0 14px; background: var(--ui-accent-fill); color: var(--ui-accent-ink); font-weight: 700; }
+.pv-bar button.pv-end:hover { background: var(--ui-accent); color: var(--ui-accent-ink); }
 
 /* At the right: the talk's name, the next slide and the notes. */
 .pv-side {
@@ -277,7 +269,7 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-chapter { max-width: clamp(70px, calc(100vw - 1240px), 260px); margin: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
 .pv-chapter:empty { display: none; }
 /* (With the Teleprompter's pace in the bar too, a narrow screen leaves the chapter to the strip's band title.) */
-@media (max-width: 1500px) { .pv-tele .pv-chapter { display: none; } }
+@media (max-width: 1500px) { .pv-chapter { display: none; } }
 /* Pre-flight (viewer/preflight.js): one screen over the presenter view, calm; green means ready. */
 .pf { position: fixed; z-index: 90; inset: max(4vh, 24px) max(6vw, 16px); display: flex; flex-direction: column; background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-dialog); box-shadow: 0 20px 60px var(--ui-shadow); font: var(--ui-size-body)/1.4 var(--ui-font); }
 .pf-head { display: flex; align-items: baseline; gap: 14px; padding: 14px 18px var(--ui-space-2); border-bottom: var(--ui-line-width) solid var(--ui-line); }
@@ -328,13 +320,11 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
   .present-view.pv-filmstrip .pv-strip { display: none; }
   .pv-side .pv-next, .pv-side .pv-next-head, .pv-side .pv-grip-next, .pv-grip-side { display: none; }
   /* One row of the bar: what is least needed while talking is left to the keys and the full size. */
-  .pv-bar { padding: 2px var(--ui-space-2); min-height: 0; }
+  .pv-bar { padding: 2px var(--ui-space-2); min-height: 0; flex-wrap: nowrap; overflow: hidden; }
   .pv-bar [data-tool="chapter-up"], .pv-bar [data-tool="chapter-down"], .pv-bar [data-tool="reset"], .pv-bar [data-tool="preflight"], .pv-bar [data-tool="white"] { display: none; }
   .pv-clock small { display: none; }
 }
 @media (max-width: 1100px) {
-  .pv-share > * { display: none; } /* (no empty middle: the window button and its name stay) */
-  .pv-bar .pv-sep { display: none; }
   .pv-chapter { display: none; }
 }
 /* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
@@ -342,7 +332,7 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
   .pv-tool { width: 44px; height: 44px; }
   .pv-tool.pv-wide { min-width: 44px; }
   button.pv-size, button.tp-popout { min-width: 44px; min-height: 44px; }
-  .pv-end, .pv-share-show, .pv-say button, .pv-ask button { min-height: 44px; }
+  .pv-end, .pv-say button, .pv-ask button { min-height: 44px; }
   .pv-notes summary { min-height: 44px; display: flex; align-items: center; }
   .pv-film { min-width: 78px; }
   .pv-pick { min-height: 44px; }
@@ -395,9 +385,15 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-run[hidden] { display: none; }
 .pv-run-reset { flex: none; padding: 2px var(--ui-space-2); }
 
-/* The audience's window (open, closed, on the other screen) and the Checklist: buttons with words. */
-.pv-tool.pv-window { width: auto; min-width: 0; padding: 0 10px; font: 700 var(--ui-size-caption) var(--ui-font); white-space: nowrap; }
-.pv-tool.pv-window.on { color: var(--ui-accent-text); }
+/* The audience's window: what it is and whether it is open, in words; a click lists what can be done. And the Checklist. */
+.pv-bar.compact button:not(.worded) { min-width: 34px; }
+.pv-bar.tiny .pv-window > span:nth-of-type(1), .pv-bar.tiny [data-tool="teleprompter"] > span { display: none; }
+.pv-bar.tiny [data-tool="teleprompter"] { padding: 0; }
+/* (Where the bar wraps, the Teleprompter starts the row that ends in End, at the right.) */
+.pv-bar [data-tool="teleprompter"] { margin-left: auto; }
+.pv-bar.tiny .pv-clock small, .pv-bar.tiny [data-tool="reset"] { display: none; }
+.pv-bar.tiny .pv-window { padding: 0 4px; gap: 4px; }
+.pv-bar.tiny button.pv-end { margin-left: 2px; padding: 0 10px; }
 .pv-checklist { white-space: nowrap; }
-@media (any-pointer: coarse) { .pv-checklist, .pv-tool.pv-window { min-height: 44px; } }
-
+@media (any-pointer: coarse) { .pv-checklist { min-height: 44px; } }
+.pv-bar .pv-chapter, .pv-bar .tp-pace { color: inherit; }

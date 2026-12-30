@@ -566,6 +566,178 @@ window.SlideShapes = (() => {
   // draws and what the presenter page's controls steer: the cockpit.
   const cockpit = leading && params.has("relay");
   const printing = /[?&]print-pdf\b/.test(location.search) || params.get("view") === "print";
+  // ---------------------------------------------------------------- the control bar (window.SlideControls)
+  // One bar for the three ways a presentation is shown: Slides (the talk on this screen), Presenter (the cockpit,
+  // viewer/present.js) and Read (viewer/study.js). The same buttons in the same order with the same look in all three:
+  // back and forward in the jump history (only once there is one), previous, the place ("12 / 49": a click types a
+  // number or copies a link to the slide), next, overview, pen, full screen, help, then the switch between the three
+  // modes; what only one mode has comes after a line (`extras`). The page says what each button does (`run`) and where
+  // the talk is (`set`); the bar knows nothing else of it. Styles: deck.css, .deck-controls.
+  const BAR_ICONS = {
+    back: '<path d="M8 6.5 4.5 10 8 13.5"/><path d="M4.5 10h7a4 4 0 0 1 4 4v1"/>',
+    forward: '<path d="M12 6.5l3.5 3.5-3.5 3.5"/><path d="M15.5 10h-7a4 4 0 0 0-4 4v1"/>',
+    prev: '<path d="M12.5 4.5 7 10l5.5 5.5"/>',
+    next: '<path d="M7.5 4.5 13 10l-5.5 5.5"/>',
+    overview: '<path d="M3.5 3.5h13v13h-13zM3.5 7.8h13M3.5 12.2h13M7.8 3.5v13M12.2 3.5v13"/>',
+    annotate: '<path d="M11.5 3.5l5 5-6.3 6.3H7.4l-1.9-1.9v-2.8zM5.5 12.9l-2 3.6h3.9"/><path d="M12.5 16.5h4"/>',
+    edit: '<path d="M4 16l.7-3.4 8.6-8.6a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.4 15.3zM12.2 5.1l2.7 2.7"/>',
+    fullscreen: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>',
+    help: '<path d="M7.2 7.4a2.9 2.9 0 1 1 4.6 2.4c-1 .7-1.7 1.2-1.7 2.5"/><path d="M10.1 15.6v.2"/>',
+    link: '<path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/>',
+    single: '<path d="M3.5 4.5h13v11h-13z"/><path d="M8.5 7.5l4 2.5-4 2.5z"/>',
+    present: '<path d="M3.5 4.5h13v11h-13zM11.5 4.5v11"/><path d="M13.5 7.5h1M13.5 10h1M5.5 12.5h4"/>',
+    read: '<path d="M10 5.5c-1.6-1.2-3.9-1.6-6.5-1.3v11c2.6-.3 4.9.1 6.5 1.3 1.6-1.2 3.9-1.6 6.5-1.3v-11c-2.6-.3-4.9.1-6.5 1.3zM10 5.5v11"/>',
+  };
+  const BAR_MODES = [["single", "Slides", "Slides: on this screen"], ["present", "Presenter", "Presenter view"], ["read", "Read", "Read"]];
+  window.SlideControls = {
+    icon: (name) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${BAR_ICONS[name] || name}</svg>`,
+    // A button of the bar: an icon (a name above, or an svg's paths), its name on hover, and a word beside it if given.
+    button(icon, tip, run, word) {
+      const button = document.createElement("button");
+      button.type = "button";
+      if (icon) button.innerHTML = window.SlideControls.icon(icon);
+      if (word) { const said = document.createElement("span"); said.textContent = word; button.append(said); button.classList.add("worded"); }
+      button.dataset.tip = tip;
+      button.setAttribute("aria-label", tip);
+      // After a mouse click the button would keep the focus, and Space would press it again.
+      button.addEventListener("click", (event) => { run(event); if (event.detail > 0) button.blur(); });
+      return button;
+    },
+    // o: { mode: "single" | "present" | "read", run: { prev, next, overview, annotate, fullscreen, help, number(n), back, forward,
+    // link() (the address of the slide on show), mode(to) }, modes (the switch: false where there is one mode only),
+    // floating (fades two seconds after the pointer rests), extras: [elements] }.
+    build(o) {
+      const { button, icon } = window.SlideControls, run = o.run;
+      const bar = document.createElement("div");
+      bar.className = "deck-controls" + (o.floating ? " floating" : " docked");
+      bar.dataset.mode = o.mode;
+      bar.setAttribute("role", "toolbar");
+      bar.setAttribute("aria-label", "Presentation controls");
+      const buttons = {};
+      const add = (name, tip, act, word) => { buttons[name] = button(name, tip, act, word); buttons[name].dataset.action = name; bar.append(buttons[name]); return buttons[name]; };
+      add("back", "Back (Ctrl+←)", () => run.back()).hidden = true;
+      add("forward", "Forward (Ctrl+→)", () => run.forward()).hidden = true;
+      add("prev", "Previous (←)", () => run.prev());
+      const place = document.createElement("button");
+      place.type = "button";
+      place.className = "deck-place";
+      place.dataset.action = "place";
+      place.dataset.tip = "Go to slide, copy link";
+      place.setAttribute("aria-label", "Go to a slide by its number, or copy a link to this slide");
+      place.setAttribute("aria-haspopup", "dialog");
+      bar.append(place);
+      add("next", "Next (→)", () => run.next());
+      add("overview", "Overview (O)", () => run.overview());
+      if (run.annotate) add("annotate", "Pen (P)", () => run.annotate());
+      add("fullscreen", "Full screen (F)", () => run.fullscreen());
+      add("help", "Help (?)", () => run.help());
+      const line = () => { const made = document.createElement("i"); made.className = "deck-sep"; return made; };
+      if (o.modes !== false) {
+        const modes = document.createElement("div");
+        modes.className = "deck-modes";
+        modes.setAttribute("role", "group");
+        modes.setAttribute("aria-label", "Slides, Presenter view or Read");
+        for (const [name, word, tip] of BAR_MODES) {
+          const on = name === o.mode;
+          const one = button(name, tip + ((o.modeKeys || {})[name] ? ` (${o.modeKeys[name]})` : ""), () => { if (!on) run.mode(name); }, word);
+          one.dataset.mode = name;
+          one.setAttribute("aria-pressed", String(on));
+          one.classList.toggle("on", on);
+          modes.append(one);
+        }
+        bar.append(line(), modes);
+      }
+      if ((o.extras || []).length) bar.append(line(), ...o.extras);
+      // Enter and Space on a focused button press it; they must not also turn the slide.
+      bar.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") event.stopPropagation(); });
+
+      // The place: a click opens a small box above it, a number to go to and the link to this slide.
+      let pop = null, now = { n: 0, total: 0 };
+      const shut = () => { if (!pop) return; pop.remove(); pop = null; place.classList.remove("on"); document.removeEventListener("pointerdown", away, true); };
+      const away = (event) => { if (pop && !pop.contains(event.target) && !place.contains(event.target)) shut(); };
+      async function copyLink() {
+        const link = run.link();
+        let ok = false;
+        try { await navigator.clipboard.writeText(link); ok = true; } catch (error) { /* no clipboard here: the link is shown to copy by hand */ }
+        return { link, ok };
+      }
+      place.addEventListener("click", () => {
+        if (pop) { shut(); return; }
+        pop = document.createElement("div");
+        pop.className = "deck-go";
+        pop.setAttribute("role", "dialog");
+        pop.setAttribute("aria-label", "Go to slide");
+        const field = Object.assign(document.createElement("input"), { type: "text", inputMode: "numeric", value: String(now.n || ""), size: 4 });
+        field.setAttribute("aria-label", "Slide number");
+        const of = document.createElement("span");
+        of.textContent = "/ " + now.total;
+        const copy = button("link", "Copy link to this slide", async () => {
+          const { link, ok } = await copyLink();
+          if (!pop) return;
+          if (ok) { copy.lastChild.textContent = "Copied"; setTimeout(shut, 900); return; }
+          const shown = Object.assign(document.createElement("input"), { type: "text", readOnly: true, value: link, className: "deck-link" });
+          shown.setAttribute("aria-label", "Link to this slide");
+          copy.replaceWith(shown);
+          shown.select();
+        }, "Copy link");
+        copy.dataset.action = "link";
+        // (The keys typed here are the field's, never the talk's.)
+        pop.addEventListener("keydown", (event) => {
+          event.stopPropagation();
+          if (event.key === "Escape") { event.preventDefault(); shut(); place.focus(); }
+          else if (event.key === "Enter" && event.target === field) {
+            event.preventDefault();
+            const n = Number(field.value);
+            shut();
+            if (Number.isFinite(n) && field.value.trim()) run.number(Math.max(1, Math.min(now.total || 1, Math.round(n))));
+          }
+        });
+        pop.append(field, of, copy);
+        bar.append(pop);
+        pop.style.left = Math.max(0, Math.min(place.offsetLeft + place.offsetWidth / 2 - pop.offsetWidth / 2, bar.clientWidth - pop.offsetWidth)) + "px";
+        place.classList.add("on");
+        document.addEventListener("pointerdown", away, true);
+        field.select();
+      });
+
+      // Where there is little room the switch is icons only (their names on hover), then the buttons narrower and no Help.
+      const room = () => { const w = (bar.parentElement || bar).clientWidth; bar.classList.toggle("compact", w < (o.compact || 760)); bar.classList.toggle("tiny", w < 500); };
+      if (window.ResizeObserver) requestAnimationFrame(() => { if (!bar.parentElement) return; new ResizeObserver(room).observe(bar.parentElement); room(); });
+
+      // Floating: it fades in when the pointer moves over `o.area` (the page) or the screen is tapped, and out two
+      // seconds after, but stays while the pointer rests on it, a button has the keyboard, or its box is open.
+      if (o.floating) {
+        let timer;
+        const held = () => bar.matches(":hover") || bar.querySelector(":focus-visible") || pop;
+        const hide = () => { if (held()) timer = setTimeout(hide, 500); else bar.classList.remove("shown"); };
+        const show = () => { bar.classList.add("shown"); clearTimeout(timer); timer = setTimeout(hide, 2000); };
+        const area = o.area || document;
+        area.addEventListener("pointermove", show);
+        area.addEventListener("pointerdown", show); // a tap on a touch screen
+        bar.addEventListener("focusin", show);
+      }
+      const jumpTip = (word, key, to) => `${word}${to ? ` to ${to.n}${to.title ? ": " + to.title : ""}` : ""} (${key})`;
+      return {
+        el: bar, buttons, copyLink,
+        // What the page knows now: { n, total, first, last, overview, full, marking, back, forward } (any of them).
+        set(state) {
+          now = { ...now, ...state };
+          place.textContent = now.total ? `${now.n} / ${now.total}` : "";
+          buttons.prev.disabled = !!now.first;
+          buttons.next.disabled = !!now.last;
+          buttons.overview.classList.toggle("on", !!now.overview);
+          buttons.fullscreen.classList.toggle("on", !!now.full);
+          if (buttons.annotate) buttons.annotate.classList.toggle("on", !!now.marking);
+          for (const [name, word, key] of [["back", "Back", "Ctrl+←"], ["forward", "Forward", "Ctrl+→"]]) {
+            buttons[name].hidden = !now[name];
+            buttons[name].dataset.tip = jumpTip(word, key, now[name]);
+            buttons[name].setAttribute("aria-label", buttons[name].dataset.tip);
+          }
+        },
+      };
+    },
+  };
+
   // The page around the talk: the editor, or a mode of the viewer (viewer/viewer.js), in the tool
   // and in an exported file alike. The viewer's cockpit draws no talk of its own.
   const host = window.SLIDE_HOST || null;
@@ -629,7 +801,7 @@ window.SlideShapes = (() => {
     slideNumber: "c/t",
     transition: "slide",
     transitionSpeed: "fast",
-    controls: false, // the bar from controlBar() below replaces reveal's corner arrows
+    controls: false, // the control bar (SlideControls above) replaces reveal's corner arrows
     progress: true,
     center: false,
     pdfSeparateFragments: false,
@@ -910,96 +1082,8 @@ window.SlideShapes = (() => {
     }
   }
 
-  // The small bar bottom right: previous, next, overview, edit, full screen, help. It fades in
-  // when the pointer moves (or the screen is tapped) and out two seconds after it stops, but
-  // stays while the pointer rests on it or a button has keyboard focus. A YouTube player swallows
-  // pointer movement inside its frame, so there the bar only reacts outside the video.
-  const ICONS = {
-    prev: '<path d="M12.5 4.5 7 10l5.5 5.5"/>',
-    next: '<path d="M7.5 4.5 13 10l-5.5 5.5"/>',
-    overview: '<path d="M3.5 3.5h13v13h-13zM3.5 7.8h13M3.5 12.2h13M7.8 3.5v13M12.2 3.5v13"/>',
-    annotate: '<path d="M11.5 3.5l5 5-6.3 6.3H7.4l-1.9-1.9v-2.8zM5.5 12.9l-2 3.6h3.9"/><path d="M12.5 16.5h4"/>',
-    edit: '<path d="M4 16l.7-3.4 8.6-8.6a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.4 15.3zM12.2 5.1l2.7 2.7"/>',
-    fullscreen: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>',
-    help: '<path d="M7.2 7.4a2.9 2.9 0 1 1 4.6 2.4c-1 .7-1.7 1.2-1.7 2.5"/><path d="M10.1 15.6v.2"/>',
-    read: '<path d="M10 5.5c-1.6-1.2-3.9-1.6-6.5-1.3v11c2.6-.3 4.9.1 6.5 1.3 1.6-1.2 3.9-1.6 6.5-1.3v-11c-2.6-.3-4.9.1-6.5 1.3zM10 5.5v11"/>',
-    present: '<path d="M3.5 4.5h13v9h-13zM10 13.5v3M7 16.5h6"/><path d="M8.5 7l3.5 2-3.5 2z"/>',
-  };
   // Another mode of the viewer, with the talk at the same slide (the same page or file, another address).
   const switchMode = (to) => { location.href = location.pathname + "?" + to + location.hash; };
-  function controlBar(edit, overview, annotate) {
-    const Reveal = window.Reveal;
-    const viewport = Reveal.getViewportElement() || document.documentElement;
-    const actions = [
-      ["prev", "Previous (←)", () => Reveal.prev()],
-      ["next", "Next (→)", () => Reveal.next()],
-      ["overview", "Overview (O)", () => overview.toggle()],
-      annotate && ["annotate", "Pen: draw on the slide (L P A R C N X)", annotate],
-      edit && ["edit", "Edit this slide (E)", edit],
-      // (In Read, the slide alone: viewer/study.js. Elsewhere the page.)
-      ["fullscreen", "Fullscreen (F)", () => (reading === "student" && window.SlideReadFull ? window.SlideReadFull() : document.fullscreenElement ? document.exitFullscreen() : viewport.requestFullscreen())],
-      ["help", "Help (?)", () => Reveal.toggleHelp()],
-      // The viewer's other modes (viewer/viewer.js), the same in the tool and in an exported file.
-      window.SlideViewer && reading !== "student" && ["read", "Read: each slide with its slide notes, and your notes", () => switchMode("read")],
-      window.SlideViewer && reading !== "student" && ["present", "Present: the presenter view, with the presentation in a window of its own for the audience", () => switchMode("present")],
-    ].filter(Boolean);
-    const bar = make("div", "deck-controls");
-    bar.setAttribute("role", "toolbar");
-    bar.setAttribute("aria-label", "Presentation controls");
-    const buttons = {};
-    for (const [name, label, run] of actions) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.action = name;
-      button.dataset.tip = label;
-      button.setAttribute("aria-label", label);
-      button.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${ICONS[name]}</svg>`;
-      button.addEventListener("click", (event) => {
-        run();
-        // After a mouse click the button would keep focus and Space would press it again.
-        if (event.detail > 0) button.blur();
-      });
-      buttons[name] = button;
-      bar.append(button);
-    }
-    // Enter and Space on a focused button press it; they must not also turn the slide.
-    bar.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") event.stopPropagation(); });
-    document.querySelector(".reveal").append(bar);
-    // A snapshot says what it is: when it was made, from which version, and whether it holds the speaker notes.
-    if (snapshot && exported.about) {
-      const about = make("div", "deck-about" + (exported.about.notes ? " private" : ""), exported.about.line);
-      about.title = exported.about.version || ""; // (git's version on hover only)
-      document.querySelector(".reveal").append(about);
-    }
-
-    const refresh = () => {
-      const steps = Reveal.availableFragments();
-      buttons.prev.disabled = Reveal.isFirstSlide() && !steps.prev;
-      buttons.next.disabled = Reveal.isLastSlide() && !steps.next;
-      buttons.overview.classList.toggle("on", overview.isOpen());
-      buttons.fullscreen.classList.toggle("on", !!document.fullscreenElement);
-      if (buttons.edit) buttons.edit.classList.toggle("on", document.documentElement.classList.contains("editing"));
-      if (buttons.annotate) buttons.annotate.classList.toggle("on", document.documentElement.classList.contains("marking"));
-    };
-    document.addEventListener("deck-marking", refresh);
-    for (const name of ["slidechanged", "fragmentshown", "fragmenthidden", "overviewshown", "overviewhidden"]) Reveal.on(name, refresh);
-    document.addEventListener("fullscreenchange", refresh);
-    document.addEventListener("deck-editing", refresh);
-    document.addEventListener("deck-overview", refresh);
-    refresh();
-
-    let timer;
-    const held = () => bar.matches(":hover") || bar.querySelector(":focus-visible");
-    const hide = () => { if (held()) timer = setTimeout(hide, 500); else bar.classList.remove("shown"); };
-    const show = () => {
-      bar.classList.add("shown");
-      clearTimeout(timer);
-      timer = setTimeout(hide, 2000);
-    };
-    document.addEventListener("pointermove", show);
-    document.addEventListener("pointerdown", show); // a tap on a touch screen
-    bar.addEventListener("focusin", show);
-  }
 
   // One slide file becomes its slide: the file's content inside a new <section>, or the
   // file's own <section>. A talk may show a slide at several places, so a slide in the page is
@@ -1681,7 +1765,12 @@ window.SlideShapes = (() => {
     };
     if (thumb === null && !workspace) {
       byId();
-      window.addEventListener("hashchange", byId);
+      // (An address typed on an open page is a jump: the place it left goes into the jump history, once reveal.js has moved.)
+      window.addEventListener("hashchange", () => {
+        byId();
+        const ready = window.Reveal.isReady && window.Reveal.isReady(), from = ready ? here() : -1;
+        if (ready) setTimeout(() => jumped(from), 0);
+      });
     }
     // Connectors follow what they are attached to, as the slide on screen is drawn (theme/deck.js: connect).
     const reconnect = () => { const shown = window.Reveal.getCurrentSlide && window.Reveal.getCurrentSlide(); if (shown) window.SlideShapes.connect(shown); };
@@ -1787,6 +1876,7 @@ window.SlideShapes = (() => {
     // channel(); this file is also the whole of an exported talk and loads nothing else). The
     // window says where it is and what is marked on it, and does what a speaker view says.
     let pipe = null, obeying = false, videos = null, dismissed = false;
+    let trailNow = () => ({ back: null, forward: null }); // (the jump history's two ends, once it is there: below)
     // Q here asks in the presenter view, never on the audience's screen (viewer/present.js, askEnd); until that is
     // answered, Enter and Esc here answer it too. With no presenter view to ask, Q closes this window.
     const quitting = { alone: null, asked: false };
@@ -1973,7 +2063,7 @@ window.SlideShapes = (() => {
         if (params.has("relay")) {
           // The speaker view also wants to know which slide this is and what its notes say.
           const now = Reveal.getCurrentSlide();
-          tell(upstream(), { namespace: "deck-present", kind: "at", file: fileNow(), n: placeOf(now) + 1, total: order.length, full: (deck.places || [])[placeOf(now)] ?? placeOf(now), notes: Reveal.getSlideNotes(now) || "",
+          tell(upstream(), { namespace: "deck-present", kind: "at", file: fileNow(), id: (deck.slides[placeOf(now)] || {}).id || "", trail: trailNow(), n: placeOf(now) + 1, total: order.length, full: (deck.places || [])[placeOf(now)] ?? placeOf(now), notes: Reveal.getSlideNotes(now) || "",
             step: Reveal.getIndices().f === undefined ? -1 : Reveal.getIndices().f, // (the fragment shown: a step within the slide is not a new slide)
             chapters: chaptered, first: Reveal.isFirstSlide() && !Reveal.availableFragments().prev, last: Reveal.isLastSlide() && !Reveal.availableFragments().next });
         }
@@ -1987,6 +2077,7 @@ window.SlideShapes = (() => {
         if (data && data.method === "setState" && window.SlideEvents) setTimeout(() => { if (window.SlideEvents.follow((data.args || [])[0])) told(); }, 0);
       });
       document.addEventListener("deck-run", told); // (a run changed: the place and the total are said again)
+      document.addEventListener("deck-trail", told); // (a jump, or back from one: the bar's Back and Forward)
       // Moved on from a hidden slide gone to on demand: the visit is over (the presenter view takes it out of every window).
       if (params.has("relay")) Reveal.on("slidechanged", () => { if (run.visit >= 0 && (deck.places || [])[placeOf(Reveal.getCurrentSlide())] !== run.visit) tell(upstream(), { namespace: "deck-present", kind: "visit-left" }); });
       if (params.has("relay")) told();
@@ -2121,11 +2212,66 @@ window.SlideShapes = (() => {
       if (!workspace) ahead();
     }
     // Going to the slide at place `i` of the talk, and the place of the slide on screen.
-    const go = (i) => {
+    // `move` is a step like any other; `go` is a jump, kept in the jump history below.
+    const move = (i) => {
       const target = topsAt(i)[0];
       if (target) Reveal.slide(Reveal.getIndices(target).h, 0);
     };
     const here = () => placeOf(Reveal.getCurrentSlide());
+    // The jump history: the viewer's own, never the browser's (one Back there still leaves the presentation). A jump is
+    // a link from one slide to another, a slide chosen in the overview or a contents list, a slide's number, a search
+    // result in Read; next and previous are not. Ctrl+← goes back to where one jumped from, Ctrl+→ forward again; a new
+    // jump after going back drops the forward part, as in a browser. The bar shows both as buttons (SlideControls).
+    const trail = { back: [], forward: [] };
+    const trailSaid = () => document.dispatchEvent(new CustomEvent("deck-trail"));
+    const jumped = (from) => {
+      if (from < 0 || from === here()) return;
+      trail.back.push(from);
+      if (trail.back.length > 100) trail.back.shift();
+      trail.forward.length = 0;
+      trailSaid();
+    };
+    const go = (i) => { const from = here(); move(i); jumped(from); };
+    const travel = (by) => {
+      const from = by < 0 ? trail.back : trail.forward, to = by < 0 ? trail.forward : trail.back;
+      if (!from.length) return false;
+      to.push(here());
+      move(from.pop());
+      trailSaid();
+      return true;
+    };
+    const titleAt = (i) => {
+      const top = topsAt(i)[0], heading = top && top.querySelector("h1, h2, h3");
+      const title = ((top && top.dataset.name) || (heading ? heading.textContent : "")).replace(/\s+/g, " ").trim();
+      return title.length > 40 ? title.slice(0, 39) + "…" : title;
+    };
+    trailNow = () => { const say = (list) => (list.length ? { n: list[list.length - 1] + 1, title: titleAt(list[list.length - 1]) } : null); return { back: say(trail.back), forward: say(trail.forward) }; };
+    document.addEventListener("deck-run", () => { trail.back.length = trail.forward.length = 0; trailSaid(); }); // (another run: the places are other slides)
+    if (thumb === null && !printing && !workspace) {
+      document.addEventListener("keydown", (event) => {
+        if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+        if (/^(input|textarea|select)$/i.test(event.target.tagName) || event.target.isContentEditable || editing()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        travel(event.key === "ArrowLeft" ? -1 : 1);
+      }, true);
+      Reveal.registerKeyboardShortcut("Ctrl + ← , →", "Back to where you jumped from, and forward again");
+      // A link on a slide to another slide of this presentation (#<its id>, #/<its number from 0>): gone to here, as a
+      // jump, without a new entry in the browser's history.
+      slides.addEventListener("click", (event) => {
+        const link = event.target.closest && event.target.closest("a[href^='#']");
+        const to = link && !link.dataset.go && !editing() && /^#\/?([a-z0-9][a-z0-9-]*)$/i.exec(link.getAttribute("href"));
+        if (!to || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const at = /^\d+$/.test(to[1]) ? Number(to[1]) : deck.slides.findIndex((s) => (s.id || "") === to[1]);
+        if (at < 0 || !topsAt(at)[0]) return;
+        event.preventDefault();
+        go(at);
+      });
+      // reveal.js's own overview (a presentation without sections): the slide it closes on is the one chosen.
+      let before = -1;
+      Reveal.on("overviewshown", () => { before = here(); });
+      Reveal.on("overviewhidden", () => { jumped(before); before = -1; });
+    }
     // The overview: reveal.js's own for a talk without chapters, the one by chapter for a talk with them.
     const plain = { toggle: () => Reveal.toggleOverview(), isOpen: () => Reveal.isOverview(), close: () => Reveal.toggleOverview(false), key: () => false };
     const byChapter = thumb === null && !printing ? chapterOverview() : plain;
@@ -2200,7 +2346,8 @@ window.SlideShapes = (() => {
         else if (data.act === "next") Reveal.next();
         else if (data.act === "chapter") { if (chaptered) chapterStep(first); }
         else if (data.act === "overview") overview.toggle();
-        else if (data.act === "goto") Reveal.slide(Math.max(0, Number(first) - 1)); // a slide's number typed in the speaker view
+        else if (data.act === "goto") go(Math.max(0, Number(first) - 1)); // a slide chosen in the speaker view, or its number typed there: a jump
+        else if (data.act === "travel") travel(Number(first)); // back and forward in the jump history
         else if (data.act === "mark") mark(...data.args);
         else if (data.act === "key") {
           if (first.key === "Escape") { if (marking()) mark("off"); else if (overview.isOpen()) { if (!overview.key("Escape")) overview.close(); } else if (Reveal.isOverlayOpen()) Reveal.hidePreview(); }
@@ -2251,7 +2398,7 @@ window.SlideShapes = (() => {
     }
     function chapterStep(step) {
       const now = groups.findIndex((group) => group.items.includes(here()));
-      if (groups[now + step]) go(groups[now + step].items[0]);
+      if (groups[now + step]) move(groups[now + step].items[0]);
     }
 
     // The overview of a talk with chapters: one band per chapter, its title at the left and its
@@ -2640,7 +2787,7 @@ window.SlideShapes = (() => {
     // In a snapshot the marking tools find what they need here (they never talk to another window there).
     if (snapshot && !window.SlideDeck) window.SlideDeck = { deck, config, overview, leading: false, upstream, peer: () => null, copyOf, go, here };
     const view = {
-      deck, config, copyOf, go, here, groups, mode: reading, overview, switchMode: window.SlideViewer ? switchMode : null, slide: leafAt, fit: (section) => fits.get(section) || fitOf(section),
+      deck, config, copyOf, go, move, here, groups, mode: reading, overview, switchMode: window.SlideViewer ? switchMode : null, slide: leafAt, fit: (section) => fits.get(section) || fitOf(section),
     };
     if (host && host.start) {
       // A page that builds on this one (the editor, the handout) takes over from here.
@@ -2650,7 +2797,43 @@ window.SlideShapes = (() => {
     // The bar of buttons: not in the speaker view's previews, and not in the window an audience
     // watches while a speaker view steers it (the controls are in the speaker view). A talk that
     // is only shown, and an exported file's Present mode, are the only window: they keep it.
-    if (thumb === null && !printing && !paper && !receiver && !audience) controlBar(edit, overview, canMark ? () => mark("strip") : null);
+    if (thumb === null && !printing && !paper && !receiver && !audience) {
+      const viewport = Reveal.getViewportElement() || document.documentElement, read = reading === "student";
+      const idNow = () => (deck.slides[here()] || {}).id || "";
+      const bar = window.SlideControls.build({
+        mode: read ? "read" : "single", floating: true, modes: !!window.SlideViewer, compact: read ? 900 : 760,
+        // (In Read the bar is on the slide, and comes only when the pointer is on the slide.)
+        area: read ? document.querySelector(".reveal") : document, modeKeys: view.modeKeys,
+        run: {
+          prev: () => Reveal.prev(), next: () => Reveal.next(), overview: () => overview.toggle(), annotate: canMark ? () => mark("strip") : null,
+          // (In Read, the slide alone: viewer/study.js. Elsewhere the page.)
+          fullscreen: () => (read && window.SlideReadFull ? window.SlideReadFull() : document.fullscreenElement ? document.exitFullscreen() : viewport.requestFullscreen()),
+          help: () => (view.help ? view.help() : Reveal.toggleHelp()),
+          number: (n) => go(n - 1), back: () => travel(-1), forward: () => travel(1),
+          // The slide by its id, in this mode: the link holds when slides are moved about.
+          link: () => location.href.split(/[?#]/)[0] + (read ? "?read" : host && host.single ? "?single" : "") + "#" + (idNow() || "/" + Reveal.getIndices().h),
+          // The viewer's other modes (viewer/viewer.js), the same in the tool and in an exported file.
+          mode: (to) => (view.toMode ? view.toMode(to) : switchMode(to)),
+        },
+        extras: edit ? [Object.assign(window.SlideControls.button("edit", "Edit (E)", edit), { className: "deck-edit" })] : [],
+      });
+      document.querySelector(".reveal").append(bar.el);
+      view.bar = bar;
+      // A snapshot says what it is: when it was made, from which version, and whether it holds the speaker notes.
+      if (snapshot && exported.about) {
+        const about = make("div", "deck-about" + (exported.about.notes ? " private" : ""), exported.about.line);
+        about.title = exported.about.version || ""; // (git's version on hover only)
+        document.querySelector(".reveal").append(about);
+      }
+      const refresh = () => {
+        const steps = Reveal.availableFragments();
+        bar.set({ n: here() + 1, total: order.length, first: Reveal.isFirstSlide() && !steps.prev, last: Reveal.isLastSlide() && !steps.next, overview: overview.isOpen(),
+          full: !!document.fullscreenElement || root.classList.contains("st-full"), marking: root.classList.contains("marking"), ...trailNow() });
+      };
+      for (const name of ["slidechanged", "fragmentshown", "fragmenthidden", "overviewshown", "overviewhidden"]) Reveal.on(name, refresh);
+      for (const name of ["deck-marking", "fullscreenchange", "deck-overview", "deck-trail", "deck-run"]) document.addEventListener(name, refresh);
+      refresh();
+    }
     // A page for reading or printing (?page, ?pairs); Study mode is started by the viewer as its host.
     if (reading && window.SlideReading && !(host && host.start)) window.SlideReading.start(view);
     // A slide's number typed, then Enter, goes there (as in PowerPoint): 0 to the first slide, a number past the end to the

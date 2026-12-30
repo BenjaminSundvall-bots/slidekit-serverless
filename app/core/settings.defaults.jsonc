@@ -160,11 +160,11 @@
   "read.notes.folded": false,
 
   // ---------------------------------------------------------------- the presenter view
-  // What the editor's main Present button (and F5) does: "cockpit" (the presenter view, with the presentation
-  // in a window of its own for the audience), "single" (the presentation on this screen only, full screen,
-  // no presenter view) or "read" (Read; "study", its name before, is read the same). It never changes by itself to what was used last:
-  // the ▾ beside it has the others.
-  "presenter.default_mode": "cockpit",
+  // What the editor's main Present button (and F5) does: "single" (the presentation on this screen, full screen;
+  // the default since 2026-12-30), "cockpit" (the Presenter view, with the presentation in a window of its own for
+  // the audience) or "read" (Read; "study", its name before, is read the same). It never changes by itself to what
+  // was used last: the ▾ beside it has the others, and the viewer's own bar switches between the three.
+  "presenter.default_mode": "single",
   // Keep the presentation ready (true): once "Present on this screen only" was used in the editor, the presentation
   // stays loaded behind the editor, made again a second after each change is saved, so that it starts at once every
   // time. It uses more memory. Never on a phone. false: it is loaded when the pointer rests on Present, or on the click.

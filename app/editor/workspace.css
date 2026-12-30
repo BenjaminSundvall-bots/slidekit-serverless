@@ -531,7 +531,15 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
    the three things that can be done, each a name and what it does. */
 .ws-size-all { display: flex; align-items: baseline; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 0; color: var(--menu-note); font-size: var(--menu-note-size); cursor: pointer; }
 .ws-size-all input { flex: none; margin: 0; }
-.ws-fit-list { margin: var(--ui-space-2) 0 0; }
-.ws-fit-list dt { font-weight: 700; margin-top: var(--ui-space-2); }
-.ws-fit-list dd { margin: 0; color: var(--menu-note); font-size: var(--menu-note-size); }
-.ws-fit-now { margin-left: var(--ui-space-2); padding: 0 var(--ui-space-1); font-weight: 400; font-size: var(--ui-size-caption); color: var(--ui-muted); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
+.ws-fit-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ui-space-2); margin-top: var(--ui-space-3); }
+.ws-fit-card { display: flex; flex-direction: column; align-items: center; gap: var(--ui-space-1); padding: var(--ui-space-3) var(--ui-space-2); font: inherit; color: var(--ui-text); text-align: center;
+  background: var(--ui-raised); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); cursor: pointer; }
+.ws-fit-card:hover { background: var(--ui-hover); }
+.ws-fit-card.now { background: var(--ui-picked); box-shadow: 0 0 0 2px var(--ui-accent); }
+.ws-fit-pic { width: 44px; height: 44px; }
+.ws-fit-pic .page { fill: var(--ui-sunken); stroke: var(--ui-muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.ws-fit-pic .slide { fill: var(--ui-accent); stroke: var(--ui-text); stroke-width: 1; stroke-dasharray: none; }
+.ws-fit-pic .mark { fill: none; stroke: var(--ui-text); stroke-width: 1; }
+.ws-fit-label { font-weight: 700; }
+.ws-fit-note { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.ws-fit-ask .core-ask-choices [data-choice] { display: none; }  /* (the cards are the choices) */
