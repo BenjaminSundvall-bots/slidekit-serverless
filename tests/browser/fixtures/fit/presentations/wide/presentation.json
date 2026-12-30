@@ -1,0 +1,10 @@
+{
+  "id": "wide-deck",
+  "title": "Wide",
+  "transition": "none",
+  "outline": [
+    {"slide": "mixed-kite"},
+    {"slide": "big-hd"},
+    {"slide": "plain-oak"}
+  ]
+}

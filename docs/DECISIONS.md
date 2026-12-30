@@ -4295,3 +4295,24 @@ automatically. It should only open when pressing the audience view button". In t
 now it opens none, and the Presenter view's Audience window button opens and closes it. The notice "No window shows
 this to the audience yet" is gone everywhere: the unlit button says it. Kept: the editor's menu entry "Presenter
 view" (and Shift+F5) still opens both at once, as the two-screen start.
+
+## 2026-12-30: The browser checks live in tests/browser and are JavaScript
+
+Benjamin agreed to "move today's browser tests into the repository and retire or replace the Python ones that
+can't run, so every later change is checked against all of it". The pages' checks are now `tests/browser/*-check.mjs`
+(Playwright for Node, Chromium, the hosted pages on `tests/server/static.mjs`), with one runner:
+`node tests/browser/run.mjs --all` runs them one after another and then the checks without a browser. They are
+JavaScript because that is what runs where the tool is developed: there is no Playwright for Python here, and the
+tool's backend is the service worker, which only a browser on the static host runs. They were the day's scratch
+drives (accounts, the Back up dialog, slide sizes, the viewer's bar, the slide tile, the Presenter view, layout areas,
+emoji, QR codes, a walk of a generated library), repaired where the words had changed, plus three ported from the
+Python checks' gaps (typing and saving, undo and redo, the export opened from the disk).
+The 118 Python browser checks (`tests/*-check.py`) are kept and not maintained until someone can run them: they hold
+what to check for about ninety areas nothing else covers yet, and `docs/CHECKS.md` ("Python browser checks: state")
+says for each whether a check here covers it, whether it is a gap, and whether it is known to be stale. They are
+not deleted, since a port reads them, and not repaired blind, since a check that cannot be run cannot be trusted.
+The rule from now on: a change that alters a label or a selector updates the `tests/browser` check in the same
+commit. A step the app is known to fail stays in its check, named in the check's `KNOWN` list with the reason and
+counted apart, so a known fault neither hides nor fails the run.
+Rejected: installing Playwright for Python here (no dependency is added for a check); rewriting the Python checks
+for the browser version unseen; one large check (a failure would name nothing).

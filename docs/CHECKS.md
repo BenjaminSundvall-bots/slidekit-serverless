@@ -204,3 +204,184 @@ one, adds its line at the end.
 - (2026-12-23, checks that had no entry) `embed` live slide links: Insert → Another slide, live…, Show live, a pasted presentation id and Make it live, the viewer's window stepping, a thumbnail keeping the picture, the validator refusing a wrong `data-embed`. `prefkeys` every preference and key action the code reads is in `app/core/settings.defaults.jsonc` (plain Python). `tools` the editor's tool registry is consistent: no id twice, every id a surface lists is a tool, every tool shown somewhere, key actions with defaults and on one tool only; `--json` writes every tool as data. `beamer-in` the Beamer import (`app/convert/beamer_in.py`) on .tex files it writes itself, without a browser or TeX. `repo` also (2026-12-23) every version from 0.5.0 on begins its CHANGELOG section with a summary of at most 500 words and `### In detail`.
 - `flat` (2026-12-28; plain Python, no browser, about 5 s) slides directly in `slides/` and in a person's own folders, read by the Python side: three libraries (top-level slides only; only slides in "Course intro" and a folder inside it; both beside a topic as before), each valid for `format/validate.py`, listed by the model with its key, folder and topic (`""` at the top level), found by id, shown by a presentation, listed by `slide list`, `list --library`, `search` and `validate` without a "None", exported to one HTML file and to PowerPoint (`--no-browser`) with a slide's own picture; from Python a copy beside its original (at the top level too), a new slide in the folder named and refused without one, a move from `slides/` into a folder, and two top-level slides with one id repaired.
 - Out of date since 2026-12-28 (not run, not changed): five browser checks open the Python-served pages and name markup the browser version changed that day (flat slides, folders, where a slide is kept in the editor): `talkinfo` (`.ws-slide-path` in the status bar, now under the slide), `editor` (`.edit-name-id`, the "ID:" above the slide, gone), `ids` (the same id line), `library` and `selection` (the Slides tab's topic headings, Move to topic…, the old delete dialog: now a row of folders, Move to folder…, and a dialog that keeps the slides by default). They are expected to fail on those lines until they are rewritten for the new pages or moved to `tests/server/`.
+
+## Browser checks that run here (tests/browser)
+
+(2026-12-30) JavaScript, Playwright for Node and Chromium, against the hosted pages on `tests/server/static.mjs`: the
+tool as a browser runs it, the backend in the service worker. One command for everything that can run here:
+`node tests/browser/run.mjs --all` (the browser checks one after another, then `repo`, `format`, `flat` and
+`tests/server/*-check.mjs`; about 25 minutes: 1,379 steps in 16 browser checks in 24 minutes, the eight others in about a minute). `node tests/browser/run.mjs` is the browser checks alone, `… bar tile` the
+named ones, `--quick` five of them (`tile`, `bar`, `presenter`, `edit`, `newsync`: the library page, the viewer, the
+Presenter view, the editor and GitHub once each, under 4 minutes), `--plain` the ones without a browser. One check by
+hand: `node tests/browser/<name>-check.mjs [--shots <folder>]`; no screenshot is written without `--shots`. Each ends
+with `<name>: N of M passed[, K known faults][, F FAILED] in S s` and exits 1 on a failure. What they share is
+`tests/browser/lib.mjs` (the host on a free port of 8960–8989, Chromium, a new library through the first screen, the
+stand-in for GitHub with made-up keys, the three sizes: desktop 1300×800, tablet 820×1100, phone Pixel 7; console
+errors and answers of 400 or more are watched in every check, but 410 for a slide picture not drawn yet and what a
+check provokes on purpose). A step the app is known to fail is named in the check's `KNOWN` list with its reason and
+counted apart; a fault any check can meet by chance is in `lib.mjs`'s `APP_FAULTS`. Their libraries are
+`tests/browser/fixtures/` (`talk`: 15 slides, two presentations; `fit`: slides of three sizes) and the tool's own
+tutorial; `deck-build.mjs` writes `deck`'s. A change that alters a label or a selector updates the check here in the
+same commit (DECISIONS 2026-12-30).
+
+| check | steps | time | what it covers |
+|---|---|---|---|
+| `accounts` | 54 | 18 s | the first screen (one card: Continue with GitHub, Start on this device only, Use a key instead), signing in and choosing, a library opened from GitHub, a second account, repositories grouped by account, the accounts menu, a library whose account was removed, and a device from before accounts; against the stand-in. On a phone; `desktop` for that size. |
+| `areas` | 251 | 5 min 32 s | the layout's areas where they really are in every theme and layout and at three zooms, things dropped into them by mouse and by touch (phone and tablet), Manual and Auto, the order numbers, two columns, one undo. |
+| `backup` | 130 | 4 min 20 s | Back up to GitHub… from its three doors: the three steps, a wrong key, a key that reaches nothing, the chooser, a repository that has files, files that clash and choosing in Version history, a saved key, a second device, Sign in with GitHub, a sign-in that ended, Sign out. Desktop and phone (`desktop` or `phone` for one). |
+| `bar` | 64 | 57 s | the viewer's one bar: the same buttons at the same corner in Slides, Presenter view and Read; the mode switch at the same slide; the editor's Present (on this screen by default, the menu's Presenter view); the jump history (Back and Forward, Ctrl+←/→, by number, overview, link, Read's contents and search); Copy link and `#id` in every mode; the audience's window following; tablet and phone. |
+| `deck` | 425 | 2 min 16 s | a generated library (`deck-build.mjs`: 48 slides holding every kind of thing, five presentations, four themes, three slide sizes) opened from GitHub by a key, then every slide of every presentation in the editor and the viewer (every thing has a box, nothing runs over but the one meant to), Read once each, the contents list, links and cross references, the Slides tab, and nothing changed or waiting to be sent by looking. |
+| `edit` | 15 | 17 s | words typed on a slide: one click selects, a second edits; saved by itself, in the file with nothing else changed, after a reload, in the viewer, and as a version in the slide's history. |
+| `emoji` | 149 | 3 min 31 s | the emoji popup (typed ":", the list and its keys, where it stands at three sizes, the phone's keyboard) and a pasted address made a link (inline and as a box, undo). Desktop and Pixel 7. |
+| `export` | 15 | 10 s | a presentation exported to one HTML file and opened from the disk with the network cut: every slide, stepping, `#id`, Read with its contents and search, nothing fetched. |
+| `fit` | 51 | 53 s | a slide's own size: shown whole on another page in the viewer, Read, the audience's window, print, the slide's picture and the export; the editor's Slide size dialog (shown whole, adapt, resize) and its undo; a legacy slide; the page size of a presentation; three sizes. |
+| `newsync` | 24 | 12 s | a new library with the Back up to GitHub tick (the key, the repositories, New repository), what Add library says while it works, the work bar. On a phone. |
+| `outlines` | 41 | 60 s | Outlines, the one overlay over the slide: with the Layout panel, Shift+F9, areas and things outlined and named, light and dark, three sizes, never in the file. |
+| `presenter` | 25 | 58 s | the Presenter view: the bar's switch from Slides opens no audience window, its button opens and closes one and the view stays; the menu's Presenter view opens both; a still bottom row; the Teleprompter's box; Esc, the end of full screen and the key E do not end a presentation, the bar's Edit does, at the slide shown. |
+| `qr` | 71 | 1 min 47 s | Insert → QR code…: the form and what it refuses, the code read back (short, long, non-ASCII, mailto), caption, colour, resize, duplicate, copy and paste, the saved file, the viewer, the slide's picture, dark, and a phone. |
+| `rename` | 8 | 3 s | a library renamed from its tab's menu on a phone: the tab and the library say the new name, the folder keeps its own. |
+| `tile` | 41 | 1 min 28 s | the one slide tile on the Slides tab, a presentation's slides, the editor's list, the reuse dialog and the overviews: the marks in their corners (number, hidden, shown whole, comments, used in N), select, menu, open; a linked slide shown on hover and by touch. |
+| `undo` | 15 | 35 s | Ctrl+Z and Ctrl+Y over two changes (words typed, a thing deleted): newest first, back in order, the file following each step, nothing at either end, Edit → Undo and Redo, a new change dropping what could be redone. |
+
+`qr` reads the codes back with `tests/browser/qr-decode.mjs`, a reader written apart from the app's writer (no error
+correction: a clean drawing needs none). Longer than three minutes: `areas`, `backup` (both sizes), `emoji`.
+
+## Python browser checks: state
+
+(2026-12-30) The 118 `tests/*-check.py` that need Playwright for Python cannot run where the tool is developed now
+(no Python Playwright), and they open the Python-served pages. They are kept, not maintained (DECISIONS 2026-12-30).
+Read, not run. "in tests/browser": covered (wholly or mostly), partly (the check named walks some of it), or a gap
+with its rank, 1 the most valuable to port next. "stale": "today" names strings the check uses that left `app/` in
+the commits of 2026-12-30 (found by comparing the app before and after: the viewer's one bar `.pv-count`, `.vw-mode`,
+the slide tile `.reuse-pic`, `.ws-times`, the words); "listed today, no string found gone" is a check the day's work
+named as broken by a changed behaviour (Present opens the slides on this screen, the first screen, fewer words) where
+no selector or label of it was found gone, so it is unverified; "earlier" is stale since the date given.
+In all: 8 covered, 36 partly, 74 gaps; 56 known or named stale (24 with strings found gone today, 24 named today and unverified, 8 only from earlier).
+
+| check | what it covers | in tests/browser | stale |
+|---|---|---|---|
+| `audience` | the audience window and its toggle, which window to share | covered: `presenter`, `bar` | today: `.pv-share`, `Audience: closed`, `Audience: open` |
+| `browser` | whole talks drawn, every example | covered: `deck` | listed today, no string found gone |
+| `firstrun` | the first visit | covered: `accounts`, `newsync` | earlier: the first screen is one card (2026-12-30) |
+| `layout-areas` | typing, dragging and dropping inside layout areas | covered: `areas` |  |
+| `link` | links to one slide by id | covered: `bar`, `export` | today: `pv-count`, `vw-mode` |
+| `overlay` | Outlines | covered: `outlines` |  |
+| `sizes` | a presentation's slide size | covered: `fit`, `deck` | today: `pv-count` |
+| `study-shell` | the shared bar and switch, S between the modes | covered: `bar` | today: `.vw-modes`, `pv-count`, `vw-mode` |
+| `areas` | line up with the layout, smart guides, Area on the floating toolbar | partly: `areas` |  |
+| `autosave` | saving by itself, Automatic/Manual, the save status | partly: `edit` |  |
+| `chart` | charts drawn from their numbers | partly: `deck` |  |
+| `code` | code highlighting | partly: `deck` | earlier: `.hljs-ln-line` |
+| `columns` | two columns with several things each | partly: `areas` |  |
+| `custom-layouts` | layouts of one's own drawn alike everywhere | partly: `deck` |  |
+| `editor` | slide editing: select, type, move, resize, delete, save, undo | partly: `edit`, `undo` | today: `Named after its heading. Type to give it a name of its own.` |
+| `embed` | live slide links | partly: `tile`, `deck` | listed today, no string found gone |
+| `esc` | Esc one layer at a time, from deep states | partly: `presenter` |  |
+| `export` | the HTML export and PDF | partly: `export`, `fit` | today: `pv-count`, `vw-mode` |
+| `filmthumbs` | an export's filmstrip pictures from disk | partly: `export` | listed today, no string found gone |
+| `history` | the History panel and syncing | partly: `backup`, `newsync`, `accounts` |  |
+| `ids` | slide ids, duplicates, missing slides, Move/Rename | partly: `deck` | earlier: the id line above the slide (2026-12-28) |
+| `inserts` | every insertable thing, inserted and placed | partly: `qr`, `emoji` |  |
+| `layouts` | the six built-in layouts, a new slide in each | partly: `areas`, `deck` | listed today, no string found gone |
+| `libraries` | several libraries, copying between them | partly: `accounts` | listed today, no string found gone |
+| `library` | the library page: lists, search, sort, new, delete, rename | partly: `tile`, `rename` | listed today, no string found gone; earlier: topic headings, `.sort-by`, `.topic-name` (2026-12-28, 12-29) |
+| `menus` | Present ▾ and Export from the editor bar | partly: `bar` |  |
+| `newcomer` | a newcomer's first steps | partly: `accounts` | earlier: the first screen, the library page (2026-12-29, 12-30) |
+| `older` | Go back further… into a slide's versions | partly: `undo` | listed today, no string found gone |
+| `overview` | the overview as a slide sorter | partly: `bar` | today: `pv-count` |
+| `pictures` | slide pictures: none asked where none can be drawn | partly: `tile` | today: `reuse-pic`, `reuse-pic-text`, `thumb-words` |
+| `pointer` | moving, resizing, drawing with real pointer events | partly: `areas` | listed today, no string found gone |
+| `reading` | Read: the handout, which files each page loads | partly: `bar`, `export` | listed today, no string found gone |
+| `references` | BibTeX, citations, the References slide | partly: `deck` |  |
+| `responsive` | every page at every size | partly: `bar`, `accounts`, `backup`, `outlines` | today: `pv-count`, `vw-mode` |
+| `reuse` | Reuse slides: search, keys, preview | partly: `tile` | today: `reuse-name`, `reuse-pic` |
+| `selection` | the library page's selection, as a file manager | partly: `tile` | earlier: `.del-slide`, `.del-where`, Move to topic… (2026-12-28) |
+| `shapes` | every shape kind | partly: `deck` |  |
+| `smartpaste` | smart paste with the real clipboard | partly: `emoji` |  |
+| `teleprompter` | the Teleprompter | partly: `presenter` | today: `pv-count` |
+| `thumbs` | each slide's own picture | partly: `tile` |  |
+| `typing` | typing in lists and boxes as PowerPoint | partly: `edit`, `emoji` | listed today, no string found gone |
+| `uses` | the "Used in N" panel | partly: `tile` | listed today, no string found gone |
+| `viewer` | the one viewer: export, notes, Present from file:// | partly: `bar`, `export` | today: `pv-count`, `vw-mode` |
+| `workspace` | the editor page: outline, drag to reorder, delete, presenter | partly: `bar`, `presenter`, `tile` | today: `pv-count`, `reuse-actions`, `ws-side` |
+| `draw` | shapes, lines, tables drawn by hand, the Insert menu | gap (1) |  |
+| `familiar` | PowerPoint-like keys, clipboard, find, New slide | gap (1) | today: `pv-count` |
+| `menubar` | the menu bar, zoom, the rail | gap (1) |  |
+| `prefs` | Preferences: schemes, keys, what a page keeps | gap (1) |  |
+| `sandbox` | what a slide must not run | gap (1) | today: `/></svg>',` |
+| `tables` | a table's cells: ranges, merge, keys, resize | gap (1) | listed today, no string found gone |
+| `toolbar` | the context row for every kind of thing | gap (1) |  |
+| `blank` | black and white screens while presenting | gap (2) | today: `pv-count` |
+| `builds` | the build order, the Builds panel | gap (2) |  |
+| `carousel` | Read's swiping, the sticky slide | gap (2) |  |
+| `comments` | comments on elements, resolve, reopen | gap (2) |  |
+| `contextmenu` | the right-click menus on a slide | gap (2) | listed today, no string found gone |
+| `deselect` | a click outside the selection | gap (2) |  |
+| `events` | a slide's events (triggers and actions) | gap (2) | today: `pv-count` |
+| `find` | Find next and Replace | gap (2) |  |
+| `group` | grouping | gap (2) |  |
+| `headers` | Header and Footer edges, hidden per slide | gap (2) | earlier: `.ft-edge-header`, `.ft-edge-footer` |
+| `layers` | each thing one layer; the Layers panel | gap (2) |  |
+| `layout-editor` | the layout editor | gap (2) | listed today, no string found gone |
+| `layout-picker` | choosing a layout or theme in the panel | gap (2) | listed today, no string found gone |
+| `library-tabs` | the library page's tabs alike | gap (2) | earlier: the page as a file manager (2026-12-29) |
+| `looks` | themes and layouts chosen and edited | gap (2) |  |
+| `maths` | maths edited in place | gap (2) |  |
+| `naming` | a slide's folder is its id, its name its own | gap (2) |  |
+| `notes-panel` | the editor's speaker-notes panel, cues | gap (2) | listed today, no string found gone |
+| `paste` | pasting and Ctrl+D keeping the mode | gap (2) |  |
+| `pen` | the Pen while presenting, undo and redo | gap (2) | today: `Has marks from this run`, `pv-count` |
+| `split` | the Code view | gap (2) |  |
+| `stack` | text boxes and stacks: Fit, Fill, Fixed | gap (2) |  |
+| `styles` | text styles | gap (2) | listed today, no string found gone |
+| `text` | how text looks; the row's text tools | gap (2) |  |
+| `tools` | the tool registry is consistent | gap (2) |  |
+| `annotations` | marks drawn with comments | gap (3) |  |
+| `audio` | sounds on slides, played in the editor and presenting | gap (3) | today: `pv-count` |
+| `box` | a text box's fill, border, corners, padding | gap (3) |  |
+| `cascade` | the four levels of formatting | gap (3) |  |
+| `coach` | coach marks and the keys help on every page | gap (3) | listed today, no string found gone |
+| `colour` | the one colour picker | gap (3) |  |
+| `customize` | Customize toolbars… | gap (3) | today: `Present with presenter view` |
+| `edge` | the slide's edge over what sticks out | gap (3) |  |
+| `filmstrip` | the Presenter view's filmstrip | gap (3) | today: `pv-chapter`, `pv-count` |
+| `fonts` | a library's own fonts, fonts of imports and exports | gap (3) | listed today, no string found gone |
+| `handout-contrast` | AA contrast of Read's surfaces | gap (3) |  |
+| `inline` | formats on top of a colour | gap (3) |  |
+| `insertline` | the slide list's insertion line | gap (3) | listed today, no string found gone |
+| `manydrag` | several things dragged together | gap (3) |  |
+| `measure` | guides and distances while placing by hand | gap (3) |  |
+| `memory` | the editor keeps no nodes or listeners | gap (3) |  |
+| `modes` | the theme editor | gap (3) |  |
+| `overview-search` | typing in the Presenter view's overview | gap (3) | today: `pv-count` |
+| `preflight` | the checklist before a talk | gap (3) | listed today, no string found gone |
+| `print` | Ctrl+P and Print… | gap (3) |  |
+| `quickinsert` | the insert popup (/) | gap (3) |  |
+| `retheme` | a change of theme drawn in place | gap (3) |  |
+| `review` | the review's text fixes in the editor | gap (3) |  |
+| `run` | shown and hidden for one run | gap (3) | today: `pv-count` |
+| `sectionend` | sections with a chosen end | gap (3) |  |
+| `startup` | the editor page's first frames | gap (3) |  |
+| `talkinfo` | rename and slide info | gap (3) | listed today, no string found gone; earlier: `.ws-slide-path`, `.ws-rename-file` (2026-12-28) |
+| `wrappers` | format 2.0's wrappers | gap (3) |  |
+| `chat` | the Chat panel (not in the browser version) | gap (4) | earlier: `.chat-mode-direct` |
+| `codedrag` | the Code view while dragging | gap (4) |  |
+| `convert-page` | PowerPoint export with measured places (Python converter) | gap (4) | today: `These files it uses did not come with it:`, `s usual theme instead of the file` |
+| `direction` | a text box's direction and columns | gap (4) |  |
+| `fonts-get` | fonts fetched when asked | gap (4) |  |
+| `import-draw` | an imported PowerPoint file drawn in place | gap (4) |  |
+| `linked-export` | linked areas through the exports | gap (4) |  |
+| `matching` | Select matching | gap (4) |  |
+| `maths-popup` | the small TeX popups | gap (4) |  |
+| `painter` | the format painter | gap (4) |  |
+| `tidy` | Tidy up and dragging the gap | gap (4) |  |
+| `uiscale` | the interface size on menus and panels | gap (4) | listed today, no string found gone; earlier: `.view-wrap` |
+| `usetheme` | Use the presentation's theme | gap (4) | listed today, no string found gone |
+| `valign` | Align text vertically | gap (4) |  |
+
+Of the checks without a browser, `pptx` and `roundtrip` were also named stale today; nothing they name was found gone
+from `app/`. Ported from the gaps on 2026-12-30: typing on a slide and saving (`edit`), undo and redo (`undo`), the
+export opened from the disk (`export`). The most valuable gaps left, in order: `tables`, `toolbar`, `draw` and
+`inserts` (every kind of thing inserted and changed), `familiar` (the keys, the clipboard), `menubar`, `prefs`,
+`sandbox`, then the rest of `editor`, `pointer`, `typing`, `workspace` (reordering and deleting in the outline),
+`library` (search, sort, delete), `reuse`, `reading` and `esc`.

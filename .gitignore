@@ -22,3 +22,6 @@ __pycache__/
 .claude/settings.local.json
 # uv build writes the package here.
 /dist/
+
+# What the browser checks write when asked (run.mjs: each check's output; --shots without a folder).
+tests/browser/out/

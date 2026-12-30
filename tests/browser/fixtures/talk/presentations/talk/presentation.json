@@ -1,0 +1,63 @@
+{
+  "id": "bar-talk",
+  "title": "Bar talk",
+  "transition": "none",
+  "outline": [
+    {
+      "slide": "calm-opening"
+    },
+    {
+      "slide": "brisk-agenda"
+    },
+    {
+      "slide": "keen-pointer"
+    },
+    {
+      "section": "Method",
+      "items": [
+        {
+          "slide": "neat-method"
+        },
+        {
+          "slide": "wide-data"
+        },
+        {
+          "slide": "bold-model",
+          "hidden": true
+        },
+        {
+          "slide": "long-training"
+        },
+        {
+          "slide": "fine-tuning"
+        },
+        {
+          "slide": "firm-checks"
+        },
+        {
+          "slide": "tall-poster"
+        }
+      ]
+    },
+    {
+      "section": "Findings",
+      "items": [
+        {
+          "slide": "low-baselines"
+        },
+        {
+          "slide": "good-results"
+        },
+        {
+          "slide": "open-discussion"
+        },
+        {
+          "slide": "hard-limits"
+        }
+      ]
+    },
+    {
+      "slide": "warm-thanks"
+    }
+  ]
+}

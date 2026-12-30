@@ -1,0 +1,9 @@
+{
+  "id": "old-tall-deck",
+  "title": "Old tall",
+  "size": "1080x1350",
+  "transition": "none",
+  "outline": [
+    {"slide": "old-pine"}
+  ]
+}

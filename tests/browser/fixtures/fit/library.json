@@ -1,0 +1,15 @@
+{
+  "formatVersion": "2.0",
+  "merge_minutes": 10,
+  "media": {
+    "max_mb": 10,
+    "patterns": [
+      "*.mp4",
+      "*.mov",
+      "*.m4v",
+      "*.webm",
+      "*.mkv",
+      "*.avi"
+    ]
+  }
+}

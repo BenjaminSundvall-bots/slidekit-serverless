@@ -1,0 +1,13 @@
+{
+  "id": "other-talk",
+  "title": "Other talk",
+  "transition": "none",
+  "outline": [
+    {
+      "slide": "calm-opening"
+    },
+    {
+      "slide": "good-results"
+    }
+  ]
+}

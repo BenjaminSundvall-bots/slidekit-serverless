@@ -1,0 +1,10 @@
+{
+  "id": "tall-deck",
+  "title": "Tall",
+  "size": "1080x1350",
+  "transition": "none",
+  "outline": [
+    {"slide": "mixed-kite"},
+    {"slide": "old-pine"}
+  ]
+}
