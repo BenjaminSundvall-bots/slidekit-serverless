@@ -4287,3 +4287,11 @@ server had answered, and an unanswered list read as an empty one; now the page s
 only after the answer. The page's own drawer of pictures (core/slide-pictures.js) drew one at a time and waited
 for an idle moment before each; it now draws up to three at once and does not wait before the first three. Measured
 here with a five-presentation library: 3.3 s to 2.4 s for all five.
+
+## 2026-12-30: The bar's switch to Presenter opens no audience window
+
+Benjamin: "When switching to presenter view from read or fullscreen I don't want the audience window to open
+automatically. It should only open when pressing the audience view button". In the editor the switch opened one;
+now it opens none, and the Presenter view's Audience window button opens and closes it. The notice "No window shows
+this to the audience yet" is gone everywhere: the unlit button says it. Kept: the editor's menu entry "Presenter
+view" (and Shift+F5) still opens both at once, as the two-screen start.

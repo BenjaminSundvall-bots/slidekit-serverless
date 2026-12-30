@@ -1398,15 +1398,7 @@ window.SlidePresent = { start() {
   // Is a window showing the talk already? If none answers, this page offers to open one.
   pipe.say("who");
   windowState();
-  setTimeout(() => {
-    if (state.attached || state.ended) return;
-    // Presenting without an audience's window (rehearsing, one screen) was chosen on this computer: nothing is offered.
-    if (core.pref("presenter.audience_window", true) === false) return;
-    const without = button("Present without an audience window", "For rehearsing, or one screen",
-      () => { say.hidden = true; viewer.setPrefs({ "presenter.audience_window": false }); view.focus(); });
-    told(embedded ? "Waiting for the window that shows the presentation…" : "No window shows this to the audience yet.",
-      [button("Open the audience's window", "Move it to the projector and press F in it", () => toggleWindow(true), "pv-main"), without]);
-  }, embedded ? 2500 : 500);
+  // (No window yet is not said: the Audience window button is unlit, and it opens one. 2026-12-30)
   viewer.title().then((title) => { top.setTitle(title); name = title; document.title = "Presenter View: " + title; windowState(); }, () => { /* the name stands */ });
 
   // For tests/workspace-check.py.

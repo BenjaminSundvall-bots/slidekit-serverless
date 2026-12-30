@@ -565,9 +565,11 @@
     again();
   }
   // `again`: {at: the slide's place among all slides, clock: the seconds already run}, from Resume.
-  function presentNow(fromStart, again) {
+  // `quiet`: no audience window is opened (the bar's switch from Slides or Read: Benjamin, 2026-12-30, "It should only
+  // open when pressing the audience view button"); the Presenter view's own button opens one.
+  function presentNow(fromStart, again, quiet) {
     if (lone) { api.toast("Open a presentation that shows this slide to present."); return; }
-    if (speaking) { try { speaking.win.focus(); } catch (error) { /* it is gone; the watch below ends the presentation */ } return; }
+    if (speaking) { try { if (speaking.win) speaking.win.focus(); } catch (error) { /* it is gone; the watch below ends the presentation */ } return; }
     const shown = deck.slides.map((s, i) => i).filter((i) => !deck.slides[i].hidden);
     if (!shown.length) { api.toast("Every slide is hidden: nothing to present.", true); return; }
     const from = again ? Math.max(0, shown.filter((i) => i <= again.at).length - 1) : fromStart ? 0 : Math.max(0, shown.findIndex((i) => i >= view.here()));
@@ -575,15 +577,15 @@
     const more = again ? `&clock=${again.clock}` + (shown.includes(again.at) || !deck.slides[again.at] ? "" : "&slide=" + encodeURIComponent(deck.slides[again.at].file)) : "";
     // Opened in the same instant as the click or key, or the browser takes it for an unasked-for pop-up.
     // It starts empty; its address is set once what is on screen is saved.
-    const win = window.open("", "slide-deck-audience", "popup,width=1280,height=760");
-    if (!win) {
+    const win = quiet ? null : window.open("", "slide-deck-audience", "popup,width=1280,height=760");
+    if (!win && !quiet) {
       api.toast("The browser blocked the presentation window. Allow pop-ups for this page, then press Present again.", true);
       return;
     }
     const frame = el("iframe", { className: "edit-ui ws-ui ws-presenter", title: "Presenter view" });
     // Told apart in a meeting app's share list: this window is the presenter view's now, the other the audience's.
     const name = document.title;
-    try { win.document.title = "Audience View: " + name; } catch (error) { /* its page sets it */ }
+    try { if (win) win.document.title = "Audience View: " + name; } catch (error) { /* its page sets it */ }
     dropReady();
     document.title = "Presenter View: " + name;
     const pipe = core.channel(deck.name);
@@ -596,7 +598,7 @@
       clearInterval(speaking.watch);
       pipe.close();
       speaking = null;
-      try { win.close(); } catch (error) { /* already closed */ }
+      try { if (win) win.close(); } catch (error) { /* already closed */ }
       frame.remove();
       document.documentElement.classList.remove("presenting");
       document.title = document.title.replace(/^Presenter View: /, "");
@@ -613,14 +615,14 @@
       // says "end" if the next one it opens is closed by hand.
       else if (data.kind === "close") clearInterval(speaking.watch);
     });
-    speaking = { win, frame, at: again ? again.at : shown[from], end, gone: false, watch: setInterval(() => { if (win.closed && speaking.gone) end(); else speaking.gone = win.closed; }, 500) }; // (seen closed twice: the button's "close" has come by then)
+    speaking = { win, frame, at: again ? again.at : shown[from], end, gone: false, watch: win ? setInterval(() => { if (win.closed && speaking.gone) end(); else speaking.gone = win.closed; }, 500) : 0 }; // (seen closed twice: the button's "close" has come by then)
     frame.addEventListener("load", () => { try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ } });
     saveFirst().then((saved) => {
       if (!speaking || speaking.win !== win) return;
       if (!saved) { end(-1); return; } // Cancel, or a save that failed (it said so): the editor stays where it is
       // (&pic: the window's own page shows the slide's picture, with this margin, until it has drawn the slide: viewer.js.
       // An empty window is replaced by its page within a frame or two, too soon for a picture put into it here.)
-      win.location.replace(core.urls.audience(deck.name, from).replace("?audience", "?audience&pic=" + margin()));
+      if (win) win.location.replace(core.urls.audience(deck.name, from).replace("?audience", "?audience&pic=" + margin()));
       frame.src = core.urls.presenter(deck.name, from, true, more);
       document.body.append(frame);
       document.documentElement.classList.add("presenting");
@@ -679,7 +681,7 @@
       if (at >= 0) view.go(at);
       ui.list.focus();
       const clock = Math.floor((Date.now() - began) / 1000);
-      if (to !== undefined) { presentNow(false, { at, clock }); return; }
+      if (to !== undefined) { presentNow(false, { at, clock }, true); return; }
       if (at >= 0) ended(shown.indexOf(at) + 1, clock, () => singleNow(false, false, { at, clock }));
       keptReady(fromStart);
     };
