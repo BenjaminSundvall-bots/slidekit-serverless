@@ -4278,3 +4278,12 @@ on show. Rejected: Esc a second time to leave (two presses in a row are one slip
 
 Benjamin: "e should not go back to editor". The E key is gone from every way a presentation is shown; the bar's Edit
 button stays. A letter pressed by mistake must not leave a presentation.
+
+## 2026-12-30: Nothing is called empty before the list is known; three pictures at once
+
+Benjamin: after adding the first library "it takes a few seconds for the 'this library is empty' message to
+disappear", and the presentations' pictures took about ten seconds. The library page drew its list once before the
+server had answered, and an unanswered list read as an empty one; now the page says a library has no presentations
+only after the answer. The page's own drawer of pictures (core/slide-pictures.js) drew one at a time and waited
+for an idle moment before each; it now draws up to three at once and does not wait before the first three. Measured
+here with a five-presentation library: 3.3 s to 2.4 s for all five.

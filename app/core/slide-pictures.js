@@ -256,12 +256,15 @@ window.SlidePictures = (function () {
     return !!png && sent.ok;
   }
 
-  async function run() {
-    if (running) return;
-    running = true;
+  // Up to LANES at once: most of a picture's time is waiting for its slide's files, not drawing. (One at a time, a
+  // new library's five pictures took about ten seconds on Benjamin's computer, 2026-12-30.)
+  const LANES = 3;
+  let lanes = 0;
+  async function lane() {
     try {
       while (waiting.length) {
-        await rest();
+        // (the first of a run is not waited for: the page is asking for it now; the rest wait for a quiet moment)
+        if (stats.drawn + stats.failed >= LANES) await rest();
         // Those whose pictures have left the page are dropped; one in view goes first.
         waiting = waiting.filter((job) => job.images.some((image) => image.isConnected) || (jobs.delete(job.what), job.tell(false), false));
         if (!waiting.length) break;
@@ -272,8 +275,9 @@ window.SlidePictures = (function () {
         jobs.delete(job.what);
         job.tell(made);
       }
-    } finally { running = false; }
+    } finally { lanes -= 1; }
   }
+  function run() { while (lanes < Math.min(LANES, waiting.length)) { lanes += 1; lane(); } }
 
   // What a picture's address names, as the backend is asked for it: a talk's slide n, or a slide's own.
   function named(src) {

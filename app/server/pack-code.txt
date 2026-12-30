@@ -8985,12 +8985,15 @@ window.SlidePictures = (function () {
     return !!png && sent.ok;
   }
 
-  async function run() {
-    if (running) return;
-    running = true;
+  // Up to LANES at once: most of a picture's time is waiting for its slide's files, not drawing. (One at a time, a
+  // new library's five pictures took about ten seconds on Benjamin's computer, 2026-12-30.)
+  const LANES = 3;
+  let lanes = 0;
+  async function lane() {
     try {
       while (waiting.length) {
-        await rest();
+        // (the first of a run is not waited for: the page is asking for it now; the rest wait for a quiet moment)
+        if (stats.drawn + stats.failed >= LANES) await rest();
         // Those whose pictures have left the page are dropped; one in view goes first.
         waiting = waiting.filter((job) => job.images.some((image) => image.isConnected) || (jobs.delete(job.what), job.tell(false), false));
         if (!waiting.length) break;
@@ -9001,8 +9004,9 @@ window.SlidePictures = (function () {
         jobs.delete(job.what);
         job.tell(made);
       }
-    } finally { running = false; }
+    } finally { lanes -= 1; }
   }
+  function run() { while (lanes < Math.min(LANES, waiting.length)) { lanes += 1; lane(); } }
 
   // What a picture's address names, as the backend is asked for it: a talk's slide n, or a slide's own.
   function named(src) {
@@ -42696,7 +42700,7 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
     await core.load("/library/looks.js");
   })());
   let library = null;  // what /api/library said: every slide of the library
-  let talks = [];
+  let talks = [], answered = false;  // (answered: the server has said what the library holds; before that nothing is called empty)
   let pictures = true; // false when the server says it cannot draw pictures of slides
   let open = null;     // the name of the talk whose slides are shown
   const details = {};  // name -> what /api/talk said about it
@@ -43360,6 +43364,7 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
     const words = scoped ? wordsOf() : [];
     const hidden = talks.filter((t) => t.archived).length;
     const total = talks.reduce((sum, t) => sum + t.slides, 0);
+    if (!talks.length && !answered) { talksEl.replaceChildren(); document.body.classList.remove("no-talks"); return; }
     if (!talks.length) {
       toolLine(null, null, "");
       activeLine();
@@ -44226,6 +44231,7 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
         try { core.local.set("library:seen:" + answer.library.path, answer); } catch (error) { /* too large to keep: only this visit remembers it */ }
       }
       talks = answer.presentations;
+      answered = true;
       pictures = answer.pictures !== false;
       core.pictures.told(answer.pictures, answer.pictures_by); // (null while the server is still finding out; by "page": this page draws them)
       notices(answer.notices);

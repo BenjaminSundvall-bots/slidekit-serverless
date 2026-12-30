@@ -49,7 +49,7 @@
     await core.load("/library/looks.js");
   })());
   let library = null;  // what /api/library said: every slide of the library
-  let talks = [];
+  let talks = [], answered = false;  // (answered: the server has said what the library holds; before that nothing is called empty)
   let pictures = true; // false when the server says it cannot draw pictures of slides
   let open = null;     // the name of the talk whose slides are shown
   const details = {};  // name -> what /api/talk said about it
@@ -713,6 +713,7 @@
     const words = scoped ? wordsOf() : [];
     const hidden = talks.filter((t) => t.archived).length;
     const total = talks.reduce((sum, t) => sum + t.slides, 0);
+    if (!talks.length && !answered) { talksEl.replaceChildren(); document.body.classList.remove("no-talks"); return; }
     if (!talks.length) {
       toolLine(null, null, "");
       activeLine();
@@ -1579,6 +1580,7 @@
         try { core.local.set("library:seen:" + answer.library.path, answer); } catch (error) { /* too large to keep: only this visit remembers it */ }
       }
       talks = answer.presentations;
+      answered = true;
       pictures = answer.pictures !== false;
       core.pictures.told(answer.pictures, answer.pictures_by); // (null while the server is still finding out; by "page": this page draws them)
       notices(answer.notices);
