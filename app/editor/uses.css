@@ -20,6 +20,12 @@
 .us-note { margin: 2px 0 4px; color: var(--menu-note); font-size: var(--menu-note-size); line-height: 1.35; }
 .us-copy { display: grid; gap: 3px; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); margin-top: 4px; }
 .us-copy-name { font-size: var(--ui-size-label); overflow-wrap: anywhere; }
-.us-copy-name span, .us-copy-uses { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.us-copy-uses { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+/* A place and a copy are shown by the one slide tile (core/tile.css), small. */
+.us-pop button.us-row { flex: none; height: auto; }
+.us-row > .slide-tile { flex: none; width: 108px; }
+.us-copy { grid-template-columns: 120px 1fr; align-items: start; column-gap: var(--ui-space-2); }
+.us-copy > .slide-tile { grid-row: 1 / span 3; margin: -6px 0 -6px -6px; }
+.us-copy > :not(.slide-tile) { grid-column: 2; }
 .us-pop button.us-instead { justify-self: start; padding: var(--menu-button-pad); font: inherit; font-size: var(--ui-size-label); cursor: pointer;
   color: var(--ui-text); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); }

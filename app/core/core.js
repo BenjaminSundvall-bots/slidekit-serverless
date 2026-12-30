@@ -128,6 +128,18 @@
     image.src = src;
     return image;
   }
+  // How many open comments each of these slides has, for the tiles' marks: { slide: n }, asked once per slide and page.
+  const commentsKnown = new Map();
+  async function openComments(slides) {
+    const fresh = [...new Set(slides)].filter((s) => s && !commentsKnown.has(s)).slice(0, 300);
+    for (let i = 0; i < fresh.length; i += 100) {
+      const part = fresh.slice(i, i + 100);
+      const got = await fetch("/api/comments?slides=" + part.map(q).join(","), { cache: "no-store" }).then((r) => (r.ok ? r.json() : {}), () => ({}));
+      for (const s of part) commentsKnown.set(s, (got.open || {})[s] || 0);
+    }
+    return Object.fromEntries(slides.filter((s) => commentsKnown.get(s)).map((s) => [s, commentsKnown.get(s)]));
+  }
+  openComments.told = (slide, n) => commentsKnown.set(slide, n); // (the editor, when a slide's comments change)
   // known(): true, false, or null while not known; told(v, by): what /api/presentations already said.
   const pictures = { possible: picturesPossible, known: () => canDraw, told: (v, by) => { if (typeof v === "boolean") canDraw = v; byPage = by === "page"; }, load: loadPicture };
 
@@ -888,7 +900,7 @@
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, morePages, shapeOf, sizeShape, sizeSaid, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { slideTile: window.SlideTile || null, openComments, product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, morePages, shapeOf, sizeShape, sizeSaid, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,

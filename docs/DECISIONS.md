@@ -4231,3 +4231,36 @@ card does it. A pass over the tool's older texts follows.
 - Not done, known: the manual's pictures and its longer quotations of old texts were not redrawn; the Python checks
   that expect old words are listed in the report of this work, not changed.
 - Who: Benjamin asked; built by Claude, 2026-12-30.
+
+## 2026-12-30: one slide tile, and a link's slide on hover
+
+- Decision: a slide shown small is one component, `SlideTile(o)` in `app/core/tile.js` with `app/core/tile.css`
+  (`SlideCore.slideTile`): picture, title under it where there is room, the whole title (and the folder, in the
+  library's places) as the native tooltip. The corners are fixed: top left free; top right the place's own buttons, on
+  hover or focus and always by touch; bottom left the number, then hidden, shown whole, runs over; bottom right the
+  counts (open comments, presentations that show it). States: selected and current (ring and tint), dragged, disabled,
+  missing ("Missing" and the id).
+- The number is bottom left, not top left: a slide's own title is top left, and the tile's number covered it at the
+  list's size. The slide's own page number is at the bottom, where covering costs nothing.
+- Built with the tile: the library's Slides tab and a presentation's slides, the reuse dialog, the "used in" list
+  and its likely copies, the editor's slide list (the number column is gone; the picture is 172 px wide), the editor's
+  link card, the hover popup. Given the tile's look by their own classes: the presenter view's filmstrip and the
+  overview's number (both also run in an exported file, which has no `tile.js`), the editor's first-paint frame.
+  Untouched: the phone editor's strip, the delete dialog, Read's search results, History.
+- A link to another slide shows that slide as a tile after 350 ms of hover or keyboard focus, in a popup that never
+  takes focus and goes on leave, Esc, a press or a scroll; a click still jumps. Where: Read, the presenter view, Slides
+  while not in full screen; in the editor the tile stands in the link's own card (with Go to slide, Edit, Remove). Not in
+  the audience's window (the audience would see it), not in full screen (the same), not by touch (no hover), not in an
+  exported file (it carries no `tile.js`, and the export stays byte-identical to Python's). The picture is a copy of the
+  slide already in the page: nothing is fetched, no hidden viewer, no slide code runs. A link to a slide that is not in
+  the presentation says Missing. The bar's Back and Forward show their slide the same way.
+- Rejected: a tile per place sharing only a stylesheet (the marks drifted apart before); a hidden frame for the popup's
+  picture (it could run code and play sound); the number top left (covers titles).
+- Presenter view, four faults Benjamin saw: (1) switching to Presenter inside the editor's on-this-screen box left the
+  presenter page inside a full-screen box, and opening the audience's window ended full screen, which the editor read
+  as "leave": the editor now hands that switch to its own embedded presenter view; (2) the audience's window is one
+  toggle button, no menu: a click opens it, a click again closes it; (3) nothing in the bottom row changes width with
+  the slide: the chapter's name (it is in the top bar) and the "130 wpm" beside Teleprompter are gone from the row;
+  (4) the teleprompter's panel had the fully round radius and was drawn as an ellipse: it has the dialog radius.
+- Not done, known: Python browser checks that name the old cards' classes are listed in the report, not changed.
+- Who: Benjamin asked; built by Claude, 2026-12-30.

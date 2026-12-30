@@ -551,8 +551,11 @@
       b.addEventListener("click", (event) => { event.stopPropagation(); run(); });
       return b;
     };
-    card.append(where,
-      button("Open link", "Open it in a new tab", () => { hideCard(); window.open(a.href, "_blank", "noopener"); }),
+    // A link to another slide of this presentation: that slide's tile (core/tile.js), and Go to in place of Open link.
+    const deck = window.SlideDeck, to = deck && deck.linkTile ? deck.linkTile(a) : null;
+    if (to) { card.classList.add("tx-link-slide"); card.append(window.SlideTile({ ...to, caption: true, lazy: false })); }
+    card.append(...(to ? (to.missing ? [] : [button("Go to slide", "", () => { hideCard(); deck.go(to.n - 1); })])
+      : [where, button("Open link", "Open it in a new tab", () => { hideCard(); window.open(a.href, "_blank", "noopener"); })]),
       button("Edit", "Change the link's address", () => {
         hideCard();
         window.SlideAsk.text("Edit the link", href, "Address (empty removes the link)").then((now) => {

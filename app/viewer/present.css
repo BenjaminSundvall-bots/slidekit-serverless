@@ -141,7 +141,7 @@ button.pv-size { padding: 1px var(--ui-space-2); font-size: var(--ui-size-captio
    smaller. In the pages' colours, so it follows every scheme, dark and light. */
 .pv-band {
   position: relative; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box;
-  background: var(--ui-bar); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-top: 0; border-radius: 0 0 var(--ui-round) var(--ui-round);
+  background: var(--ui-bar); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-top: 0; border-radius: 0 0 var(--ui-radius-dialog) var(--ui-radius-dialog);
   box-shadow: 0 10px 30px var(--ui-shadow); padding: var(--ui-space-1) 28px 0;
 }
 .pv-band .pv-notes-head { position: relative; z-index: 2; opacity: 0.5; transition: opacity 0.2s; cursor: grab; }
@@ -188,8 +188,6 @@ button.pv-size { padding: 1px var(--ui-space-2); font-size: var(--ui-size-captio
 .tp-cue-word { position: absolute; z-index: 1; left: 0; top: 0; height: 2px; border-radius: var(--ui-radius-small); pointer-events: none;
   background: color-mix(in srgb, var(--ui-text) 30%, transparent); transition: transform 0.18s ease-out, width 0.18s ease-out; }
 @media (prefers-reduced-motion: reduce) { .tp-cue-word { transition: none; } }
-.tp-pace { margin: 0 6px; font: 700 var(--ui-size-label)/1 var(--ui-font); color: var(--ui-accent-text); white-space: nowrap; }
-.tp-pace[hidden] { display: none; }
 /* The Teleprompter floats over the speaker view, which lays out as always underneath (without
    the notes column: its notes are in the panel). Translucent, with the slide showing through,
    blurred, behind it; presenter.teleprompter.opacity (the slider in its head) sets how much.
@@ -202,7 +200,7 @@ button.pv-size { padding: 1px var(--ui-space-2); font-size: var(--ui-size-captio
   width: min(calc(var(--pv-notes-size, 19px) * 1.45 * 22 + 58px), 94vw); height: 34vh;
   background: color-mix(in srgb, var(--ui-bar) calc(var(--tp-opacity, 0.8) * 100%), transparent);
   -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1);
-  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent); border-radius: var(--ui-round); box-shadow: 0 12px 36px var(--ui-shadow); padding-bottom: 6px;
+  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent); border-radius: var(--ui-radius-dialog); box-shadow: 0 12px 36px var(--ui-shadow); padding-bottom: 6px;
 }
 /* Its head (title, size, opacity, pop out) shows when the pointer is over it: calm while presenting. */
 .pv-tele .pv-band .pv-notes-head { opacity: 0; transition: opacity 0.2s; cursor: move; }
@@ -252,8 +250,14 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-film.drawn img { opacity: 1; } /* (until it is drawn, the title shows, never a broken picture) */
 .pv-film-title { position: absolute; inset: 6px 6px 16px; overflow: hidden; font-size: var(--ui-size-caption); line-height: 1.25; text-align: left; }
 .pv-film.drawn .pv-film-title { display: none; }
-.pv-film-n { position: absolute; right: 3px; bottom: 2px; padding: 0 var(--ui-space-1); border-radius: var(--ui-radius-small); font: 700 var(--ui-size-caption)/1.4 var(--ui-font); color: #fff; background: rgba(0, 0, 0, 0.55); }
-.pv-film-marks { position: absolute; right: 3px; top: 3px; display: grid; place-items: center; width: 16px; height: 14px; border-radius: var(--ui-radius-small); color: #fff; background: rgba(0, 0, 0, 0.6); }
+/* The marks, as the slide tile's (core/tile.css): the number bottom left (the hidden mark there for a slide left out, which has none), the pen's mark bottom right. */
+.pv-film-n, .pv-film-marks, .pv-film-off, .pv-film-eye { position: absolute; z-index: 1; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 var(--ui-space-1); border-radius: var(--ui-radius-small);
+  font: 700 var(--ui-size-caption)/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-text); background: var(--ui-raised); box-shadow: var(--ui-slide-pic); }
+.pv-film-n { left: var(--ui-space-1); bottom: var(--ui-space-1); }
+.pv-film-n:empty { display: none; }
+.pv-film-off { display: none; left: var(--ui-space-1); bottom: var(--ui-space-1); }
+.pv-film.hidden .pv-film-off { display: inline-flex; }
+.pv-film-marks { right: var(--ui-space-1); bottom: var(--ui-space-1); }
 .pv-film-marks[hidden] { display: none; }
 .pv-film-marks svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pv-film.past { opacity: 0.38; }
@@ -263,12 +267,6 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 /* A hidden slide: there, struck through, never gone to. */
 .pv-film.hidden { opacity: 0.38; cursor: pointer; background: repeating-linear-gradient(135deg, var(--ui-raised) 0 6px, transparent 6px 12px); }
 .pv-film.hidden .pv-film-title { text-decoration: line-through; }
-.pv-film.hidden .pv-film-n { background: transparent; color: var(--ui-faint); }
-/* The chapter on show, in the bar. */
-.pv-chapter { max-width: clamp(70px, calc(100vw - 1240px), 260px); margin: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
-.pv-chapter:empty { display: none; }
-/* (With the Teleprompter's pace in the bar too, a narrow screen leaves the chapter to the strip's band title.) */
-@media (max-width: 1500px) { .pv-chapter { display: none; } }
 /* Pre-flight (viewer/preflight.js): one screen over the presenter view, calm; green means ready. */
 .pf { position: fixed; z-index: 90; inset: max(4vh, 24px) max(6vw, 16px); display: flex; flex-direction: column; background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-dialog); box-shadow: 0 20px 60px var(--ui-shadow); font: var(--ui-size-body)/1.4 var(--ui-font); }
 .pf-head { display: flex; align-items: baseline; gap: 14px; padding: 14px 18px var(--ui-space-2); border-bottom: var(--ui-line-width) solid var(--ui-line); }
@@ -323,9 +321,6 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
   .pv-bar [data-tool="chapter-up"], .pv-bar [data-tool="chapter-down"], .pv-bar [data-tool="reset"], .pv-bar [data-tool="preflight"], .pv-bar [data-tool="white"] { display: none; }
   .pv-clock small { display: none; }
 }
-@media (max-width: 1100px) {
-  .pv-chapter { display: none; }
-}
 /* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
 @media (any-pointer: coarse) {
   .pv-tool { width: 44px; height: 44px; }
@@ -366,10 +361,10 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 @media (any-pointer: coarse) { .tp-bar button, .tp-pace-edit { min-height: 44px; min-width: 44px; } }
 
 /* This run: shown and hidden (present.js, setRun). The eye on each slide, the section's own buttons, the bar with Reset. */
-.pv-film-eye { position: absolute; left: 3px; top: 2px; padding: 0 5px; border-radius: var(--ui-radius-small); font: 700 var(--ui-size-caption)/1.5 var(--ui-font); color: #fff; background: rgba(0, 0, 0, 0.6); opacity: 0; cursor: pointer; }
-.pv-film:hover .pv-film-eye, .pv-film:focus-visible .pv-film-eye, .pv-film.hidden .pv-film-eye { opacity: 1; }
-.pv-film.hidden .pv-film-eye { background: var(--ui-accent); }
-@media (any-pointer: coarse) { .pv-film-eye { opacity: 1; padding: var(--ui-space-1) var(--ui-space-2); } }
+/* Its one button, top right on hover (always by touch): hide or show the slide for this run. */
+.pv-film-eye { right: var(--ui-space-1); top: var(--ui-space-1); height: 22px; min-width: 22px; opacity: 0; cursor: pointer; }
+.pv-film:hover .pv-film-eye, .pv-film:focus-visible .pv-film-eye { opacity: 1; }
+@media (any-pointer: coarse) { .pv-film-eye { opacity: 1; } .pv-film-eye::after { content: ""; position: absolute; inset: -11px; } }
 .pv-film.run-changed { outline: 2px dashed var(--ui-accent); outline-offset: -2px; }
 .pv-chap-title:has(.pv-chap-acts) { display: flex; align-items: center; gap: 6px; text-overflow: clip; }
 .pv-chap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -393,4 +388,3 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-bar.tiny button.pv-end { margin-left: 2px; padding: 0 10px; }
 .pv-checklist { white-space: nowrap; }
 @media (any-pointer: coarse) { .pv-checklist { min-height: 44px; } }
-.pv-bar .pv-chapter, .pv-bar .tp-pace { color: inherit; }

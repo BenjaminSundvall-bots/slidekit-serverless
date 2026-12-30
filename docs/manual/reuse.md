@@ -21,6 +21,12 @@ The library page does the same with the mouse: "Use in…" under every slide mak
 presentation name it, "Duplicate…" on every presentation makes a new presentation with the same outline or
 with copies of the slides, and slides that several presentations show carry a mark.
 
+**A slide looks the same everywhere.** In the library, the editor's list, this dialog, the "used in" list and the
+presenter view's filmstrip a slide is one tile: its picture, its title under it where there is room and always on hover.
+Small marks stand on fixed corners, each only when true: bottom left the slide's number, then hidden, shown whole, runs
+over; bottom right its open comments and a chain with how many presentations show it. The place's buttons show top right
+under the pointer, and always on a touch screen.
+
 ## Several libraries
 
 **Libraries** in the library page's bar opens a panel beside the open library, showing another one:

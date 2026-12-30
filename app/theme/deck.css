@@ -405,13 +405,13 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
 .overview-cell:hover { outline-color: rgba(255, 255, 255, 0.28); }
 .overview-cell.marked { outline-color: var(--accent); }
 .overview-cell.here { box-shadow: 0 0 0 3px #ffffff; }
-.overview-cell.here b { background: #ffffff; color: #111317; }
 .overview-cell.here b::before { content: "now · "; font-weight: 500; }
 /* The slide's own layers stay inside it (a picture placed with z-index: 2 covered the number); the number and caption sit above. */
 .overview-cell > .slides { z-index: 0; }
+/* (the number where the slide tile has it, bottom left, the same chip: core/tile.css) */
 .overview-cell b {
-  z-index: 1; position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 8px; background: rgba(17, 19, 23, 0.8);
-  color: #e8eaed; font: 600 11px/1.4 system-ui, sans-serif;
+  z-index: 1; position: absolute; left: 4px; bottom: 4px; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 3px; text-align: center;
+  background: #ffffff; color: #1d1c1a; box-shadow: 0 0 0 1px rgba(29, 28, 26, 0.12), 0 1px 3px rgba(0, 0, 0, 0.22); font: 700 12px/18px system-ui, sans-serif;
 }
 /* A talk without chapters (the speaker view's overview): one row, wrapped into a grid. */
 .deck-overview.flat .overview-title { display: none; }
@@ -506,9 +506,6 @@ html.st-full .deck-controls.floating.stay:not(.shown):not(:hover):not(:focus-wit
 :is(.deck-controls, .deck-dock) .deck-said { color: #ffffff; }
 :is(.deck-controls, .deck-dock) .deck-said small, :is(.deck-controls, .deck-dock) .deck-soft { color: #c3c7cf; }
 :is(.deck-controls, .deck-dock) .deck-said.stopped { color: #ffb199; }
-:is(.deck-controls, .deck-dock) .deck-state { padding: 2px 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); font-size: 12px; }
-:is(.deck-controls, .deck-dock) .deck-state.on { background: #f3f1ee; color: #1d1c1a; }
-:is(.deck-controls, .deck-dock) .deck-caret { font-size: 10px; opacity: 0.8; }
 :is(.deck-controls, .deck-dock) button.deck-black.on { background: #000000; color: #ffffff; box-shadow: inset 0 0 0 1px #ffffff; }
 /* The tooltip: the action and its key, above the button so it never leaves the screen. */
 :is(.deck-controls, .deck-dock) button[data-tip]::after {
@@ -521,6 +518,13 @@ html.st-full .deck-controls.floating.stay:not(.shown):not(:hover):not(:focus-wit
 .deck-dock > button:nth-child(-n+3)::after, .deck-controls.floating > button:nth-child(-n+2)::after { left: -6px; transform: none; }
 :is(.deck-controls, .deck-dock) button:hover::after, .deck-controls button:focus-visible::after { opacity: 1; visibility: visible; }
 @media (hover: none) { :is(.deck-controls, .deck-dock) button[data-tip]::after { display: none; } }
+/* A slide's tile shown beside Back or Forward (core/tile.js) stands in for the words. */
+.deck-controls button.tile-anchor[data-tip]::after { display: none; }
+/* The tile's popup where the page has none of the interface's colours (the plain Slides view, the Presenter's
+   preview): the light scheme's, as core/chrome.css names them. */
+.tile-pop-bare { --ui-raised: #ffffff; --ui-sunken: #e6e3dd; --ui-text: #1d1c1a; --ui-text-soft: #3f3e3c; --ui-muted: #5a5856; --ui-line: rgba(29, 28, 26, 0.12); --ui-shadow: rgba(0, 0, 0, 0.22); --ui-warn: #b13f1b; --ui-accent: #ffc82e;
+  --ui-line-width: 1px; --ui-radius: 6px; --ui-radius-small: 3px; --ui-space-1: 4px; --ui-space-2: 8px; --ui-size-caption: 12px; --ui-size-label: 13px; --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-slide-pic: 0 0 0 1px var(--ui-line), 0 1px 3px var(--ui-shadow); --ui-float: 0 8px 30px var(--ui-shadow); --ui-picked: transparent; --ui-picked-ring: var(--ui-slide-pic); --ui-disabled: 0.45; }
 /* The box over the place: a slide's number to go to, and the link to this slide. */
 .deck-go {
   position: absolute; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 6px; padding: 6px 8px; white-space: nowrap;

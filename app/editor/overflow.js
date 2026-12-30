@@ -88,6 +88,9 @@ window.SlideOverflow = (ed) => {
   function showOverflow() {
     const { on, index, section } = now();
     const found = on && index >= 0 ? overflowing() : [];
+    // (the slide list marks a slide that runs over: outline.js)
+    const holder = on && index >= 0 && section ? section.closest("[data-file]") : null;
+    if (holder) document.dispatchEvent(new CustomEvent("slide-overflow", { detail: { slide: holder.dataset.file, over: found.length > 0 } }));
     // The same marks are kept when nothing changed (a click on one's button must find it still there).
     const key = JSON.stringify(found.map((o) => [o.area, o.canContinue, ...Object.values(o.box).map(Math.round)]));
     if (ui.overflow && key === ui.overflowKey && ui.overflow.every((mark) => mark.isConnected)) return;

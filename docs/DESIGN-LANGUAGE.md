@@ -102,6 +102,11 @@ The speaker-notes panel, the slide list and every other panel use `bar`, never `
   focus 3:1. The scheme check enforces this for every scheme.
 - **Other schemes.** A scheme sets every role above. The on-slide blue and red, the type scale, the space step and
   the logo are not a scheme's to change.
+- **Slide tile.** A slide is shown small by one component (`app/core/tile.js`, `tile.css`): picture, title under it
+  where there is room, the whole title as its tooltip. Corners are fixed: top left stays free (a slide's own title is
+  there); top right the place's buttons, on hover or focus, always by touch; bottom left the number, then hidden, shown
+  whole, runs over; bottom right the counts (comments, presentations). A mark is an icon, shown only when true, with a
+  tooltip of one to three words. Selected or current: `--ui-picked` and `--ui-picked-ring`. No place draws its own marks.
 
 ## Not settled
 

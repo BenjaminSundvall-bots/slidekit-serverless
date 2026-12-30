@@ -15,7 +15,7 @@
 (() => {
   let api, view, deck, el, button, stored, store, AT;
   const ui = {};
-  const WIDTH = 148;
+  const WIDTH = 172; // a slide's picture in the list (the row is the slide tile, core/tile.js: no column beside it)
   const icon = (paths) => `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
   const EYE = icon('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/>');
   const EYE_OFF = icon('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><path d="M2.5 13.5l11-11"/>');
@@ -24,6 +24,7 @@
   const GAP_LIBRARY = icon('<rect x="4.5" y="2.5" width="9" height="7" rx="1"/><path d="M2.5 5.5v7h9"/>');
   const GAP_SECTION = icon('<path d="M2 4.5h12M2 8h8M2 11.5h8"/><path d="M4 2.5v4"/>');
   const CARET = icon('<path d="M4.5 6l3.5 3.5L11.5 6"/>'); // (pointing down when open; turned a quarter when folded, workspace.css)
+  const COPY = icon('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/>');
   const CHAIN = icon('<path d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9"/><path d="M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9"/>');
   let chosen = new Set(); // the slides chosen, by their place in the talk (a talk may show one slide at several places)
   let anchor = null;      // where a Shift range starts
@@ -287,7 +288,8 @@
     const rows = [...ui.scroll.querySelectorAll(".ws-row")];
     rows.forEach((row) => row.classList.remove("current", "chosen"));
     const width = rows[0] ? Number(rows[0].dataset.width) : WIDTH;
-    const row = el("div", { className: "ws-row current" }, el("div", { className: "ws-side" }, el("b", {}, String(at + 1))), picture(at, width));
+    const row = window.SlideTile({ picture: picture(at, width), n: at + 1, current: true });
+    row.classList.add("ws-row", "current");
     if (rows[at - 1]) rows[at - 1].after(row); else if (rows[0]) rows[0].before(row); else ui.scroll.append(row);
   }
   const afterPaint = (run) => requestAnimationFrame(() => setTimeout(run, 0));
@@ -690,7 +692,7 @@
       if (!real || !answer.texts || answer.texts[real] !== got.text) { await refresh(current(), answer.history ? `Done, but no version was recorded: ${answer.history}` : ""); return true; }
       window.SlideEditor.internal.follow({ [temp]: real });
       deck.slides.forEach((s) => { if (s.file === real) s.assets = real.replace(/\/slide\.html$/, ""); });
-      ui.scroll.querySelectorAll(".ws-row").forEach((row) => { if (row.dataset.slide === temp) { row.dataset.slide = real; row.title = real; } });
+      ui.scroll.querySelectorAll(".ws-row").forEach((row) => { if (row.dataset.slide === temp) row.dataset.slide = real; });
       if (answer.history) api.toast(`Done, but no version was recorded: ${answer.history}`);
       return true;
     })().finally(() => { quick = null; });
@@ -1153,47 +1155,25 @@
       input, chips, grid,
       el("div", { className: "edit-choices" }, status, el("span", { className: "edit-gap" }), insertLinked, insertCopy, button("Close", "Esc", () => close())));
     const dialog = el("div", { className: "edit-ui ws-ui edit-dialog ws-reuse" }, box);
-    const close = () => { observer.disconnect(); dialog.remove(); };
+    const close = () => dialog.remove();
     const here = new Set(slidesOf(deck.outline));
-    // Pictures come as cards scroll into sight: the library page's, through a talk that shows the slide.
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      observer.unobserve(entry.target);
-      const pic = entry.target, src = pic.dataset.src;
-      if (!src) return;
-      // Not asked for until the server has said pictures can be drawn (one /api/pictures for all the cards): where
-      // none can, the card's title and words stand for it, and no card asks.
-      const draw = (can) => {
-        if (can === false || !pic.isConnected) return;
-        const image = el("img", { alt: "", decoding: "async" });
-        image.addEventListener("load", () => pic.classList.add("drawn"));
-        pic.prepend(image);
-        window.SlideCore.pictures.load(image, src, () => image.remove()); // asked again a little later each time, bounded (core.js)
-      };
-      const known = window.SlideCore.pictures.known();
-      if (known === null) window.SlideCore.pictures.possible().then(draw); else draw(known);
-    }), { root: grid, rootMargin: "200px" });
-
+    // A card is the slide's tile (core/tile.js): its picture as it scrolls into sight (its title and words where none
+    // comes: another library's slides), its title, its folder, how many presentations show it; its three buttons in
+    // the tile's corner.
     function card(r, i) {
-      const s = r.s, use = s.uses.find((u) => u.shown);
-      const pic = el("div", { className: "reuse-pic" }, el("span", { className: "reuse-pic-text" }, el("b", {}, s.title), (s.text || "").slice(0, 110)));
-      if (!from) pic.dataset.src = window.SlideCore.urls.slideThumb(s.slide, s.pic); // its own picture, also for a slide no talk shows (another library's: its title stands for it)
-      const users = [...new Set(s.uses.map((u) => u.title))];
-      const count = el("span", { className: "reuse-used" + (users.length ? "" : " none"), title: users.length ? "Used in " + users.join(", ") : "Not used in any presentation" });
-      count.innerHTML = CHAIN;
-      count.append(String(users.length));
-      const card = el("div", { className: "reuse-card" + (!from && here.has(s.slide) ? " here" : ""), tabIndex: -1 },
-        pic,
-        el("div", { className: "reuse-name", title: s.title }, marked(s.title, r.marks.lt)),
-        // Titles first (cohesion audit 8): the id and the folder only on hover, or when the search found them there.
-        r.marks.li && r.marks.li.size ? el("div", { className: "reuse-id", title: "The slide's id" }, marked(s.id, r.marks.li)) : null,
-        el("div", { className: "reuse-meta" }, el("span", { className: "reuse-path", title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` },
-          r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.label), from ? null : count),
-        el("div", { className: "reuse-actions" },
-          ...(from ? [button("Copy here", `A copy in this library, from ${from.name} (Enter)`, () => insert(true, [s]), "edit-done")]
-            : [button("Insert linked", "This slide's own file, after this slide (Enter)", () => insert(false, [s]), "edit-done"),
-              button("Insert copy", "A copy (Shift+Enter or C)", () => insert(true, [s]))]),
-          button("Preview", "The slide large, with its notes (Space)", () => preview(i))));
+      const s = r.s, users = new Set(s.uses.map((u) => u.talk || u.title)).size;
+      const act = (svg, name, tip, run, cls) => { const b = button("", tip, run, "reuse-act " + (cls || "")); b.innerHTML = svg; b.setAttribute("aria-label", name); return b; };
+      const card = window.SlideTile({ title: s.title, caption: true, captionNode: marked(s.title, r.marks.lt), words: (s.text || "").slice(0, 110),
+        src: from ? "" : window.SlideCore.urls.slideThumb(s.slide, s.pic), // its own picture, also for a slide no talk shows
+        // (the id and the folder on hover, or under the title when the search found them there)
+        sub: r.marks.li && r.marks.li.size ? marked(s.id, r.marks.li) : r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.label,
+        folder: [s.label, s.id].filter(Boolean).join(" · "), marks: { used: from || users < 2 ? 0 : users },
+        actions: [...(from ? [act(COPY, "Copy here", `Copy here, from ${from.name} (Enter)`, () => insert(true, [s]), "edit-done")]
+          : [act(CHAIN, "Insert linked", "Insert linked (Enter)", () => insert(false, [s]), "edit-done"), act(COPY, "Insert copy", "Insert copy (Shift+Enter)", () => insert(true, [s]))]),
+        act(EYE, "Preview", "Preview (Space)", () => preview(i))] });
+      card.classList.add("reuse-card");
+      card.classList.toggle("here", !from && here.has(s.slide));
+      card.tabIndex = -1;
       card.setAttribute("role", "option");
       card.dataset.i = i;
       card.dataset.slide = s.slide;
@@ -1205,7 +1185,6 @@
         mark();
       });
       card.addEventListener("dblclick", (event) => { if (!event.target.closest("button")) insert(false, [s]); });
-      observer.observe(pic);
       return card;
     }
     // The cards are drawn 40 at a time (more than a screenful), more as the grid is scrolled near its end: a keystroke
@@ -1225,7 +1204,6 @@
       const t0 = performance.now();
       const query = input.value.trim();
       found = reuseSearch(query, topic, index());
-      observer.disconnect();
       grid.replaceChildren();
       grid.scrollTop = 0;
       shown = [];
@@ -1277,7 +1255,7 @@
         c.classList.toggle("chosen", chosen.includes(s));
         c.setAttribute("aria-selected", String(chosen.includes(s) || (k === active && !chosen.length)));
         const n = chosen.indexOf(s);
-        c.dataset.order = n >= 0 && chosen.length > 1 ? String(n + 1) : "";
+        window.SlideTile.set(c, { n: n >= 0 && chosen.length > 1 ? n + 1 : "" }); // (the order they will be inserted in)
       });
       const n = chosen.length || (active >= 0 ? 1 : 0);
       insertLinked.disabled = insertCopy.disabled = !n;
@@ -1423,7 +1401,7 @@
   // pictures with this too: phone.js.)
   function picture(k, width) {
     const section = view.slide(k);
-    const box = el("div", { className: "reveal ws-thumb" });
+    const box = el("div", { className: "reveal ws-thumb tile-own" });
     box.style.width = width + "px";
     box.style.containIntrinsicSize = `auto ${width}px auto ${Math.round(width * view.config.height / view.config.width)}px`;
     if (section) box.append(view.copyOf(section, width));
@@ -1438,7 +1416,7 @@
   function thumb(row) {
     const old = row.querySelector(".ws-thumb");
     const box = picture(Number(row.dataset.i), Number(row.dataset.width));
-    if (old) old.replaceWith(box); else row.append(box);
+    if (old) old.replaceWith(box); else row.firstElementChild.prepend(box);
     const section = view.slide(Number(row.dataset.i));
     if (section) pictured.set(section, { box, width: Number(row.dataset.width) });
   }
@@ -1523,15 +1501,17 @@
         const i = item._k, slide = deck.slides[i] || {};
         n += 1; // every slide has its number, a hidden one too (struck through), as in PowerPoint
         const users = (slide.shared || {}).users || [];
-        // A hidden slide keeps its place's number, struck through, and a crossed eye (as in PowerPoint);
-        // a linked slide (the same file in other presentations, Google's "linked slides") has a chain.
+        // The row is the slide's tile (core/tile.js): bottom left its number (every slide has
+        // one, as in PowerPoint), the hidden mark and "shown whole"; bottom right its comments
+        // and, for a linked slide (the same file in other presentations, Google's "linked slides"), the chain with
+        // how many presentations show it. Its one button, top right on hover: hide it or show it when presenting.
         const hideKey = window.SlideCore.keys.label("outline.hide"), hideSaid = hideKey ? ` (${hideKey})` : "";
-        const eye = button("", item.hidden ? `Hidden: skipped when presenting. Click to show it${hideSaid}` : `Shown when presenting. Click to hide it${hideSaid}`, (event) => { event.stopPropagation(); act("hide", i, [i]); }, "ws-eye");
-        eye.innerHTML = item.hidden ? EYE_OFF : EYE;
+        const eye = button("", (item.hidden ? "Show when presenting" : "Hide when presenting") + hideSaid, (event) => { event.stopPropagation(); act("hide", i, [i]); }, "ws-eye");
+        eye.innerHTML = item.hidden ? EYE : EYE_OFF;
         eye.setAttribute("aria-label", item.hidden ? "Hidden; show it when presenting" : "Shown; hide it when presenting");
         // The chain is a button: where else the slide is, and a copy just for this presentation (Benjamin, 2026-12-28).
         const others = [...new Set(users.map((u) => u.title))];
-        const linked = users.length > 0 && button("", `Linked: also in ${others.join(", ")}`, (event) => {
+        const linked = users.length > 0 && button("", "", (event) => {
           event.stopPropagation();
           window.SlideMenu.open(linked, [
             { heading: `Linked: also in ${others.length === 1 ? others[0] : others.length + " other presentations"}` },
@@ -1539,12 +1519,13 @@
             { label: "Unlink: a copy just for this presentation", tip: "A copy just for this presentation", run: () => ownCopy(slide.file) },
           ], { gap: 4, label: "Linked slide", focus: true });
         }, "ws-shared");
-        if (linked) { linked.innerHTML = CHAIN; linked.setAttribute("aria-label", `Linked slide: also in ${others.join(", ")}`); linked.setAttribute("aria-haspopup", "menu"); }
-        const row = el("div", { className: "ws-row" + (item.hidden ? " hidden" : ""), draggable: true, title: item.slide + (item.hidden ? " (hidden: skipped when presenting)" : "") },
-          el("div", { className: "ws-side" }, el("b", { className: item.hidden ? "ws-struck" : "" }, String(n)),
-            eye,
-            slide.times > 1 && el("i", { className: "ws-times", title: `Shown at ${slide.times} places here: a change at one shows at all` }, "×" + slide.times),
-            linked));
+        if (linked) linked.setAttribute("aria-haspopup", "menu");
+        const fitted = view.slide(i) && view.fit(view.slide(i));
+        const row = window.SlideTile({ n, picture: false, title: titleOf(item.slide), folder: slide.times > 1 ? `×${slide.times} here` : "", actions: [eye],
+          marks: { hidden: !!item.hidden, whole: !!(fitted && fitted.whole), over: runsOver.has(item.slide), comments: commented[item.slide] || 0, used: linked ? { n: others.length + 1, el: linked } : 0 } });
+        row.classList.add("ws-row");
+        row.classList.toggle("hidden", !!item.hidden);
+        row.draggable = true;
         row.dataset.i = i;
         row.dataset.slide = item.slide;
         row.dataset.width = Math.max(96, WIDTH - 10 * path.length);
@@ -1564,19 +1545,36 @@
     // at once and can be put back where it was.
     const rows = [...ui.scroll.querySelectorAll(".ws-row")].filter((row) => {
       const kept = again(row);
-      if (kept) row.append(kept);
+      if (kept) row.firstElementChild.prepend(kept);
       return !kept;
     });
     for (const row of rows) {
-      const width = Number(row.dataset.width), held = el("div", { className: "reveal ws-thumb" });
+      const width = Number(row.dataset.width), held = el("div", { className: "reveal ws-thumb tile-own" });
       Object.assign(held.style, { width: width + "px", height: Math.round(width * view.config.height / view.config.width) + "px" });
-      row.append(held);
+      row.firstElementChild.prepend(held);
     }
     ui.scroll.scrollTop = top;
     const some = () => { rows.splice(0, 6).forEach(thumb); if (rows.length) setTimeout(some, 0); };
     some();
     mark();
+    comments();
   }
+  // What the tiles mark besides the outline's own: the slides with open comments (asked once, and again for a slide
+  // whose comments change: comments.js says so), and those whose text runs over its area (overflow.js says so of the
+  // slide on show).
+  let commented = {};
+  const runsOver = new Set();
+  const markRows = (file, marks) => ui.scroll.querySelectorAll(".ws-row").forEach((row) => { if (row.dataset.slide === file) window.SlideTile.set(row, { marks }); });
+  function comments() {
+    window.SlideCore.openComments(deck.slides.map((s) => s.file)).then((open) => { commented = open; for (const [file, n] of Object.entries(open)) markRows(file, { comments: n }); });
+  }
+  document.addEventListener("slide-comments", (event) => { commented[event.detail.slide] = event.detail.open; markRows(event.detail.slide, { comments: event.detail.open }); });
+  document.addEventListener("slide-overflow", (event) => {
+    const { slide, over } = event.detail;
+    if (runsOver.has(slide) === over) return;
+    if (over) runsOver.add(slide); else runsOver.delete(slide);
+    markRows(slide, { over });
+  });
   function mark() {
     if (held) return; // (the list is drawn again in a moment: holdList)
     const now = current();
@@ -1599,6 +1597,7 @@
     ui.scroll.querySelectorAll(".ws-row").forEach((row) => {
       const is = Number(row.dataset.i) === now && !line && selectedSection === null; // (with the insertion line or a section selected, no slide is)
       row.classList.toggle("current", is);
+      row.classList.toggle("is-current", is);
       row.classList.toggle("chosen", chosen.size > 1 && chosen.has(Number(row.dataset.i)));
       if (is) row.scrollIntoView({ block: "nearest" });
     });

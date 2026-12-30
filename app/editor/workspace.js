@@ -666,10 +666,11 @@
       frame.src = core.urls.single(deck.name, from);
     });
     let went = false;
-    const leave = () => {
+    // `to`: the bar's switch to the Presenter view (the place it was at): the editor's own takes over, no "ended".
+    const leave = (to) => {
       if (!frame.isConnected) return;
-      let at = -1;
-      try { at = shown[frame.contentWindow.Reveal.getIndices().h]; } catch (error) { /* not drawn yet */ }
+      let at = to === undefined ? -1 : to;
+      try { if (to === undefined) at = shown[frame.contentWindow.Reveal.getIndices().h]; } catch (error) { /* not drawn yet */ }
       box.remove();
       document.removeEventListener("fullscreenchange", changed);
       window.removeEventListener("message", heard);
@@ -678,6 +679,7 @@
       if (at >= 0) view.go(at);
       ui.list.focus();
       const clock = Math.floor((Date.now() - began) / 1000);
+      if (to !== undefined) { presentNow(false, { at, clock }); return; }
       if (at >= 0) ended(shown.indexOf(at) + 1, clock, () => singleNow(false, false, { at, clock }));
       keptReady(fromStart);
     };
@@ -695,7 +697,14 @@
     document.documentElement.classList.add("presenting");
     // Asked for in the same instant as the click or key, or the browser refuses it.
     if (box.requestFullscreen) box.requestFullscreen().catch(() => { /* refused: shown over the page, Esc leaves */ });
-    frame.addEventListener("load", () => { try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ } });
+    frame.addEventListener("load", () => {
+      // The bar's switch to the Presenter view (from Slides, or from Read opened there): the editor's own Presenter view
+      // takes over, at that slide. Left in this box, its audience window would end full screen, which here means "leave".
+      let where = null;
+      try { where = frame.contentWindow.location; } catch (error) { /* another page */ }
+      if (where && /[?&]present\b/.test(where.search)) { leave(shown[Number((/^#\/(\d+)/.exec(where.hash) || [])[1]) || 0]); return; }
+      try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ }
+    });
   }
   // Study mode in a new tab, at the slide being worked on.
   function studyNow() {

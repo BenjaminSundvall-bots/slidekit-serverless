@@ -141,7 +141,7 @@ them, and one bar along the bottom that is always shown:
 | the slide's video (under the slide, when it has one) | play or pause for the audience (V), from the start the slide gives it, 10 s back or on, sound off or on, and where it is (m:ss / m:ss); a slide with several videos has a list to choose one |
 | clock | the time since the start and the time of day; pause and start again, and back to 0:00 |
 | Teleprompter | the Teleprompter on and off (T); the button says its name |
-| Audience window: open / closed / other screen | says what it is and its state in words. A click lists what can be done: *Show window* (brings it to the front) and *Close window* (the presentation goes on here), or *Open window* when there is none, at the slide on show, its marks with it. Its hover text names the window to share in Teams, Zoom or Meet: "Audience View: …" |
+| Audience window | one button, lit while the window is open. A click opens the audience's window at the slide on show, its marks with it; a click again closes it (the presentation goes on here). Its hover text names the window to share in Teams, Zoom or Meet: "Audience View: …" |
 | End | ends the presentation, at once (Q asks first) |
 
 Along the top is **the bar the presenter view shares with Read**: the presentation's name and where
@@ -232,7 +232,7 @@ chosen at once, and what is done then is done to all of them as one change:
 | double-click a section's title, F2 | rename it |
 | drag a section's heading | move the section with all it holds |
 | right-click a section | move up or down, merge with the section above, remove the section and keep its slides |
-| the eye beside a slide (no key by default; Preferences → Keys gives it one) | hide what is chosen, or show it again; a hidden slide's number is struck through |
+| the eye beside a slide (no key by default; Preferences → Keys gives it one) | hide what is chosen, or show it again; a hidden slide's number is struck through. The eye shows at the picture's top right corner under the pointer |
 | Enter, Ctrl+M | a new slide after this one |
 | Ctrl+D | duplicate what is chosen into files of their own (independent copies) |
 | Ctrl+C, Ctrl+X, Ctrl+V | copy, cut and paste slides: pasted as independent copies, here or in another presentation |
@@ -242,8 +242,9 @@ chosen at once, and what is done then is done to all of them as one change:
 | Ctrl+Z, "Undo" | take the last change to the outline back |
 
 **Slides from the library** (PowerPoint calls it Reuse slides) shows every slide of the library
-as a grid of cards: its picture, its title, its id under it, its folder small and grey, and with a chain how many
-presentations use it (a slide this presentation shows already says "in this presentation"). The search runs in
+as a grid of cards: its picture, its title, its folder small and grey under it (its id on hover), and at the picture's
+bottom right a chain with how many presentations use it (a slide this presentation shows already says "in this talk").
+A card's three buttons (insert linked, insert a copy, preview) show at its top right under the pointer. The search runs in
 the page on every keystroke, with nothing asked of the server: titles count most, then ids, paths and
 folders, then the slides' words, then their notes; a match at the start of a word counts more, and
 letters in order find a title or a path too ("hdng" finds "A heading…"). The matched letters are

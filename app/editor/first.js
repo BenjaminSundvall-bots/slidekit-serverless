@@ -138,10 +138,11 @@
           continue;
         }
         n += 1;
-        const width = Math.max(96, 148 - 10 * depth), row = el("ef-row" + (n - 1 === (hand.at || 0) ? " ef-current" : "") + (item[2] ? " ef-hidden" : ""));
+        const width = Math.max(96, 172 - 10 * depth), row = el("ef-row" + (n - 1 === (hand.at || 0) ? " ef-current" : "") + (item[2] ? " ef-hidden" : ""));
         const pic = el("ef-thumb", { width: width + "px", height: width * h / w + "px" });
         picture(item[1], pic);
-        row.append(el("ef-side", null, String(n)), pic);
+        pic.append(el("ef-n", null, String(n)));
+        row.append(pic);
         into.append(row);
       }
       into.append(el("ef-gap"));

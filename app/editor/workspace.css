@@ -118,10 +118,8 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 
 /* While the talk is shown in its own window, the presenter page lies over this one in a frame. */
 .ws-presenter { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90; background: var(--ui-sunken); }
-/* A slide this talk shows at several places. */
-.ws-times { display: block; margin-top: 2px; font: 700 var(--ui-size-caption)/1 var(--ui-font); color: var(--ui-warn); font-style: normal; cursor: help; }
 /* One slide of the library opened by itself: there is no outline to change. */
-.ws-list.lone :is(.ws-foot, .ws-gap, .ws-eye, .ws-side) { display: none; }
+.ws-list.lone :is(.ws-foot, .ws-gap, .tile-actions, .tile-n, .tile-marks) { display: none; }
 /* Its side bar (alone.js): which presentations show it, and Add to a presentation. */
 .ws-list.lone .ws-scroll { flex: none; overflow: visible; }
 .ws-alone { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-3); font-size: var(--ui-size-label); color: var(--ui-text-soft); }
@@ -164,9 +162,9 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .ws-folded > .ws-chapter .ws-fold-count { display: inline; }
 .ws-group.ws-folded > :not(.ws-chapter) { display: none; }
 .edit-ui .ws-rename { flex: 1 1 auto; min-width: 0; padding: 2px 5px; font-size: var(--ui-size-label); }
-.ws-row { display: flex; align-items: flex-start; gap: 6px; padding: 3px var(--ui-space-1) 3px 6px; border-radius: var(--ui-radius); cursor: pointer; }
-.ws-row:hover { background: var(--ui-hover); }
-.ws-row.current { background: var(--ui-picked); } /* (a large selected thing: tinted, its picture ringed below) */
+/* A row is the one slide tile (core/tile.css): its number, marks and ring are the tile's. */
+.ws-row { cursor: pointer; }
+.ws-row:hover:not(.current) { background: var(--ui-hover); }
 /* Several slides chosen at once (Ctrl+click, Shift+click): what is done in the list is done to all of them. */
 .ws-row.chosen { background: color-mix(in srgb, var(--ui-warn) 16%, transparent); box-shadow: inset 3px 0 0 var(--ui-warn); }
 .ws-row.chosen.current { background: var(--ui-picked); }
@@ -176,22 +174,17 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .ws-group.depth2 > .ws-chapter .ws-title { font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
 .ws-pick { display: flex; flex-direction: column; gap: var(--ui-space-1); max-height: 50vh; overflow: auto; }
 .edit-ui .ws-pick button { text-align: left; padding: 7px 10px; }
-.ws-row.current .ws-thumb { box-shadow: var(--ui-picked-ring); }
-.ws-row.hidden .ws-thumb { opacity: 0.35; }
-.ws-row.hidden b { color: var(--ui-faint); }
-.ws-side { flex: none; width: 22px; display: flex; flex-direction: column; align-items: center; gap: 3px; order: -1; padding-top: 2px; }
-.ws-side b { font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
-.edit-ui .ws-eye { display: inline-grid; place-items: center; padding: 0; width: 18px; height: 18px; line-height: 1; border-color: transparent; background: none; color: var(--ui-faint); font-size: var(--ui-size-caption); }
-.ws-row:not(.hidden):not(:hover) .ws-eye { visibility: hidden; }
-.ws-row.hidden .ws-eye { color: var(--ui-warn); }
-.edit-ui .ws-shared { display: inline-grid; place-items: center; padding: 0; width: 18px; height: 18px; line-height: 1; border-color: transparent; background: none; color: var(--ui-accent-text); font-size: var(--ui-size-caption); cursor: pointer; }
-.edit-ui .ws-shared:hover { background: var(--ui-hover); }
+/* The picture is a copy of the slide at the row's width; the tile's picture box takes its size. */
+.ws-row.hidden .tile-n { text-decoration: line-through; color: var(--ui-faint); }
+.ws-row > .tile-pic { width: fit-content; aspect-ratio: auto; }
+.edit-ui .ws-eye, .edit-ui .ws-shared { line-height: 1; }
+.edit-ui .ws-eye { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; box-shadow: 0 1px 4px var(--ui-shadow); }
+.edit-ui .ws-shared { color: var(--ui-text); }
 .ws-shared svg, .ws-eye svg { display: block; }
-.ws-struck { text-decoration: line-through; color: var(--ui-faint); }
-.ws-thumb.reveal { position: relative; flex: none; width: 148px; height: auto; overflow: hidden; border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); pointer-events: none; }
+.ws-thumb.reveal { position: relative; flex: none; width: 172px; height: auto; overflow: hidden; pointer-events: none; }
 /* A picture out of sight is not styled, laid out or painted: the list of a long presentation is drawn again at
    once after a new slide or a move (each picture is a whole copy of its slide). Its size is kept (outline.js). */
-.ws-thumb.reveal { content-visibility: auto; contain-intrinsic-size: auto 148px auto 83px; }
+.ws-thumb.reveal { content-visibility: auto; contain-intrinsic-size: auto 172px auto 97px; }
 .ws-thumb .slide-copy { border-radius: var(--ui-radius-small); }
 /* The gap between two slides: 11 px to click (it reaches 3 px into the rows around it, so the list is as
    tall as before), the insertion line drawn in its middle: faint on hover, the accent when it is the line. */
@@ -269,13 +262,13 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .reuse-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--ui-space-3); align-content: start; padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); }
 .reuse-group { grid-column: 1 / -1; margin: 8px 0 0; font: 700 var(--ui-size-caption)/1.3 var(--ui-font); color: var(--ui-muted); }
 .reuse-none { grid-column: 1 / -1; color: var(--ui-muted); }
-.reuse-card { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 6px; border-radius: var(--ui-radius); border: var(--ui-line-width) solid transparent; cursor: pointer; outline: none; }
-.reuse-card:hover, .reuse-card.active { background: var(--ui-hover); }
-.reuse-card.active { border-color: color-mix(in srgb, var(--ui-accent) 60%, transparent); }
-.reuse-card > :first-child { box-shadow: var(--ui-slide-pic); }
-.reuse-card.chosen { background: var(--ui-picked); } .reuse-card.chosen > :first-child { box-shadow: var(--ui-picked-ring); }
-.reuse-card[data-order]:not([data-order=""])::after { content: attr(data-order); position: absolute; top: 10px; left: 10px; z-index: 2; min-width: 18px; padding: 1px 5px; border-radius: var(--ui-radius); text-align: center;
-  font: 700 var(--ui-size-caption)/1.4 var(--ui-font); color: var(--ui-accent-ink); background: var(--ui-accent); }
+/* A card is the one slide tile (core/tile.css); its three buttons stand in the tile's top right corner. */
+.reuse-card { cursor: pointer; outline: none; }
+.reuse-card:hover:not([aria-selected="true"]) { background: var(--ui-hover); }
+.reuse-card .tile-n { color: var(--ui-accent-ink); background: var(--ui-accent); }
+.reuse-card.here .tile-title::after { content: " · in this talk"; font-weight: 400; color: var(--ui-muted); }
+.edit-ui .reuse-act { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; box-shadow: 0 1px 4px var(--ui-shadow); }
+@media (any-pointer: coarse) { .edit-ui .reuse-act { width: 44px; height: 44px; } }
 /* File → Slide size… (workspace.js slideSize): the sizes in one grid, a row each (its look the menus' rows, --menu-*):
    the radios, one column of names that never wrap, the descriptions in one column beside them; under the names where
    the dialog is narrow. Custom's width and height stand in the descriptions' column under it. */
@@ -297,28 +290,6 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
   .ws-size-list { grid-template-columns: auto minmax(0, 1fr); }
   .ws-size-note, .ws-size-own { grid-column: 2; }
 }
-.reuse-pic { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ui-radius-small); background: var(--ui-raised); border: var(--ui-line-width) solid var(--ui-line); }
-.reuse-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; } /* (a slide of another size whole) */
-.reuse-pic.drawn img { opacity: 1; }
-.reuse-pic-text { position: absolute; inset: 8px; overflow: hidden; font-size: var(--ui-size-caption); line-height: 1.3; color: var(--ui-muted); }
-.reuse-pic-text b { display: block; margin-bottom: 3px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
-.reuse-pic.drawn .reuse-pic-text { display: none; }
-.reuse-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); font-weight: 700; color: var(--ui-text); }
-.reuse-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-text); opacity: 0.8; }
-.reuse-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.reuse-path { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-muted); }
-.reuse-used { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
-.reuse-used.none { color: var(--ui-faint); }
-.reuse-used svg { display: block; }
-.reuse-card mark { background: var(--ui-picked); color: inherit; border-radius: var(--ui-radius-small); }
-.reuse-card.here .reuse-name::after { content: " · in this talk"; font-weight: 400; color: var(--ui-muted); }
-/* On hover or when it is the active card: its three actions, over the picture. */
-.reuse-actions { position: absolute; left: 6px; right: 6px; top: 6px; aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-  border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-bg) 72%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
-.reuse-card:hover .reuse-actions, .reuse-card.active:focus .reuse-actions, .reuse-card:focus-within .reuse-actions { opacity: 1; pointer-events: auto; }
-/* By touch nothing hovers: a first tap chooses the card (and must not press a button it could not see); its actions are there once it is chosen. */
-@media (hover: none) { .reuse-card:hover:not(:focus):not(:focus-within) .reuse-actions { opacity: 0; pointer-events: none; } }
-.edit-ui .reuse-actions button { min-width: 116px; padding: var(--ui-space-1) 10px; font-size: var(--ui-size-caption); }
 .reuse-status { color: var(--ui-muted); font-size: var(--ui-size-label); }
 /* Preview: the slide large, with its notes, over the grid. */
 .reuse-preview { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-radius: inherit; background: var(--ui-bar); overflow: auto; }
@@ -517,8 +488,10 @@ html.workspace body > .reveal { touch-action: none; }
   html.workspace .edit-context { top: 72px; height: 44px; }
   .ws-list { top: 116px; }
   .edit-ui button, .edit-ui select, .edit-ui .ws-back, .ws-list-button { min-height: 44px; min-width: 44px; }
-  .edit-ui .ws-eye { width: 44px; height: 44px; }
-  .ws-row:not(.hidden):not(:hover) .ws-eye { visibility: visible; }
+  .edit-ui .ws-eye, .edit-ui button.tile-mark { position: relative; min-width: 0; min-height: 0; } /* (small on the picture; the touch reaches 44) */
+  .edit-ui .ws-eye { width: 28px; height: 28px; }
+  .edit-ui button.tile-mark { min-width: 18px; }
+  .edit-ui .ws-eye::after, .edit-ui button.tile-mark::after { content: ""; position: absolute; inset: -9px; }
   .ws-foot button { padding: var(--ui-space-1) 10px; }
 }
 /* Where the bar scrolls (a narrow window), Present and the list of slides come first in the bar, so they are never scrolled away. */

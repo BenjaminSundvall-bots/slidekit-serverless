@@ -37,6 +37,10 @@ A click on the place opens a small box: type a slide's number and Enter to go th
 address of the slide on show. The link names the slide by its id (`…/?single#good-results`), so it holds when
 slides are moved about, and it opens that slide in every mode.
 
+**A link's slide.** Resting the pointer on a link to another slide (or reaching it with Tab) shows that slide small, with
+its title and number; a click still jumps. It shows in Read, in the presenter view, in the editor, and in Slides while
+not in full screen; never in the audience's window, never by touch, not in an exported file.
+
 **Jumps.** The viewer keeps its own list of jumps: following a link from one slide to another, choosing a slide
 in the overview, in a contents list or the filmstrip, going to a slide by its number, a search result in Read.
 Next and previous are not jumps. **Ctrl+←** goes back to where you jumped from and **Ctrl+→** forward again; a

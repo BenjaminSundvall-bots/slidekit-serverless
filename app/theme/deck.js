@@ -2257,10 +2257,33 @@ window.SlideShapes = (() => {
       trailSaid();
       return true;
     };
-    const titleAt = (i) => {
+    const nameAt = (i) => {
       const top = topsAt(i)[0], heading = top && top.querySelector("h1, h2, h3");
-      const title = ((top && top.dataset.name) || (heading ? heading.textContent : "")).replace(/\s+/g, " ").trim();
-      return title.length > 40 ? title.slice(0, 39) + "…" : title;
+      return ((top && top.dataset.name) || (heading ? heading.textContent : "")).replace(/\s+/g, " ").trim();
+    };
+    const titleAt = (i) => { const title = nameAt(i); return title.length > 40 ? title.slice(0, 39) + "…" : title; };
+    // The slide at place `at` as a tile's options (core/tile.js): a still copy of it as it stands in the page (nothing
+    // is fetched, started or run for it), its title, its number, and whether it is hidden or shown whole here.
+    const tileAt = (at, width = 236) => {
+      const section = leafAt(at), fitted = section && fits.get(section), picture = make("span", "reveal");
+      if (!section) return null;
+      picture.append(copyOf(section, width));
+      picture.querySelectorAll("[data-file]").forEach((copy) => copy.removeAttribute("data-file")); // (a copy is a picture, not the slide of that file)
+      picture.querySelectorAll("[contenteditable]").forEach((one) => one.removeAttribute("contenteditable"));
+      return { title: nameAt(at), n: at + 1, picture, ratio: [config.width, config.height], marks: { hidden: !!(deck.slides[at] || {}).hidden, whole: !!(fitted && fitted.whole) } };
+    };
+    // A link on a slide to another slide of this presentation: #<its id>, or #/<its number from 0>.
+    const SLIDE_LINK = /^#\/?([a-z0-9][a-z0-9-]*)$/i;
+    const linkPlace = (to) => (/^\d+$/.test(to) ? Number(to) : deck.slides.findIndex((s) => (s.id || "") === to));
+    // What such a link shows on hover (the tile of the slide it goes to, or "Missing" for a slide this presentation
+    // lacks); null for any other link. Also the bar's Back and Forward: the slide they go to.
+    const linkTile = (link) => {
+      if (link.dataset.action === "back" || link.dataset.action === "forward") { const list = trail[link.dataset.action]; return list.length ? tileAt(list[list.length - 1]) : null; }
+      const to = !link.dataset.go && link.closest(".slides") && SLIDE_LINK.exec(link.getAttribute("href") || "");
+      if (!to) return null;
+      const at = linkPlace(to[1]);
+      if (at >= 0 && leafAt(at)) return tileAt(at);
+      return /^\d+$/.test(to[1]) || document.getElementById(to[1]) ? null : { missing: true, id: to[1] };
     };
     trailNow = () => { const say = (list) => (list.length ? { n: list[list.length - 1] + 1, title: titleAt(list[list.length - 1]) } : null); return { back: say(trail.back), forward: say(trail.forward) }; };
     document.addEventListener("deck-run", () => { trail.back.length = trail.forward.length = 0; trailSaid(); }); // (another run: the places are other slides)
@@ -2277,12 +2300,20 @@ window.SlideShapes = (() => {
       // jump, without a new entry in the browser's history.
       slides.addEventListener("click", (event) => {
         const link = event.target.closest && event.target.closest("a[href^='#']");
-        const to = link && !link.dataset.go && !editing() && /^#\/?([a-z0-9][a-z0-9-]*)$/i.exec(link.getAttribute("href"));
+        const to = link && !link.dataset.go && !editing() && SLIDE_LINK.exec(link.getAttribute("href"));
         if (!to || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        const at = /^\d+$/.test(to[1]) ? Number(to[1]) : deck.slides.findIndex((s) => (s.id || "") === to[1]);
+        const at = linkPlace(to[1]);
         if (at < 0 || !topsAt(at)[0]) return;
         event.preventDefault();
         go(at);
+      });
+      // Hovering such a link (or the bar's Back and Forward) shows the slide it goes to, as a tile in a small popup
+      // (core/tile.js, fetched when the page is idle). Not in the audience's window, not in full screen (tile.js), not
+      // in an exported file (it has no tile.js), not in the Presenter's small preview of the next slide.
+      if (!audience && !exported && !paper && (!receiver || cockpit)) (window.requestIdleCallback || setTimeout)(() => {
+        Promise.all([window.SlideTile ? null : js("/core/tile.js"), document.querySelector('link[href="/core/tile.css"]') ? null : css("/core/tile.css")])
+          .then(() => window.SlideTile.hover(document, linkTile, { match: "a[href^='#'], .deck-controls [data-action='back'], .deck-controls [data-action='forward']",
+            bare: () => !getComputedStyle(root).getPropertyValue("--ui-accent").trim() }), () => {});
       });
       // reveal.js's own overview (a presentation without sections): the slide it closes on is the one chosen.
       let before = -1;
@@ -2553,6 +2584,7 @@ window.SlideShapes = (() => {
             cell.classList.add("overview-cell");
             cell.dataset.place = i;
             cell.append(make("b", null, String(i + 1)), make("span", "overview-caption"));
+            cell.title = nameAt(i); // (its title on hover, as a slide tile's)
             cells[i] = cell;
             strip.append(cell);
           }
@@ -2777,6 +2809,7 @@ window.SlideShapes = (() => {
         go,
         here,
         slide: leafAt,
+        linkTile, // (a link to another slide as a tile's options: the editor's link card shows it)
         // How a slide's section is fitted on the page (fitOf above): { name, whole, differs, w, h, k, x, y }.
         fit: (section) => fits.get(section) || fitOf(section),
         // Shows slide `index` from new text, in place of what is there; `still` as in a thumbnail.

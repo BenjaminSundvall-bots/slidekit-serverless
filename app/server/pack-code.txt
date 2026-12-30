@@ -2105,6 +2105,18 @@ window.SlideConvert = (() => {
     image.src = src;
     return image;
   }
+  // How many open comments each of these slides has, for the tiles' marks: { slide: n }, asked once per slide and page.
+  const commentsKnown = new Map();
+  async function openComments(slides) {
+    const fresh = [...new Set(slides)].filter((s) => s && !commentsKnown.has(s)).slice(0, 300);
+    for (let i = 0; i < fresh.length; i += 100) {
+      const part = fresh.slice(i, i + 100);
+      const got = await fetch("/api/comments?slides=" + part.map(q).join(","), { cache: "no-store" }).then((r) => (r.ok ? r.json() : {}), () => ({}));
+      for (const s of part) commentsKnown.set(s, (got.open || {})[s] || 0);
+    }
+    return Object.fromEntries(slides.filter((s) => commentsKnown.get(s)).map((s) => [s, commentsKnown.get(s)]));
+  }
+  openComments.told = (slide, n) => commentsKnown.set(slide, n); // (the editor, when a slide's comments change)
   // known(): true, false, or null while not known; told(v, by): what /api/presentations already said.
   const pictures = { possible: picturesPossible, known: () => canDraw, told: (v, by) => { if (typeof v === "boolean") canDraw = v; byPage = by === "page"; }, load: loadPicture };
 
@@ -2865,7 +2877,7 @@ window.SlideConvert = (() => {
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, morePages, shapeOf, sizeShape, sizeSaid, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { slideTile: window.SlideTile || null, openComments, product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, morePages, shapeOf, sizeShape, sizeSaid, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
@@ -9019,6 +9031,201 @@ window.SlidePictures = (function () {
   // then waits with the others instead of asking for what is known to be missing).
   return { draw, waits: (src) => jobs.has(named(src)), stats };
 })();
+/* tile.css: the one slide tile (core/tile.js) and the popup that shows one beside a link to a slide.
+   The corners (docs/DESIGN-LANGUAGE.md, Slide tile): number top left, the place's buttons top right, how it is
+   shown (hidden, shown whole, runs over) bottom left, counts (comments, presentations) bottom right. */
+.slide-tile { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-1); box-sizing: border-box; min-width: 0; padding: 6px; border-radius: var(--ui-radius); color: var(--ui-text); font: var(--ui-size-label)/1.3 var(--ui-font); text-align: left; }
+.tile-pic { position: relative; display: block; flex: none; aspect-ratio: var(--tile-ratio, 16 / 9); overflow: hidden; border-radius: var(--ui-radius-small); background: var(--ui-raised); box-shadow: var(--ui-slide-pic); color: inherit; text-decoration: none; }
+.tile-pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; } /* (a slide of another shape whole) */
+.tile-words { position: absolute; inset: 6px var(--ui-space-2); overflow: hidden; font-size: var(--ui-size-caption); line-height: 1.3; color: var(--ui-muted); }
+.tile-words b { display: block; margin-bottom: 3px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+/* The marks: small chips on the picture, the same on any slide. */
+.tile-n, .tile-mark { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 18px; height: 18px; margin: 0; padding: 0 var(--ui-space-1); border: 0; border-radius: var(--ui-radius-small);
+  font: 700 var(--ui-size-caption)/1 var(--ui-font); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ui-text); background: var(--ui-raised); box-shadow: var(--ui-slide-pic); }
+.tile-marks { position: absolute; z-index: 2; bottom: var(--ui-space-1); display: flex; gap: 3px; }
+.tile-bl { left: var(--ui-space-1); } .tile-br { right: var(--ui-space-1); }
+.tile-mark svg { display: block; flex: none; }
+button.tile-mark { cursor: pointer; } button.tile-mark:hover { background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-raised); }
+.tile-mark.tile-over { color: var(--ui-warn); }
+/* The place's own buttons: top right, on hover or focus; always by touch. */
+.tile-actions { position: absolute; z-index: 3; top: 10px; right: 10px; display: flex; gap: var(--ui-space-1); opacity: 0; transition: opacity var(--ui-quick); }
+.slide-tile:hover > .tile-actions, .slide-tile:focus-within > .tile-actions, .tile-actions:has([aria-expanded="true"]) { opacity: 1; }
+@media (any-pointer: coarse) { .tile-actions { opacity: 1; } }
+.tile-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.tile-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.tile-title mark, .tile-sub mark { background: var(--ui-picked); color: inherit; border-radius: var(--ui-radius-small); }
+/* States. A large selected thing: its picture ringed, its row tinted (never filled). */
+.slide-tile:is(.is-selected, .is-current, [aria-selected="true"]) { background: var(--ui-picked); }
+.slide-tile:is(.is-selected, .is-current, [aria-selected="true"]) > .tile-pic { box-shadow: var(--ui-picked-ring); }
+.slide-tile.is-hidden > .tile-pic > :is(img, .tile-own, .tile-words) { opacity: 0.4; }
+.slide-tile.is-disabled { opacity: var(--ui-disabled); }
+.slide-tile.is-dragged { opacity: 0.5; }
+.slide-tile.is-missing > .tile-pic { background: var(--ui-sunken); }
+.tile-own { display: block; }
+
+/* The popup beside a link to a slide: the tile alone. It takes no pointer and no focus. */
+.tile-pop { position: fixed; z-index: 2147483000; left: 0; top: 0; box-sizing: border-box; width: 248px; border-radius: var(--ui-radius); background: var(--ui-raised); color: var(--ui-text); box-shadow: 0 0 0 var(--ui-line-width) var(--ui-line), var(--ui-float); pointer-events: none; }
+.tile-pop .tile-own { pointer-events: none; }
+// tile.js: the one slide tile (window.SlideTile, also SlideCore.slideTile) and the popup that shows one beside a
+// link to another slide. Every place that shows a slide small draws it with this: the library's cards, the reuse
+// dialog, the "used in" list, the editor's slide list, the Presenter's filmstrip, the popup. Styles: tile.css.
+// It needs no other file (the plain Slides view loads it without core.js); with core.js it fetches pictures
+// through SlideCore.pictures.
+//
+// The corners, the same everywhere (docs/DESIGN-LANGUAGE.md, Slide tile):
+//   top left      the slide's number            top right     the place's own buttons (on hover; always by touch)
+//   bottom left   how it is shown: hidden,      bottom right  counts: comments, presentations it is in
+//                 shown whole, runs over
+// The title is under the picture where the place has room (`caption`), and always the tile's tooltip, with the folder.
+//
+// SlideTile({ title, n, src | picture, words, ratio, caption, sub, folder, href, hint, marks, actions,
+//             selected, current, disabled, missing, id })  →  the tile's element
+//   src: the picture's address; picture: an element drawn by the place (a live copy); words: shown where no picture comes
+//   marks: { hidden, whole, over, comments: n, used: n }, each `true`, a number, or { n, tip, el: the place's own button }
+//   actions: the place's buttons; missing: the slide is gone (the tile says "Missing" and its `id`)
+// SlideTile.set(tile, { n, title, marks, selected, current, … })   the same tile brought up to date (marks are added)
+// SlideTile.hover(root, find, o)   a tile in a popup beside what `find(element)` gives options for (links to slides)
+window.SlideTile = (function () {
+  "use strict";
+  const icon = (d) => `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONS = {
+    hidden: icon('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><path d="M2.5 13.5l11-11"/>'),
+    whole: icon('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><rect x="5.5" y="4.5" width="5" height="7"/>'),
+    over: icon('<path d="M2.5 10.5h11M8 2.5v11M5.5 11l2.5 2.5 2.5-2.5"/>'),
+    comments: icon('<path d="M2.5 3.5h11v7.5H7l-3 2.5v-2.5H2.5z"/>'),
+    used: icon('<path d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9"/><path d="M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9"/>'),
+  };
+  // Each mark: its corner, and its tooltip (one to three words).
+  const MARKS = {
+    hidden: ["bl", () => "Hidden"],
+    whole: ["bl", () => "Shown whole"],
+    over: ["bl", () => "Runs over"],
+    comments: ["br", (n) => (n === 1 ? "1 comment" : `${n} comments`)],
+    used: ["br", (n) => `In ${n} presentations`],
+  };
+  const make = (tag, className, ...children) => {
+    const made = document.createElement(tag);
+    if (className) made.className = className;
+    made.append(...children.filter((c) => c !== null && c !== undefined && c !== false && c !== ""));
+    return made;
+  };
+
+  function marksOf(tile, marks) {
+    const pic = tile.querySelector(".tile-pic");
+    pic.querySelectorAll(":scope > .tile-marks").forEach((old) => old.remove());
+    const corners = {};
+    // (the number first in the bottom left corner: a slide's own title is top left, its page number at the bottom)
+    if (tile.tileN || tile.tileN === 0) corners.bl = make("span", "tile-marks tile-bl", make("b", "tile-n", String(tile.tileN)));
+    for (const [name, [corner, say]] of Object.entries(MARKS)) {
+      let m = marks[name];
+      if (!m) continue;
+      if (typeof m !== "object") m = { n: m };
+      const n = typeof m.n === "number" ? m.n : 0;
+      if (corner === "br" && !n) continue;
+      const mark = m.el || make("span");
+      mark.classList.add("tile-mark", "tile-" + name);
+      mark.innerHTML = ICONS[name];
+      if (n) mark.append(String(n));
+      mark.title = m.tip || say(n);
+      if (!m.el) mark.setAttribute("role", "img");
+      mark.setAttribute("aria-label", mark.title);
+      (corners[corner] = corners[corner] || make("span", "tile-marks tile-" + corner)).append(mark);
+    }
+    pic.append(...Object.values(corners));
+    tile.classList.toggle("is-hidden", !!marks.hidden);
+  }
+
+  function pictureOf(tile, o) {
+    const pic = tile.querySelector(".tile-pic");
+    pic.querySelectorAll(":scope > :is(img, .tile-words, .tile-own)").forEach((old) => old.remove());
+    const words = () => make("span", "tile-words", o.missing ? make("b", null, "Missing") : (o.title ? make("b", null, o.title) : null), o.missing ? (o.id || "") : (o.words || ""));
+    const core = window.SlideCore;
+    if (o.picture === false) return; // (the place puts its own picture in: the editor's list, drawn as it scrolls into sight)
+    if (o.picture && !o.missing) { o.picture.classList.add("tile-own"); pic.prepend(o.picture); return; }
+    if (!o.src || o.missing || (core && core.pictures.known() === false)) { pic.prepend(words()); return; }
+    // Its words until the picture is there (never a broken picture), and for good where none comes.
+    const image = make("img"), held = words();
+    Object.assign(image, { alt: "", decoding: "async", draggable: false });
+    if (o.lazy !== false) image.loading = "lazy";
+    const none = () => { image.remove(); if (o.instead) o.instead(pic, held); };
+    image.addEventListener("load", () => { held.remove(); tile.classList.add("is-drawn"); });
+    pic.prepend(image, held);
+    if (core) core.pictures.load(image, o.src, none);
+    else { image.addEventListener("error", none); image.src = o.src; }
+  }
+
+  // The tooltip: the whole title, and the folder where the place gives it.
+  const tipOf = (o) => o.hint || [o.missing ? `Missing: ${o.id || ""}` : o.title, o.folder].filter(Boolean).join("\n");
+
+  function set(tile, o) {
+    const pic = tile.querySelector(".tile-pic");
+    if ("n" in o) tile.tileN = o.n === "" ? null : o.n;
+    if (o.marks) tile.tileMarks = { ...(tile.tileMarks || {}), ...o.marks }; // (the marks given are added to those it has)
+    if ("n" in o || o.marks) marksOf(tile, tile.tileMarks || {});
+    for (const state of ["selected", "current", "disabled", "missing", "dragged"]) if (state in o) tile.classList.toggle("is-" + state, !!o[state]);
+    if ("title" in o) { const t = tile.querySelector(":scope > .tile-title"); if (t) t.textContent = o.title || ""; }
+    if ("title" in o || "folder" in o || "hint" in o) tile.title = tipOf(o);
+    return tile;
+  }
+
+  function tile(o) {
+    // (spans throughout: a tile may stand inside a button or a link)
+    const pic = make(o.href ? "a" : "span", "tile-pic");
+    if (o.href) { pic.href = o.href; pic.draggable = false; }
+    if (o.ratio) pic.style.setProperty("--tile-ratio", Array.isArray(o.ratio) ? `${o.ratio[0]} / ${o.ratio[1]}` : String(o.ratio));
+    const made = make(o.tag || "div", "slide-tile", pic);
+    if (o.actions && o.actions.length) made.append(make("span", "tile-actions", ...o.actions));
+    if (o.caption) made.append(make("span", "tile-title", o.captionNode || o.title || (o.missing ? "Missing" : "")));
+    if (o.sub) made.append(make("span", "tile-sub", o.sub));
+    pictureOf(made, o);
+    return set(made, { ...o, marks: o.marks || {} });
+  }
+
+  // ---------------------------------------------------------------- the popup beside a link to a slide
+  // After `delay` ms with the pointer on it, or with the keyboard's focus on it, what `find(element)` gives options
+  // for shows that slide's tile in a small popup near it. The popup takes no pointer and no focus; it goes when the
+  // pointer or the focus leaves, on Esc, a press or a scroll. A finger gets none: a tap follows the link.
+  let pop = null, anchor = null, timer = 0;
+  function hide() {
+    clearTimeout(timer);
+    if (anchor) anchor.classList.remove("tile-anchor");
+    if (pop) pop.remove();
+    pop = anchor = null;
+  }
+  function show(el, o, how) {
+    if (!el.isConnected || document.fullscreenElement || (how.off && how.off())) return;
+    pop = make("div", "tile-pop" + (how.bare && how.bare() ? " tile-pop-bare" : ""), tile({ ...o, caption: true, lazy: false }));
+    pop.setAttribute("role", "tooltip");
+    document.body.append(pop);
+    el.classList.add("tile-anchor");
+    const a = el.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, gap = 8;
+    const above = how.above || a.bottom + gap + h > innerHeight - 8;
+    pop.style.left = Math.round(Math.max(8, Math.min(a.left + a.width / 2 - w / 2, innerWidth - w - 8))) + "px";
+    pop.style.top = Math.round(above ? Math.max(8, a.top - gap - h) : a.bottom + gap) + "px";
+  }
+  function hover(root, find, how = {}) {
+    const on = (target) => (target && target.closest ? target.closest(how.match || "a[href^='#']") : null);
+    const start = (el, wait) => {
+      if (!el || el === anchor) return;
+      const o = find(el);
+      hide();
+      if (!o) return;
+      anchor = el;
+      timer = setTimeout(() => { if (anchor === el) show(el, find(el) || o, how); }, wait);
+    };
+    root.addEventListener("pointerover", (event) => { if (event.pointerType !== "touch") start(on(event.target), how.delay || 350); });
+    root.addEventListener("pointerout", (event) => { if (anchor && on(event.target) === anchor && !anchor.contains(event.relatedTarget)) hide(); });
+    root.addEventListener("focusin", (event) => { const el = on(event.target); if (el && el.matches(":focus-visible")) start(el, 0); });
+    root.addEventListener("focusout", (event) => { if (anchor && on(event.target) === anchor) hide(); });
+    for (const name of ["pointerdown", "wheel", "scroll"]) window.addEventListener(name, hide, { capture: true, passive: true });
+    window.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); }, true); // (not taken: Esc goes on to what is under it)
+    window.addEventListener("blur", hide);
+  }
+
+  const api = Object.assign(tile, { set, hover, hide, icon: (name) => ICONS[name], shown: () => pop });
+  if (window.SlideCore) window.SlideCore.slideTile = api;
+  return api;
+})();
 // alone.js: the side bar of a slide opened by itself (/editor/?slide=<path>), core 3 of 0.2.
 // A slide is made and edited without a presentation; the side bar, which in a presentation is
 // its outline, says which presentations show the slide (each opens that presentation at it), or
@@ -12788,6 +12995,8 @@ window.SlideCite = (() => {
   function count() {
     if (!button) return;
     const n = comments.filter((c) => !c.resolved).length;
+    // (the slide list's tile marks a slide with open comments: outline.js)
+    if (slide) { core.openComments.told(slide, n); document.dispatchEvent(new CustomEvent("slide-comments", { detail: { slide, open: n } })); }
     button.querySelector(".cm-count").textContent = n ? String(n) : "";
     button.title = `Comments on this slide: ${n ? n + " open" : "none open"} (${core.keys.label("editor.comment")} adds one)`;
   }
@@ -22382,16 +22591,17 @@ html.deck-ready .ed-first, html.deck-failed .ed-first { display: none; }
 .ef-pic img, .ef-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* The presentation's name, where the bar has it (workspace.css .ws-talk). */
 .ef-title { position: absolute; box-sizing: border-box; padding: 2px var(--ui-space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; font: 700 var(--ui-size-heading)/1.2 var(--ui-font); color: var(--ui-text); }
-/* The list's first rows, with the measures of the list itself (workspace.css: .ws-scroll, .ws-gap, .ws-row, .ws-side,
-   .ws-thumb, .ws-group.chapter, .ws-chapter): what changes there changes here. */
+/* The list's first rows, with the measures of the list itself (workspace.css: .ws-scroll, .ws-gap, .ws-row,
+   .ws-thumb; core/tile.css: the tile's padding and number, .ws-group.chapter, .ws-chapter): what changes there changes here. */
 .ef-scroll { padding: 6px var(--ui-space-2) var(--ui-space-3); }
 .ef-gap { height: 11px; margin: -3px var(--ui-space-1); }
-.ef-row { display: flex; align-items: flex-start; gap: 6px; padding: 3px var(--ui-space-1) 3px 6px; border-radius: var(--ui-radius); }
+.ef-row { padding: 6px; border-radius: var(--ui-radius); }
 .ef-row.ef-current { background: var(--ui-picked); }
-.ef-side { flex: none; width: 22px; padding-top: 2px; text-align: center; font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
-.ef-thumb { flex: none; overflow: hidden; border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); }
+.ef-thumb { position: relative; overflow: hidden; border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); }
+.ef-n { position: absolute; left: var(--ui-space-1); bottom: var(--ui-space-1); box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 var(--ui-space-1); border-radius: var(--ui-radius-small); text-align: center;
+  font: 700 var(--ui-size-caption)/18px var(--ui-font); color: var(--ui-text); background: var(--ui-raised); box-shadow: var(--ui-slide-pic); }
 .ef-current .ef-thumb { box-shadow: var(--ui-picked-ring); }
-.ef-hidden .ef-thumb { opacity: 0.35; }
+.ef-hidden .ef-thumb img { opacity: 0.4; }
 .ef-group { margin: 0 0 var(--ui-space-2); padding: 0 0 var(--ui-space-1); background: var(--ui-bg); border-left: 3px solid var(--ui-accent); border-radius: var(--ui-radius); }
 .ef-group.ef-inner { margin: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) 6px; background: var(--ui-bar); border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
 .ef-chapter { display: flex; align-items: center; box-sizing: border-box; height: 26px; padding: 5px var(--ui-space-1) 3px var(--ui-space-2); }
@@ -22537,10 +22747,11 @@ html.deck-ready .ed-first, html.deck-failed .ed-first { display: none; }
           continue;
         }
         n += 1;
-        const width = Math.max(96, 148 - 10 * depth), row = el("ef-row" + (n - 1 === (hand.at || 0) ? " ef-current" : "") + (item[2] ? " ef-hidden" : ""));
+        const width = Math.max(96, 172 - 10 * depth), row = el("ef-row" + (n - 1 === (hand.at || 0) ? " ef-current" : "") + (item[2] ? " ef-hidden" : ""));
         const pic = el("ef-thumb", { width: width + "px", height: width * h / w + "px" });
         picture(item[1], pic);
-        row.append(el("ef-side", null, String(n)), pic);
+        pic.append(el("ef-n", null, String(n)));
+        row.append(pic);
         into.append(row);
       }
       into.append(el("ef-gap"));
@@ -23464,6 +23675,7 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
 <link rel="stylesheet" href="/core/chrome.css">
 <link rel="stylesheet" href="/core/chrome-user.css">
 <link rel="stylesheet" href="/core/picker.css">
+<link rel="stylesheet" href="/core/tile.css">
 <link rel="stylesheet" href="/editor/editor.css">
 <link rel="stylesheet" href="/editor/first.css">
 <link rel="stylesheet" href="/editor/workspace.css">
@@ -23493,6 +23705,7 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
 <script src="/editor/first.js"></script>
 <script src="/vendor/reveal.js/dist/reveal.js"></script>
 <script src="/core/core.js"></script>
+<script src="/core/tile.js"></script>
 <script src="/core/fuzzy.js"></script>
 <script src="/core/feedback.js"></script>
 <script src="/core/sanitize.js"></script>
@@ -28539,7 +28752,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
 (() => {
   let api, view, deck, el, button, stored, store, AT;
   const ui = {};
-  const WIDTH = 148;
+  const WIDTH = 172; // a slide's picture in the list (the row is the slide tile, core/tile.js: no column beside it)
   const icon = (paths) => `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
   const EYE = icon('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/>');
   const EYE_OFF = icon('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><path d="M2.5 13.5l11-11"/>');
@@ -28548,6 +28761,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
   const GAP_LIBRARY = icon('<rect x="4.5" y="2.5" width="9" height="7" rx="1"/><path d="M2.5 5.5v7h9"/>');
   const GAP_SECTION = icon('<path d="M2 4.5h12M2 8h8M2 11.5h8"/><path d="M4 2.5v4"/>');
   const CARET = icon('<path d="M4.5 6l3.5 3.5L11.5 6"/>'); // (pointing down when open; turned a quarter when folded, workspace.css)
+  const COPY = icon('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/>');
   const CHAIN = icon('<path d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-.9.9"/><path d="M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9"/>');
   let chosen = new Set(); // the slides chosen, by their place in the talk (a talk may show one slide at several places)
   let anchor = null;      // where a Shift range starts
@@ -28811,7 +29025,8 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     const rows = [...ui.scroll.querySelectorAll(".ws-row")];
     rows.forEach((row) => row.classList.remove("current", "chosen"));
     const width = rows[0] ? Number(rows[0].dataset.width) : WIDTH;
-    const row = el("div", { className: "ws-row current" }, el("div", { className: "ws-side" }, el("b", {}, String(at + 1))), picture(at, width));
+    const row = window.SlideTile({ picture: picture(at, width), n: at + 1, current: true });
+    row.classList.add("ws-row", "current");
     if (rows[at - 1]) rows[at - 1].after(row); else if (rows[0]) rows[0].before(row); else ui.scroll.append(row);
   }
   const afterPaint = (run) => requestAnimationFrame(() => setTimeout(run, 0));
@@ -29214,7 +29429,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       if (!real || !answer.texts || answer.texts[real] !== got.text) { await refresh(current(), answer.history ? `Done, but no version was recorded: ${answer.history}` : ""); return true; }
       window.SlideEditor.internal.follow({ [temp]: real });
       deck.slides.forEach((s) => { if (s.file === real) s.assets = real.replace(/\/slide\.html$/, ""); });
-      ui.scroll.querySelectorAll(".ws-row").forEach((row) => { if (row.dataset.slide === temp) { row.dataset.slide = real; row.title = real; } });
+      ui.scroll.querySelectorAll(".ws-row").forEach((row) => { if (row.dataset.slide === temp) row.dataset.slide = real; });
       if (answer.history) api.toast(`Done, but no version was recorded: ${answer.history}`);
       return true;
     })().finally(() => { quick = null; });
@@ -29677,47 +29892,25 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       input, chips, grid,
       el("div", { className: "edit-choices" }, status, el("span", { className: "edit-gap" }), insertLinked, insertCopy, button("Close", "Esc", () => close())));
     const dialog = el("div", { className: "edit-ui ws-ui edit-dialog ws-reuse" }, box);
-    const close = () => { observer.disconnect(); dialog.remove(); };
+    const close = () => dialog.remove();
     const here = new Set(slidesOf(deck.outline));
-    // Pictures come as cards scroll into sight: the library page's, through a talk that shows the slide.
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      observer.unobserve(entry.target);
-      const pic = entry.target, src = pic.dataset.src;
-      if (!src) return;
-      // Not asked for until the server has said pictures can be drawn (one /api/pictures for all the cards): where
-      // none can, the card's title and words stand for it, and no card asks.
-      const draw = (can) => {
-        if (can === false || !pic.isConnected) return;
-        const image = el("img", { alt: "", decoding: "async" });
-        image.addEventListener("load", () => pic.classList.add("drawn"));
-        pic.prepend(image);
-        window.SlideCore.pictures.load(image, src, () => image.remove()); // asked again a little later each time, bounded (core.js)
-      };
-      const known = window.SlideCore.pictures.known();
-      if (known === null) window.SlideCore.pictures.possible().then(draw); else draw(known);
-    }), { root: grid, rootMargin: "200px" });
-
+    // A card is the slide's tile (core/tile.js): its picture as it scrolls into sight (its title and words where none
+    // comes: another library's slides), its title, its folder, how many presentations show it; its three buttons in
+    // the tile's corner.
     function card(r, i) {
-      const s = r.s, use = s.uses.find((u) => u.shown);
-      const pic = el("div", { className: "reuse-pic" }, el("span", { className: "reuse-pic-text" }, el("b", {}, s.title), (s.text || "").slice(0, 110)));
-      if (!from) pic.dataset.src = window.SlideCore.urls.slideThumb(s.slide, s.pic); // its own picture, also for a slide no talk shows (another library's: its title stands for it)
-      const users = [...new Set(s.uses.map((u) => u.title))];
-      const count = el("span", { className: "reuse-used" + (users.length ? "" : " none"), title: users.length ? "Used in " + users.join(", ") : "Not used in any presentation" });
-      count.innerHTML = CHAIN;
-      count.append(String(users.length));
-      const card = el("div", { className: "reuse-card" + (!from && here.has(s.slide) ? " here" : ""), tabIndex: -1 },
-        pic,
-        el("div", { className: "reuse-name", title: s.title }, marked(s.title, r.marks.lt)),
-        // Titles first (cohesion audit 8): the id and the folder only on hover, or when the search found them there.
-        r.marks.li && r.marks.li.size ? el("div", { className: "reuse-id", title: "The slide's id" }, marked(s.id, r.marks.li)) : null,
-        el("div", { className: "reuse-meta" }, el("span", { className: "reuse-path", title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` },
-          r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.label), from ? null : count),
-        el("div", { className: "reuse-actions" },
-          ...(from ? [button("Copy here", `A copy in this library, from ${from.name} (Enter)`, () => insert(true, [s]), "edit-done")]
-            : [button("Insert linked", "This slide's own file, after this slide (Enter)", () => insert(false, [s]), "edit-done"),
-              button("Insert copy", "A copy (Shift+Enter or C)", () => insert(true, [s]))]),
-          button("Preview", "The slide large, with its notes (Space)", () => preview(i))));
+      const s = r.s, users = new Set(s.uses.map((u) => u.talk || u.title)).size;
+      const act = (svg, name, tip, run, cls) => { const b = button("", tip, run, "reuse-act " + (cls || "")); b.innerHTML = svg; b.setAttribute("aria-label", name); return b; };
+      const card = window.SlideTile({ title: s.title, caption: true, captionNode: marked(s.title, r.marks.lt), words: (s.text || "").slice(0, 110),
+        src: from ? "" : window.SlideCore.urls.slideThumb(s.slide, s.pic), // its own picture, also for a slide no talk shows
+        // (the id and the folder on hover, or under the title when the search found them there)
+        sub: r.marks.li && r.marks.li.size ? marked(s.id, r.marks.li) : r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.label,
+        folder: [s.label, s.id].filter(Boolean).join(" · "), marks: { used: from || users < 2 ? 0 : users },
+        actions: [...(from ? [act(COPY, "Copy here", `Copy here, from ${from.name} (Enter)`, () => insert(true, [s]), "edit-done")]
+          : [act(CHAIN, "Insert linked", "Insert linked (Enter)", () => insert(false, [s]), "edit-done"), act(COPY, "Insert copy", "Insert copy (Shift+Enter)", () => insert(true, [s]))]),
+        act(EYE, "Preview", "Preview (Space)", () => preview(i))] });
+      card.classList.add("reuse-card");
+      card.classList.toggle("here", !from && here.has(s.slide));
+      card.tabIndex = -1;
       card.setAttribute("role", "option");
       card.dataset.i = i;
       card.dataset.slide = s.slide;
@@ -29729,7 +29922,6 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         mark();
       });
       card.addEventListener("dblclick", (event) => { if (!event.target.closest("button")) insert(false, [s]); });
-      observer.observe(pic);
       return card;
     }
     // The cards are drawn 40 at a time (more than a screenful), more as the grid is scrolled near its end: a keystroke
@@ -29749,7 +29941,6 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       const t0 = performance.now();
       const query = input.value.trim();
       found = reuseSearch(query, topic, index());
-      observer.disconnect();
       grid.replaceChildren();
       grid.scrollTop = 0;
       shown = [];
@@ -29801,7 +29992,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         c.classList.toggle("chosen", chosen.includes(s));
         c.setAttribute("aria-selected", String(chosen.includes(s) || (k === active && !chosen.length)));
         const n = chosen.indexOf(s);
-        c.dataset.order = n >= 0 && chosen.length > 1 ? String(n + 1) : "";
+        window.SlideTile.set(c, { n: n >= 0 && chosen.length > 1 ? n + 1 : "" }); // (the order they will be inserted in)
       });
       const n = chosen.length || (active >= 0 ? 1 : 0);
       insertLinked.disabled = insertCopy.disabled = !n;
@@ -29947,7 +30138,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
   // pictures with this too: phone.js.)
   function picture(k, width) {
     const section = view.slide(k);
-    const box = el("div", { className: "reveal ws-thumb" });
+    const box = el("div", { className: "reveal ws-thumb tile-own" });
     box.style.width = width + "px";
     box.style.containIntrinsicSize = `auto ${width}px auto ${Math.round(width * view.config.height / view.config.width)}px`;
     if (section) box.append(view.copyOf(section, width));
@@ -29962,7 +30153,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
   function thumb(row) {
     const old = row.querySelector(".ws-thumb");
     const box = picture(Number(row.dataset.i), Number(row.dataset.width));
-    if (old) old.replaceWith(box); else row.append(box);
+    if (old) old.replaceWith(box); else row.firstElementChild.prepend(box);
     const section = view.slide(Number(row.dataset.i));
     if (section) pictured.set(section, { box, width: Number(row.dataset.width) });
   }
@@ -30047,15 +30238,17 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         const i = item._k, slide = deck.slides[i] || {};
         n += 1; // every slide has its number, a hidden one too (struck through), as in PowerPoint
         const users = (slide.shared || {}).users || [];
-        // A hidden slide keeps its place's number, struck through, and a crossed eye (as in PowerPoint);
-        // a linked slide (the same file in other presentations, Google's "linked slides") has a chain.
+        // The row is the slide's tile (core/tile.js): bottom left its number (every slide has
+        // one, as in PowerPoint), the hidden mark and "shown whole"; bottom right its comments
+        // and, for a linked slide (the same file in other presentations, Google's "linked slides"), the chain with
+        // how many presentations show it. Its one button, top right on hover: hide it or show it when presenting.
         const hideKey = window.SlideCore.keys.label("outline.hide"), hideSaid = hideKey ? ` (${hideKey})` : "";
-        const eye = button("", item.hidden ? `Hidden: skipped when presenting. Click to show it${hideSaid}` : `Shown when presenting. Click to hide it${hideSaid}`, (event) => { event.stopPropagation(); act("hide", i, [i]); }, "ws-eye");
-        eye.innerHTML = item.hidden ? EYE_OFF : EYE;
+        const eye = button("", (item.hidden ? "Show when presenting" : "Hide when presenting") + hideSaid, (event) => { event.stopPropagation(); act("hide", i, [i]); }, "ws-eye");
+        eye.innerHTML = item.hidden ? EYE : EYE_OFF;
         eye.setAttribute("aria-label", item.hidden ? "Hidden; show it when presenting" : "Shown; hide it when presenting");
         // The chain is a button: where else the slide is, and a copy just for this presentation (Benjamin, 2026-12-28).
         const others = [...new Set(users.map((u) => u.title))];
-        const linked = users.length > 0 && button("", `Linked: also in ${others.join(", ")}`, (event) => {
+        const linked = users.length > 0 && button("", "", (event) => {
           event.stopPropagation();
           window.SlideMenu.open(linked, [
             { heading: `Linked: also in ${others.length === 1 ? others[0] : others.length + " other presentations"}` },
@@ -30063,12 +30256,13 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
             { label: "Unlink: a copy just for this presentation", tip: "A copy just for this presentation", run: () => ownCopy(slide.file) },
           ], { gap: 4, label: "Linked slide", focus: true });
         }, "ws-shared");
-        if (linked) { linked.innerHTML = CHAIN; linked.setAttribute("aria-label", `Linked slide: also in ${others.join(", ")}`); linked.setAttribute("aria-haspopup", "menu"); }
-        const row = el("div", { className: "ws-row" + (item.hidden ? " hidden" : ""), draggable: true, title: item.slide + (item.hidden ? " (hidden: skipped when presenting)" : "") },
-          el("div", { className: "ws-side" }, el("b", { className: item.hidden ? "ws-struck" : "" }, String(n)),
-            eye,
-            slide.times > 1 && el("i", { className: "ws-times", title: `Shown at ${slide.times} places here: a change at one shows at all` }, "×" + slide.times),
-            linked));
+        if (linked) linked.setAttribute("aria-haspopup", "menu");
+        const fitted = view.slide(i) && view.fit(view.slide(i));
+        const row = window.SlideTile({ n, picture: false, title: titleOf(item.slide), folder: slide.times > 1 ? `×${slide.times} here` : "", actions: [eye],
+          marks: { hidden: !!item.hidden, whole: !!(fitted && fitted.whole), over: runsOver.has(item.slide), comments: commented[item.slide] || 0, used: linked ? { n: others.length + 1, el: linked } : 0 } });
+        row.classList.add("ws-row");
+        row.classList.toggle("hidden", !!item.hidden);
+        row.draggable = true;
         row.dataset.i = i;
         row.dataset.slide = item.slide;
         row.dataset.width = Math.max(96, WIDTH - 10 * path.length);
@@ -30088,19 +30282,36 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     // at once and can be put back where it was.
     const rows = [...ui.scroll.querySelectorAll(".ws-row")].filter((row) => {
       const kept = again(row);
-      if (kept) row.append(kept);
+      if (kept) row.firstElementChild.prepend(kept);
       return !kept;
     });
     for (const row of rows) {
-      const width = Number(row.dataset.width), held = el("div", { className: "reveal ws-thumb" });
+      const width = Number(row.dataset.width), held = el("div", { className: "reveal ws-thumb tile-own" });
       Object.assign(held.style, { width: width + "px", height: Math.round(width * view.config.height / view.config.width) + "px" });
-      row.append(held);
+      row.firstElementChild.prepend(held);
     }
     ui.scroll.scrollTop = top;
     const some = () => { rows.splice(0, 6).forEach(thumb); if (rows.length) setTimeout(some, 0); };
     some();
     mark();
+    comments();
   }
+  // What the tiles mark besides the outline's own: the slides with open comments (asked once, and again for a slide
+  // whose comments change: comments.js says so), and those whose text runs over its area (overflow.js says so of the
+  // slide on show).
+  let commented = {};
+  const runsOver = new Set();
+  const markRows = (file, marks) => ui.scroll.querySelectorAll(".ws-row").forEach((row) => { if (row.dataset.slide === file) window.SlideTile.set(row, { marks }); });
+  function comments() {
+    window.SlideCore.openComments(deck.slides.map((s) => s.file)).then((open) => { commented = open; for (const [file, n] of Object.entries(open)) markRows(file, { comments: n }); });
+  }
+  document.addEventListener("slide-comments", (event) => { commented[event.detail.slide] = event.detail.open; markRows(event.detail.slide, { comments: event.detail.open }); });
+  document.addEventListener("slide-overflow", (event) => {
+    const { slide, over } = event.detail;
+    if (runsOver.has(slide) === over) return;
+    if (over) runsOver.add(slide); else runsOver.delete(slide);
+    markRows(slide, { over });
+  });
   function mark() {
     if (held) return; // (the list is drawn again in a moment: holdList)
     const now = current();
@@ -30123,6 +30334,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     ui.scroll.querySelectorAll(".ws-row").forEach((row) => {
       const is = Number(row.dataset.i) === now && !line && selectedSection === null; // (with the insertion line or a section selected, no slide is)
       row.classList.toggle("current", is);
+      row.classList.toggle("is-current", is);
       row.classList.toggle("chosen", chosen.size > 1 && chosen.has(Number(row.dataset.i)));
       if (is) row.scrollIntoView({ block: "nearest" });
     });
@@ -30457,6 +30669,9 @@ window.SlideOverflow = (ed) => {
   function showOverflow() {
     const { on, index, section } = now();
     const found = on && index >= 0 ? overflowing() : [];
+    // (the slide list marks a slide that runs over: outline.js)
+    const holder = on && index >= 0 && section ? section.closest("[data-file]") : null;
+    if (holder) document.dispatchEvent(new CustomEvent("slide-overflow", { detail: { slide: holder.dataset.file, over: found.length > 0 } }));
     // The same marks are kept when nothing changed (a click on one's button must find it still there).
     const key = JSON.stringify(found.map((o) => [o.area, o.canContinue, ...Object.values(o.box).map(Math.round)]));
     if (ui.overflow && key === ui.overflowKey && ui.overflow.every((mark) => mark.isConnected)) return;
@@ -34686,6 +34901,10 @@ window.SlideTables = (() => {
   position: fixed; z-index: 80; display: flex; align-items: center; gap: 6px; max-width: min(520px, 92vw); padding: 6px var(--ui-space-2);
   background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); font-size: var(--ui-size-label);
 }
+/* A link to another slide: that slide's tile (core/tile.css) above the buttons. */
+.tx-link-card.tx-link-slide { flex-wrap: wrap; width: 248px; box-sizing: border-box; padding: 0 0 6px; }
+.tx-link-slide > .slide-tile { flex: 0 0 100%; }
+.tx-link-slide > button:first-of-type { margin-left: 6px; }
 .tx-link-where { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-accent-text); padding-right: var(--ui-space-1); }
 .edit-ui.tx-link-card button { flex: none; padding: var(--menu-button-pad); font-size: var(--ui-size-label); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); }
 // text.js: how text looks, all of it or a part, as in PowerPoint and Google Slides (Benjamin, 2026-12-03).
@@ -35241,8 +35460,11 @@ window.SlideTables = (() => {
       b.addEventListener("click", (event) => { event.stopPropagation(); run(); });
       return b;
     };
-    card.append(where,
-      button("Open link", "Open it in a new tab", () => { hideCard(); window.open(a.href, "_blank", "noopener"); }),
+    // A link to another slide of this presentation: that slide's tile (core/tile.js), and Go to in place of Open link.
+    const deck = window.SlideDeck, to = deck && deck.linkTile ? deck.linkTile(a) : null;
+    if (to) { card.classList.add("tx-link-slide"); card.append(window.SlideTile({ ...to, caption: true, lazy: false })); }
+    card.append(...(to ? (to.missing ? [] : [button("Go to slide", "", () => { hideCard(); deck.go(to.n - 1); })])
+      : [where, button("Open link", "Open it in a new tab", () => { hideCard(); window.open(a.href, "_blank", "noopener"); })]),
       button("Edit", "Change the link's address", () => {
         hideCard();
         window.SlideAsk.text("Edit the link", href, "Address (empty removes the link)").then((now) => {
@@ -39394,7 +39616,13 @@ html.sp-looking .lp-layer { display: none; }
 .us-note { margin: 2px 0 4px; color: var(--menu-note); font-size: var(--menu-note-size); line-height: 1.35; }
 .us-copy { display: grid; gap: 3px; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); margin-top: 4px; }
 .us-copy-name { font-size: var(--ui-size-label); overflow-wrap: anywhere; }
-.us-copy-name span, .us-copy-uses { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.us-copy-uses { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+/* A place and a copy are shown by the one slide tile (core/tile.css), small. */
+.us-pop button.us-row { flex: none; height: auto; }
+.us-row > .slide-tile { flex: none; width: 108px; }
+.us-copy { grid-template-columns: 120px 1fr; align-items: start; column-gap: var(--ui-space-2); }
+.us-copy > .slide-tile { grid-row: 1 / span 3; margin: -6px 0 -6px -6px; }
+.us-copy > :not(.slide-tile) { grid-column: 2; }
 .us-pop button.us-instead { justify-self: start; padding: var(--menu-button-pad); font: inherit; font-size: var(--ui-size-label); cursor: pointer;
   color: var(--ui-text); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); }
 // Where a slide is used (0.2, Better than PowerPoint idea 1): the bar's "Used in N" opens this
@@ -39440,13 +39668,13 @@ html.sp-looking .lp-layer { display: none; }
     }
   }
 
-  // One place: "Slide 4 · Results", hidden ones said so; `here` marks the one on screen.
+  // One place: the slide's tile (core/tile.js) with its number there and its hidden mark, then the section; `here`
+  // marks the one on screen.
   function placeRow(talk, spot, { deck, view, slide, here }) {
-    const where = [`Slide ${spot.n}`, spot.section ? spot.section : "", spot.hidden ? "hidden" : ""].filter(Boolean).join(" · ");
     const mine = talk.talk === deck.name;
-    const row = el("button", { type: "button", className: "us-row" + (here ? " here" : ""),
-      title: mine ? (here ? "This is the place on screen" : "Go to this place in the slide list") : `Open ${talk.title} at this slide` },
-    el("span", { className: "us-where" }, where), el("span", { className: "us-go" }, mine ? (here ? "here" : "go") : "open ↗"));
+    const row = el("button", { type: "button", className: "us-row" + (here ? " here" : "") },
+      core.slideTile({ tag: "span", hint: mine ? (here ? "Here" : "Go there") : `Open ${talk.title}`, n: spot.n, src: core.urls.slideThumb(slide), marks: { hidden: !!spot.hidden }, current: here }),
+      el("span", { className: "us-where" }, spot.section || ""), el("span", { className: "us-go" }, mine ? (here ? "here" : "go") : "open ↗"));
     row.addEventListener("click", () => {
       if (mine) { close(); if (!here) view.go(spot.n - 1); return; }
       window.open(core.urls.editor(talk.talk, slide, spot.n), "_blank");
@@ -39490,7 +39718,8 @@ html.sp-looking .lp-layer { display: none; }
       for (const copy of found.copies) {
         const users = copy.uses.length ? copy.uses.map((u) => `${u.title}, slide ${u.n}`).join("; ") : "not in any presentation";
         const item = el("div", { className: "us-copy" },
-          el("div", { className: "us-copy-name" }, el("b", {}, copy.title || copy.folder), el("span", {}, ` · ${copy.folder} · ${Math.round(copy.alike * 100)}% the same words`)),
+          core.slideTile({ title: copy.title || copy.folder, folder: copy.folder, src: core.urls.slideThumb(copy.slide) }),
+          el("div", { className: "us-copy-name" }, el("b", {}, copy.title || copy.folder), ` · ${Math.round(copy.alike * 100)}% the same`),
           el("div", { className: "us-copy-uses" }, users));
         if (copy.uses.length) item.append(core.button("Show this slide there instead", "Those presentations show this slide instead of the copy",
           () => useInstead(copy, slide, api, async () => { await open(anchor, { deck, view, api, slide, onChange }); if (onChange) onChange(); }), "us-instead"));
@@ -39647,10 +39876,8 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 
 /* While the talk is shown in its own window, the presenter page lies over this one in a frame. */
 .ws-presenter { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90; background: var(--ui-sunken); }
-/* A slide this talk shows at several places. */
-.ws-times { display: block; margin-top: 2px; font: 700 var(--ui-size-caption)/1 var(--ui-font); color: var(--ui-warn); font-style: normal; cursor: help; }
 /* One slide of the library opened by itself: there is no outline to change. */
-.ws-list.lone :is(.ws-foot, .ws-gap, .ws-eye, .ws-side) { display: none; }
+.ws-list.lone :is(.ws-foot, .ws-gap, .tile-actions, .tile-n, .tile-marks) { display: none; }
 /* Its side bar (alone.js): which presentations show it, and Add to a presentation. */
 .ws-list.lone .ws-scroll { flex: none; overflow: visible; }
 .ws-alone { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-3); font-size: var(--ui-size-label); color: var(--ui-text-soft); }
@@ -39693,9 +39920,9 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .ws-folded > .ws-chapter .ws-fold-count { display: inline; }
 .ws-group.ws-folded > :not(.ws-chapter) { display: none; }
 .edit-ui .ws-rename { flex: 1 1 auto; min-width: 0; padding: 2px 5px; font-size: var(--ui-size-label); }
-.ws-row { display: flex; align-items: flex-start; gap: 6px; padding: 3px var(--ui-space-1) 3px 6px; border-radius: var(--ui-radius); cursor: pointer; }
-.ws-row:hover { background: var(--ui-hover); }
-.ws-row.current { background: var(--ui-picked); } /* (a large selected thing: tinted, its picture ringed below) */
+/* A row is the one slide tile (core/tile.css): its number, marks and ring are the tile's. */
+.ws-row { cursor: pointer; }
+.ws-row:hover:not(.current) { background: var(--ui-hover); }
 /* Several slides chosen at once (Ctrl+click, Shift+click): what is done in the list is done to all of them. */
 .ws-row.chosen { background: color-mix(in srgb, var(--ui-warn) 16%, transparent); box-shadow: inset 3px 0 0 var(--ui-warn); }
 .ws-row.chosen.current { background: var(--ui-picked); }
@@ -39705,22 +39932,17 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .ws-group.depth2 > .ws-chapter .ws-title { font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
 .ws-pick { display: flex; flex-direction: column; gap: var(--ui-space-1); max-height: 50vh; overflow: auto; }
 .edit-ui .ws-pick button { text-align: left; padding: 7px 10px; }
-.ws-row.current .ws-thumb { box-shadow: var(--ui-picked-ring); }
-.ws-row.hidden .ws-thumb { opacity: 0.35; }
-.ws-row.hidden b { color: var(--ui-faint); }
-.ws-side { flex: none; width: 22px; display: flex; flex-direction: column; align-items: center; gap: 3px; order: -1; padding-top: 2px; }
-.ws-side b { font-weight: 700; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
-.edit-ui .ws-eye { display: inline-grid; place-items: center; padding: 0; width: 18px; height: 18px; line-height: 1; border-color: transparent; background: none; color: var(--ui-faint); font-size: var(--ui-size-caption); }
-.ws-row:not(.hidden):not(:hover) .ws-eye { visibility: hidden; }
-.ws-row.hidden .ws-eye { color: var(--ui-warn); }
-.edit-ui .ws-shared { display: inline-grid; place-items: center; padding: 0; width: 18px; height: 18px; line-height: 1; border-color: transparent; background: none; color: var(--ui-accent-text); font-size: var(--ui-size-caption); cursor: pointer; }
-.edit-ui .ws-shared:hover { background: var(--ui-hover); }
+/* The picture is a copy of the slide at the row's width; the tile's picture box takes its size. */
+.ws-row.hidden .tile-n { text-decoration: line-through; color: var(--ui-faint); }
+.ws-row > .tile-pic { width: fit-content; aspect-ratio: auto; }
+.edit-ui .ws-eye, .edit-ui .ws-shared { line-height: 1; }
+.edit-ui .ws-eye { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; box-shadow: 0 1px 4px var(--ui-shadow); }
+.edit-ui .ws-shared { color: var(--ui-text); }
 .ws-shared svg, .ws-eye svg { display: block; }
-.ws-struck { text-decoration: line-through; color: var(--ui-faint); }
-.ws-thumb.reveal { position: relative; flex: none; width: 148px; height: auto; overflow: hidden; border-radius: var(--ui-radius-small); box-shadow: var(--ui-slide-pic); pointer-events: none; }
+.ws-thumb.reveal { position: relative; flex: none; width: 172px; height: auto; overflow: hidden; pointer-events: none; }
 /* A picture out of sight is not styled, laid out or painted: the list of a long presentation is drawn again at
    once after a new slide or a move (each picture is a whole copy of its slide). Its size is kept (outline.js). */
-.ws-thumb.reveal { content-visibility: auto; contain-intrinsic-size: auto 148px auto 83px; }
+.ws-thumb.reveal { content-visibility: auto; contain-intrinsic-size: auto 172px auto 97px; }
 .ws-thumb .slide-copy { border-radius: var(--ui-radius-small); }
 /* The gap between two slides: 11 px to click (it reaches 3 px into the rows around it, so the list is as
    tall as before), the insertion line drawn in its middle: faint on hover, the accent when it is the line. */
@@ -39798,13 +40020,13 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
 .reuse-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--ui-space-3); align-content: start; padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); }
 .reuse-group { grid-column: 1 / -1; margin: 8px 0 0; font: 700 var(--ui-size-caption)/1.3 var(--ui-font); color: var(--ui-muted); }
 .reuse-none { grid-column: 1 / -1; color: var(--ui-muted); }
-.reuse-card { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 6px; border-radius: var(--ui-radius); border: var(--ui-line-width) solid transparent; cursor: pointer; outline: none; }
-.reuse-card:hover, .reuse-card.active { background: var(--ui-hover); }
-.reuse-card.active { border-color: color-mix(in srgb, var(--ui-accent) 60%, transparent); }
-.reuse-card > :first-child { box-shadow: var(--ui-slide-pic); }
-.reuse-card.chosen { background: var(--ui-picked); } .reuse-card.chosen > :first-child { box-shadow: var(--ui-picked-ring); }
-.reuse-card[data-order]:not([data-order=""])::after { content: attr(data-order); position: absolute; top: 10px; left: 10px; z-index: 2; min-width: 18px; padding: 1px 5px; border-radius: var(--ui-radius); text-align: center;
-  font: 700 var(--ui-size-caption)/1.4 var(--ui-font); color: var(--ui-accent-ink); background: var(--ui-accent); }
+/* A card is the one slide tile (core/tile.css); its three buttons stand in the tile's top right corner. */
+.reuse-card { cursor: pointer; outline: none; }
+.reuse-card:hover:not([aria-selected="true"]) { background: var(--ui-hover); }
+.reuse-card .tile-n { color: var(--ui-accent-ink); background: var(--ui-accent); }
+.reuse-card.here .tile-title::after { content: " · in this talk"; font-weight: 400; color: var(--ui-muted); }
+.edit-ui .reuse-act { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; box-shadow: 0 1px 4px var(--ui-shadow); }
+@media (any-pointer: coarse) { .edit-ui .reuse-act { width: 44px; height: 44px; } }
 /* File → Slide size… (workspace.js slideSize): the sizes in one grid, a row each (its look the menus' rows, --menu-*):
    the radios, one column of names that never wrap, the descriptions in one column beside them; under the names where
    the dialog is narrow. Custom's width and height stand in the descriptions' column under it. */
@@ -39826,28 +40048,6 @@ html.workspace .edit-bar .tb-zone { flex-shrink: 0; }
   .ws-size-list { grid-template-columns: auto minmax(0, 1fr); }
   .ws-size-note, .ws-size-own { grid-column: 2; }
 }
-.reuse-pic { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ui-radius-small); background: var(--ui-raised); border: var(--ui-line-width) solid var(--ui-line); }
-.reuse-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; } /* (a slide of another size whole) */
-.reuse-pic.drawn img { opacity: 1; }
-.reuse-pic-text { position: absolute; inset: 8px; overflow: hidden; font-size: var(--ui-size-caption); line-height: 1.3; color: var(--ui-muted); }
-.reuse-pic-text b { display: block; margin-bottom: 3px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
-.reuse-pic.drawn .reuse-pic-text { display: none; }
-.reuse-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); font-weight: 700; color: var(--ui-text); }
-.reuse-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-text); opacity: 0.8; }
-.reuse-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.reuse-path { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ui-size-caption) var(--ui-mono, ui-monospace), monospace; color: var(--ui-muted); }
-.reuse-used { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: var(--ui-size-caption); color: var(--ui-text-soft); }
-.reuse-used.none { color: var(--ui-faint); }
-.reuse-used svg { display: block; }
-.reuse-card mark { background: var(--ui-picked); color: inherit; border-radius: var(--ui-radius-small); }
-.reuse-card.here .reuse-name::after { content: " · in this talk"; font-weight: 400; color: var(--ui-muted); }
-/* On hover or when it is the active card: its three actions, over the picture. */
-.reuse-actions { position: absolute; left: 6px; right: 6px; top: 6px; aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-  border-radius: var(--ui-radius-small); background: color-mix(in srgb, var(--ui-bg) 72%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
-.reuse-card:hover .reuse-actions, .reuse-card.active:focus .reuse-actions, .reuse-card:focus-within .reuse-actions { opacity: 1; pointer-events: auto; }
-/* By touch nothing hovers: a first tap chooses the card (and must not press a button it could not see); its actions are there once it is chosen. */
-@media (hover: none) { .reuse-card:hover:not(:focus):not(:focus-within) .reuse-actions { opacity: 0; pointer-events: none; } }
-.edit-ui .reuse-actions button { min-width: 116px; padding: var(--ui-space-1) 10px; font-size: var(--ui-size-caption); }
 .reuse-status { color: var(--ui-muted); font-size: var(--ui-size-label); }
 /* Preview: the slide large, with its notes, over the grid. */
 .reuse-preview { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-radius: inherit; background: var(--ui-bar); overflow: auto; }
@@ -40046,8 +40246,10 @@ html.workspace body > .reveal { touch-action: none; }
   html.workspace .edit-context { top: 72px; height: 44px; }
   .ws-list { top: 116px; }
   .edit-ui button, .edit-ui select, .edit-ui .ws-back, .ws-list-button { min-height: 44px; min-width: 44px; }
-  .edit-ui .ws-eye { width: 44px; height: 44px; }
-  .ws-row:not(.hidden):not(:hover) .ws-eye { visibility: visible; }
+  .edit-ui .ws-eye, .edit-ui button.tile-mark { position: relative; min-width: 0; min-height: 0; } /* (small on the picture; the touch reaches 44) */
+  .edit-ui .ws-eye { width: 28px; height: 28px; }
+  .edit-ui button.tile-mark { min-width: 18px; }
+  .edit-ui .ws-eye::after, .edit-ui button.tile-mark::after { content: ""; position: absolute; inset: -9px; }
   .ws-foot button { padding: var(--ui-space-1) 10px; }
 }
 /* Where the bar scrolls (a narrow window), Present and the list of slides come first in the bar, so they are never scrolled away. */
@@ -40740,10 +40942,11 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       frame.src = core.urls.single(deck.name, from);
     });
     let went = false;
-    const leave = () => {
+    // `to`: the bar's switch to the Presenter view (the place it was at): the editor's own takes over, no "ended".
+    const leave = (to) => {
       if (!frame.isConnected) return;
-      let at = -1;
-      try { at = shown[frame.contentWindow.Reveal.getIndices().h]; } catch (error) { /* not drawn yet */ }
+      let at = to === undefined ? -1 : to;
+      try { if (to === undefined) at = shown[frame.contentWindow.Reveal.getIndices().h]; } catch (error) { /* not drawn yet */ }
       box.remove();
       document.removeEventListener("fullscreenchange", changed);
       window.removeEventListener("message", heard);
@@ -40752,6 +40955,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       if (at >= 0) view.go(at);
       ui.list.focus();
       const clock = Math.floor((Date.now() - began) / 1000);
+      if (to !== undefined) { presentNow(false, { at, clock }); return; }
       if (at >= 0) ended(shown.indexOf(at) + 1, clock, () => singleNow(false, false, { at, clock }));
       keptReady(fromStart);
     };
@@ -40769,7 +40973,14 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     document.documentElement.classList.add("presenting");
     // Asked for in the same instant as the click or key, or the browser refuses it.
     if (box.requestFullscreen) box.requestFullscreen().catch(() => { /* refused: shown over the page, Esc leaves */ });
-    frame.addEventListener("load", () => { try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ } });
+    frame.addEventListener("load", () => {
+      // The bar's switch to the Presenter view (from Slides, or from Read opened there): the editor's own Presenter view
+      // takes over, at that slide. Left in this box, its audience window would end full screen, which here means "leave".
+      let where = null;
+      try { where = frame.contentWindow.location; } catch (error) { /* another page */ }
+      if (where && /[?&]present\b/.test(where.search)) { leave(shown[Number((/^#\/(\d+)/.exec(where.hash) || [])[1]) || 0]); return; }
+      try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ }
+    });
   }
   // Study mode in a new tab, at the slide being worked on.
   function studyNow() {
@@ -41584,6 +41795,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
 <link rel="alternate icon" type="image/png" sizes="32x32" href="/core/icons/library.png">
 <link rel="stylesheet" href="/core/chrome.css">
 <link rel="stylesheet" href="/core/chrome-user.css">
+<link rel="stylesheet" href="/core/tile.css">
 <link rel="stylesheet" href="/library/library.css">
 </head>
 <body>
@@ -41629,6 +41841,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
 <button id="fab" type="button" class="fab" aria-label="New presentation" title="New presentation"><span class="ic" data-icon="plus"></span></button>
 <div id="toast" role="status" hidden></div>
 <script src="/core/core.js"></script>
+<script src="/core/tile.js"></script>
 <script src="/core/feedback.js"></script>
 <script src="/core/icons.js"></script>
 <script src="/core/menu.js"></script>
@@ -42128,38 +42341,8 @@ tr.detail td { padding: 0 10px 22px; background: var(--ui-sunken); }
 .slides { display: grid; grid-template-columns: repeat(auto-fill, 206px); gap: var(--ui-space-4); margin-top: 14px; }
 .slides.words-view { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 h3.chapter { margin: 18px 0 -6px; font-size: var(--ui-size-body); font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
-.slide { min-width: 0; }
-.slide .frame { position: relative; }
-.shared {
-  flex: none; padding: 1px 6px; border-radius: var(--ui-radius); background: var(--ui-accent); color: var(--ui-accent-ink); font-size: var(--ui-size-caption); line-height: 1.5;
-  white-space: nowrap; cursor: help;
-}
-.frame .shared { position: absolute; left: 6px; top: 6px; box-shadow: 0 1px 4px var(--ui-shadow); }
-.thumb {
-  position: relative; display: block; aspect-ratio: 16 / 9; background: #000; border: var(--ui-line-width) solid var(--line);
-  border-radius: var(--ui-radius); overflow: hidden;
-}
-.thumb iframe, .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-/* A live frame is laid out at the pictures' 480x270 and scaled to the 204 px inside the border;
-   reveal.js lays a slide out wrongly in a window as small as the thumbnail itself. */
-.thumb iframe { width: 480px; height: 270px; transform: scale(0.425); transform-origin: 0 0; }
-.thumb:hover { border-color: var(--ui-accent-text); }
-/* Where no picture can be drawn: the slide's words, until the card has been in view a moment and the slide is shown live. */
-.thumb-words {
-  position: absolute; inset: 0; padding: var(--ui-space-2) 10px; overflow: hidden; background: var(--panel); color: var(--muted);
-  font-size: var(--ui-size-caption); line-height: 1.35;
-}
-.thumb-words b { display: block; margin-bottom: 3px; color: var(--text); font-size: var(--ui-size-label); font-weight: 700; }
-.words {
-  display: block; height: 104px; padding: 2px var(--ui-space-3) 10px; overflow: hidden; color: inherit; text-decoration: none;
-  background: var(--panel); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); margin-bottom: 6px;
-}
-.words:hover { border-color: var(--ui-accent-text); }
-.words .text { display: block; color: var(--muted); font-size: var(--ui-size-label); line-height: 1.4; }
-.slide .label { display: flex; gap: var(--ui-space-2); margin: 7px 0 5px; font-size: var(--ui-size-body); line-height: 1.3; }
-.slide .n { color: var(--muted); font-variant-numeric: tabular-nums; }
-.slide .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slide .where { margin: -2px 0 5px; color: var(--muted); font-size: var(--ui-size-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A slide's card is the one slide tile (core/tile.css). */
+.slides .slide-tile { margin: -6px; }
 #toast {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(760px, 92vw);
   padding: 10px var(--ui-space-4); background: var(--ui-raised); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius-dialog); font-size: var(--ui-size-body);
@@ -42193,12 +42376,9 @@ body.picking #toast { bottom: 84px; }
 
 [hidden] { display: none !important; }
 
-/* No controls under every slide (library audit item 7): a ⋯ that shows on hover or focus, always by touch. */
-.card-more {
-  position: absolute; right: 6px; top: 6px; padding: 0 9px; line-height: 26px; font-weight: 700; opacity: 0;
-  background: var(--ui-raised); box-shadow: 0 1px 4px var(--ui-shadow); transition: opacity 0.1s;
-}
-.slide:hover .card-more, .card-more:focus-visible, .card-more[aria-expanded="true"] { opacity: 1; }
+/* No controls under every slide (library audit item 7): a ⋯ on the tile's top right corner, on hover or focus, always
+   by touch (core/tile.css, .tile-actions). */
+.card-more { position: relative; padding: 0 9px; line-height: 26px; font-weight: 700; background: var(--ui-raised); box-shadow: 0 1px 4px var(--ui-shadow); }
 .button.danger { background: var(--ui-danger-strong); border-color: var(--ui-danger-strong); color: var(--ui-danger-ink); font-weight: 700; }
 .library-ask p { margin: 0 0 8px; color: var(--text); }
 .library-ask .hint { color: var(--muted); font-size: var(--ui-size-caption); }
@@ -42412,7 +42592,7 @@ button.borrowed-from { cursor: pointer; }
 button.borrowed-from:hover { color: var(--text); text-decoration: underline; }
 button.borrowed-update { background: none; font-family: var(--ui-font); cursor: pointer; }
 button.borrowed-update:hover { background: var(--panel); }
-.label .borrowed, .card-text .borrowed { display: flex; margin: 2px 0 0; }
+.tile-sub .borrowed, .card-text .borrowed { display: flex; margin: 2px 0 0; }
 .borrowed-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
 .borrowed-filter { padding: 2px 10px; border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-round); background: none; color: var(--muted); font: var(--ui-size-label) var(--ui-font); cursor: pointer; }
 .borrowed-filter:hover { color: var(--text); }
@@ -42873,48 +43053,21 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
           if (target) useSlide(slide, target);
         } },
     ] });
-    const hint = `Open the presentation at slide ${slide.n}`;
-    // A slide that is one file in several presentations says so, and where, on hovering; so does one this talk shows at several places.
-    const users = (slide.shared && slide.shared.users) || [];
-    const elsewhere = new Set(users.map((u) => u.talk)).size;
-    const badge = elsewhere || slide.times > 1 ? h("span", { className: "shared",
-      title: (elsewhere ? `${slide.file} is also shown in: ` + users.map((u) => `${u.title} (slide ${u.n})`).join(", ") + ". " : "")
-        + (slide.times > 1 ? `This presentation shows it at ${slide.times} places.` : "") },
-      [elsewhere ? `in ${elsewhere + 1} presentations` : "", slide.times > 1 ? `×${slide.times}` : ""].filter(Boolean).join(" · ")) : null;
-    const label = h("div", { className: "label" }, h("span", { className: "n" }, String(slide.n)),
-      h("span", { className: "title", title: slide.title }, slide.title), thumbsEl.checked ? null : badge);
-    const place = where ? h("div", { className: "where", title: where }, where) : null;
-    if (!thumbsEl.checked) {
-      // The view without thumbnails: the slide's own words, nothing to load.
-      const rest = slide.text.startsWith(slide.title) ? slide.text.slice(slide.title.length).trim() : slide.text;
-      return tabs.menuOn(h("div", { className: "slide" },
-        h("div", { className: "frame" }, h("a", { className: "words", href, title: hint }, label, h("span", { className: "text" }, rest || slide.title)), more), place), more);
-    }
-    // The thumbnail is a picture the server keeps in thumbnails/ and draws once per version of
-    // the slide; it is fetched when it scrolls near the window. Where the server cannot draw
-    // pictures, the slide's words stand in its place, and the slide is shown live in a small frame
-    // (a whole page of its own) only once the card has stayed in view a moment (liveWhenSeen).
-    const thumb = h("a", { className: "thumb", href, title: hint });
-    const live = () => {
-      const text = slide.text || "", rest = text.startsWith(slide.title) ? text.slice(slide.title.length).trim() : text;
-      thumb.replaceChildren(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title), " ", rest));
-      liveWhenSeen(thumb, () => {
-        const frame = h("iframe", { tabIndex: -1, title: "" });
-        frame.src = urls.show(talk) + `?thumb=${slide.n}`;
-        frame.setAttribute("aria-hidden", "true");
-        thumb.replaceChildren(frame);
-      });
-    };
-    if (drawn()) {
-      // A picture that is still being drawn comes back empty: asked again, a little later each time
-      // (core.js, pictures.load), and given up for the slide live, at once where none can be drawn.
-      // The slide's own picture where it stands for this talk's (drawn in its theme, current: "pic",
-      // deck.describe), a file that is always there and kept by the browser; else the talk's own.
-      thumb.append(slidePicture(slide.pic ? urls.slideThumb(slide.file, slide.pic) : urls.thumb(talk, slide.n, slide.thumb), 480, 270, live));
-    } else {
-      live();
-    }
-    return tabs.menuOn(h("div", { className: "slide" }, h("div", { className: "frame" }, thumb, badge, more), label, place), more);
+    // The slide's tile (core/tile.js): its picture (the slide's own where it stands for this talk's: "pic",
+    // deck.describe; else the talk's), its number and title; a slide that is one file in several presentations says so.
+    const elsewhere = new Set((((slide.shared || {}).users) || []).map((u) => u.talk)).size;
+    const text = slide.text || "", rest = text.startsWith(slide.title) ? text.slice(slide.title.length).trim() : text;
+    const tile = core.slideTile({ title: slide.title, n: slide.n, href, caption: true, sub: where || "", words: rest,
+      src: drawn() ? (slide.pic ? urls.slideThumb(slide.file, slide.pic) : urls.thumb(talk, slide.n, slide.thumb)) : "",
+      marks: { hidden: !!slide.hidden, used: elsewhere ? elsewhere + 1 : 0 }, actions: [more] });
+    tile.classList.add("slide");
+    tile.dataset.file = slide.file;
+    return tabs.menuOn(tile, more);
+  }
+  // The open comments of the tiles in `host`, marked on them once known (one request for all).
+  function markComments(host) {
+    const tiles = [...host.querySelectorAll(".slide-tile")].filter((t) => t.dataset.file || t.dataset.slide);
+    if (tiles.length) core.openComments(tiles.map((t) => t.dataset.file || t.dataset.slide)).then((open) => { for (const t of tiles) { const n = open[t.dataset.file || t.dataset.slide]; if (n) core.slideTile.set(t, { marks: { comments: n } }); } });
   }
   // Slides in runs: each top-level chapter and each stretch between chapters.
   function byChapter(slides) {
@@ -43035,28 +43188,6 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
   const covers = new Map();
   // Pictures of slides are shown: "Pictures of slides" ticked, and a server that can draw them.
   const drawn = () => thumbsEl.checked && pictures && core.pictures.known() !== false;
-  // show() once `el` has been in view for 300 ms: a live frame where no picture can be drawn. A search typed letter by
-  // letter replaces its cards before that, so it makes no frames, and a long list loads only the cards looked at
-  // (an iframe's own loading="lazy" reaches far past the window in Chromium).
-  const waiting = new WeakMap();
-  const seen = window.IntersectionObserver ? new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const it = waiting.get(entry.target);
-      if (!it) continue;
-      clearTimeout(it.timer);
-      if (!entry.target.isConnected) { seen.unobserve(entry.target); continue; }
-      if (entry.isIntersecting) it.timer = setTimeout(() => {
-        seen.unobserve(entry.target);
-        waiting.delete(entry.target);
-        if (entry.target.isConnected) it.show();
-      }, 300);
-    }
-  }) : null;
-  const liveWhenSeen = (el, show) => {
-    if (!seen) return show();
-    waiting.set(el, { show, timer: 0 });
-    seen.observe(el);
-  };
   // A picture of a slide, fetched as it scrolls near (core.js, pictures.load); instead(image) where none comes.
   function slidePicture(src, width, height, instead) {
     const image = h("img", { loading: "lazy", decoding: "async", alt: "", width, height });
@@ -43210,6 +43341,7 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
   }
 
   function render() {
+    queueMicrotask(() => markComments(document.body)); // (the tiles drawn below: their open comments)
     startStrip();
     document.body.classList.toggle("no-talks", tabs.now() === "talks" && !talks.length);  // (an empty library's own button is the one way to begin: no + beside it on a phone)
     // While the search field holds words: what they find in the whole library, in place of the section's list.
@@ -43622,18 +43754,13 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
     ] });
     let item;
     if (grid) {
-      // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
-      // off, its title and where it is used (no live frame: a slide no presentation shows has no talk to draw it in).
-      const where = [place, usedIn].filter(Boolean).join(" · ");
-      const title = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title), shared ? shared.badge(slide.slide) : null);
-      if (!drawn()) {
-        item = h("div", { className: "slide" }, h("div", { className: "frame" },
-          h("a", { className: "words", href: alone, title: "Open this slide by itself in the editor", draggable: false }, title, h("span", { className: "text" }, where)), more));
-      } else {
-        const thumb = h("a", { className: "thumb", href: alone, title: "Open this slide by itself in the editor", draggable: false },
-          slidePicture(urls.slideThumb(slide.slide, slide.pic), 480, 270, (image) => image.replaceWith(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title)))));
-        item = h("div", { className: "slide" + (slide.uses.length ? "" : " unused") }, h("div", { className: "frame" }, thumb, more), title, h("div", { className: "where", title: where }, where));
-      }
+      // Grid: each slide's tile (core/tile.js): its picture (its title where none can be drawn or pictures are off),
+      // its title; its folder and the presentations that show it on hover; how many those are, where several.
+      const badge = shared ? shared.badge(slide.slide) : null, talksOf = new Set(slide.uses.map((u) => u.talk)).size;
+      item = core.slideTile({ title: slide.title, href: alone, caption: true, sub: badge || "", folder: [place, usedIn].filter(Boolean).join("\n"),
+        src: drawn() ? urls.slideThumb(slide.slide, slide.pic) : "", marks: { used: talksOf > 1 ? talksOf : 0 }, actions: [more] });
+      item.classList.add("slide");
+      item.classList.toggle("unused", !slide.uses.length);
     } else {
       // The slide's own picture (thumbnail.png in its folder), also for a slide no talk shows; one
       // being drawn answers "not yet", and is asked for again a few times.
@@ -46563,13 +46690,13 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
 .overview-cell:hover { outline-color: rgba(255, 255, 255, 0.28); }
 .overview-cell.marked { outline-color: var(--accent); }
 .overview-cell.here { box-shadow: 0 0 0 3px #ffffff; }
-.overview-cell.here b { background: #ffffff; color: #111317; }
 .overview-cell.here b::before { content: "now · "; font-weight: 500; }
 /* The slide's own layers stay inside it (a picture placed with z-index: 2 covered the number); the number and caption sit above. */
 .overview-cell > .slides { z-index: 0; }
+/* (the number where the slide tile has it, bottom left, the same chip: core/tile.css) */
 .overview-cell b {
-  z-index: 1; position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 8px; background: rgba(17, 19, 23, 0.8);
-  color: #e8eaed; font: 600 11px/1.4 system-ui, sans-serif;
+  z-index: 1; position: absolute; left: 4px; bottom: 4px; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 3px; text-align: center;
+  background: #ffffff; color: #1d1c1a; box-shadow: 0 0 0 1px rgba(29, 28, 26, 0.12), 0 1px 3px rgba(0, 0, 0, 0.22); font: 700 12px/18px system-ui, sans-serif;
 }
 /* A talk without chapters (the speaker view's overview): one row, wrapped into a grid. */
 .deck-overview.flat .overview-title { display: none; }
@@ -46664,9 +46791,6 @@ html.st-full .deck-controls.floating.stay:not(.shown):not(:hover):not(:focus-wit
 :is(.deck-controls, .deck-dock) .deck-said { color: #ffffff; }
 :is(.deck-controls, .deck-dock) .deck-said small, :is(.deck-controls, .deck-dock) .deck-soft { color: #c3c7cf; }
 :is(.deck-controls, .deck-dock) .deck-said.stopped { color: #ffb199; }
-:is(.deck-controls, .deck-dock) .deck-state { padding: 2px 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); font-size: 12px; }
-:is(.deck-controls, .deck-dock) .deck-state.on { background: #f3f1ee; color: #1d1c1a; }
-:is(.deck-controls, .deck-dock) .deck-caret { font-size: 10px; opacity: 0.8; }
 :is(.deck-controls, .deck-dock) button.deck-black.on { background: #000000; color: #ffffff; box-shadow: inset 0 0 0 1px #ffffff; }
 /* The tooltip: the action and its key, above the button so it never leaves the screen. */
 :is(.deck-controls, .deck-dock) button[data-tip]::after {
@@ -46679,6 +46803,13 @@ html.st-full .deck-controls.floating.stay:not(.shown):not(:hover):not(:focus-wit
 .deck-dock > button:nth-child(-n+3)::after, .deck-controls.floating > button:nth-child(-n+2)::after { left: -6px; transform: none; }
 :is(.deck-controls, .deck-dock) button:hover::after, .deck-controls button:focus-visible::after { opacity: 1; visibility: visible; }
 @media (hover: none) { :is(.deck-controls, .deck-dock) button[data-tip]::after { display: none; } }
+/* A slide's tile shown beside Back or Forward (core/tile.js) stands in for the words. */
+.deck-controls button.tile-anchor[data-tip]::after { display: none; }
+/* The tile's popup where the page has none of the interface's colours (the plain Slides view, the Presenter's
+   preview): the light scheme's, as core/chrome.css names them. */
+.tile-pop-bare { --ui-raised: #ffffff; --ui-sunken: #e6e3dd; --ui-text: #1d1c1a; --ui-text-soft: #3f3e3c; --ui-muted: #5a5856; --ui-line: rgba(29, 28, 26, 0.12); --ui-shadow: rgba(0, 0, 0, 0.22); --ui-warn: #b13f1b; --ui-accent: #ffc82e;
+  --ui-line-width: 1px; --ui-radius: 6px; --ui-radius-small: 3px; --ui-space-1: 4px; --ui-space-2: 8px; --ui-size-caption: 12px; --ui-size-label: 13px; --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-slide-pic: 0 0 0 1px var(--ui-line), 0 1px 3px var(--ui-shadow); --ui-float: 0 8px 30px var(--ui-shadow); --ui-picked: transparent; --ui-picked-ring: var(--ui-slide-pic); --ui-disabled: 0.45; }
 /* The box over the place: a slide's number to go to, and the link to this slide. */
 .deck-go {
   position: absolute; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 6px; padding: 6px 8px; white-space: nowrap;
@@ -49305,10 +49436,33 @@ window.SlideShapes = (() => {
       trailSaid();
       return true;
     };
-    const titleAt = (i) => {
+    const nameAt = (i) => {
       const top = topsAt(i)[0], heading = top && top.querySelector("h1, h2, h3");
-      const title = ((top && top.dataset.name) || (heading ? heading.textContent : "")).replace(/\s+/g, " ").trim();
-      return title.length > 40 ? title.slice(0, 39) + "…" : title;
+      return ((top && top.dataset.name) || (heading ? heading.textContent : "")).replace(/\s+/g, " ").trim();
+    };
+    const titleAt = (i) => { const title = nameAt(i); return title.length > 40 ? title.slice(0, 39) + "…" : title; };
+    // The slide at place `at` as a tile's options (core/tile.js): a still copy of it as it stands in the page (nothing
+    // is fetched, started or run for it), its title, its number, and whether it is hidden or shown whole here.
+    const tileAt = (at, width = 236) => {
+      const section = leafAt(at), fitted = section && fits.get(section), picture = make("span", "reveal");
+      if (!section) return null;
+      picture.append(copyOf(section, width));
+      picture.querySelectorAll("[data-file]").forEach((copy) => copy.removeAttribute("data-file")); // (a copy is a picture, not the slide of that file)
+      picture.querySelectorAll("[contenteditable]").forEach((one) => one.removeAttribute("contenteditable"));
+      return { title: nameAt(at), n: at + 1, picture, ratio: [config.width, config.height], marks: { hidden: !!(deck.slides[at] || {}).hidden, whole: !!(fitted && fitted.whole) } };
+    };
+    // A link on a slide to another slide of this presentation: #<its id>, or #/<its number from 0>.
+    const SLIDE_LINK = /^#\/?([a-z0-9][a-z0-9-]*)$/i;
+    const linkPlace = (to) => (/^\d+$/.test(to) ? Number(to) : deck.slides.findIndex((s) => (s.id || "") === to));
+    // What such a link shows on hover (the tile of the slide it goes to, or "Missing" for a slide this presentation
+    // lacks); null for any other link. Also the bar's Back and Forward: the slide they go to.
+    const linkTile = (link) => {
+      if (link.dataset.action === "back" || link.dataset.action === "forward") { const list = trail[link.dataset.action]; return list.length ? tileAt(list[list.length - 1]) : null; }
+      const to = !link.dataset.go && link.closest(".slides") && SLIDE_LINK.exec(link.getAttribute("href") || "");
+      if (!to) return null;
+      const at = linkPlace(to[1]);
+      if (at >= 0 && leafAt(at)) return tileAt(at);
+      return /^\d+$/.test(to[1]) || document.getElementById(to[1]) ? null : { missing: true, id: to[1] };
     };
     trailNow = () => { const say = (list) => (list.length ? { n: list[list.length - 1] + 1, title: titleAt(list[list.length - 1]) } : null); return { back: say(trail.back), forward: say(trail.forward) }; };
     document.addEventListener("deck-run", () => { trail.back.length = trail.forward.length = 0; trailSaid(); }); // (another run: the places are other slides)
@@ -49325,12 +49479,20 @@ window.SlideShapes = (() => {
       // jump, without a new entry in the browser's history.
       slides.addEventListener("click", (event) => {
         const link = event.target.closest && event.target.closest("a[href^='#']");
-        const to = link && !link.dataset.go && !editing() && /^#\/?([a-z0-9][a-z0-9-]*)$/i.exec(link.getAttribute("href"));
+        const to = link && !link.dataset.go && !editing() && SLIDE_LINK.exec(link.getAttribute("href"));
         if (!to || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        const at = /^\d+$/.test(to[1]) ? Number(to[1]) : deck.slides.findIndex((s) => (s.id || "") === to[1]);
+        const at = linkPlace(to[1]);
         if (at < 0 || !topsAt(at)[0]) return;
         event.preventDefault();
         go(at);
+      });
+      // Hovering such a link (or the bar's Back and Forward) shows the slide it goes to, as a tile in a small popup
+      // (core/tile.js, fetched when the page is idle). Not in the audience's window, not in full screen (tile.js), not
+      // in an exported file (it has no tile.js), not in the Presenter's small preview of the next slide.
+      if (!audience && !exported && !paper && (!receiver || cockpit)) (window.requestIdleCallback || setTimeout)(() => {
+        Promise.all([window.SlideTile ? null : js("/core/tile.js"), document.querySelector('link[href="/core/tile.css"]') ? null : css("/core/tile.css")])
+          .then(() => window.SlideTile.hover(document, linkTile, { match: "a[href^='#'], .deck-controls [data-action='back'], .deck-controls [data-action='forward']",
+            bare: () => !getComputedStyle(root).getPropertyValue("--ui-accent").trim() }), () => {});
       });
       // reveal.js's own overview (a presentation without sections): the slide it closes on is the one chosen.
       let before = -1;
@@ -49601,6 +49763,7 @@ window.SlideShapes = (() => {
             cell.classList.add("overview-cell");
             cell.dataset.place = i;
             cell.append(make("b", null, String(i + 1)), make("span", "overview-caption"));
+            cell.title = nameAt(i); // (its title on hover, as a slide tile's)
             cells[i] = cell;
             strip.append(cell);
           }
@@ -49825,6 +49988,7 @@ window.SlideShapes = (() => {
         go,
         here,
         slide: leafAt,
+        linkTile, // (a link to another slide as a tile's options: the editor's link card shows it)
         // How a slide's section is fitted on the page (fitOf above): { name, whole, differs, w, h, k, x, y }.
         fit: (section) => fits.get(section) || fitOf(section),
         // Shows slide `index` from new text, in place of what is there; `still` as in a thumbnail.
@@ -55040,7 +55204,7 @@ button.pv-size { padding: 1px var(--ui-space-2); font-size: var(--ui-size-captio
    smaller. In the pages' colours, so it follows every scheme, dark and light. */
 .pv-band {
   position: relative; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box;
-  background: var(--ui-bar); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-top: 0; border-radius: 0 0 var(--ui-round) var(--ui-round);
+  background: var(--ui-bar); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-top: 0; border-radius: 0 0 var(--ui-radius-dialog) var(--ui-radius-dialog);
   box-shadow: 0 10px 30px var(--ui-shadow); padding: var(--ui-space-1) 28px 0;
 }
 .pv-band .pv-notes-head { position: relative; z-index: 2; opacity: 0.5; transition: opacity 0.2s; cursor: grab; }
@@ -55087,8 +55251,6 @@ button.pv-size { padding: 1px var(--ui-space-2); font-size: var(--ui-size-captio
 .tp-cue-word { position: absolute; z-index: 1; left: 0; top: 0; height: 2px; border-radius: var(--ui-radius-small); pointer-events: none;
   background: color-mix(in srgb, var(--ui-text) 30%, transparent); transition: transform 0.18s ease-out, width 0.18s ease-out; }
 @media (prefers-reduced-motion: reduce) { .tp-cue-word { transition: none; } }
-.tp-pace { margin: 0 6px; font: 700 var(--ui-size-label)/1 var(--ui-font); color: var(--ui-accent-text); white-space: nowrap; }
-.tp-pace[hidden] { display: none; }
 /* The Teleprompter floats over the speaker view, which lays out as always underneath (without
    the notes column: its notes are in the panel). Translucent, with the slide showing through,
    blurred, behind it; presenter.teleprompter.opacity (the slider in its head) sets how much.
@@ -55101,7 +55263,7 @@ button.pv-size { padding: 1px var(--ui-space-2); font-size: var(--ui-size-captio
   width: min(calc(var(--pv-notes-size, 19px) * 1.45 * 22 + 58px), 94vw); height: 34vh;
   background: color-mix(in srgb, var(--ui-bar) calc(var(--tp-opacity, 0.8) * 100%), transparent);
   -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1);
-  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent); border-radius: var(--ui-round); box-shadow: 0 12px 36px var(--ui-shadow); padding-bottom: 6px;
+  border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 14%, transparent); border-radius: var(--ui-radius-dialog); box-shadow: 0 12px 36px var(--ui-shadow); padding-bottom: 6px;
 }
 /* Its head (title, size, opacity, pop out) shows when the pointer is over it: calm while presenting. */
 .pv-tele .pv-band .pv-notes-head { opacity: 0; transition: opacity 0.2s; cursor: move; }
@@ -55151,8 +55313,14 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-film.drawn img { opacity: 1; } /* (until it is drawn, the title shows, never a broken picture) */
 .pv-film-title { position: absolute; inset: 6px 6px 16px; overflow: hidden; font-size: var(--ui-size-caption); line-height: 1.25; text-align: left; }
 .pv-film.drawn .pv-film-title { display: none; }
-.pv-film-n { position: absolute; right: 3px; bottom: 2px; padding: 0 var(--ui-space-1); border-radius: var(--ui-radius-small); font: 700 var(--ui-size-caption)/1.4 var(--ui-font); color: #fff; background: rgba(0, 0, 0, 0.55); }
-.pv-film-marks { position: absolute; right: 3px; top: 3px; display: grid; place-items: center; width: 16px; height: 14px; border-radius: var(--ui-radius-small); color: #fff; background: rgba(0, 0, 0, 0.6); }
+/* The marks, as the slide tile's (core/tile.css): the number bottom left (the hidden mark there for a slide left out, which has none), the pen's mark bottom right. */
+.pv-film-n, .pv-film-marks, .pv-film-off, .pv-film-eye { position: absolute; z-index: 1; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 var(--ui-space-1); border-radius: var(--ui-radius-small);
+  font: 700 var(--ui-size-caption)/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-text); background: var(--ui-raised); box-shadow: var(--ui-slide-pic); }
+.pv-film-n { left: var(--ui-space-1); bottom: var(--ui-space-1); }
+.pv-film-n:empty { display: none; }
+.pv-film-off { display: none; left: var(--ui-space-1); bottom: var(--ui-space-1); }
+.pv-film.hidden .pv-film-off { display: inline-flex; }
+.pv-film-marks { right: var(--ui-space-1); bottom: var(--ui-space-1); }
 .pv-film-marks[hidden] { display: none; }
 .pv-film-marks svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pv-film.past { opacity: 0.38; }
@@ -55162,12 +55330,6 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 /* A hidden slide: there, struck through, never gone to. */
 .pv-film.hidden { opacity: 0.38; cursor: pointer; background: repeating-linear-gradient(135deg, var(--ui-raised) 0 6px, transparent 6px 12px); }
 .pv-film.hidden .pv-film-title { text-decoration: line-through; }
-.pv-film.hidden .pv-film-n { background: transparent; color: var(--ui-faint); }
-/* The chapter on show, in the bar. */
-.pv-chapter { max-width: clamp(70px, calc(100vw - 1240px), 260px); margin: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
-.pv-chapter:empty { display: none; }
-/* (With the Teleprompter's pace in the bar too, a narrow screen leaves the chapter to the strip's band title.) */
-@media (max-width: 1500px) { .pv-chapter { display: none; } }
 /* Pre-flight (viewer/preflight.js): one screen over the presenter view, calm; green means ready. */
 .pf { position: fixed; z-index: 90; inset: max(4vh, 24px) max(6vw, 16px); display: flex; flex-direction: column; background: var(--ui-raised); color: var(--ui-text); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius-dialog); box-shadow: 0 20px 60px var(--ui-shadow); font: var(--ui-size-body)/1.4 var(--ui-font); }
 .pf-head { display: flex; align-items: baseline; gap: 14px; padding: 14px 18px var(--ui-space-2); border-bottom: var(--ui-line-width) solid var(--ui-line); }
@@ -55222,9 +55384,6 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
   .pv-bar [data-tool="chapter-up"], .pv-bar [data-tool="chapter-down"], .pv-bar [data-tool="reset"], .pv-bar [data-tool="preflight"], .pv-bar [data-tool="white"] { display: none; }
   .pv-clock small { display: none; }
 }
-@media (max-width: 1100px) {
-  .pv-chapter { display: none; }
-}
 /* A touch screen anywhere (a laptop with a touch screen counts): every control at least 44 px. */
 @media (any-pointer: coarse) {
   .pv-tool { width: 44px; height: 44px; }
@@ -55265,10 +55424,10 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 @media (any-pointer: coarse) { .tp-bar button, .tp-pace-edit { min-height: 44px; min-width: 44px; } }
 
 /* This run: shown and hidden (present.js, setRun). The eye on each slide, the section's own buttons, the bar with Reset. */
-.pv-film-eye { position: absolute; left: 3px; top: 2px; padding: 0 5px; border-radius: var(--ui-radius-small); font: 700 var(--ui-size-caption)/1.5 var(--ui-font); color: #fff; background: rgba(0, 0, 0, 0.6); opacity: 0; cursor: pointer; }
-.pv-film:hover .pv-film-eye, .pv-film:focus-visible .pv-film-eye, .pv-film.hidden .pv-film-eye { opacity: 1; }
-.pv-film.hidden .pv-film-eye { background: var(--ui-accent); }
-@media (any-pointer: coarse) { .pv-film-eye { opacity: 1; padding: var(--ui-space-1) var(--ui-space-2); } }
+/* Its one button, top right on hover (always by touch): hide or show the slide for this run. */
+.pv-film-eye { right: var(--ui-space-1); top: var(--ui-space-1); height: 22px; min-width: 22px; opacity: 0; cursor: pointer; }
+.pv-film:hover .pv-film-eye, .pv-film:focus-visible .pv-film-eye { opacity: 1; }
+@media (any-pointer: coarse) { .pv-film-eye { opacity: 1; } .pv-film-eye::after { content: ""; position: absolute; inset: -11px; } }
 .pv-film.run-changed { outline: 2px dashed var(--ui-accent); outline-offset: -2px; }
 .pv-chap-title:has(.pv-chap-acts) { display: flex; align-items: center; gap: 6px; text-overflow: clip; }
 .pv-chap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -55292,7 +55451,6 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-bar.tiny button.pv-end { margin-left: 2px; padding: 0 10px; }
 .pv-checklist { white-space: nowrap; }
 @media (any-pointer: coarse) { .pv-checklist { min-height: 44px; } }
-.pv-bar .pv-chapter, .pv-bar .tp-pace { color: inherit; }
 // present.js: the speaker view, the viewer's Present mode (/presentations/<name>/?present#/<slide>,
 // or an exported file opened with ?present; viewer/viewer.js starts it). Everything it needs from
 // outside comes through the viewer's adapter (window.SlideViewer), so the tool and an exported
@@ -55373,50 +55531,25 @@ window.SlidePresent = { start() {
     if (!state.win) told("The browser blocked the window. Allow pop-ups for this page, then try again.", [button("Open the audience's window", "", openWindow, "pv-main")]);
     else say.hidden = true;
   }
-  // The audience's window: one button in the bar that says what it is and whether it is open, closed or on the other
-  // screen, in words; a click lists what can be done (show it, close it, open it). A key toggles it
-  // (keys.presenter.audience-window). Closing it this way does not end the presentation (closing it by hand does).
-  // The Checklist's item uses the same.
+  // The audience's window: one toggle in the bar, lit while the window is open. A click opens it, a click again closes
+  // it; so does a key (keys.presenter.audience-window). Closing it this way does not end the presentation (closing
+  // it by hand does). The Checklist's item uses the same.
   let name = talk; // the presentation's title, once read (below)
-  const windowSaid = h("span", { className: "pv-window-state deck-state" });
-  const windowButton = window.SlideControls.button('<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>', "Audience window", () => {
-    const open = state.attached && !state.closingOnPurpose;
-    window.SlideShell.menu(windowButton, open ? [["Show window", `Bring “Audience View: ${name}” to the front`, () => { view.focus(); showWindow(); }], ["Close window", "The presentation goes on here", () => { toggleWindow(false); view.focus(); }]]
-      : [["Open window", "For the projector, or to share in a meeting", () => { toggleWindow(true); view.focus(); }]]);
-  }, "Audience window");
+  const windowButton = window.SlideControls.button('<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>', "Audience window", () => { toggleWindow(); view.focus(); }, "Audience window");
   windowButton.classList.add("pv-window");
   windowButton.dataset.tool = "window";
-  windowButton.setAttribute("aria-haspopup", "menu");
-  windowButton.append(windowSaid, h("span", { className: "deck-caret" }, "▾"));
-  // The audience's window to the front. Opened by the editor, or by this page before it was loaded again, it is found by
-  // its name; a window that is not this one's to reach gives a new empty one instead, closed at once.
-  function showWindow() {
-    let win = state.win && !state.win.closed ? state.win : null;
-    if (!win) {
-      win = window.open("", "slide-deck-audience", "popup,width=1280,height=760");
-      let empty = !win;
-      try { empty = !win || win.location.href === "about:blank"; } catch (error) { /* another origin (a file): it is there */ }
-      if (empty) { if (win) win.close(); win = null; } else state.win = win;
-    }
-    if (win) win.focus();
-    // A browser may refuse, and says nothing: this page then still has the keyboard.
-    setTimeout(() => { state.refused = document.hasFocus(); windowState(); }, 400);
-  }
   function windowState() {
     const open = state.attached && !state.closingOnPurpose;
-    const away = open && state.placedAway;
-    windowSaid.textContent = open ? (away ? "other screen" : "open") : "closed";
-    windowSaid.classList.toggle("on", open);
     const key = core.keys.label("presenter.audience-window");
-    windowButton.dataset.tip = open ? (state.refused ? `Find “Audience View: ${name}” in the taskbar` : `In a meeting, share “Audience View: ${name}”`) : "Audience window: closed" + (key ? ` (${key})` : "");
-    windowButton.setAttribute("aria-label", `Audience window: ${windowSaid.textContent}`);
-    if (!open) state.refused = false;
+    windowButton.classList.toggle("on", open);
+    windowButton.setAttribute("aria-pressed", String(open));
+    windowButton.dataset.tip = (open ? "Close audience window" : "Open audience window") + (key ? ` (${key})` : "");
+    windowButton.setAttribute("aria-label", windowButton.dataset.tip);
   }
   function toggleWindow(want) {
     const open = state.attached && !state.closingOnPurpose;
     if (want === undefined ? !open : want) {
-      if (open && state.win && !state.win.closed) state.win.focus();
-      else { state.closingOnPurpose = false; say.hidden = true; openWindow(); }
+      if (open) { if (state.win && !state.win.closed) state.win.focus(); } else { state.closingOnPurpose = false; say.hidden = true; openWindow(); }
     } else {
       // Not "end", which the editor around this page hears too: only the window goes. It closes itself and says it was
       // asked to; one that does not is closed from here. The mark stays until a window is there again.
@@ -55628,9 +55761,7 @@ window.SlidePresent = { start() {
     }
     else if (data.kind === "marks") { hasMarks(data.data); send(now.contentWindow, data.data); }
     else if (data.kind === "placed") {
-      // Where the audience's window is: on another screen than this one, the window button says so (and the Checklist hears it).
-      state.placedAway = (data.screenLeft || 0) !== (screen.availLeft || 0) || data.left >= window.screenX + screen.width || data.left + 50 < window.screenX - screen.width;
-      windowState();
+      // Where the audience's window is: the Checklist hears it.
       if (window.SlidePreflight) window.SlidePreflight.placed(data);
     }
     else if (data.kind === "edit") end(data.file, true);
@@ -56025,7 +56156,6 @@ window.SlidePresent = { start() {
   // double-click on its head puts it back at the top centre.
   const band = h("div", { className: "pv-band" });
   const corner = h("div", { className: "pv-band-corner", title: "Drag to make the notes larger or smaller" });
-  const pace = h("span", { className: "tp-pace deck-soft", title: "Words a minute (+ faster, - slower); Space pauses" });
   // In the band itself (2026-12-01), along its bottom: always there, quiet. − and + step the pace
   // (5 words, or 1 line, a minute); a click on the number types an exact one (Enter, Esc); the
   // opacity, the type's size, Pop out and Close. A pace changed while presenting is for this run
@@ -56118,16 +56248,14 @@ window.SlidePresent = { start() {
       tools.teleprompter.classList.toggle("on", tp.on);
       tools.teleprompter.setAttribute("aria-pressed", String(tp.on));
     }
-    pace.hidden = !tp.on;
     drawPace();
     requestAnimationFrame(() => tpMeasure(false));
   }
   function drawPace() {
-    pace.textContent = paceValue.textContent = (tp.pacing === "steady" ? `${tp.lpm} lines/min` : `${tp.wpm} wpm`) + (tp.playing ? "" : " · paused");
+    paceValue.textContent = (tp.pacing === "steady" ? `${tp.lpm} lines/min` : `${tp.wpm} wpm`) + (tp.playing ? "" : " · paused");
     const base = tp.pacing === "steady" ? tp.baseLpm : tp.baseWpm, now = tp.pacing === "steady" ? tp.lpm : tp.wpm;
     keepMine.hidden = keepHere.hidden = now === base;
     useDefault.hidden = !tp.ownPace || now !== base;
-    pace.title = tp.pacing === "steady" ? "Lines a minute, steady (+ faster, - slower); Space pauses" : "Words a minute (+ faster, - slower); Space pauses";
   }
   // The notes' text as lines, measured once per layout: where each line is (px from the first
   // line's top, as the scroll counts) and how many words it holds. The [pause] chips are not words.
@@ -56431,7 +56559,6 @@ window.SlidePresent = { start() {
   window.addEventListener("resize", () => tpMeasure(false));
   const teleTool = barTool("teleprompter", "teleprompter", "Teleprompter" + keyed("teleprompter"), tpToggle, "Teleprompter");
   bar.insertBefore(teleTool, windowButton);
-  bar.insertBefore(pace, windowButton);
 
   // ---------------------------------------------------------------- the filmstrip
   // Below the slide on show: a few slides before and after it, the one on show in the middle,
@@ -56439,15 +56566,12 @@ window.SlidePresent = { start() {
   // slides change (not with reduced motion), and a click goes to a slide. Each chapter's slides sit
   // on a faint band with its title above (the innermost, with the chapters around it as a quiet
   // prefix), the bands alternate, and the chapter on show is the one lit. Hidden slides are there,
-  // struck through, and are not gone to. The bar says the chapter and where in it ("Results · 3/7").
-  // The pictures are the library page's (the server draws each once and keeps it); a slide whose
+  // struck through, and are not gone to.   // The pictures are the library page's (the server draws each once and keeps it); a slide whose
   // picture is not there yet shows its title. It takes the place of the "next slide" preview, which
   // is its right neighbour; the notes get that room. How many slides each side: presenter.strip.around (0: by the width).
   const strip = h("div", { className: "pv-strip" });
   const track = h("div", { className: "pv-track" });
   strip.append(track);
-  const chapterInfo = h("span", { className: "pv-chapter deck-soft", title: "The section on show" });
-  clock.before(chapterInfo);
   let film = [];
   // The slides with marks from this run (their places in the presentation, as annotate.js tells of them): a pen badge on each in the filmstrip.
   const marked = new Set();
@@ -56457,6 +56581,8 @@ window.SlidePresent = { start() {
     for (const f of film) if (String(f.i) === data.file) f.el.querySelector(".pv-film-marks").hidden = !data.marks.length;
   }
   const stripOn = () => core.pref("presenter.strip", true) !== false;
+  const eyeIcon = (more) => `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/>${more}</svg>`;
+  const EYE = eyeIcon('<circle cx="8" cy="8" r="1.8"/>'), EYE_OFF = eyeIcon('<path d="M2.5 13.5l11-11"/>'); // (the tile's own eye: core/tile.js)
   async function buildStrip() {
     let all = null, shown = null;
     try { const got = await viewer.strip(); all = { slides: got.all }; shown = { slides: got.shown }; } catch (error) { strip.hidden = true; return; }
@@ -56488,10 +56614,15 @@ window.SlidePresent = { start() {
       }
       group.items.push(i);
       const baseN = slide.hidden ? 0 : (base += 1); // its number as the presentation shows it (its picture's)
+      // A slide here looks as the slide tile does everywhere (core/tile.css; this page also runs in an exported file,
+      // which has no tile.js): its number bottom left (the hidden mark in its place when left out), its one button
+      // (hide or show for this run) top right, the pen's mark bottom right; its title on hover.
       const eye = h("span", { className: "pv-film-eye", role: "button", title: "Hide for this run (H)" });
-      const badge = h("span", { className: "pv-film-marks", title: "Has marks from this run", hidden: !marked.has(String(i)) });
+      const badge = h("span", { className: "pv-film-marks", title: "Pen marks", hidden: !marked.has(String(i)) });
       badge.innerHTML = window.SlideMarkBar.icon("pen");
-      const item = h("button", { type: "button", className: "pv-film" }, h("span", { className: "pv-film-title" }, slide.title), h("b", { className: "pv-film-n" }), eye, badge);
+      const off = h("span", { className: "pv-film-off", title: "Hidden" });
+      off.innerHTML = EYE_OFF;
+      const item = h("button", { type: "button", className: "pv-film" }, h("span", { className: "pv-film-title" }, slide.title), h("b", { className: "pv-film-n" }), eye, off, badge);
       const drawn = baseN && shown.slides[baseN - 1];
       if (drawn && viewer.thumb(baseN, drawn.thumb)) item.dataset.src = viewer.thumb(baseN, drawn.thumb);
       eye.addEventListener("click", (event) => { event.stopPropagation(); toggleSlide(i); view.focus(); });
@@ -56517,12 +56648,12 @@ window.SlidePresent = { start() {
       const changed = on === f.baseHidden || (run.stop >= 0 && f.i > run.stop && !f.baseHidden);
       f.el.classList.toggle("hidden", !on);
       f.el.classList.toggle("run-changed", changed);
-      f.el.title = on ? `${f.n}. ${f.title}` + (f.baseHidden ? " (hidden in the presentation, shown in this run)" : "")
-        : `Not shown in this run: ${f.title}` + (f.baseHidden ? " (hidden in the presentation)" : "") + ". A click shows it to the audience now, and it stays hidden; the eye shows it for the whole run.";
-      f.el.querySelector(".pv-film-n").textContent = on ? String(f.n) : "hidden";
+      f.el.title = f.title + (on ? "" : "\nHidden: a click shows it once");
+      f.el.querySelector(".pv-film-n").textContent = on ? String(f.n) : "";
       const eye = f.el.querySelector(".pv-film-eye");
-      eye.textContent = on ? "hide" : "show";
-      eye.title = on ? "Hide for this run (H)" : "Show this slide in this run";
+      eye.innerHTML = on ? EYE_OFF : EYE;
+      eye.title = on ? "Hide for this run (H)" : "Show in this run";
+      eye.setAttribute("aria-label", eye.title);
     }
     for (const group of track.querySelectorAll(".pv-chap")) {
       if (!group.items || !group.hideIt) continue;
@@ -56574,10 +56705,7 @@ window.SlidePresent = { start() {
         const title = g.firstChild, left = g.offsetLeft + shift, room = g.offsetWidth - title.offsetWidth - 16;
         title.style.marginLeft = Math.max(0, Math.min(room, 40 - left)) + "px";
       }
-      const same = film.filter((f) => f.chapter === here.chapter && f.n);
-      const title = here.chapter ? here.chapter.split(" › ").pop() : "";
-      chapterInfo.textContent = title ? `${title} · ${same.indexOf(here) + 1}/${same.length}` : "";
-    } else chapterInfo.textContent = "";
+    }
   }
 
   // ---------------------------------------------------------------- the shell: the bar along the top, the contents, Study mode

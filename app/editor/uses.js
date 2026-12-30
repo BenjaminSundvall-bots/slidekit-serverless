@@ -41,13 +41,13 @@
     }
   }
 
-  // One place: "Slide 4 · Results", hidden ones said so; `here` marks the one on screen.
+  // One place: the slide's tile (core/tile.js) with its number there and its hidden mark, then the section; `here`
+  // marks the one on screen.
   function placeRow(talk, spot, { deck, view, slide, here }) {
-    const where = [`Slide ${spot.n}`, spot.section ? spot.section : "", spot.hidden ? "hidden" : ""].filter(Boolean).join(" · ");
     const mine = talk.talk === deck.name;
-    const row = el("button", { type: "button", className: "us-row" + (here ? " here" : ""),
-      title: mine ? (here ? "This is the place on screen" : "Go to this place in the slide list") : `Open ${talk.title} at this slide` },
-    el("span", { className: "us-where" }, where), el("span", { className: "us-go" }, mine ? (here ? "here" : "go") : "open ↗"));
+    const row = el("button", { type: "button", className: "us-row" + (here ? " here" : "") },
+      core.slideTile({ tag: "span", hint: mine ? (here ? "Here" : "Go there") : `Open ${talk.title}`, n: spot.n, src: core.urls.slideThumb(slide), marks: { hidden: !!spot.hidden }, current: here }),
+      el("span", { className: "us-where" }, spot.section || ""), el("span", { className: "us-go" }, mine ? (here ? "here" : "go") : "open ↗"));
     row.addEventListener("click", () => {
       if (mine) { close(); if (!here) view.go(spot.n - 1); return; }
       window.open(core.urls.editor(talk.talk, slide, spot.n), "_blank");
@@ -91,7 +91,8 @@
       for (const copy of found.copies) {
         const users = copy.uses.length ? copy.uses.map((u) => `${u.title}, slide ${u.n}`).join("; ") : "not in any presentation";
         const item = el("div", { className: "us-copy" },
-          el("div", { className: "us-copy-name" }, el("b", {}, copy.title || copy.folder), el("span", {}, ` · ${copy.folder} · ${Math.round(copy.alike * 100)}% the same words`)),
+          core.slideTile({ title: copy.title || copy.folder, folder: copy.folder, src: core.urls.slideThumb(copy.slide) }),
+          el("div", { className: "us-copy-name" }, el("b", {}, copy.title || copy.folder), ` · ${Math.round(copy.alike * 100)}% the same`),
           el("div", { className: "us-copy-uses" }, users));
         if (copy.uses.length) item.append(core.button("Show this slide there instead", "Those presentations show this slide instead of the copy",
           () => useInstead(copy, slide, api, async () => { await open(anchor, { deck, view, api, slide, onChange }); if (onChange) onChange(); }), "us-instead"));

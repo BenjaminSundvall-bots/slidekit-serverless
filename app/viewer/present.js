@@ -78,50 +78,25 @@ window.SlidePresent = { start() {
     if (!state.win) told("The browser blocked the window. Allow pop-ups for this page, then try again.", [button("Open the audience's window", "", openWindow, "pv-main")]);
     else say.hidden = true;
   }
-  // The audience's window: one button in the bar that says what it is and whether it is open, closed or on the other
-  // screen, in words; a click lists what can be done (show it, close it, open it). A key toggles it
-  // (keys.presenter.audience-window). Closing it this way does not end the presentation (closing it by hand does).
-  // The Checklist's item uses the same.
+  // The audience's window: one toggle in the bar, lit while the window is open. A click opens it, a click again closes
+  // it; so does a key (keys.presenter.audience-window). Closing it this way does not end the presentation (closing
+  // it by hand does). The Checklist's item uses the same.
   let name = talk; // the presentation's title, once read (below)
-  const windowSaid = h("span", { className: "pv-window-state deck-state" });
-  const windowButton = window.SlideControls.button('<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>', "Audience window", () => {
-    const open = state.attached && !state.closingOnPurpose;
-    window.SlideShell.menu(windowButton, open ? [["Show window", `Bring “Audience View: ${name}” to the front`, () => { view.focus(); showWindow(); }], ["Close window", "The presentation goes on here", () => { toggleWindow(false); view.focus(); }]]
-      : [["Open window", "For the projector, or to share in a meeting", () => { toggleWindow(true); view.focus(); }]]);
-  }, "Audience window");
+  const windowButton = window.SlideControls.button('<path d="M3.5 4.5h13v11h-13zM3.5 7.5h13"/>', "Audience window", () => { toggleWindow(); view.focus(); }, "Audience window");
   windowButton.classList.add("pv-window");
   windowButton.dataset.tool = "window";
-  windowButton.setAttribute("aria-haspopup", "menu");
-  windowButton.append(windowSaid, h("span", { className: "deck-caret" }, "▾"));
-  // The audience's window to the front. Opened by the editor, or by this page before it was loaded again, it is found by
-  // its name; a window that is not this one's to reach gives a new empty one instead, closed at once.
-  function showWindow() {
-    let win = state.win && !state.win.closed ? state.win : null;
-    if (!win) {
-      win = window.open("", "slide-deck-audience", "popup,width=1280,height=760");
-      let empty = !win;
-      try { empty = !win || win.location.href === "about:blank"; } catch (error) { /* another origin (a file): it is there */ }
-      if (empty) { if (win) win.close(); win = null; } else state.win = win;
-    }
-    if (win) win.focus();
-    // A browser may refuse, and says nothing: this page then still has the keyboard.
-    setTimeout(() => { state.refused = document.hasFocus(); windowState(); }, 400);
-  }
   function windowState() {
     const open = state.attached && !state.closingOnPurpose;
-    const away = open && state.placedAway;
-    windowSaid.textContent = open ? (away ? "other screen" : "open") : "closed";
-    windowSaid.classList.toggle("on", open);
     const key = core.keys.label("presenter.audience-window");
-    windowButton.dataset.tip = open ? (state.refused ? `Find “Audience View: ${name}” in the taskbar` : `In a meeting, share “Audience View: ${name}”`) : "Audience window: closed" + (key ? ` (${key})` : "");
-    windowButton.setAttribute("aria-label", `Audience window: ${windowSaid.textContent}`);
-    if (!open) state.refused = false;
+    windowButton.classList.toggle("on", open);
+    windowButton.setAttribute("aria-pressed", String(open));
+    windowButton.dataset.tip = (open ? "Close audience window" : "Open audience window") + (key ? ` (${key})` : "");
+    windowButton.setAttribute("aria-label", windowButton.dataset.tip);
   }
   function toggleWindow(want) {
     const open = state.attached && !state.closingOnPurpose;
     if (want === undefined ? !open : want) {
-      if (open && state.win && !state.win.closed) state.win.focus();
-      else { state.closingOnPurpose = false; say.hidden = true; openWindow(); }
+      if (open) { if (state.win && !state.win.closed) state.win.focus(); } else { state.closingOnPurpose = false; say.hidden = true; openWindow(); }
     } else {
       // Not "end", which the editor around this page hears too: only the window goes. It closes itself and says it was
       // asked to; one that does not is closed from here. The mark stays until a window is there again.
@@ -333,9 +308,7 @@ window.SlidePresent = { start() {
     }
     else if (data.kind === "marks") { hasMarks(data.data); send(now.contentWindow, data.data); }
     else if (data.kind === "placed") {
-      // Where the audience's window is: on another screen than this one, the window button says so (and the Checklist hears it).
-      state.placedAway = (data.screenLeft || 0) !== (screen.availLeft || 0) || data.left >= window.screenX + screen.width || data.left + 50 < window.screenX - screen.width;
-      windowState();
+      // Where the audience's window is: the Checklist hears it.
       if (window.SlidePreflight) window.SlidePreflight.placed(data);
     }
     else if (data.kind === "edit") end(data.file, true);
@@ -730,7 +703,6 @@ window.SlidePresent = { start() {
   // double-click on its head puts it back at the top centre.
   const band = h("div", { className: "pv-band" });
   const corner = h("div", { className: "pv-band-corner", title: "Drag to make the notes larger or smaller" });
-  const pace = h("span", { className: "tp-pace deck-soft", title: "Words a minute (+ faster, - slower); Space pauses" });
   // In the band itself (2026-12-01), along its bottom: always there, quiet. − and + step the pace
   // (5 words, or 1 line, a minute); a click on the number types an exact one (Enter, Esc); the
   // opacity, the type's size, Pop out and Close. A pace changed while presenting is for this run
@@ -823,16 +795,14 @@ window.SlidePresent = { start() {
       tools.teleprompter.classList.toggle("on", tp.on);
       tools.teleprompter.setAttribute("aria-pressed", String(tp.on));
     }
-    pace.hidden = !tp.on;
     drawPace();
     requestAnimationFrame(() => tpMeasure(false));
   }
   function drawPace() {
-    pace.textContent = paceValue.textContent = (tp.pacing === "steady" ? `${tp.lpm} lines/min` : `${tp.wpm} wpm`) + (tp.playing ? "" : " · paused");
+    paceValue.textContent = (tp.pacing === "steady" ? `${tp.lpm} lines/min` : `${tp.wpm} wpm`) + (tp.playing ? "" : " · paused");
     const base = tp.pacing === "steady" ? tp.baseLpm : tp.baseWpm, now = tp.pacing === "steady" ? tp.lpm : tp.wpm;
     keepMine.hidden = keepHere.hidden = now === base;
     useDefault.hidden = !tp.ownPace || now !== base;
-    pace.title = tp.pacing === "steady" ? "Lines a minute, steady (+ faster, - slower); Space pauses" : "Words a minute (+ faster, - slower); Space pauses";
   }
   // The notes' text as lines, measured once per layout: where each line is (px from the first
   // line's top, as the scroll counts) and how many words it holds. The [pause] chips are not words.
@@ -1136,7 +1106,6 @@ window.SlidePresent = { start() {
   window.addEventListener("resize", () => tpMeasure(false));
   const teleTool = barTool("teleprompter", "teleprompter", "Teleprompter" + keyed("teleprompter"), tpToggle, "Teleprompter");
   bar.insertBefore(teleTool, windowButton);
-  bar.insertBefore(pace, windowButton);
 
   // ---------------------------------------------------------------- the filmstrip
   // Below the slide on show: a few slides before and after it, the one on show in the middle,
@@ -1144,15 +1113,12 @@ window.SlidePresent = { start() {
   // slides change (not with reduced motion), and a click goes to a slide. Each chapter's slides sit
   // on a faint band with its title above (the innermost, with the chapters around it as a quiet
   // prefix), the bands alternate, and the chapter on show is the one lit. Hidden slides are there,
-  // struck through, and are not gone to. The bar says the chapter and where in it ("Results · 3/7").
-  // The pictures are the library page's (the server draws each once and keeps it); a slide whose
+  // struck through, and are not gone to.   // The pictures are the library page's (the server draws each once and keeps it); a slide whose
   // picture is not there yet shows its title. It takes the place of the "next slide" preview, which
   // is its right neighbour; the notes get that room. How many slides each side: presenter.strip.around (0: by the width).
   const strip = h("div", { className: "pv-strip" });
   const track = h("div", { className: "pv-track" });
   strip.append(track);
-  const chapterInfo = h("span", { className: "pv-chapter deck-soft", title: "The section on show" });
-  clock.before(chapterInfo);
   let film = [];
   // The slides with marks from this run (their places in the presentation, as annotate.js tells of them): a pen badge on each in the filmstrip.
   const marked = new Set();
@@ -1162,6 +1128,8 @@ window.SlidePresent = { start() {
     for (const f of film) if (String(f.i) === data.file) f.el.querySelector(".pv-film-marks").hidden = !data.marks.length;
   }
   const stripOn = () => core.pref("presenter.strip", true) !== false;
+  const eyeIcon = (more) => `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/>${more}</svg>`;
+  const EYE = eyeIcon('<circle cx="8" cy="8" r="1.8"/>'), EYE_OFF = eyeIcon('<path d="M2.5 13.5l11-11"/>'); // (the tile's own eye: core/tile.js)
   async function buildStrip() {
     let all = null, shown = null;
     try { const got = await viewer.strip(); all = { slides: got.all }; shown = { slides: got.shown }; } catch (error) { strip.hidden = true; return; }
@@ -1193,10 +1161,15 @@ window.SlidePresent = { start() {
       }
       group.items.push(i);
       const baseN = slide.hidden ? 0 : (base += 1); // its number as the presentation shows it (its picture's)
+      // A slide here looks as the slide tile does everywhere (core/tile.css; this page also runs in an exported file,
+      // which has no tile.js): its number bottom left (the hidden mark in its place when left out), its one button
+      // (hide or show for this run) top right, the pen's mark bottom right; its title on hover.
       const eye = h("span", { className: "pv-film-eye", role: "button", title: "Hide for this run (H)" });
-      const badge = h("span", { className: "pv-film-marks", title: "Has marks from this run", hidden: !marked.has(String(i)) });
+      const badge = h("span", { className: "pv-film-marks", title: "Pen marks", hidden: !marked.has(String(i)) });
       badge.innerHTML = window.SlideMarkBar.icon("pen");
-      const item = h("button", { type: "button", className: "pv-film" }, h("span", { className: "pv-film-title" }, slide.title), h("b", { className: "pv-film-n" }), eye, badge);
+      const off = h("span", { className: "pv-film-off", title: "Hidden" });
+      off.innerHTML = EYE_OFF;
+      const item = h("button", { type: "button", className: "pv-film" }, h("span", { className: "pv-film-title" }, slide.title), h("b", { className: "pv-film-n" }), eye, off, badge);
       const drawn = baseN && shown.slides[baseN - 1];
       if (drawn && viewer.thumb(baseN, drawn.thumb)) item.dataset.src = viewer.thumb(baseN, drawn.thumb);
       eye.addEventListener("click", (event) => { event.stopPropagation(); toggleSlide(i); view.focus(); });
@@ -1222,12 +1195,12 @@ window.SlidePresent = { start() {
       const changed = on === f.baseHidden || (run.stop >= 0 && f.i > run.stop && !f.baseHidden);
       f.el.classList.toggle("hidden", !on);
       f.el.classList.toggle("run-changed", changed);
-      f.el.title = on ? `${f.n}. ${f.title}` + (f.baseHidden ? " (hidden in the presentation, shown in this run)" : "")
-        : `Not shown in this run: ${f.title}` + (f.baseHidden ? " (hidden in the presentation)" : "") + ". A click shows it to the audience now, and it stays hidden; the eye shows it for the whole run.";
-      f.el.querySelector(".pv-film-n").textContent = on ? String(f.n) : "hidden";
+      f.el.title = f.title + (on ? "" : "\nHidden: a click shows it once");
+      f.el.querySelector(".pv-film-n").textContent = on ? String(f.n) : "";
       const eye = f.el.querySelector(".pv-film-eye");
-      eye.textContent = on ? "hide" : "show";
-      eye.title = on ? "Hide for this run (H)" : "Show this slide in this run";
+      eye.innerHTML = on ? EYE_OFF : EYE;
+      eye.title = on ? "Hide for this run (H)" : "Show in this run";
+      eye.setAttribute("aria-label", eye.title);
     }
     for (const group of track.querySelectorAll(".pv-chap")) {
       if (!group.items || !group.hideIt) continue;
@@ -1279,10 +1252,7 @@ window.SlidePresent = { start() {
         const title = g.firstChild, left = g.offsetLeft + shift, room = g.offsetWidth - title.offsetWidth - 16;
         title.style.marginLeft = Math.max(0, Math.min(room, 40 - left)) + "px";
       }
-      const same = film.filter((f) => f.chapter === here.chapter && f.n);
-      const title = here.chapter ? here.chapter.split(" › ").pop() : "";
-      chapterInfo.textContent = title ? `${title} · ${same.indexOf(here) + 1}/${same.length}` : "";
-    } else chapterInfo.textContent = "";
+    }
   }
 
   // ---------------------------------------------------------------- the shell: the bar along the top, the contents, Study mode

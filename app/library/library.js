@@ -408,48 +408,21 @@
           if (target) useSlide(slide, target);
         } },
     ] });
-    const hint = `Open the presentation at slide ${slide.n}`;
-    // A slide that is one file in several presentations says so, and where, on hovering; so does one this talk shows at several places.
-    const users = (slide.shared && slide.shared.users) || [];
-    const elsewhere = new Set(users.map((u) => u.talk)).size;
-    const badge = elsewhere || slide.times > 1 ? h("span", { className: "shared",
-      title: (elsewhere ? `${slide.file} is also shown in: ` + users.map((u) => `${u.title} (slide ${u.n})`).join(", ") + ". " : "")
-        + (slide.times > 1 ? `This presentation shows it at ${slide.times} places.` : "") },
-      [elsewhere ? `in ${elsewhere + 1} presentations` : "", slide.times > 1 ? `×${slide.times}` : ""].filter(Boolean).join(" · ")) : null;
-    const label = h("div", { className: "label" }, h("span", { className: "n" }, String(slide.n)),
-      h("span", { className: "title", title: slide.title }, slide.title), thumbsEl.checked ? null : badge);
-    const place = where ? h("div", { className: "where", title: where }, where) : null;
-    if (!thumbsEl.checked) {
-      // The view without thumbnails: the slide's own words, nothing to load.
-      const rest = slide.text.startsWith(slide.title) ? slide.text.slice(slide.title.length).trim() : slide.text;
-      return tabs.menuOn(h("div", { className: "slide" },
-        h("div", { className: "frame" }, h("a", { className: "words", href, title: hint }, label, h("span", { className: "text" }, rest || slide.title)), more), place), more);
-    }
-    // The thumbnail is a picture the server keeps in thumbnails/ and draws once per version of
-    // the slide; it is fetched when it scrolls near the window. Where the server cannot draw
-    // pictures, the slide's words stand in its place, and the slide is shown live in a small frame
-    // (a whole page of its own) only once the card has stayed in view a moment (liveWhenSeen).
-    const thumb = h("a", { className: "thumb", href, title: hint });
-    const live = () => {
-      const text = slide.text || "", rest = text.startsWith(slide.title) ? text.slice(slide.title.length).trim() : text;
-      thumb.replaceChildren(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title), " ", rest));
-      liveWhenSeen(thumb, () => {
-        const frame = h("iframe", { tabIndex: -1, title: "" });
-        frame.src = urls.show(talk) + `?thumb=${slide.n}`;
-        frame.setAttribute("aria-hidden", "true");
-        thumb.replaceChildren(frame);
-      });
-    };
-    if (drawn()) {
-      // A picture that is still being drawn comes back empty: asked again, a little later each time
-      // (core.js, pictures.load), and given up for the slide live, at once where none can be drawn.
-      // The slide's own picture where it stands for this talk's (drawn in its theme, current: "pic",
-      // deck.describe), a file that is always there and kept by the browser; else the talk's own.
-      thumb.append(slidePicture(slide.pic ? urls.slideThumb(slide.file, slide.pic) : urls.thumb(talk, slide.n, slide.thumb), 480, 270, live));
-    } else {
-      live();
-    }
-    return tabs.menuOn(h("div", { className: "slide" }, h("div", { className: "frame" }, thumb, badge, more), label, place), more);
+    // The slide's tile (core/tile.js): its picture (the slide's own where it stands for this talk's: "pic",
+    // deck.describe; else the talk's), its number and title; a slide that is one file in several presentations says so.
+    const elsewhere = new Set((((slide.shared || {}).users) || []).map((u) => u.talk)).size;
+    const text = slide.text || "", rest = text.startsWith(slide.title) ? text.slice(slide.title.length).trim() : text;
+    const tile = core.slideTile({ title: slide.title, n: slide.n, href, caption: true, sub: where || "", words: rest,
+      src: drawn() ? (slide.pic ? urls.slideThumb(slide.file, slide.pic) : urls.thumb(talk, slide.n, slide.thumb)) : "",
+      marks: { hidden: !!slide.hidden, used: elsewhere ? elsewhere + 1 : 0 }, actions: [more] });
+    tile.classList.add("slide");
+    tile.dataset.file = slide.file;
+    return tabs.menuOn(tile, more);
+  }
+  // The open comments of the tiles in `host`, marked on them once known (one request for all).
+  function markComments(host) {
+    const tiles = [...host.querySelectorAll(".slide-tile")].filter((t) => t.dataset.file || t.dataset.slide);
+    if (tiles.length) core.openComments(tiles.map((t) => t.dataset.file || t.dataset.slide)).then((open) => { for (const t of tiles) { const n = open[t.dataset.file || t.dataset.slide]; if (n) core.slideTile.set(t, { marks: { comments: n } }); } });
   }
   // Slides in runs: each top-level chapter and each stretch between chapters.
   function byChapter(slides) {
@@ -570,28 +543,6 @@
   const covers = new Map();
   // Pictures of slides are shown: "Pictures of slides" ticked, and a server that can draw them.
   const drawn = () => thumbsEl.checked && pictures && core.pictures.known() !== false;
-  // show() once `el` has been in view for 300 ms: a live frame where no picture can be drawn. A search typed letter by
-  // letter replaces its cards before that, so it makes no frames, and a long list loads only the cards looked at
-  // (an iframe's own loading="lazy" reaches far past the window in Chromium).
-  const waiting = new WeakMap();
-  const seen = window.IntersectionObserver ? new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const it = waiting.get(entry.target);
-      if (!it) continue;
-      clearTimeout(it.timer);
-      if (!entry.target.isConnected) { seen.unobserve(entry.target); continue; }
-      if (entry.isIntersecting) it.timer = setTimeout(() => {
-        seen.unobserve(entry.target);
-        waiting.delete(entry.target);
-        if (entry.target.isConnected) it.show();
-      }, 300);
-    }
-  }) : null;
-  const liveWhenSeen = (el, show) => {
-    if (!seen) return show();
-    waiting.set(el, { show, timer: 0 });
-    seen.observe(el);
-  };
   // A picture of a slide, fetched as it scrolls near (core.js, pictures.load); instead(image) where none comes.
   function slidePicture(src, width, height, instead) {
     const image = h("img", { loading: "lazy", decoding: "async", alt: "", width, height });
@@ -745,6 +696,7 @@
   }
 
   function render() {
+    queueMicrotask(() => markComments(document.body)); // (the tiles drawn below: their open comments)
     startStrip();
     document.body.classList.toggle("no-talks", tabs.now() === "talks" && !talks.length);  // (an empty library's own button is the one way to begin: no + beside it on a phone)
     // While the search field holds words: what they find in the whole library, in place of the section's list.
@@ -1157,18 +1109,13 @@
     ] });
     let item;
     if (grid) {
-      // Grid: a picture of each slide, as an open presentation's slides; where none can be drawn or pictures are
-      // off, its title and where it is used (no live frame: a slide no presentation shows has no talk to draw it in).
-      const where = [place, usedIn].filter(Boolean).join(" · ");
-      const title = h("div", { className: "label" }, h("span", { className: "title", title: slide.title }, slide.title), shared ? shared.badge(slide.slide) : null);
-      if (!drawn()) {
-        item = h("div", { className: "slide" }, h("div", { className: "frame" },
-          h("a", { className: "words", href: alone, title: "Open this slide by itself in the editor", draggable: false }, title, h("span", { className: "text" }, where)), more));
-      } else {
-        const thumb = h("a", { className: "thumb", href: alone, title: "Open this slide by itself in the editor", draggable: false },
-          slidePicture(urls.slideThumb(slide.slide, slide.pic), 480, 270, (image) => image.replaceWith(h("span", { className: "thumb-words", "aria-hidden": "true" }, h("b", {}, slide.title)))));
-        item = h("div", { className: "slide" + (slide.uses.length ? "" : " unused") }, h("div", { className: "frame" }, thumb, more), title, h("div", { className: "where", title: where }, where));
-      }
+      // Grid: each slide's tile (core/tile.js): its picture (its title where none can be drawn or pictures are off),
+      // its title; its folder and the presentations that show it on hover; how many those are, where several.
+      const badge = shared ? shared.badge(slide.slide) : null, talksOf = new Set(slide.uses.map((u) => u.talk)).size;
+      item = core.slideTile({ title: slide.title, href: alone, caption: true, sub: badge || "", folder: [place, usedIn].filter(Boolean).join("\n"),
+        src: drawn() ? urls.slideThumb(slide.slide, slide.pic) : "", marks: { used: talksOf > 1 ? talksOf : 0 }, actions: [more] });
+      item.classList.add("slide");
+      item.classList.toggle("unused", !slide.uses.length);
     } else {
       // The slide's own picture (thumbnail.png in its folder), also for a slide no talk shows; one
       // being drawn answers "not yet", and is asked for again a few times.

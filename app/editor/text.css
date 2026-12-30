@@ -20,5 +20,9 @@
   position: fixed; z-index: 80; display: flex; align-items: center; gap: 6px; max-width: min(520px, 92vw); padding: 6px var(--ui-space-2);
   background: var(--menu-bg); color: var(--ui-text); border: var(--menu-border); border-radius: var(--menu-radius); box-shadow: var(--menu-shadow); font-size: var(--ui-size-label);
 }
+/* A link to another slide: that slide's tile (core/tile.css) above the buttons. */
+.tx-link-card.tx-link-slide { flex-wrap: wrap; width: 248px; box-sizing: border-box; padding: 0 0 6px; }
+.tx-link-slide > .slide-tile { flex: 0 0 100%; }
+.tx-link-slide > button:first-of-type { margin-left: 6px; }
 .tx-link-where { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-accent-text); padding-right: var(--ui-space-1); }
 .edit-ui.tx-link-card button { flex: none; padding: var(--menu-button-pad); font-size: var(--ui-size-label); background: var(--menu-button-bg); border: var(--menu-button-border); border-radius: var(--menu-button-radius); }

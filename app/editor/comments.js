@@ -370,6 +370,8 @@
   function count() {
     if (!button) return;
     const n = comments.filter((c) => !c.resolved).length;
+    // (the slide list's tile marks a slide with open comments: outline.js)
+    if (slide) { core.openComments.told(slide, n); document.dispatchEvent(new CustomEvent("slide-comments", { detail: { slide, open: n } })); }
     button.querySelector(".cm-count").textContent = n ? String(n) : "";
     button.title = `Comments on this slide: ${n ? n + " open" : "none open"} (${core.keys.label("editor.comment")} adds one)`;
   }

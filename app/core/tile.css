@@ -1,0 +1,35 @@
+/* tile.css: the one slide tile (core/tile.js) and the popup that shows one beside a link to a slide.
+   The corners (docs/DESIGN-LANGUAGE.md, Slide tile): number top left, the place's buttons top right, how it is
+   shown (hidden, shown whole, runs over) bottom left, counts (comments, presentations) bottom right. */
+.slide-tile { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-1); box-sizing: border-box; min-width: 0; padding: 6px; border-radius: var(--ui-radius); color: var(--ui-text); font: var(--ui-size-label)/1.3 var(--ui-font); text-align: left; }
+.tile-pic { position: relative; display: block; flex: none; aspect-ratio: var(--tile-ratio, 16 / 9); overflow: hidden; border-radius: var(--ui-radius-small); background: var(--ui-raised); box-shadow: var(--ui-slide-pic); color: inherit; text-decoration: none; }
+.tile-pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; } /* (a slide of another shape whole) */
+.tile-words { position: absolute; inset: 6px var(--ui-space-2); overflow: hidden; font-size: var(--ui-size-caption); line-height: 1.3; color: var(--ui-muted); }
+.tile-words b { display: block; margin-bottom: 3px; font-size: var(--ui-size-label); color: var(--ui-text-soft); }
+/* The marks: small chips on the picture, the same on any slide. */
+.tile-n, .tile-mark { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 18px; height: 18px; margin: 0; padding: 0 var(--ui-space-1); border: 0; border-radius: var(--ui-radius-small);
+  font: 700 var(--ui-size-caption)/1 var(--ui-font); font-style: normal; font-variant-numeric: tabular-nums; color: var(--ui-text); background: var(--ui-raised); box-shadow: var(--ui-slide-pic); }
+.tile-marks { position: absolute; z-index: 2; bottom: var(--ui-space-1); display: flex; gap: 3px; }
+.tile-bl { left: var(--ui-space-1); } .tile-br { right: var(--ui-space-1); }
+.tile-mark svg { display: block; flex: none; }
+button.tile-mark { cursor: pointer; } button.tile-mark:hover { background: linear-gradient(var(--ui-hover), var(--ui-hover)), var(--ui-raised); }
+.tile-mark.tile-over { color: var(--ui-warn); }
+/* The place's own buttons: top right, on hover or focus; always by touch. */
+.tile-actions { position: absolute; z-index: 3; top: 10px; right: 10px; display: flex; gap: var(--ui-space-1); opacity: 0; transition: opacity var(--ui-quick); }
+.slide-tile:hover > .tile-actions, .slide-tile:focus-within > .tile-actions, .tile-actions:has([aria-expanded="true"]) { opacity: 1; }
+@media (any-pointer: coarse) { .tile-actions { opacity: 1; } }
+.tile-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.tile-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-size-caption); color: var(--ui-muted); }
+.tile-title mark, .tile-sub mark { background: var(--ui-picked); color: inherit; border-radius: var(--ui-radius-small); }
+/* States. A large selected thing: its picture ringed, its row tinted (never filled). */
+.slide-tile:is(.is-selected, .is-current, [aria-selected="true"]) { background: var(--ui-picked); }
+.slide-tile:is(.is-selected, .is-current, [aria-selected="true"]) > .tile-pic { box-shadow: var(--ui-picked-ring); }
+.slide-tile.is-hidden > .tile-pic > :is(img, .tile-own, .tile-words) { opacity: 0.4; }
+.slide-tile.is-disabled { opacity: var(--ui-disabled); }
+.slide-tile.is-dragged { opacity: 0.5; }
+.slide-tile.is-missing > .tile-pic { background: var(--ui-sunken); }
+.tile-own { display: block; }
+
+/* The popup beside a link to a slide: the tile alone. It takes no pointer and no focus. */
+.tile-pop { position: fixed; z-index: 2147483000; left: 0; top: 0; box-sizing: border-box; width: 248px; border-radius: var(--ui-radius); background: var(--ui-raised); color: var(--ui-text); box-shadow: 0 0 0 var(--ui-line-width) var(--ui-line), var(--ui-float); pointer-events: none; }
+.tile-pop .tile-own { pointer-events: none; }
