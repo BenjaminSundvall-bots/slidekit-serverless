@@ -4273,3 +4273,8 @@ screen (which the browser does on Esc, and a page cannot stop) for "leave". Now 
 presentation where it is, over the page, and the bar's full screen button takes it back. Esc pressed there does
 nothing more. The way back to the editor is Edit in the bar (E), which that view lacked: it comes back at the slide
 on show. Rejected: Esc a second time to leave (two presses in a row are one slip).
+
+## 2026-12-30: No key goes from a presentation to the editor
+
+Benjamin: "e should not go back to editor". The E key is gone from every way a presentation is shown; the bar's Edit
+button stays. A letter pressed by mistake must not leave a presentation.

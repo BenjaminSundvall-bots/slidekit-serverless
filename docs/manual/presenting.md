@@ -17,7 +17,6 @@ Part of [the manual](README.md).
 | B or . | black out the screen; W or , makes it white |
 | a number, then Enter | go to that slide; 0 is the first, a number past the end the last. With a marking tool in hand the digits are its colours, so put the tool away first (Esc) |
 | V | play or pause the slide's video (in the presenter view: in the audience's window) |
-| E | open the editor page on the slide on screen (see [Editing a slide](editing-a-slide.md)) |
 | S | switch between the presenter view and Read (from the presenter view, Read opens over it and the audience sees nothing of it) |
 | Ctrl+← Ctrl+→ | back to the slide you jumped from, and forward again (see *Jumps* below) |
 | N | in Read: your notes beside the slide, on or off (off stays off) |

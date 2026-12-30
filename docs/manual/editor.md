@@ -121,7 +121,7 @@ The default scheme, before and after it replaced the first blue on near-black:
 ## Presenting from the editor
 
 **Present** (F5 or Ctrl+Enter) shows the presentation from its first slide on this screen, full screen (since
-2026-12-30; Edit, or E, comes back; Esc only leaves full screen). **Presenter view** is the other entry in the ▾ beside it (Shift+F5 opens it at the slide you
+2026-12-30; Edit in the bar comes back; Esc only leaves full screen). **Presenter view** is the other entry in the ▾ beside it (Shift+F5 opens it at the slide you
 are on), and the control bar's switch goes from one to the other during a presentation. With the presenter view the presentation opens in a window of its own for the audience:
 move it to the projector and press F in it for full screen. The tab you pressed Present in
 becomes the presenter view, which is where you work while you talk: the slide on show, large
@@ -212,7 +212,7 @@ started presenting: the editor or Read, on the slide where the presentation stop
 its own address, it ends in Read. A small message there says how long it ran
 ("Presentation ended, 0:11") and goes by itself after 8 seconds, or at once with its × or Esc; its button, *Resume from slide 12*,
 presents again from that slide with the audience's window, the clock going on from that time and the
-slides hidden for that run still hidden. *Present on this screen only* (E comes back) says the same.
+slides hidden for that run still hidden. *Present on this screen only* (Edit in the bar comes back) says the same.
 The time is not kept anywhere. If the browser blocks the new window, a line says so: allow pop-ups for
 the page (the icon in the address bar) and press Present again. If the slide you were on has
 unsaved changes the presentation shows it as last saved, and a line says that too.

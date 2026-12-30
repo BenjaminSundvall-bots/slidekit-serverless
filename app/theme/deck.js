@@ -2835,7 +2835,8 @@ window.SlideShapes = (() => {
           return made;
         },
       };
-      if (edit) window.Reveal.addKeyBinding({ keyCode: 69, key: "E", description: audience ? "End the presentation and edit this slide" : "Edit this slide (opens the editor)" }, edit);
+      // (No key for it: a letter pressed by mistake must not leave a presentation. Benjamin, 2026-12-30: "e should not go
+      // back to editor". The bar's Edit button is the way.)
     }
     // In a snapshot the marking tools find what they need here (they never talk to another window there).
     if (snapshot && !window.SlideDeck) window.SlideDeck = { deck, config, overview, leading: false, upstream, peer: () => null, copyOf, go, here };
@@ -2867,7 +2868,7 @@ window.SlideShapes = (() => {
           // The viewer's other modes (viewer/viewer.js), the same in the tool and in an exported file.
           mode: (to) => (view.toMode ? view.toMode(to) : switchMode(to)),
         },
-        extras: edit ? [Object.assign(window.SlideControls.button("edit", "Edit (E)", edit), { className: "deck-edit" })] : [],
+        extras: edit ? [Object.assign(window.SlideControls.button("edit", "Edit", edit), { className: "deck-edit" })] : [],
       });
       (read ? document.body : document.querySelector(".reveal")).append(bar.el);
       view.bar = bar;

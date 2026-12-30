@@ -30,7 +30,7 @@ place is saved the same way, after a second's pause, with the typing going on an
 to the file outside the editor meanwhile (a text editor, git, another window) is never written
 over: the editor asks, as before. `"editor.autosave": false` in the preferences brings back
 saving only when asked, with the Save, Discard or Cancel question. A presentation that is only being shown is not edited in place:
-**E** or the pencil in its control bar opens the editor page on the slide on screen. An
+The pencil in its control bar opens the editor page on the slide on screen. An
 exported file and a PDF have no editor.
 
 ![The editor with a picture selected](../screenshots/editor.png)
