@@ -7,6 +7,7 @@
   "type": "object",
   "properties": {
     "formatVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(-[a-z]+)?$", "description": "The version of this format the library is written in." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "The library's name as people read it. Without it a reader shows the folder's name." },
     "media": {
       "type": "object",
       "description": "Which files are kept out of git and listed in media.json instead.",

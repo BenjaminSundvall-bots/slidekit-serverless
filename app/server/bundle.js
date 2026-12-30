@@ -11406,6 +11406,17 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
   libraries.tag = (found) => !Object.keys(found).length ? "" : found.readonly === true ? (found.trusted === true ? "read only" : "read only, not trusted")
     : found.trusted !== true ? "not trusted" : found.mine === true ? "" : "shared";
 
+  /** A library's name as people read it: the one it says itself (library.json "name": it goes where the library goes,
+   *  so it is the same on every device and for everyone who shares it), else its folder's, which for one added from
+   *  GitHub is the repository's. (2026-12-30) */
+  libraries.NAME_MAX = 80;
+  libraries.name_of = async (p) => {
+    const folder = py.path.basename(String(p).replace(/\/+$/, "")) || String(p);
+    const found = await S.places.read_json(py.path.join(p, "library.json"), {}, true).catch(() => ({}));
+    const said = found && typeof found.name === "string" ? found.name.replace(/\s+/g, " ").trim().slice(0, libraries.NAME_MAX) : "";
+    return said || folder;
+  };
+
   /** The libraries one knows: the open one, those named in the config file's "libraries", and
    *  the built-in examples last. Each {"path", "name", "open", "builtin", "there"}. */
   libraries.known = async () => {
@@ -11436,7 +11447,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
         if (count && count.status === 0 && /^\d+$/.test(count.stdout.trim())) ahead = parseInt(count.stdout.trim(), 10);
       }
       const through = from && S.git && await S.git.repo(p) ? await S.github.recorded(p) : "", account = accounts.find((x) => x.id === through) || null;
-      out.push({ path: p, name: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
+      out.push({ path: p, name: await libraries.name_of(p), folder: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
         builtin: false, there: await libraries.is_library(p),
         own: !Object.keys(found).length || found.mine === true, previous: p === previous, from, ahead,
         account: account ? account.id : "", as: account ? String(account.login || "") : "", gone: !!through && !account,
@@ -15764,6 +15775,29 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
         S.pictures.RENDER.keys.clear();
         await S.github.identify(target).catch(() => false);
         return h.send_json({ path: target, libraries: await libraries.known() });
+      }
+      if (path === "/api/libraries/rename") {
+        // (here) The open library's name: a word of its own in its library.json, recorded in its history and so sent
+        // with it. Nothing else changes: not its folder here, not its repository. An empty name takes the word away.
+        const [root_, builtin] = await libraries.root_of(text("path") || deck.HOME);
+        if (builtin) throw new libraries.Refused("The examples come with the tool: they keep their name.");
+        if (py.path.normpath(root_) !== py.path.normpath(deck.HOME)) throw new libraries.Refused("Open that library first: a library is renamed from its own tab.");
+        if (await libraries.readonly(root_, builtin)) throw new libraries.Refused("This library is read only here: its name is its owner's to change.");
+        const name = String(request.name === undefined ? "" : request.name).replace(/\s+/g, " ").trim();
+        if (name.length > libraries.NAME_MAX) throw new libraries.Refused(`A library's name is at most ${libraries.NAME_MAX} characters.`);
+        const file = py.path.join(root_, "library.json");
+        const found = await S.fs.isfile(file) ? await S.places.read_json(file, {}, true) : { formatVersion: await deck.format_version() };
+        const was = typeof found.name === "string" ? found.name : "";
+        let history = "";
+        if (name !== was) {
+          if (name) found.name = name; else delete found.name;
+          await S.places.write_atomic(file, py.json_dumps(found, { indent: 2, ensure_ascii: false }) + "\n");
+          if (S.sync && S.sync.as_written) await S.sync.as_written(file);
+          history = await deck.record([file], `auto lib: edit\n\nLibrary ${name ? "named " + name : "name taken away"}\nlibrary.json\n\n` + S.history.TRAILER);
+          if (S.sync && S.sync.wake) S.sync.wake();
+        }
+        forget();
+        return h.send_json({ path: root_, name: await libraries.name_of(root_), history, libraries: await libraries.known() });
       }
       if (path === "/api/libraries/trust") {
         // (here) The answer to "Trust this library?", and the switcher's way to change it: its slides' code runs or not.

@@ -422,6 +422,16 @@
       await p.switched(library.path);
     } catch (error) { say("Could not open it: " + error.message, true); }
   }
+  // Rename… (Benjamin, 2026-12-30): the name is the library's own word (library.json), not its repository's, which may
+  // not hold spaces or å ä ö, needs an owner's rights to change, and need not be one's own.
+  async function rename(library) {
+    const got = await core.ask({ title: "Rename library", action: "Rename",
+      text: library.from ? `The name goes with the library: everyone who uses it sees it. The repository stays ${library.from}.` : "The name goes with the library, to every device it is on.",
+      fields: [{ name: "name", label: "Name", value: library.name, placeholder: library.folder || "" }] });
+    if (!got) return;
+    try { await post("/api/libraries/rename", { path: library.path, name: got.name }); again(); } catch (error) { say(error.message, true); }
+  }
+
   // The library's menu, from its tab: first how its backup stands and what to do about it (the page's words and
   // actions, library.js backUp), then what is known of an added one, the other library beside it, and the ways to add
   // and remove libraries.
@@ -439,6 +449,7 @@
             if (!answer) return;
             try { await post("/api/libraries/trust", { path: here.path, trusted: answer === "trust" }); again(); } catch (error) { say(error.message, true); }
           } }, "-"] : []),
+      ...(here && !here.builtin && !here.readonly ? [{ label: "Rename…", tip: "The library's name, here and wherever it is shared. Its repository keeps its own name", run: () => rename(here) }, "-"] : []),
       { label: beside ? "Hide the library beside this one" : "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
       "-",
       ...(here && moves(here.path).length ? [...moves(here.path), "-"] : []),

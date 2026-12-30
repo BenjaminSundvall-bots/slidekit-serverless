@@ -61,6 +61,9 @@ read the layout above: a slide directly in `slides/` and one in folders, in one 
 writes (an import, `./slide new <topic>/<words>`) still goes into a folder: the presentation's name, or the
 topic named.
 
+library.json MAY say the library's `name`, what people call it (at most 80 characters); without it a reader shows
+the folder's name. The name is not an address: the folder and the repository keep their own.
+
 A writer SHOULD write `formatVersion` into library.json. A reader MUST refuse, or open read-only,
 a library whose `formatVersion` has a major version it does not know. A library without
 `formatVersion` is read as the reader's own version.
@@ -77,6 +80,7 @@ From `schemas/library.schema.json`. A library's own settings, at its top. Its pr
 | Key | | Value | What it is |
 | --- | --- | --- | --- |
 | `formatVersion` | MAY | text matching `^[0-9]+\.[0-9]+(-[a-z]+)?$` | The version of this format the library is written in. |
+| `name` | MAY | string | The library's name as people read it. Without it a reader shows the folder's name. |
 | `media` | MAY | object | Which files are kept out of git and listed in media.json instead. |
 | `media.max_mb` | MAY | number |  |
 | `media.patterns` | MAY | list of string |  |

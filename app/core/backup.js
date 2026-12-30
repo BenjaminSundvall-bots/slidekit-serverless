@@ -151,10 +151,19 @@ window.SlideBackup = (() => {
       if (several && g.other) parts.push(h("div", { className: "bk-group-more" }, button(g.other.label, g.other.tip || "", g.other.run, "link-button")));
     }
     const list = h("div", { className: "bk-repo-list", role: "radiogroup", ariaLabel: "Repositories on GitHub" }, ...parts);
-    if (total > 8) {
-      const filter = h("input", { type: "search", className: "bk-filter", placeholder: "Filter", spellcheck: false, autocomplete: "off", ariaLabel: "Filter the repositories" });
-      filter.addEventListener("input", () => { const q = filter.value.trim().toLowerCase(); rows.forEach((one) => { one.row.hidden = !!q && !one.r.name.toLowerCase().includes(q); }); });
+    // Search (Benjamin, 2026-12-30: "I wanna be able to search my repos here"): from four repositories on, by the
+    // repository's or its owner's name, each word anywhere; a line says when nothing matches.
+    if (total > 3) {
+      const filter = h("input", { type: "search", className: "bk-filter", placeholder: "Search repositories", spellcheck: false, autocomplete: "off", ariaLabel: "Search the repositories" });
+      const none = h("p", { className: "bk-group-none bk-no-match", role: "status", hidden: true }, "No repository matches.");
+      filter.addEventListener("input", () => {
+        const words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        rows.forEach((one) => { const name = one.r.name.toLowerCase(); one.row.hidden = !words.every((w) => name.includes(w)); if (!one.row.hidden) shown += 1; });
+        none.hidden = shown > 0;
+      });
       el.append(filter);
+      list.append(none);
     }
     typedRow.hidden = true;
     const out = !several && sets[0].other ? sets[0].other : null;

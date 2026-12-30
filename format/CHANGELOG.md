@@ -12,6 +12,8 @@ puts bare things into it. The reference tool writes 2.0 from the switch (`format
 and opens a library in format 1, or one whose library.json does not say its format, read only, naming
 `./slide migrate`. The validator checks 2.x only (`version.json` `reads` is `["2"]`, 2026-12-10).
 
+- 2026-12-30: library.json MAY say the library's `name` (a string, at most 80 characters): what people call it, apart
+  from its folder's or its repository's name. Additive: a reader that does not know it shows the folder's name.
 - 2026-12-29: a QR code is a type, `el el-qr`: a `<figure class="qr" data-qr="…">` that keeps what the code says and its
   drawing, one inline `<svg>` of a `<rect>` and a `<path>` in colours of its own (`data-dark`, `data-light` when they are not
   black on white), and a `<figcaption>` when the address is shown (SPEC §3, QR codes). Only a writer that changes the address

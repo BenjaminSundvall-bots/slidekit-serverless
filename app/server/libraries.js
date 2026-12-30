@@ -104,6 +104,17 @@
   libraries.tag = (found) => !Object.keys(found).length ? "" : found.readonly === true ? (found.trusted === true ? "read only" : "read only, not trusted")
     : found.trusted !== true ? "not trusted" : found.mine === true ? "" : "shared";
 
+  /** A library's name as people read it: the one it says itself (library.json "name": it goes where the library goes,
+   *  so it is the same on every device and for everyone who shares it), else its folder's, which for one added from
+   *  GitHub is the repository's. (2026-12-30) */
+  libraries.NAME_MAX = 80;
+  libraries.name_of = async (p) => {
+    const folder = py.path.basename(String(p).replace(/\/+$/, "")) || String(p);
+    const found = await S.places.read_json(py.path.join(p, "library.json"), {}, true).catch(() => ({}));
+    const said = found && typeof found.name === "string" ? found.name.replace(/\s+/g, " ").trim().slice(0, libraries.NAME_MAX) : "";
+    return said || folder;
+  };
+
   /** The libraries one knows: the open one, those named in the config file's "libraries", and
    *  the built-in examples last. Each {"path", "name", "open", "builtin", "there"}. */
   libraries.known = async () => {
@@ -134,7 +145,7 @@
         if (count && count.status === 0 && /^\d+$/.test(count.stdout.trim())) ahead = parseInt(count.stdout.trim(), 10);
       }
       const through = from && S.git && await S.git.repo(p) ? await S.github.recorded(p) : "", account = accounts.find((x) => x.id === through) || null;
-      out.push({ path: p, name: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
+      out.push({ path: p, name: await libraries.name_of(p), folder: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
         builtin: false, there: await libraries.is_library(p),
         own: !Object.keys(found).length || found.mine === true, previous: p === previous, from, ahead,
         account: account ? account.id : "", as: account ? String(account.login || "") : "", gone: !!through && !account,

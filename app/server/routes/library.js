@@ -226,6 +226,29 @@
         await S.github.identify(target).catch(() => false);
         return h.send_json({ path: target, libraries: await libraries.known() });
       }
+      if (path === "/api/libraries/rename") {
+        // (here) The open library's name: a word of its own in its library.json, recorded in its history and so sent
+        // with it. Nothing else changes: not its folder here, not its repository. An empty name takes the word away.
+        const [root_, builtin] = await libraries.root_of(text("path") || deck.HOME);
+        if (builtin) throw new libraries.Refused("The examples come with the tool: they keep their name.");
+        if (py.path.normpath(root_) !== py.path.normpath(deck.HOME)) throw new libraries.Refused("Open that library first: a library is renamed from its own tab.");
+        if (await libraries.readonly(root_, builtin)) throw new libraries.Refused("This library is read only here: its name is its owner's to change.");
+        const name = String(request.name === undefined ? "" : request.name).replace(/\s+/g, " ").trim();
+        if (name.length > libraries.NAME_MAX) throw new libraries.Refused(`A library's name is at most ${libraries.NAME_MAX} characters.`);
+        const file = py.path.join(root_, "library.json");
+        const found = await S.fs.isfile(file) ? await S.places.read_json(file, {}, true) : { formatVersion: await deck.format_version() };
+        const was = typeof found.name === "string" ? found.name : "";
+        let history = "";
+        if (name !== was) {
+          if (name) found.name = name; else delete found.name;
+          await S.places.write_atomic(file, py.json_dumps(found, { indent: 2, ensure_ascii: false }) + "\n");
+          if (S.sync && S.sync.as_written) await S.sync.as_written(file);
+          history = await deck.record([file], `auto lib: edit\n\nLibrary ${name ? "named " + name : "name taken away"}\nlibrary.json\n\n` + S.history.TRAILER);
+          if (S.sync && S.sync.wake) S.sync.wake();
+        }
+        forget();
+        return h.send_json({ path: root_, name: await libraries.name_of(root_), history, libraries: await libraries.known() });
+      }
       if (path === "/api/libraries/trust") {
         // (here) The answer to "Trust this library?", and the switcher's way to change it: its slides' code runs or not.
         const [root_, builtin] = await libraries.root_of(text("path") || deck.HOME);

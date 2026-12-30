@@ -4114,3 +4114,16 @@ and the theme swatch's defaults follow. Rejected: yellow as the palette's accent
 yellow, yellow words on white: neither reads). Not changed: fonts and sizes (existing slides keep their layout);
 the PowerPoint and Beamer exports read the palette, so they get the new colours but draw title and section slides
 their own way. tests/looks-check.py's four expected colours were updated with the theme.
+
+## 2026-12-30: A library has a name of its own; repositories can be searched
+
+Benjamin: "I wanna be able to rename libraries. Would it make sense to have library names forced to be the same as
+the repo it is synced to (if synced)?" No: a repository's name holds no spaces and no å ä ö, takes an owner's rights
+to change (the sign-in asks for none, and a library may be someone else's), changes its address for everyone, and two
+owners may each have a `slides`. So the name is the library's own word, `"name"` in library.json (format: additive,
+optional, at most 80 characters), which goes where the library goes; without it the folder's name shows, which for a
+library added from GitHub is the repository's. "Rename…" is in the library's tab menu (the open library, not a
+read-only one); it writes the one key and records it in history. The folder on the device and the repository are
+not renamed. Rejected: a name per device (renamed twice, and two people call one library two things).
+The repository list (backup.js chooser) has "Search repositories" from four repositories on (it was "Filter", from
+nine): each word anywhere in owner/name, and a line when nothing matches.
