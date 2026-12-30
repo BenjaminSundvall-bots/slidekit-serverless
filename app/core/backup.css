@@ -69,3 +69,4 @@ dialog.bk-ask h2 { padding-right: var(--ui-control); }
 .bk-group-none, .bk-group-more { margin: 0; padding: var(--ui-space-1) var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-size-caption); }
 .bk-group-more .link-button { padding: 0; border: 0; background: none; color: var(--ui-accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
 .bk-group-more { border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-busy p { margin: 0 0 var(--ui-space-2); }

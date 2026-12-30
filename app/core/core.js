@@ -16,6 +16,25 @@
     }
     return answer;
   }
+  // Something is being done and takes a while: a thin bar that moves, so it never looks frozen (Benjamin,
+  // 2026-12-30). `text` like "Getting files from GitHub: 12 of 240" fills it to that share; any other text (or none)
+  // lets a band run along it. → the element, with .tell(text).
+  function workBar() {
+    const fill = document.createElement("span");
+    const el = document.createElement("span");
+    el.className = "work-bar running";
+    el.setAttribute("role", "progressbar");
+    el.setAttribute("aria-label", "Working");
+    el.append(fill);
+    el.tell = (text) => {
+      const m = /(\d+) of (\d+)/.exec(String(text || ""));
+      const share = m && Number(m[2]) > 0 ? Math.min(1, Number(m[1]) / Number(m[2])) : null;
+      el.classList.toggle("running", share === null);
+      fill.style.width = share === null ? "" : Math.round(share * 100) + "%";
+      if (share === null) el.removeAttribute("aria-valuenow"); else el.setAttribute("aria-valuenow", String(Math.round(share * 100)));
+    };
+    return el;
+  }
   // The product's name as people read it (Benjamin, 2026-12-29: slidekit, lower case; it may be renamed again). Every
   // page says the name from here. To rename: change this, S.PRODUCT in app/server/server.js, and the few files a
   // script cannot fill in: index.html and 404.html (the title and "Starting …"), app/library/index.html (the
@@ -847,7 +866,7 @@
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { product, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,

@@ -155,10 +155,20 @@
         // Seen at once, in the card or dialog itself (a passing message would lie behind it): the button and the line beside it.
         const label = fetchIt.textContent;
         fetchIt.disabled = true; fetchIt.textContent = first ? "Opening…" : "Adding…"; fetchIt.setAttribute("aria-busy", "true");
-        busy.textContent = `Getting ${named} from GitHub… A large library takes a moment.`;
-        const back = () => { fetchIt.disabled = false; fetchIt.textContent = label; fetchIt.removeAttribute("aria-busy"); busy.textContent = ""; };
+        // (That it is working, not frozen: a bar under the line, filled to "12 of 240" when the backend says so, and the
+        // line itself follows what is being done: Looking at the versions, Getting files 12 of 240.)
+        const words = `Getting ${named} from GitHub…`, bar = core.workBar(), line = h("span", {}, words + " A large library takes a moment.");
+        busy.replaceChildren(line, bar);
+        const timer = setInterval(async () => {
+          const told = await get("/api/github/token").catch(() => null);
+          if (!told || !fetchIt.disabled) return;
+          line.textContent = told.busy || words;
+          bar.tell(told.busy);
+        }, 500);
+        const back = () => { clearInterval(timer); fetchIt.disabled = false; fetchIt.textContent = label; fetchIt.removeAttribute("aria-busy"); busy.textContent = ""; };
         try {
           const answer = await post("/api/libraries/add", { path: named, ...(pick.account() ? { account: pick.account() } : {}), ...(first ? { mine: true } : {}) });
+          clearInterval(timer);
           if (close) close();
           if (!(await trustAsked(answer.path, answer.shared, named))) return;
           await post("/api/libraries/open", { path: answer.path });

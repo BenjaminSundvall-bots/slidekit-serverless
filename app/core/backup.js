@@ -215,7 +215,7 @@ window.SlideBackup = (() => {
     const visit = (what) => () => setTimeout(() => { keep({ [what]: true }); draw(); if (kept().place && kept().key) field.focus(); }, 0);
     const placeLink = (words, main) => { const a = link(words, placeUrl(name), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new repository, filled in: private, named " + repo); a.addEventListener("click", visit("place")); return a; };
     const keyLink = (main) => { const a = link("Make a key on GitHub", keyUrl(repo), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new key, filled in"); a.addEventListener("click", visit("key")); return a; };
-    const busy = (text) => h("p", { className: "bk-busy", role: "status" }, text, s.progress ? h("span", { className: "hint" }, " " + s.progress) : null);
+    const busy = (text) => { const bar = core.workBar(); bar.tell(s.progress); return h("div", { className: "bk-busy", role: "status" }, h("p", {}, text, s.progress ? h("span", { className: "hint" }, " " + s.progress) : null), bar); };
     const bad = (text) => h("p", { className: "bk-bad", role: "alert" }, text);
 
     // What stands under the steps (or in their place): the stage's own words and buttons.

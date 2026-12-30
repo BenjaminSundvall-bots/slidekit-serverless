@@ -69,6 +69,7 @@ dialog.bk-ask h2 { padding-right: var(--ui-control); }
 .bk-group-none, .bk-group-more { margin: 0; padding: var(--ui-space-1) var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-size-caption); }
 .bk-group-more .link-button { padding: 0; border: 0; background: none; color: var(--ui-accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
 .bk-group-more { border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-busy p { margin: 0 0 var(--ui-space-2); }
 // backup.js: "Back up to GitHub" (window.SlideBackup; the browser version; Benjamin, 2026-12-27). A library kept on
 // this device only gets a copy in a repository on GitHub in three steps in which nothing is typed and one thing is
 // pasted: 1 make a place for it (GitHub's new-repository page, filled in), 2 make a key (GitHub's page for a
@@ -286,7 +287,7 @@ window.SlideBackup = (() => {
     const visit = (what) => () => setTimeout(() => { keep({ [what]: true }); draw(); if (kept().place && kept().key) field.focus(); }, 0);
     const placeLink = (words, main) => { const a = link(words, placeUrl(name), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new repository, filled in: private, named " + repo); a.addEventListener("click", visit("place")); return a; };
     const keyLink = (main) => { const a = link("Make a key on GitHub", keyUrl(repo), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new key, filled in"); a.addEventListener("click", visit("key")); return a; };
-    const busy = (text) => h("p", { className: "bk-busy", role: "status" }, text, s.progress ? h("span", { className: "hint" }, " " + s.progress) : null);
+    const busy = (text) => { const bar = core.workBar(); bar.tell(s.progress); return h("div", { className: "bk-busy", role: "status" }, h("p", {}, text, s.progress ? h("span", { className: "hint" }, " " + s.progress) : null), bar); };
     const bad = (text) => h("p", { className: "bk-bad", role: "alert" }, text);
 
     // What stands under the steps (or in their place): the stage's own words and buttons.
@@ -987,6 +988,13 @@ button.ui-help:hover, button.ui-cog:hover, button.ui-history:hover, button.ui-co
 button.presented-close.presented-close.presented-close { position: relative; flex: none; width: 24px; height: 24px; min-height: 0; margin: -4px -6px -4px 8px; padding: 0; border-color: transparent; background: transparent; color: var(--ui-muted); font-size: var(--ui-size-title); line-height: 1; vertical-align: middle; }
 button.presented-close.presented-close.presented-close:hover { color: var(--ui-text); }
 .presented-close::after { content: ""; position: absolute; inset: -9px; }
+
+/* Something is being done (core.workBar): a thin bar; a share when one is known, else a band that runs along it. */
+.work-bar { display: block; position: relative; overflow: hidden; width: 100%; height: 4px; border-radius: var(--ui-radius-small); background: var(--ui-line); }
+.work-bar > span { display: block; height: 100%; width: 0; border-radius: var(--ui-radius-small); background: var(--ui-accent); transition: width 200ms ease-out; }
+.work-bar.running > span { position: absolute; width: 35%; animation: work-bar-run 1.2s ease-in-out infinite; }
+@keyframes work-bar-run { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .work-bar.running > span { animation-duration: 3s; } }
 /* coach.css: the coach marks (core/coach.js): the dim with holes, the outlines, the labels and
    their arrows, the card with Next and the keys. In the page's own colours (--ui-*). */
 .coach { position: fixed; inset: 0; z-index: 5000; font: var(--ui-size-body)/1.4 var(--ui-font); color: var(--ui-text); }
@@ -1974,6 +1982,25 @@ window.SlideConvert = (() => {
     }
     return answer;
   }
+  // Something is being done and takes a while: a thin bar that moves, so it never looks frozen (Benjamin,
+  // 2026-12-30). `text` like "Getting files from GitHub: 12 of 240" fills it to that share; any other text (or none)
+  // lets a band run along it. → the element, with .tell(text).
+  function workBar() {
+    const fill = document.createElement("span");
+    const el = document.createElement("span");
+    el.className = "work-bar running";
+    el.setAttribute("role", "progressbar");
+    el.setAttribute("aria-label", "Working");
+    el.append(fill);
+    el.tell = (text) => {
+      const m = /(\d+) of (\d+)/.exec(String(text || ""));
+      const share = m && Number(m[2]) > 0 ? Math.min(1, Number(m[1]) / Number(m[2])) : null;
+      el.classList.toggle("running", share === null);
+      fill.style.width = share === null ? "" : Math.round(share * 100) + "%";
+      if (share === null) el.removeAttribute("aria-valuenow"); else el.setAttribute("aria-valuenow", String(Math.round(share * 100)));
+    };
+    return el;
+  }
   // The product's name as people read it (Benjamin, 2026-12-29: slidekit, lower case; it may be renamed again). Every
   // page says the name from here. To rename: change this, S.PRODUCT in app/server/server.js, and the few files a
   // script cannot fill in: index.html and 404.html (the title and "Starting …"), app/library/index.html (the
@@ -2805,7 +2832,7 @@ window.SlideConvert = (() => {
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { product, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
@@ -42265,6 +42292,8 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
 /* An account's row in the accounts menu: its initial in a circle, as the button's own. */
 .account.account-card { width: 28px; height: 28px; margin: 0; pointer-events: none; }
 .account.account-card.out { box-shadow: 0 0 0 2px var(--ui-warn); }
+.add-busy .work-bar { margin-top: var(--ui-space-2); }
+.add-busy > span:first-child { display: block; }
 (() => {
   // library.js: the library page, which ./run opens. "Presentations" lists the talks as a grid of
   // cards or a list of lines (slide 1's picture on each, by Last opened); one of them unfolded at a
@@ -44357,10 +44386,20 @@ body.first-visit .first-run { text-align: left; box-sizing: border-box; width: m
         // Seen at once, in the card or dialog itself (a passing message would lie behind it): the button and the line beside it.
         const label = fetchIt.textContent;
         fetchIt.disabled = true; fetchIt.textContent = first ? "Opening…" : "Adding…"; fetchIt.setAttribute("aria-busy", "true");
-        busy.textContent = `Getting ${named} from GitHub… A large library takes a moment.`;
-        const back = () => { fetchIt.disabled = false; fetchIt.textContent = label; fetchIt.removeAttribute("aria-busy"); busy.textContent = ""; };
+        // (That it is working, not frozen: a bar under the line, filled to "12 of 240" when the backend says so, and the
+        // line itself follows what is being done: Looking at the versions, Getting files 12 of 240.)
+        const words = `Getting ${named} from GitHub…`, bar = core.workBar(), line = h("span", {}, words + " A large library takes a moment.");
+        busy.replaceChildren(line, bar);
+        const timer = setInterval(async () => {
+          const told = await get("/api/github/token").catch(() => null);
+          if (!told || !fetchIt.disabled) return;
+          line.textContent = told.busy || words;
+          bar.tell(told.busy);
+        }, 500);
+        const back = () => { clearInterval(timer); fetchIt.disabled = false; fetchIt.textContent = label; fetchIt.removeAttribute("aria-busy"); busy.textContent = ""; };
         try {
           const answer = await post("/api/libraries/add", { path: named, ...(pick.account() ? { account: pick.account() } : {}), ...(first ? { mine: true } : {}) });
+          clearInterval(timer);
           if (close) close();
           if (!(await trustAsked(answer.path, answer.shared, named))) return;
           await post("/api/libraries/open", { path: answer.path });

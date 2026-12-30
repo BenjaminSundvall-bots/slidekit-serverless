@@ -4087,3 +4087,13 @@ small "Use a key instead".
   before the first click); "Sign in" as a separate step before anything is offered (a sign-in is only a means to
   one of the two things); hiding "on this device only" behind a link.
 - A returning visitor never sees this card. "Add a library" keeps its two halves and draws from every account.
+
+## 2026-12-30: A bar that moves while a library is fetched or sent
+
+Benjamin, of "Adding…" while a library comes from GitHub: "i don't know if it is frozen. i want some kind of
+indicator that it is working (progress bar would be nice if possible? and/or some kind of animation)". One small
+component, core.workBar() (chrome.css `.work-bar`): a thin bar under the line. The backend already says what it is
+doing (github.progress: "Looking at the versions on GitHub (40 so far)…", "Getting files from GitHub: 12 of 240",
+"Sending to GitHub: version 2 of 5"); where the words hold "N of M" the bar is filled to that share, else a band
+runs along it. Add library / Open library ask twice a second and show the words as the line; the Back up dialog's
+waiting stages have the same bar. With reduced motion the band still moves, slowly: it is the only sign of life.
