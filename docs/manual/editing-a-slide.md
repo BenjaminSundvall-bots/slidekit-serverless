@@ -461,15 +461,24 @@ Until 2026-12-03 the slide notes were called lecture notes, and until 2026-12-01
 The file stays as readable as a hand-written one: one element per line, and only what you
 changed changes. A thing you moved gets `style="position:absolute; left:120px; top:80px;
 width:400px"`, in px of the 1280x720 slide measured from its top left corner, which reveal.js
-scales as a whole to any screen; everything else keeps its place in the layout. **Slide size**
-(File → Slide size…): a presentation may be 16:9 (the default, 1280×720), 4:3 (960×720), 16:10
+scales as a whole to any screen; everything else keeps its place in the layout. **Page size**
+(File → Page size…): a presentation's page may be 16:9 (the default, 1280×720), 4:3 (960×720), 16:10
 (1152×720), A4 paper, landscape (1018×720), or Custom: a width and height of your own in pixels
 (`"size": "1080x1920"` for a phone held upright; each side 96 to 5376, that is 1 to 56 inches as in
 PowerPoint, the longer at most 4 times the shorter; portrait is allowed). The dialog says the
 proportions as you type and what is wrong beside the fields. The height drawn stays 720, so text
-sizes and themes mean the same; the layouts flow into the new width. A slide reused in a narrower
-presentation keeps what was placed by hand where it was; a thing that would run past the right edge
-is drawn smaller to fit there, and the editor says so, so it can be moved. An import keeps a
+sizes and themes mean the same. The dialog offers the pages by name (Widescreen, Standard, 16:10,
+A4 landscape and portrait with their size in cm, Portrait 4:5, a phone held upright) and Custom.
+
+**Slide size.** Each slide remembers the size it was made for (`data-size` on its `<section>`; none
+is 16:9). Changing the page does not change the slides: a slide made for a page of another shape is
+shown whole, as it was made, scaled to fit and centred, with empty bands beside it. In the editor
+the bands are hatched, and a chip over the slide ("16:9 on a 4:5 page · shown whole") opens
+Slide → Slide size…, with three things to do: Show whole; Adapt to this page (laid out at this
+page's size, in this presentation only; things placed by hand keep their place, and one that would
+run past the right edge is drawn smaller to fit); Make it this page's size (the slide itself
+changes, wherever it is shown; Ctrl+Z takes it back). File → Page size… can make the
+presentation's own slides the new size in one go; slides another presentation shows are left. An import keeps a
 PowerPoint or Beamer file's size (one of the four, or its own), and an export writes the
 presentation's size: PowerPoint gets the custom width and height as its slide size, Beamer its
 nearest `aspectratio` with the page made the slide's exact proportions by `\geometry`. A file that

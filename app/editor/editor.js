@@ -20,7 +20,11 @@
   const Reveal = window.Reveal;
   const root = document.documentElement;
   const el = window.SlideCore.h; // (the pages' one element builder)
-  const W = config.width, H = config.height;
+  // The slide's size in its own px: the presentation's page, or, for a slide made for a page of another shape and
+  // shown whole on this one, its own (theme/deck.js fit(): the section is then the slide's own box, fitted on the page,
+  // so everything here that measures from the section's corner is in the slide's own px). W follows the slide on show.
+  let W = config.width;
+  const H = config.height;
   // The layouts there are: the tool's built-in ones and the library's own (/api/looks, fetched by main.js).
   // (chat.js gives a new list when Claude made or changed one: setLooks.)
   let LOOKS = (window.SLIDE_LOOKS && window.SLIDE_LOOKS.layouts) || [];
@@ -185,6 +189,7 @@
   function show(text) {
     const made = quietly(() => window.SlideDeck.render(index, text, true));
     section = made[0];
+    W = (window.SlideDeck.fit && section && window.SlideDeck.fit(section).w) || config.width;
     // A slide holding a script, a handler or a javascript: address is drawn without it (core/sanitize.js); the file keeps
     // it as written, and the Code view shows it. Said once a slide. With the slides' code on (the preference
     // slides.scripts) the code runs where the slide is shown, never here: the page is the file being edited, and what a
@@ -5170,7 +5175,7 @@
     fillGuides, drawEnds, writeEnds, loosen, liftAll, sayAngle, commitChosen });
 
   const host = {
-    deck, el, button, toast, ui, W, H, // (the slide's size: 1280 × 720 unless the presentation says another)
+    deck, el, button, toast, ui, get W() { return W; }, H, // (the slide's size: 1280 × 720 unless the presentation, or the slide itself, says another)
     get selected() { return selected; },
     get also() { return also; },
     get editing() { return editing; },
@@ -5193,7 +5198,7 @@
     // For editor/areas.js (Put in the layout's area): the layout's places as the drag measures them.
     areaKit: { slotsFor: (shown) => slotsFor(shown), reflow, moveTo: (el, ref, area) => moveTo(el, ref, area), unplaced: (el) => unplaced(el), content: () => content(),
       giveAreas: (els) => giveAreas(els), flowIn: (area) => flowIn(area),
-      showSlots: (found, current) => showSlots(found, current), hideSlots: () => hideSlots(), W, H, SNAP },
+      showSlots: (found, current) => showSlots(found, current), hideSlots: () => hideSlots(), get W() { return W; }, H, SNAP },
     state: () => ({ canUndo: at > 0 || Boolean(window.SlideOlder && window.SlideOlder.more(host)), canRedo: at < history.length - 1, history: !ui.history.hidden }),
     focus: () => focusNow,
     setFocus,
@@ -5362,6 +5367,12 @@
       const n = window.SlideSource.themeOnly(tree);
       if (n) retext(withAreas(tree, plan));
       return n;
+    },
+    // Slide → Slide size… → Make it this page's size (workspace.js slideFit): the size the slide says it was made for
+    // (data-size on its section; null: none said, which is 16:9), one step that Ctrl+Z takes back. The slide is laid
+    // out at that size from now on, wherever it is shown; nothing on it is moved.
+    setSize(name) {
+      retext(sectionText((now) => { if (name) now.setAttribute("data-size", name); else now.removeAttribute("data-size"); }));
     },
     async setTransition(name) {
       if (!window.SlideOutline) return;

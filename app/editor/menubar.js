@@ -77,7 +77,7 @@
         "contents-current", "appear-on-click", "show-live", dots("animation-effects"), "-", "clear", "format-options"] },
       { name: "Slide", letter: "S", items: ["new-slide",
         group("New slide in a layout", null, () => layouts.map((l) => { if (outline().starter) outline().starter(l.name); /* (drawn at once when chosen: outline.js quickNew) */ return { label: l.label || l.name, run: () => outline().newSlide(l.name) }; }), () => !ctx.lone && layouts.length > 0),
-        "duplicate-slide", "delete-slide", "hide", "-", dots("layout"), dots("background-panel"), "use-theme", "transition-panel", "columns-top", "columns-flow", "-",
+        "duplicate-slide", "delete-slide", "hide", "-", dots("layout"), dots("background-panel"), "use-theme", "transition-panel", dots("slide-fit"), "columns-top", "columns-flow", "-",
         "move-up", "move-down", "-", dots("move-to-folder"), "copy-path", "show-in-library", dots("uses"), "-", "builds", dots("audiences")] },
       { name: "Arrange", letter: "A", items: ["front", "forward", "backward", "back", dots("layers"), "-",
         group("Line up", "aLeft", ["a-left", "a-center", "a-right", "a-top", "a-middle", "a-bottom"], () => !!h.selected && h.focus() === "slide"),

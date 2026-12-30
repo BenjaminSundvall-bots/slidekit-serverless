@@ -53,6 +53,8 @@
       state: notLone, run: (c) => c.ws.useThemeAll() }),
     T("background-panel", "Change background", { icon: "background", ppt: "Format Background", gs: "Change background", state: (c) => ok(onSlide(c)), run: (c) => c.ws.panel("background") }),
     T("transition-panel", "Transition", { icon: "transition", ppt: "Transitions", gs: "Transition", state: notLone, run: (c) => c.ws.panel("transition") }),
+    // The size this slide was made for beside this presentation's page (workspace.js slideFit; format SPEC §3).
+    T("slide-fit", "Slide size", { state: notLone, tip: "The size this slide was made for, and how it is shown on this presentation's page: whole, adapted, or made this page's size", run: (c) => c.ws.slideFit() }),
     T("move-up", "Move slide up", { key: "outline.move-up", ppt: "Move Slide Up", gs: "Move slide up", state: notLone, run: () => outline().run("up") }),
     T("move-down", "Move slide down", { key: "outline.move-down", ppt: "Move Slide Down", gs: "Move slide down", state: notLone, run: () => outline().run("down") }),
     T("uses", "Where is this slide used", { icon: "slide", state: (c) => ok(c.ws.canUses && c.ws.canUses()), run: (c, anchor) => c.ws.uses(anchor) }),

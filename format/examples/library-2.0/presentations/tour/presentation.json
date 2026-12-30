@@ -7,7 +7,7 @@
   "outline": [
     {"slide": "quiet-otter"},
     {"section": "Kinds of thing", "items": [
-      {"slide": "steady-heron"},
+      {"slide": "steady-heron", "fit": "adapt"},
       {"slide": "amber-ledger"},
       {"slide": "brisk-kestrel"},
       {"slide": "candid-finch"}

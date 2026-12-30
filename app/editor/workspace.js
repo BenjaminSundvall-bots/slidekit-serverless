@@ -809,7 +809,7 @@
     // What the menu bar and the side panel ask of the page (menubar.js, panel.js); each looked up when used.
     const host = window.SlideEditor.host;
     const commands = {
-      rename: () => startRename(), libraryHistory: () => core.openHistory(), exportNow: () => openExport(), printNow: () => openPrint(), slideSize: () => slideSize(), preferences: () => cog.click(),
+      rename: () => startRename(), libraryHistory: () => core.openHistory(), exportNow: () => openExport(), printNow: () => openPrint(), slideSize: () => slideSize(), slideFit: () => window.SlideWorkspace.slideFit && window.SlideWorkspace.slideFit(), preferences: () => cog.click(),
       canUndo: () => host.state().canUndo || !!(window.SlideOutline.lastChange && window.SlideOutline.lastChange()), undo: () => oneUndo(),
       present: () => openAs(DEFAULT(), true), presentHere: () => presentNow(false), single: () => singleNow(false), read: () => studyNow(),
       toggleNotes: () => window.SlideManuscript && window.SlideManuscript.fold(),
@@ -977,20 +977,15 @@
     // drawn again at the new size; choosing the old size again takes it back. A custom size goes the same way: only its
     // name differs ("1080x1920"). The options stand in one grid: a column of names that never wrap, the descriptions
     // in one column beside them (under them where the dialog is narrow: workspace.css).
-    const ratioWords = (w, h) => {
-      const gcd = (a, b) => (b ? gcd(b, a % b) : a), g = gcd(w, h);
-      const usual = [[16, 9], [16, 10], [4, 3], [3, 2], [5, 4], [1, 1], [21, 9], [32, 9]].flatMap(([a, b]) => [[a, b], [b, a]]).find(([a, b]) => w * b === h * a);
-      const [a, b] = usual || [w / g, h / g];
-      const ratio = usual || (a <= 16 && b <= 16) ? `${a}:${b}` : w >= h ? `${(w / h).toFixed(2)}:1` : `1:${(h / w).toFixed(2)}`;
-      return `${ratio}, ${w > h ? "landscape" : w < h ? "portrait" : "square"}`;
-    };
+    const ratioWords = (w, h) => `${core.shapeOf(w, h)}, ${w > h ? "landscape" : w < h ? "portrait" : "square"}`;
     async function slideSize() {
       if (!(await api.settle())) return;
       const now = deck.size || "16:9", drawn = core.slideSize(now), c = core.customSize;
       const choice = (value, name, note, extra) => el("label", { className: "ws-size-choice" + (extra ? " " + extra : "") },
-        el("input", { type: "radio", name: "slide-size", value, checked: value === (drawn.own ? "custom" : now) }),
+        el("input", { type: "radio", name: "slide-size", value, checked: value === (drawn.own && !core.morePages.some((s) => s.name === now) ? "custom" : now) }),
         el("span", { className: "ws-size-name" }, name), el("span", { className: "ws-size-note" }, note));
-      const picks = core.slideSizes.map((s) => choice(s.name, s.words, `${s.width} × ${s.height}: ${s.note[0].toLowerCase()}${s.note.slice(1)}`));
+      const picks = [...core.slideSizes.map((s) => choice(s.name, s.words, `${s.name === "a4" ? "29.7 × 21 cm (1123 × 794)" : `${s.width} × ${s.height}`}: ${s.note[0].toLowerCase()}${s.note.slice(1)}`)),
+        ...core.morePages.map((s) => choice(s.name, s.words, s.note))];
       // Custom: the width and height typed (px), their proportions said as they are typed, and what is wrong with them
       // said beside them in plain words; nothing is changed to fit.
       const [w0, h0] = drawn.own || [drawn.width, drawn.height];
@@ -1041,17 +1036,63 @@
       }
       list.addEventListener("change", judge);
       judge();
-      const answer = await core.ask({ title: "Slide size", action: "Use this size", wide: true,
-        text: ["The size of every slide in this presentation. Text keeps its size; the layouts fit the new width, and things placed by hand keep their place.", el("div", { className: "ws-size-box" }, list)],
+      // (the presentation's own slides too, when asked: /api/slides-size, deck-write.js resize_slides)
+      const all = el("input", { type: "checkbox", name: "size-all" });
+      const answer = await core.ask({ title: "Page size", action: "Use this size", wide: true,
+        text: ["The page of this presentation. Slides keep the size they were made at and are shown whole; change a slide with Slide size… in the Slide menu.", el("div", { className: "ws-size-box" }, list),
+          el("label", { className: "ws-size-all" }, all, el("span", {}, "Also make this presentation's own slides this size. They are laid out at the new size; things placed by hand keep their positions and may need moving. Slides that another presentation shows too are left."))],
         check: () => { const bad = judge(); if (bad) { bad[0].focus(); return "The custom size cannot be used yet: see the words beside it."; } return null; } });
       const picked = (list.querySelector("input:checked") || {}).value;
       const chosen = picked === "custom" ? core.sizeFor(+wide.value.trim(), +high.value.trim()) : picked;
-      if (!answer || !chosen || chosen === now) return;
-      try { await core.post("/api/settings", { deck: deck.name, set: { size: chosen === "16:9" ? null : chosen } }); } catch (error) { api.toast("The size was not changed: " + error.message, true); return; }
-      const words = core.slideSize(chosen).words;
-      store(AT, { at: view.here(), slide: (deck.slides[view.here()] || {}).file, said: `The slides are ${words} now. File → Slide size… changes it back.` });
+      if (!answer || !chosen || (chosen === now && !all.checked)) return;
+      let also = "";
+      try {
+        if (chosen !== now) await core.post("/api/settings", { deck: deck.name, set: { size: chosen === "16:9" ? null : chosen } });
+        if (all.checked) { const done = await core.post("/api/slides-size", { deck: deck.name }); also = ` ${done.changed === 1 ? "1 slide was" : done.changed + " slides were"} made this size${done.left ? `; ${done.left} that another presentation shows too ${done.left === 1 ? "was" : "were"} left` : ""}.`; }
+      } catch (error) { api.toast("The size was not changed: " + error.message, true); return; }
+      const words = (core.morePages.find((s) => s.name === chosen) || core.slideSize(chosen)).words;
+      store(AT, { at: view.here(), slide: (deck.slides[view.here()] || {}).file, said: `The page is ${words} now.${also || " The slides keep the size they were made at; File → Page size… changes it back."}` });
       location.reload();
     }
+    // Slide → Slide size… and the chip over the slide (footer.js): the size this slide was made for (data-size on its
+    // section, format SPEC §3, A slide's size) beside this presentation's page. Where their shapes differ the slide is
+    // shown whole, as it was made, or, for this place in this presentation only ("fit": "adapt" in the outline),
+    // laid out at the page's size; "Make it this page's size" changes the slide itself (one step, Ctrl+Z).
+    const fitNow = () => { const section = window.Reveal.getCurrentSlide && window.Reveal.getCurrentSlide(); return section && view.fit ? view.fit(section) : null; };
+    const fitSaid = () => {
+      const f = fitNow();
+      if (!f || !f.differs || lone) return "";
+      const page = core.sizeShape(deck.size || "16:9");
+      return `${core.sizeShape(f.name)} on ${/^(A|8|11|18)/.test(page) ? "an" : "a"} ${page} page · ${f.whole ? "shown whole" : "adapted"}`;
+    };
+    async function slideFit() {
+      if (lone) { api.toast("A slide open by itself is its own page. Its size matters in a presentation: open one that shows it."); return; }
+      const f = fitNow();
+      if (!f) return;
+      const page = deck.size || "16:9", made = core.sizeSaid(f.name), here = core.sizeSaid(page);
+      if (!f.differs) {
+        await core.ask({ title: "Slide size", notice: true, action: "Close", text: [`This slide was made for ${made}, the shape of this presentation's page${made === here ? "" : ` (${here})`}: it fills the page.`,
+          "A slide made for a page of another shape is shown whole, as it was made, and can be adapted here. File → Page size… changes this presentation's page."] });
+        return;
+      }
+      const answer = await core.ask({ title: "Slide size", className: "ws-fit-ask",
+        text: [`Made for ${made}. This presentation's page is ${here}.`,
+          el("dl", { className: "ws-fit-list" },
+            el("dt", {}, "Show whole", f.whole ? el("span", { className: "ws-fit-now" }, "now") : null), el("dd", {}, "As it was made, scaled to fit the page, with empty bands beside it."),
+            el("dt", {}, "Adapt to this page", f.whole ? null : el("span", { className: "ws-fit-now" }, "now")), el("dd", {}, "Laid out at this page's size, in this presentation only. Things placed by hand keep their positions."),
+            el("dt", {}, "Make it this page's size"), el("dd", {}, "The slide itself becomes this size, wherever it is shown. Things placed by hand keep their positions and may need moving. Ctrl+Z takes it back."))],
+        choices: [{ key: "whole", label: "Show whole", primary: !f.whole }, { key: "adapt", label: "Adapt to this page", primary: f.whole }, { key: "make", label: "Make it this page's size" }] });
+      if (answer === "make") {
+        if (!(window.SlideEditor.host && window.SlideEditor.host.setSize)) return;
+        window.SlideEditor.host.setSize(core.slideSize(page).name === "16:9" && !core.slideSize(page).own ? null : page);
+        api.toast(`This slide is ${here} now, wherever it is shown. Things placed by hand kept their positions. Ctrl+Z takes it back.`);
+      } else if ((answer === "whole" || answer === "adapt") && (answer === "whole") !== f.whole) {
+        if (!(await api.settle())) return;
+        window.SlideOutline.act("fit", view.here(), view.here(), answer);
+      }
+    }
+    window.SlideWorkspace.fitSaid = fitSaid;
+    window.SlideWorkspace.slideFit = slideFit;
     const share = window.SlideToolbar.toolButton({ id: "share", name: `Export: one file to hand out, a PDF, PowerPoint or Beamer; opens with your last settings, Enter exports (${core.keys.label("editor.export")})`, icon: "share", text: "Export", run: openExport });
     document.addEventListener("keydown", (event) => {
       if (core.keys.is(event, "editor.export")) { event.preventDefault(); openExport(); }

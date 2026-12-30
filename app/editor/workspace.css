@@ -527,3 +527,11 @@ html.ws-drawer .edit-bar .ws-present { order: -2; margin-left: 0; }
 html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
 /* What is typed before a new slide is there (outline.js, typedAhead): it has the keyboard and is never seen. */
 .ws-ahead { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* File → Page size…: the presentation's own slides too (workspace.js slideSize), and Slide → Slide size… (slideFit):
+   the three things that can be done, each a name and what it does. */
+.ws-size-all { display: flex; align-items: baseline; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 0; color: var(--menu-note); font-size: var(--menu-note-size); cursor: pointer; }
+.ws-size-all input { flex: none; margin: 0; }
+.ws-fit-list { margin: var(--ui-space-2) 0 0; }
+.ws-fit-list dt { font-weight: 700; margin-top: var(--ui-space-2); }
+.ws-fit-list dd { margin: 0; color: var(--menu-note); font-size: var(--menu-note-size); }
+.ws-fit-now { margin-left: var(--ui-space-2); padding: 0 var(--ui-space-1); font-weight: 400; font-size: var(--ui-size-caption); color: var(--ui-muted); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }

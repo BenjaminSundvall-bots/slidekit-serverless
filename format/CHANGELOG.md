@@ -12,6 +12,12 @@ puts bare things into it. The reference tool writes 2.0 from the switch (`format
 and opens a library in format 1, or one whose library.json does not say its format, read only, naming
 `./slide migrate`. The validator checks 2.x only (`version.json` `reads` is `["2"]`, 2026-12-10).
 
+- 2026-12-30: a slide MAY say the size it was made for, `data-size` on its `<section>` (a presentation's `"size"`, said the
+  same way; without it 16:9), and a slide's place in an outline MAY say `"fit": "adapt"` (SPEC §3, A slide's size). A
+  presentation still has one page; a slide made for a page of another shape is shown whole on it, scaled to fit and centred,
+  or laid out at the page's size where its place says adapt. Additive for files (every slide and presentation from before is
+  valid and unchanged); not for looks in one case: a reader from before lays every slide out at the page's size, which is
+  what adapt means. A slide with no size that only presentations of one shape other than 16:9 show is read as made for it.
 - 2026-12-30: library.json MAY say the library's `name` (a string, at most 80 characters): what people call it, apart
   from its folder's or its repository's name. Additive: a reader that does not know it shows the folder's name.
 - 2026-12-29: a QR code is a type, `el el-qr`: a `<figure class="qr" data-qr="…">` that keeps what the code says and its

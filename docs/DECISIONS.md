@@ -4127,3 +4127,31 @@ read-only one); it writes the one key and records it in history. The folder on t
 not renamed. Rejected: a name per device (renamed twice, and two people call one library two things).
 The repository list (backup.js chooser) has "Search repositories" from four repositories on (it was "Filter", from
 nine): each word anywhere in owner/name, and a line when nothing matches.
+
+## 2026-12-30: A slide has the size it was made for; a presentation keeps one page
+
+Benjamin: "Shouldn't aspect ratio be per-slide, not per presentation? Otherwise the slide appearance can change a lot
+between presentations." (a slide of shapes placed by hand for 1280 × 720, reused in a 1080 × 1350 presentation, was
+a jumble.) Decided, and built on his "yes, build it": a presentation keeps one page (`"size"`); each slide says the
+size it was made for (`data-size` on its `<section>`, a presentation's `"size"` said the same way; none is 16:9;
+written for a new slide only when its presentation is not 16:9, kept by a copy and by reuse, never changed by a
+save). A slide on a page of the same shape is laid out at the page's size as before. On a page of another shape it
+is shown whole: laid out in its own box, scaled to fit, centred. Per use, the slide's place in the outline may say
+`"fit": "adapt"`: laid out at the page's size as before this decision (with the old rule for things placed by hand
+on a narrower page). One function decides (theme/deck.js `fit()`), for the editor, the viewer in every mode,
+thumbnails, the exported file and the library's pictures. The bands beside a slide shown whole show the slide's own
+background colour when it has one, else the theme's page background; the footer, page number and section bar are
+the presentation's, drawn once at the page's size. In the editor the bands are hatched and a chip opens Slide →
+Slide size… (Show whole, Adapt to this page, Make it this page's size). File → Slide size… is now File → Page
+size…, with the pages by name (px; cm for A4) and Custom.
+Slides from before: one that says no size and that only presentations of a single shape other than 16:9 show is
+read as made for that size (computed; written into the file at its next save), so an existing portrait presentation
+does not suddenly show bands. Because that rule reads the presentations around a slide, the tool writes the size
+a slide had into it (also `16:9`) before a change that would alter what the rule gives: a presentation's page
+changed, a slide newly reused in, or taken out of, a presentation. That is the one thing a page change writes into
+slides; nothing is laid out anew unless "Also make this presentation's own slides this size" is ticked.
+Rejected: pages of several sizes in one presentation (a projector, a PDF and PowerPoint have one page; the footer
+and the page number would jump); rewriting slides when a presentation's size changes (a shared slide would change
+in every other presentation); scaling a slide to fill and cropping it. Not done: the PowerPoint and Beamer writers
+lay every slide out at the presentation's page (adapt), as before; the Python reference server does not know the
+rule for slides without a size or `"fit"`. Who: Benjamin asked; built by Claude, 2026-12-30.

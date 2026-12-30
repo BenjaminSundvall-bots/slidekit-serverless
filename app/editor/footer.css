@@ -82,3 +82,6 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
 .ft-pop button.primary { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); }
 .ft-slide { padding-top: 6px; border-top: var(--ui-line-width) solid var(--ui-line); }
 .ft-note { margin: 0; color: var(--menu-note); font-size: var(--menu-note-size); line-height: 1.35; }
+/* The slide's size where it is not the page's (footer.js, workspace.js slideFit): "16:9 on a 4:5 page · shown whole",
+   at the right end of the header's row; the place's quiet look, with a line so that it reads as a thing to press. */
+.edit-ui button.ft-fit { border-color: var(--ui-line); background: var(--ui-raised); }

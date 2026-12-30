@@ -106,7 +106,7 @@
           "pattern": "^[1-9][0-9]{1,3}x[1-9][0-9]{1,3}$"
         }
       ],
-      "description": "Its slides' size: 16:9 (the default, 1280 × 720 px), 4:3 (960 × 720), 16:10 (1152 × 720), a4 (A4 paper, landscape: 1018 × 720), or a size of its own, its width and height in px at 96 an inch (\"1080x1920\": each 96 to 5376, 1 to 56 inches, the longer at most 4 times the shorter; portrait allowed), which a writer of other formats makes its page (PowerPoint's slide size). The height drawn is always 720, a size of its own as wide as its proportions make it (1080x1920 is drawn 405 × 720), so a text size means the same at every size. A layout's areas flow or are shares of the slide, so they fit every size; a thing placed by hand keeps its left and top, and a reader draws one that would run past the right edge smaller (its place and size times the slide's width / 1280), so that it fits."
+      "description": "Its slides' size: 16:9 (the default, 1280 × 720 px), 4:3 (960 × 720), 16:10 (1152 × 720), a4 (A4 paper, landscape: 1018 × 720), or a size of its own, its width and height in px at 96 an inch (\"1080x1920\": each 96 to 5376, 1 to 56 inches, the longer at most 4 times the shorter; portrait allowed), which a writer of other formats makes its page (PowerPoint's slide size). The height drawn is always 720, a size of its own as wide as its proportions make it (1080x1920 is drawn 405 × 720), so a text size means the same at every size. This is the presentation's page; a slide says the size it was made for itself (data-size on its section) and one made for a page of another shape is shown whole on this page, or laid out at this size where its place in the outline says \"fit\": \"adapt\" (format/SPEC.md, A slide's size). Laid out at this size, a layout's areas flow or are shares of the slide, so they fit every size; a thing placed by hand keeps its left and top, and a reader draws one that would run past the right edge smaller (its place and size times the slide's width / 1280), so that it fits."
     },
     "reveal": {
       "type": "object",
@@ -230,6 +230,13 @@
         },
         "transition": {
           "$ref": "#/$defs/transition"
+        },
+        "fit": {
+          "enum": [
+            "whole",
+            "adapt"
+          ],
+          "description": "How the slide is drawn at this place when it was made for a page of another shape than this presentation's (the slide's data-size): whole (the default, not written) shows it as it was made, scaled to fit and centred; adapt lays it out at this presentation's size."
         }
       },
       "additionalProperties": true

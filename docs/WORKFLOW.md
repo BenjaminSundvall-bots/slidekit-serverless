@@ -83,8 +83,8 @@ folder copied by hand gets a fresh id with a notice when the library is next rea
   A font of its own for some words or a whole text (the editor's font list, or by hand) is manual formatting,
   `style="font-family:'Carlito'"`, above the text style and the theme; prefer the theme's classes
   (`font-heading font-serif font-mono`) unless the user asks for that font.
-- Slide size: `"size": "4:3"` in the presentation's file (or `"16:10"`, `"a4"`, or a width and height of its own such as
-  `"1080x1920"`: each side 96 to 5376 px, the longer at most 4 times the shorter; none is 16:9, 1280×720), File → Slide size…
+- Page size: `"size": "4:3"` in the presentation's file (or `"16:10"`, `"a4"`, or a width and height of its own such as
+  `"1080x1920"`: each side 96 to 5376 px, the longer at most 4 times the shorter; none is 16:9, 1280×720), File → Page size…
   in the editor (Custom for one's own). Every size is drawn 720 px high (1080x1920 is 405 px wide); a 4:3 slide is 960 px wide, so place things by hand within it. A slide reused in a
   narrower presentation draws a thing placed past its right edge smaller; keep hand-placed things inside 960 px when a slide
   is meant for both. Imports keep a file's 4:3, 16:10 or A4.

@@ -348,7 +348,7 @@
     for (const [id, some] of [...Object.entries(by), ...places.map((c) => ["", [c]])]) {
       const live = id ? liveById(id) : null;
       if (id && !live) continue;
-      const k = box.width / ((MARKS() && MARKS().size().W) || 1280), a = id ? null : some[0].area;
+      const k = box.width / (section.offsetWidth || (MARKS() && MARKS().size().W) || 1280), a = id ? null : some[0].area;
       const r = live ? live.getBoundingClientRect() : { left: box.left + a[0] * k, top: box.top + a[1] * k, right: box.left + (a[0] + a[2]) * k, width: a[2] * k, height: a[3] * k };
       if (!r.width && !r.height) continue;
       const m = h("button", { type: "button", className: "cm-mark" + (some.some((c) => c.kind === "todo") ? " todo" : ""), title: some.map((c) => c.text).join("\n"),

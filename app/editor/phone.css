@@ -126,7 +126,8 @@ html.ws-phone .edit-float > * { flex: none; }
 /* A finger moves and resizes things: each handle has a larger place to press than it shows. */
 html.ws-phone .edit-handle::after { content: ""; position: absolute; inset: calc(-14px * var(--k, 1)); }
 /* The Header and Footer rows beside the slide: Insert → Header and footer… on a phone, and the Layout panel's switches. */
-html.ws-phone .ft-edges { display: none; }
+html.ws-phone .ft-edges > :not(.ft-fit) { display: none; } /* (the slide's size chip stays: the way to Slide size… by a finger) */
+html.ws-phone .edit-ui button.ft-fit { height: 28px; padding: 0 var(--ui-space-2); }
 
 /* ---------------------------------------------------------------- a side panel: a sheet under the slide, which stays in view */
 html.ph-stacked :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-stacked.workspace aside.hp {

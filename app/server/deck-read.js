@@ -600,6 +600,11 @@
 
     const known = (await deck.index()).of;
 
+    const reveal = py.is_dict(manifest.reveal) ? { ...manifest.reveal } : {};
+    if (typeof manifest.transition === "string" && !Object.hasOwn(reveal, "transition")) reveal.transition = manifest.transition;  // the talk's default; a reference may name its own
+    const size = await deck.slide_size(manifest);
+    const sizes = await deck.talk_sizes();
+
     const slide = async (e) => {
       const missing = await deck.is_missing(e.slide);
       const made = { file: e.slide, id: Object.hasOwn(known, e.slide) ? known[e.slide] : missing ? e.slide : "", chapter: e.keys.length ? "c" + e.keys[0] : "", sub: e.chapters.slice(1),
@@ -607,14 +612,16 @@
       if (missing) made.missing = e.slide;  // the editor offers to link the place to a slide of the library
       if (truthy(e.item.hidden)) made.hidden = true;
       if (typeof e.item.transition === "string") made.transition = e.item.transition;
+      // The size it was made for, when this presentation's page has another shape (theme/deck.js shows it whole
+      // there), and "fit": "adapt" of this place: laid out at the page's size instead (SPEC §3, A slide's size).
+      // (`size` only where the slide's text says none: what it says itself the page reads from it, also after an edit)
+      if (!missing && !deck.size_in(made.text)) { const made_for = await deck.made_for(e.slide, made.text, uses, sizes); if (!deck.same_shape(made_for, size[0])) made.size = made_for; }
+      if (e.item.fit === "adapt") made.fit = "adapt";
       if (count(e.slide) > 1) made.times = count(e.slide);  // this talk shows the slide at several places
       const users = await deck.users_of(e.slide, name, uses);
       return users.length ? { ...made, shared: { users } } : made;
     };
 
-    const reveal = py.is_dict(manifest.reveal) ? { ...manifest.reveal } : {};
-    if (typeof manifest.transition === "string" && !Object.hasOwn(reveal, "transition")) reveal.transition = manifest.transition;  // the talk's default; a reference may name its own
-    const size = await deck.slide_size(manifest);
     if (size[0] !== "16:9") { reveal.width = size[1]; reveal.height = size[2]; }  // (16:9 adds nothing: the pages' default, so an existing presentation's bundle is as it was)
     const footer = {};
     if (py.is_dict(manifest.footer)) for (const [k, v] of Object.entries(manifest.footer)) footer[k] = str(v);
@@ -656,11 +663,13 @@
     const made = { file: slide, id: await deck.id_of(slide), chapter: "", sub: [], text, assets: await deck.folder_of(slide) };
     // Drawn as it will be seen (core 3, 2026-12-02): in the theme of the first presentation that
     // shows it; a slide no presentation shows keeps the look of a new presentation.
-    let drawn_as = "", size = await deck.slide_size(null);
+    // (at the size it was made for: a slide outside a presentation is its own page, SPEC §3, A slide's size)
+    let drawn_as = "";
+    const size = await deck.slide_size(await deck.made_for(slide, text));
     for (const use of users) {
       try {
         const first = await deck.load(use.talk);
-        theme = either(first.theme, theme); size = await deck.slide_size(first);  // (and at its size)
+        theme = either(first.theme, theme);
         drawn_as = use.talk;
         break;
       } catch (e) { if (!(e instanceof S.DeckError || e instanceof S.OSError)) throw e; continue; }
@@ -740,6 +749,7 @@
       data.title, data.date, data.theme, data.reveal, assets, look,
       data.order, data.subs, data.header,  // the chapter bar: every chapter and its number of slides
       data.meta, data.footer];  // the footer, and what a slide shows of the talk's meta
+    if (get(slide, "size") || get(slide, "fit")) shown.push([get(slide, "size") || "", get(slide, "fit") || ""]);  // (how it is fitted on this page: SPEC §3, A slide's size)
     if (truthy(data.references) && (truthy(slide.generated) || slide.text.includes("data-ref"))) shown.push(data.references);  // what its citations and footnotes say (references.js)
     return (await py.sha256(py.json_dumps(shown, { sort_keys: true }))).slice(0, 20);
   };
@@ -749,6 +759,9 @@
    *  page then loads a file that is always there instead of one drawn when asked for. */
   deck._own_pic = async (name, s, themes) => {
     if (truthy(s.missing) || truthy(s.generated)) return null;
+    // (a slide made for a page of another shape: its own picture is the slide alone, this talk's shows it on its page)
+    if (!Object.hasOwn(themes, "\u0000page")) themes["\u0000page"] = deck.slide_size(await deck.load(name))[0];
+    if (get(s, "size") || (deck.size_in(s.text || "") && !deck.same_shape(deck.size_in(s.text), themes["\u0000page"]))) return null;
     const theme = async (talk) => { if (!Object.hasOwn(themes, talk)) themes[talk] = await deck.picture_theme(talk); return themes[talk]; };
     const users = new Set((get(get(s, "shared"), "users") || []).map((u) => u.talk));
     for (const talk of users) if ((await theme(talk)) !== (await theme(name))) return null;

@@ -307,6 +307,19 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
 /* A video takes the room that is left under the heading and keeps 16:9. */
 .reveal .slide-body > .video-box { flex: 1 1 0; min-height: 0; width: auto; margin: 0; align-self: center; }
 .deck-chrome { position: absolute; inset: 0; pointer-events: none; }
+/* A slide made for a page of another shape, shown whole (deck.js fit(), format SPEC §3, A slide's size): the
+   section is the slide's own box, laid out at its own size (--slide-width, --slide-height), scaled to fit the page
+   and centred (--fit-k, --fit-x, --fit-y). What the presentation draws on every slide, the footer and the section
+   bar, stays the page's: drawn at the page's size (--page-width, --page-height) around the fitted slide. The bands
+   beside the slide show its background colour (reveal's background fills the page), else the page's. */
+.reveal .slides section[data-deck-fit]:not(.stack) { width: var(--slide-width) !important; height: var(--slide-height) !important; }
+/* (translate and scale, not transform: a transition's own transform of the slide coming or going stays reveal.js's) */
+.reveal .slides section[data-deck-fit]:not(.stack) { transform-origin: 0 0; translate: var(--fit-x) var(--fit-y); scale: var(--fit-k); }
+.reveal .slides section[data-deck-fit] > .deck-chrome {
+  inset: auto; left: 0; top: 0; width: var(--page-width); height: var(--page-height); transform-origin: 0 0;
+  transform: scale(calc(1 / var(--fit-k))) translate(calc(-1 * var(--fit-x)), calc(-1 * var(--fit-y)));
+  --slide-width: var(--page-width); --slide-height: var(--page-height);
+}
 
 /* The footer. What it says is the theme's choice, as three strings with tokens that deck.js
    fills for the talk and slide on screen: {title} {short_title} {author} {date} {event}

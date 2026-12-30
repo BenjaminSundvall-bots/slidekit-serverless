@@ -155,6 +155,14 @@
       if (name) item.transition = name; else delete item.transition;
       return `${name ? "the transition " + name : "the default transition"} for ${pathOf(k)}`;
     },
+    // How the slide at this place is drawn on a page of another shape than the one it was made for (format SPEC §3,
+    // A slide's size): "adapt" lays it out at this presentation's size; whole, the default, is said by saying nothing.
+    fit(outline, k, how) {
+      const item = findK(outline, k).item;
+      if ((item.fit === "adapt") === (how === "adapt")) return null;
+      if (how === "adapt") item.fit = "adapt"; else delete item.fit;
+      return `${how === "adapt" ? "adapted to this page" : "shown whole"}: ${pathOf(k)}`;
+    },
     hide(outline, slides) {
       const items = slides.map((k) => findK(outline, k).item);
       const hide = !items.every((item) => item.hidden);
@@ -634,7 +642,7 @@
     const key = layout || "plain";
     if (starters.has(key) || asking.has(key) || lone()) return;
     asking.add(key);
-    window.SlideCore.get(`/api/starter?layout=${encodeURIComponent(key)}`)
+    window.SlideCore.get(`/api/starter?layout=${encodeURIComponent(key)}&talk=${encodeURIComponent(deck.name || "")}`) // (talk: a new slide is made for this presentation's page)
       .then((got) => { if (got && typeof got.text === "string" && got.id) starters.set(key, got); }, () => {})
       .finally(() => asking.delete(key));
   }

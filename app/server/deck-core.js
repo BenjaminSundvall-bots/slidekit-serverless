@@ -733,6 +733,7 @@
       const id = made && !Object.hasOwn(others, made) ? made : S.ids.fresh(new Set([...Object.keys(others), ...keys_of((await deck.index(false)).ids)]));
       manifest = { id, ...without(manifest, ["id"]) };
     }
+    if (deck.pin_sizes) await deck.pin_sizes(name, manifest);  // (slides it newly shows at another shape keep the size they were made for: deck-write.js)
     await fs.makedirs(py.path.dirname(path));
     await S.places.write_atomic(path, deck.dumps(manifest));
     _PRES.generation = -1;

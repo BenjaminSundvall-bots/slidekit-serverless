@@ -416,7 +416,8 @@
         "data-footer-center",
         "data-footer-right",
         "data-layout",
-        "data-copy-of"
+        "data-copy-of",
+        "data-size"
       ],
       "svg": [
         "viewBox",

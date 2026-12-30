@@ -44,6 +44,21 @@ ID = re.compile(SCHEMAS["presentation"]["$defs"]["id"]["pattern"])
 # app/backend/deck.py CUSTOM says the same).
 CUSTOM = {"least": 96, "most": 5376, "ratio": 4}
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+SIZES = [s for part in SCHEMAS["presentation"]["properties"]["size"]["anyOf"] for s in part.get("enum", [])]
+
+
+def size_wrong(value):
+    """What is wrong with a size as a slide's data-size says it (a presentation's "size": a name or "<width>x<height>"), or ""."""
+    if value in SIZES:
+        return ""
+    own = re.match(r"^([1-9][0-9]{1,3})x([1-9][0-9]{1,3})$", value)
+    if not own:
+        return f"a slide's size is {', '.join(SIZES)} or its width and height in px (\"1080x1350\"), as a presentation's size is written"
+    w, h = int(own[1]), int(own[2])
+    if not all(CUSTOM["least"] <= v <= CUSTOM["most"] for v in (w, h)) or max(w, h) > CUSTOM["ratio"] * min(w, h):
+        return (f"it is beyond a slide's bounds: each side {CUSTOM['least']} to {CUSTOM['most']} px (1 to 56 inches), "
+                f"the longer at most {CUSTOM['ratio']} times the shorter")
+    return ""
 
 
 class Findings:
@@ -577,6 +592,11 @@ def check_slide(findings, path, layouts, ids, cites=None):
             if folder_name != slide_id:
                 findings.error(path, line, f"the slide's folder is {json.dumps(folder_name)}, not its id {json.dumps(slide_id)}: from 2.0 "
                                f"a slide lives in slides/<its id>/ or slides/<topic>/<its id>/; ./slide migrate moves the folders")
+        # The size the slide was made for (SPEC §3, A slide's size): a presentation's "size", said the same way.
+        if attrs.get("data-size") is not None:
+            said = size_wrong(attrs["data-size"])
+            if said:
+                findings.error(path, line, f"data-size={json.dumps(attrs['data-size'])}: {said}")
         classes = attrs.get("class", "").split()
         known = layouts | set(RULES["classes"]["section"])
         for name in classes:

@@ -255,7 +255,16 @@
   routes.get_slide = async (a) => S.deck.lone(a.slide || "");
 
   // A new slide's text in a layout with a fresh id, not written (editor/outline.js draws New slide from it at once).
-  routes.get_starter = async (a) => S.deck.starter_text(a.layout || null);
+  // (`talk`: the presentation it is for; a page of another shape than 16:9's is said on the slide, data-size)
+  routes.get_starter = async (a) => {
+    const got = await S.deck.starter_text(a.layout || null);
+    if (a.talk) {
+      let page = "16:9";
+      try { page = S.deck.slide_size(await S.deck.load(a.talk))[0]; } catch (e) { if (!(e instanceof S.DeckError)) throw e; }
+      if (!S.deck.same_shape(page, "16:9")) got.text = S.deck.with_size(got.text, page);
+    }
+    return got;
+  };
 
   routes.get_deck = async (h, { asked, query, m }) => h.send_answer(() => routes.deck_answer(py.unquote(m[1]), asked, query), S.routes.NOT_THERE, 404);
 
@@ -369,6 +378,13 @@
     return h.send_json({ history: await versions.commit_now([await S.deck.save(name, manifest), ...carried], [await versions.pres_item(name)], "edit", "settings") });
   };
 
+  // "Make all slides this size": the presentation's slides made for a page of another shape are told its size
+  // (deck.resize_slides); those another presentation shows too are left, and counted.
+  routes.post_slides_size = async (h, { name }) => {
+    const [written, left] = await S.deck.resize_slides(name);
+    return h.send_json({ changed: written.length, left, history: written.length ? await versions.commit_now(written, [await versions.pres_item(name)], "edit", "slide size") : "" });
+  };
+
   routes.post_outline = async (h, { request, text, name, where }) => {
     // The editor's list sends the whole outline, and says what it did. An item may ask for a
     // slide to be made on the way: {"new": "<topic>", "title": …, "layout": …} a new slide,
@@ -376,6 +392,7 @@
     // which says it is no copy: Continue on a new slide).
     // Everything written is one commit.
     const made = [], written = [];
+    const page = S.deck.slide_size(await S.deck.load(name))[0];
 
     const settle = async (items) => {
       const out = [];
@@ -386,6 +403,8 @@
           // Python made it in that topic. README "Where the browser version differs".)
           const slide = await S.deck.new_slide("", item.title || null, item.layout || null, null, null, true,
             typeof item.id === "string" ? item.id : null);
+          // (made for this presentation's page: said on the slide when the page is not 16:9's shape, SPEC §3)
+          if (!S.deck.same_shape(page, "16:9")) await S.deck.write_slide(slide, S.deck.with_size(await S.deck.read_slide(slide), page));
           written.push(where + slide);
           made.push(slide);
           item = { slide, ...without(item, ["new", "name", "title", "layout", "id"]) };

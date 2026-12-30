@@ -810,6 +810,28 @@
     { name: "16:10", width: 1152, height: 720, words: "16:10", note: "Many laptop screens" },
     { name: "a4", width: 1018, height: 720, words: "A4 paper, landscape", note: "Slides that are printed" },
   ];
+  // More pages by name, each a size of one's own in the file ("1080x1350": no name of the format's): offered beside
+  // the four above where a presentation's page is chosen (editor/workspace.js), so that nobody types numbers. A page
+  // made to be printed says its size in cm too (96 px an inch).
+  const morePages = [
+    { name: "1080x1350", words: "Portrait (4:5)", note: "1080 × 1350: a page held upright, a post or a poster on a screen" },
+    { name: "1080x1920", words: "Phone, upright (9:16)", note: "1080 × 1920: the whole screen of a phone held upright" },
+    { name: "794x1123", words: "A4 paper, portrait", note: "21 × 29.7 cm (794 × 1123): pages that are printed" },
+  ];
+  // A size's shape in a few signs ("16:9", "4:5", "A4"), and the size in full ("1280 × 720 (16:9)", "A4, 29.7 × 21 cm").
+  const shapeOf = (w, h) => {
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a), g = gcd(w, h);
+    const usual = [[16, 9], [16, 10], [4, 3], [3, 2], [5, 4], [1, 1], [21, 9], [32, 9]].flatMap(([a, b]) => [[a, b], [b, a]]).find(([a, b]) => w * b === h * a);
+    const [a, b] = usual || [w / g, h / g];
+    return usual || (a <= 16 && b <= 16) ? `${a}:${b}` : w >= h ? `${(w / h).toFixed(2)}:1` : `1:${(h / w).toFixed(2)}`;
+  };
+  const sizeShape = (name) => { const s = slideSize(name || "16:9"); return s.name === "a4" || s.name === "794x1123" ? "A4" : s.own ? shapeOf(s.own[0], s.own[1]) : s.name; };
+  const sizeSaid = (name) => {
+    const s = slideSize(name || "16:9");
+    if (s.name === "a4") return "A4 landscape, 29.7 × 21 cm";
+    if (s.name === "794x1123") return "A4 portrait, 21 × 29.7 cm";
+    return s.own ? `${s.own[0]} × ${s.own[1]} (${shapeOf(s.own[0], s.own[1])})` : `${s.width} × ${s.height} (${s.name})`;
+  };
   const slideRatio = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--slide-ratio")) || 16 / 9;
   // A size of one's own ("1080x1920", px at 96 an inch): each side 96 to 5376 px (1 to 56 inches, PowerPoint's least and
   // most), the longer at most 4 times the shorter; drawn 720 high (deck.py CUSTOM says the same, and why).
@@ -866,7 +888,7 @@
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, morePages, shapeOf, sizeShape, sizeSaid, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,

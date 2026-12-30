@@ -146,7 +146,7 @@
     if (layer.hidden) return;
     const rect = section.getBoundingClientRect();
     const view = window.SlideDeck && window.SlideDeck.config;
-    const k = rect.width / ((view && view.width) || 1280);
+    const k = rect.width / (section.offsetWidth || (view && view.width) || 1280); // (the slide's own width: one shown whole on a page of another shape is fitted, theme/deck.js)
     Object.assign(layer.style, { left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px" });
     const at = (r) => [r.left - rect.left, r.top - rect.top, r.width, r.height];
     // The layout: the slide's class that names one (the editor's own rule), else plain.

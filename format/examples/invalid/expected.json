@@ -174,5 +174,13 @@
   "folder-not-id": [
     "slides/t/kinetic-energy/slide.html",
     "not its id \"bad-slide\": from 2.0 a slide lives in slides/<its id>/ or slides/<topic>/<its id>/; ./slide migrate moves the folders"
+  ],
+  "slide-bad-size": [
+    "slides/t/bad/slide.html",
+    "data-size"
+  ],
+  "presentation-bad-fit": [
+    "presentations/p/presentation.json",
+    "fit"
   ]
 }

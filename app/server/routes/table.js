@@ -101,6 +101,7 @@
     ["POST", "write", "/api/history-mode", "history.post_history_mode", [], null],
     ["POST", "write", "/api/save-version", "history.post_save_version", [], null],
     ["POST", "write", "/api/settings", "slides.post_settings", [], null],
+    ["POST", "write", "/api/slides-size", "slides.post_slides_size", [], null],
     ["POST", "write", "/api/outline", "slides.post_outline", [], null],
     ["POST", "write", "/api/add-reference", "slides.post_add_reference", [], null],
     ["POST", "write", "/api/save-slide", "slides.post_save_slide", [], null],

@@ -538,3 +538,13 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
 .edit-name:empty { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .edit-name:empty::before { content: attr(data-placeholder); color: var(--ui-muted); font-weight: 400; font-style: italic; }
 .edit-name-id { grid-column: 3; justify-self: end; white-space: nowrap; font-size: calc(11px * var(--ui-scale, 1)); line-height: calc(20px * var(--ui-scale, 1)); color: var(--ui-muted); }
+/* A slide made for a page of another shape, shown whole on this one (theme/deck.js fit()): the bands beside it are
+   the page, not the slide. They are hatched, and the slide's own edge is a dashed line, so that it is plain where a
+   thing can be put. (Drawn by the page's box, .deck-chrome, with the slide's box cut out of it.) */
+html.editing .reveal > .slides section[data-deck-fit] > .deck-chrome::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--ui-muted) 22%, transparent) 7px 8px), color-mix(in srgb, var(--ui-desk) 55%, transparent);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--fit-x) var(--fit-y), calc(var(--fit-x) + var(--fit-w)) var(--fit-y), calc(var(--fit-x) + var(--fit-w)) calc(var(--fit-y) + var(--fit-h)), var(--fit-x) calc(var(--fit-y) + var(--fit-h)), var(--fit-x) var(--fit-y));
+}
+html.editing .reveal > .slides section[data-deck-fit] { outline: calc(1px / var(--fit-k)) dashed var(--ui-muted); outline-offset: 0; }

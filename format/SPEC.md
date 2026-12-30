@@ -456,7 +456,7 @@ Attributes by element:
 - `<td>`: `colspan`, `rowspan`
 - `<th>`: `colspan`, `rowspan`, `scope`
 - `<ol>`: `start`, `type`, `reversed`
-- `<section>`: `data-background`, `data-background-color`, `data-background-image`, `data-background-size`, `data-background-position`, `data-background-video`, `data-background-opacity`, `data-transition`, `data-auto-animate`, `data-visibility`, `data-footer`, `data-header`, `data-footer-left`, `data-footer-center`, `data-footer-right`, `data-layout`, `data-copy-of`
+- `<section>`: `data-background`, `data-background-color`, `data-background-image`, `data-background-size`, `data-background-position`, `data-background-video`, `data-background-opacity`, `data-transition`, `data-auto-animate`, `data-visibility`, `data-footer`, `data-header`, `data-footer-left`, `data-footer-center`, `data-footer-right`, `data-layout`, `data-copy-of`, `data-size`
 - `<svg>`: `viewBox`, `preserveAspectRatio`, `width`, `height`, `xmlns`, `shape-rendering`, `data-shape`, `data-fill`, `data-stroke`, `data-width`, `data-dash`, `data-radius`, `data-ends`, `data-from`, `data-to`, `data-from-on`, `data-to-on`, `data-text`, `data-size`, `data-color`, `data-weight`, `data-crop`, `data-valign`, `data-gradient`, `data-shadow`, `data-soft-edge`, `data-path`, `data-picture`
 - `<rect>`: `x`, `y`, `width`, `height`, `rx`, `ry`
 - `<ellipse>`: `cx`, `cy`, `rx`, `ry`
@@ -503,6 +503,42 @@ editor's Darken is `bg-dark` (light text) and Lighten `bg-white` (dark text) wit
 `data-copy-of="<id>"` on the `<section>` says the slide began as a copy of that slide (a writer puts
 it on a copy it makes; it is never updated). A reader MAY use it to offer to show one slide in place
 of its copies; nothing else depends on it, and the slide it names may be gone.
+
+### A slide's size
+
+A presentation has one page (its `"size"`, section 4). A slide says the size it was made for itself:
+`data-size="<size>"` on its `<section>`, written as a presentation's `"size"` is (`16:9`, `4:3`, `16:10`, `a4`, or a
+width and height in px, `1080x1350`, within the same bounds), and drawn as that is: 720 px high and as wide as its
+proportions make it, so every place and size on the slide is in px of that box (a `16:9` slide's is 1280 × 720, a
+`1080x1350` slide's 576 × 720). A slide without it was made for 16:9. A writer gives a new slide the size of the
+presentation it is made in, leaves it out when that is 16:9, keeps it when the slide is copied or reused, and never
+changes it when the slide is merely saved; it changes only when a person asks for that.
+
+How a reader draws a slide on a presentation's page, where S is the slide's size and P the page's (both as drawn):
+
+- **The same shape** (width over height within 1 %; `1920x1080` and `16:9` are one shape): the slide is laid out at
+  P. Nothing is fitted.
+- **Another shape, whole** (the default): the slide is laid out in a box of S, exactly as on a page of its own (its
+  layout's areas, its `data-box` shares, its things placed by hand and what runs over are all measured in that box),
+  and the box is scaled by min(Pw / Sw, Ph / Sh) and centred on the page. The bands this leaves beside the box, or
+  above and below it, show the slide's own background colour when it has one (`data-background-color`, a `bg-*`
+  class), else the theme's page background; a background picture or video covers the box only. What the
+  presentation draws on every slide (the footer with the page number, the section bar) is drawn once, at P, as on
+  every other slide.
+- **Another shape, adapted**: where the slide's place in the outline says `"fit": "adapt"` (section 4; a fact of
+  that place in that presentation, never written into the slide), the slide is laid out at P as if it had been made
+  for it. The layout's areas flow or are shares of the page; a thing placed by hand keeps its left and top, and one
+  that would run past the right edge of a narrower page is drawn smaller to fit (its place and size times the
+  page's width / 1280).
+
+A slide on no presentation's page (a library's card, a slide opened alone) is drawn on a page of its own size.
+
+A slide from before `data-size` says none. One that only presentations of a single shape other than 16:9 show is
+read as made for their size (the first such presentation's), so that a library made before the attribute looks as it
+did; any other is 16:9. A writer writes that size into such a slide the next time it saves it. Because the rule reads
+the presentations around the slide, a writer that changes them (a presentation's size, or which presentations show
+the slide) in a way that would change what the rule gives first writes the size the slide had into it, `16:9`
+included: `data-size="16:9"` is valid and means what leaving it out means everywhere else.
 
 ### Classes
 
@@ -867,7 +903,7 @@ From `schemas/presentation.schema.json`. A presentation: presentations/<name>/pr
 | (other keys of footer) | MUST NOT | | |
 | `header` | MAY | `false` \| `"chapters"` | false takes the section bar at the top of each slide away; "chapters" (the default, its name kept from before 2026-12-01) shows it. |
 | `transition` | MAY | `"none"` \| `"fade"` \| `"slide"` \| `"convex"` \| `"concave"` \| `"zoom"` |  |
-| `size` | MAY | `"16:9"` \| `"4:3"` \| `"16:10"` \| `"a4"` or text matching `^[1-9][0-9]{1,3}x[1-9][0-9]{1,3}$` | Its slides' size: 16:9 (the default, 1280 × 720 px), 4:3 (960 × 720), 16:10 (1152 × 720), a4 (A4 paper, landscape: 1018 × 720), or a size of its own, its width and height in px at 96 an inch ("1080x1920": each 96 to 5376, 1 to 56 inches, the longer at most 4 times the shorter; portrait allowed), which a writer of other formats makes its page (PowerPoint's slide size). The height drawn is always 720, a size of its own as wide as its proportions make it (1080x1920 is drawn 405 × 720), so a text size means the same at every size. A layout's areas flow or are shares of the slide, so they fit every size; a thing placed by hand keeps its left and top, and a reader draws one that would run past the right edge smaller (its place and size times the slide's width / 1280), so that it fits. |
+| `size` | MAY | `"16:9"` \| `"4:3"` \| `"16:10"` \| `"a4"` or text matching `^[1-9][0-9]{1,3}x[1-9][0-9]{1,3}$` | Its slides' size: 16:9 (the default, 1280 × 720 px), 4:3 (960 × 720), 16:10 (1152 × 720), a4 (A4 paper, landscape: 1018 × 720), or a size of its own, its width and height in px at 96 an inch ("1080x1920": each 96 to 5376, 1 to 56 inches, the longer at most 4 times the shorter; portrait allowed), which a writer of other formats makes its page (PowerPoint's slide size). The height drawn is always 720, a size of its own as wide as its proportions make it (1080x1920 is drawn 405 × 720), so a text size means the same at every size. This is the presentation's page; a slide says the size it was made for itself (data-size on its section) and one made for a page of another shape is shown whole on this page, or laid out at this size where its place in the outline says "fit": "adapt" (format/SPEC.md, A slide's size). Laid out at this size, a layout's areas flow or are shares of the slide, so they fit every size; a thing placed by hand keeps its left and top, and a reader draws one that would run past the right edge smaller (its place and size times the slide's width / 1280), so that it fits. |
 | `reveal` | MAY | object | Options passed to the renderer (reveal.js) as they are; a reader that is not reveal.js may ignore them. |
 | `archived` | MAY | boolean | Kept, but out of the library's list. |
 | `references` | MAY | object | How citations and references are shown (format/SPEC.md, References); a key left out takes the library's, then the reader's default. |
@@ -886,6 +922,7 @@ An outline item, slide:
 | `slide` | MUST | text matching `^[a-z0-9][a-z0-9-]{0,63}$` | The slide's id. |
 | `hidden` | MAY | `true` | Kept at this place, but not shown when presenting or exported. |
 | `transition` | MAY | `"none"` \| `"fade"` \| `"slide"` \| `"convex"` \| `"concave"` \| `"zoom"` |  |
+| `fit` | MAY | `"whole"` \| `"adapt"` | How the slide is drawn at this place when it was made for a page of another shape than this presentation's (the slide's data-size): whole (the default, not written) shows it as it was made, scaled to fit and centred; adapt lays it out at this presentation's size. |
 
 An outline item, section:
 

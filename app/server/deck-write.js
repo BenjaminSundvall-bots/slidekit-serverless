@@ -81,6 +81,7 @@
   deck.record = async (paths, message, by_hand = false) => {
     paths = [...new Set(paths)].filter(Boolean);
     if (!paths.length) return "";
+    if (deck._PINNED && deck._PINNED.length) paths = [...new Set(paths.concat(deck._PINNED.splice(0)))];  // (slides save() told their size: pin_sizes)
     if (!by_hand && String((await deck.settings()).history || "").toLowerCase() === "manual") return "";
     let where = py.path.dirname(paths[0]);
     while (!(await fs.isdir(where)) && py.path.dirname(where) !== where) where = py.path.dirname(where);  // the file's folder may be gone with it
@@ -332,6 +333,8 @@
     if (text === null || text === undefined) text = await fs.read_text(source);
     const fresh = S.ids.fresh(keys_of((await deck.index()).ids));
     const made = await deck.id_folder(wanted ? await deck.topic_wanted(wanted) : await deck.topic_of(slide), fresh);  // ("/" is wanted and names no folder)
+    // (the copy keeps the size its slide was made for: one from before data-size is told it, when it is not 16:9's)
+    if (!deck.size_in(text)) { const made_for = await deck.made_for(slide, text); if (!deck.same_shape(made_for, "16:9")) text = deck.with_size(text, made_for); }
     text = fresh_slide ? deck.without_copy_of(text) : deck.with_copy_of(text, await deck.id_of(slide));
     const written = [];
     for (const relative of await deck.own_files(py.path.dirname(source))) {
@@ -341,6 +344,115 @@
     text = await deck.write_slide(made, await deck.with_id(text, fresh));
     stale(deck._INDEX);
     return [made, [py.path.join(deck.slides_dir(), made), ...written]];
+  };
+
+  // ---------------------------------------------------------------- a slide's size (format/SPEC.md §3, A slide's size)
+  // A slide says the size it was made for on its <section>: data-size="4:3" or "1080x1350", a presentation's "size"
+  // said the same way. A presentation's page of another shape shows it whole (theme/deck.js fits it), unless its
+  // place in the outline says "fit": "adapt". Without it the slide is 16:9's, or, for slides from before the
+  // attribute, the size of the presentations that show it when they all have one size that is not 16:9's shape.
+  deck.SIZE_ATTR = /\sdata-size\s*=\s*(["'])([^"']*)\1/i;
+
+  /** The size a slide's text says it was made for (a size's name), or null: none said, or one that is no size. */
+  deck.size_in = (text) => {
+    const top = section_top(text);
+    const found = top ? deck.SIZE_ATTR.exec(top.attributes) : null;
+    return found && deck.slide_size(found[2])[0] === found[2] ? found[2] : null;
+  };
+
+  /** The slide's text saying it was made for the size `name` (null: saying none). */
+  deck.with_size = (text, name) => {
+    const top = section_top(text);
+    if (!top) return text;
+    const attributes = top.attributes.replace(every(deck.SIZE_ATTR), "") + (name ? ` data-size="${py.html_escape(name, true)}"` : "");
+    return text.slice(0, top.start) + attributes + text.slice(top.end);
+  };
+
+  /** Whether two sizes (names) have one shape: drawn 720 high, their widths within 1 % (1920x1080 is 16:9's). */
+  deck.same_shape = (a, b) => {
+    const wa = deck.slide_size(a)[1], wb = deck.slide_size(b)[1];
+    return Math.abs(wa - wb) <= 0.01 * Math.max(wa, wb);
+  };
+
+  /** Every presentation's size: {name: its size's name}. */
+  deck.talk_sizes = async () => {
+    const out = {};
+    for (const [name, manifest] of await deck.manifests()) out[name] = deck.slide_size(manifest)[0];
+    return out;
+  };
+
+  /** The size of a slide that says none, from the sizes (names) of the presentations that show it: 16:9, or their
+   *  size when they are all of one shape and it is not 16:9's (SPEC §3: the reader's rule for a slide from before
+   *  data-size). */
+  deck.unsaid_size = (sizes) => (sizes.length && sizes.every((s) => deck.same_shape(s, sizes[0])) && !deck.same_shape(sizes[0], "16:9") ? sizes[0] : "16:9");
+
+  /** The size a slide was made for (a size's name): what it says (data-size), else unsaid_size of the presentations
+   *  that show it. `uses` (references()) and `sizes` (talk_sizes()) when the caller has them. */
+  deck.made_for = async (slide, text = null, uses = null, sizes = null) => {
+    if (text === null || text === undefined) text = await deck.read_slide(slide);
+    const said = deck.size_in(text);
+    if (said) return said;
+    let users;
+    try { users = await deck.users_of(slide, null, uses); } catch (e) { if (!(e instanceof S.DeckError)) throw e; users = []; }
+    if (!users.length) return "16:9";
+    sizes = sizes || await deck.talk_sizes();
+    return deck.unsaid_size(users.map((u) => (Object.hasOwn(sizes, u.talk) ? sizes[u.talk] : "16:9")));
+  };
+
+  // Slide files save() wrote a size into (pin_sizes), for the next commit (record takes them along).
+  deck._PINNED = [];
+
+  /** Before a presentation is written: a slide that says no size, and whose size by the rule for such slides
+   *  (unsaid_size) would be another once this presentation is written (it shows the slide newly, or no longer, or has
+   *  another size now), is told the size it had until now (data-size, also 16:9), so that a slide stays as it was made
+   *  whatever is done to the presentations around it: a presentation's change of size never lays its slides out anew,
+   *  and a slide reused on a page of another shape is whole there. */
+  deck.pin_sizes = async (name, manifest) => {
+    const size = deck.slide_size(manifest)[0];
+    let old = null;
+    try { old = await deck.load(name); } catch (e) { if (!(e instanceof S.DeckError || e instanceof S.OSError)) throw e; }
+    const keys = async (outline) => { const out = []; for (const e of deck.walk(Array.isArray(outline) ? outline : [])) { try { out.push(await deck.key_of(e.slide)); } catch (x) { if (!(x instanceof S.DeckError)) throw x; } } return out; };
+    const had = new Set(old ? await keys(old.outline) : []), has = new Set(await keys(manifest.outline));
+    const was = old ? deck.slide_size(old)[0] : size;
+    const resized = !deck.same_shape(was, size);
+    const asked = [...new Set([...had, ...has])].filter((s) => resized || had.has(s) !== has.has(s));
+    if (!asked.length) return [];
+    const uses = await deck.references(), sizes = await deck.talk_sizes(), written = [];
+    for (const slide of asked) {
+      if (await deck.is_missing(slide)) continue;
+      const text = await deck.read_slide(slide);
+      if (deck.size_in(text)) continue;
+      const others = (await deck.users_of(slide, name, uses)).map((u) => (Object.hasOwn(sizes, u.talk) ? sizes[u.talk] : "16:9"));
+      const before = deck.unsaid_size(had.has(slide) ? [...others, was] : others), after = deck.unsaid_size(has.has(slide) ? [...others, size] : others);
+      if (deck.same_shape(before, after)) continue;
+      await deck.write_slide(slide, deck.with_size(text, before));
+      written.push(py.path.join(deck.slides_dir(), slide));
+    }
+    deck._PINNED.push(...written);
+    return written;
+  };
+
+  /** "Also make this presentation's own slides this size": every slide of a presentation that no other presentation
+   *  shows and that was made for a page of another shape is told this presentation's size: it is laid out at it from
+   *  now on. Returns [the files written, how many slides other presentations show too and so were left]. */
+  deck.resize_slides = async (name) => {
+    const manifest = await deck.load(name), size = deck.slide_size(manifest)[0];
+    const uses = await deck.references(), sizes = await deck.talk_sizes(), written = [];
+    let left = 0;
+    const seen = new Set();
+    for (const e of deck.walk(manifest.outline)) {
+      if (await deck.is_missing(e.slide)) continue;
+      const slide = await deck.key_of(e.slide);
+      if (seen.has(slide)) continue;
+      seen.add(slide);
+      const text = await deck.read_slide(slide);
+      if (deck.same_shape(await deck.made_for(slide, text, uses, sizes), size)) continue;
+      if ((await deck.users_of(slide, name, uses)).length) { left += 1; continue; }
+      // (16:9 is said by saying nothing: only this presentation shows the slide, so it is 16:9's without it)
+      await deck.write_slide(slide, deck.with_size(text, deck.same_shape(size, "16:9") ? null : size));
+      written.push(py.path.join(deck.slides_dir(), slide));
+    }
+    return [written, left];
   };
 
   deck.COPY_OF = /(\sdata-copy-of\s*=\s*)(["'])([^"']*)\2/i;
@@ -591,6 +703,9 @@
     // text, must not leave the talks that name it without their slide.
     const keep = await deck.id_of(slide);
     if (keep && await deck.id_in(text) !== keep) text = await deck.with_id(text, keep);
+    // A slide from before data-size that only presentations of one other shape show is that size's (made_for): it
+    // is told so when it is next saved (SPEC §3, A slide's size), and nothing else about its size is changed here.
+    if (!deck.size_in(text)) { const made_for = await deck.made_for(slide, text); if (!deck.same_shape(made_for, "16:9")) text = deck.with_size(text, made_for); }
     text = await deck.write_slide(slide, text);
     const used = (await deck.files_of(text)).map((relative) => py.path.join(py.path.dirname(path), relative));
     note = first_chars(one_spaced(str(note || "edited in browser")), 80);

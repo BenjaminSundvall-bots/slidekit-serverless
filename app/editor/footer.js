@@ -361,7 +361,10 @@
     if (!edges) return;
     const section = shown();
     const visible = section && root.classList.contains("editing") && !root.classList.contains("presenting") && !root.classList.contains("handout-focus");
-    const rect = visible ? section.getBoundingClientRect() : null;
+    // (the page: a slide made for a page of another shape and shown whole is a box inside it, theme/deck.js fit();
+    // the header and the footer are the page's, and the page's box is the one .deck-chrome fills)
+    const pageBox = visible && section.hasAttribute("data-deck-fit") ? section.querySelector(":scope > .deck-chrome") : null;
+    const rect = visible ? (pageBox || section).getBoundingClientRect() : null;
     edges.layer.hidden = !rect || rect.width < 120;
     if (edges.layer.hidden) return;
     const bottomOf = (selector) => { const e = document.querySelector(selector); const r = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; return r && r.height ? r.bottom : 0; };
@@ -383,6 +386,22 @@
     stored.draw(edges.place, rect.width - taken);
     edges.place.hidden = edges.place.hidden || !fitsBelow || rect.width - taken < 60 || edges.place.offsetWidth > rect.width - taken;
     Object.assign(edges.place.style, { right: Math.round(document.documentElement.clientWidth - rect.right) + "px", top: Math.round(below) + "px" });
+    // The slide's size where it is not the page's (workspace.js slideFit): a chip at the right end of the header's row.
+    const fitted = window.SlideWorkspace && window.SlideWorkspace.fitSaid ? window.SlideWorkspace.fitSaid() : "";
+    edges.fit.hidden = !fitted || lone();
+    if (!edges.fit.hidden) {
+      // In the band over the slide, at the slide's own corner, when that band has the room; else in the header's row,
+      // in what room the header's button leaves (short of it only the shapes, "16:9 on a 4:5 page"; with none, no chip).
+      const tall = edges.fit.offsetHeight || H; // (taller by touch: phone.css)
+      const own = section.getBoundingClientRect(), band = !!pageBox && own.top - rect.top >= tall + 4;
+      const room = band ? own.width : fitsAbove ? rect.width - (headBelow ? 0 : edges.head.offsetWidth + 8) - 8 : 0;
+      for (const words of [fitted, fitted.split(" · ")[0]]) {
+        if (edges.fit.firstChild.textContent !== words) edges.fit.firstChild.textContent = words;
+        if (edges.fit.offsetWidth <= room) break;
+      }
+      if (edges.fit.offsetWidth > room) edges.fit.hidden = true;
+      Object.assign(edges.fit.style, { right: Math.round(document.documentElement.clientWidth - (band ? own.right : rect.right)) + "px", top: Math.round(band ? own.top - tall - 3 : rect.top - tall - 1) + "px" });
+    }
     edges.head.classList.toggle("inside", !fitsAbove && !headBelow);
     edges.foot.classList.toggle("inside", !fitsBelow);
     // A small mark on the button when this slide sets its own footer or header (it travels with the slide).
@@ -483,9 +502,17 @@
     where.hidden = true;
     where.setAttribute("aria-haspopup", "menu");
     where.addEventListener("click", () => stored.menu(where));
-    layer.append(head, foot, where);
+    // "16:9 on a 4:5 page · shown whole": opens Slide size… (Slide menu), where the choice is made.
+    const fit = document.createElement("button");
+    fit.type = "button";
+    fit.className = "ft-place ft-fit";
+    fit.hidden = true;
+    fit.title = "This slide was made for a page of another shape than this presentation's. Click to choose how it is shown here";
+    fit.append(document.createElement("span"), " ▾");
+    fit.addEventListener("click", () => { if (window.SlideWorkspace && window.SlideWorkspace.slideFit) window.SlideWorkspace.slideFit(); });
+    layer.append(head, foot, where, fit);
     document.body.append(layer);
-    edges = { layer, head, foot, place: where };
+    edges = { layer, head, foot, place: where, fit };
     stored.read();
     const api = editor();
     if (api && api.onRefresh) api.onRefresh(scheduleEdges);

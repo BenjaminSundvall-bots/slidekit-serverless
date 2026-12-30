@@ -2785,6 +2785,28 @@ window.SlideConvert = (() => {
     { name: "16:10", width: 1152, height: 720, words: "16:10", note: "Many laptop screens" },
     { name: "a4", width: 1018, height: 720, words: "A4 paper, landscape", note: "Slides that are printed" },
   ];
+  // More pages by name, each a size of one's own in the file ("1080x1350": no name of the format's): offered beside
+  // the four above where a presentation's page is chosen (editor/workspace.js), so that nobody types numbers. A page
+  // made to be printed says its size in cm too (96 px an inch).
+  const morePages = [
+    { name: "1080x1350", words: "Portrait (4:5)", note: "1080 × 1350: a page held upright, a post or a poster on a screen" },
+    { name: "1080x1920", words: "Phone, upright (9:16)", note: "1080 × 1920: the whole screen of a phone held upright" },
+    { name: "794x1123", words: "A4 paper, portrait", note: "21 × 29.7 cm (794 × 1123): pages that are printed" },
+  ];
+  // A size's shape in a few signs ("16:9", "4:5", "A4"), and the size in full ("1280 × 720 (16:9)", "A4, 29.7 × 21 cm").
+  const shapeOf = (w, h) => {
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a), g = gcd(w, h);
+    const usual = [[16, 9], [16, 10], [4, 3], [3, 2], [5, 4], [1, 1], [21, 9], [32, 9]].flatMap(([a, b]) => [[a, b], [b, a]]).find(([a, b]) => w * b === h * a);
+    const [a, b] = usual || [w / g, h / g];
+    return usual || (a <= 16 && b <= 16) ? `${a}:${b}` : w >= h ? `${(w / h).toFixed(2)}:1` : `1:${(h / w).toFixed(2)}`;
+  };
+  const sizeShape = (name) => { const s = slideSize(name || "16:9"); return s.name === "a4" || s.name === "794x1123" ? "A4" : s.own ? shapeOf(s.own[0], s.own[1]) : s.name; };
+  const sizeSaid = (name) => {
+    const s = slideSize(name || "16:9");
+    if (s.name === "a4") return "A4 landscape, 29.7 × 21 cm";
+    if (s.name === "794x1123") return "A4 portrait, 21 × 29.7 cm";
+    return s.own ? `${s.own[0]} × ${s.own[1]} (${shapeOf(s.own[0], s.own[1])})` : `${s.width} × ${s.height} (${s.name})`;
+  };
   const slideRatio = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--slide-ratio")) || 16 / 9;
   // A size of one's own ("1080x1920", px at 96 an inch): each side 96 to 5376 px (1 to 56 inches, PowerPoint's least and
   // most), the longer at most 4 times the shorter; drawn 720 high (deck.py CUSTOM says the same, and why).
@@ -2841,7 +2863,7 @@ window.SlideConvert = (() => {
     if (brief.busy || !(brief.due > 0)) return `sending ${n} now…`;
     return `${n} saved here, sent in under a minute`;
   };
-  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, slideRatio, customSize, slideSize, sizeFor,
+  window.SlideCore = { product, workBar, unsent, get, post, urls, channel, folders, clockTime, presented, shutPresented, pictures, outline, h, button, place, put, opened, sizeOf, zoomOf, load, freeName, slug, topicNames, topics, local, session: kept(() => sessionStorage), themeSwatch, slideTitle, slideName, slideStandIn: standIn, slideStandInOf: standInOf, icons, slideSizes, morePages, shapeOf, sizeShape, sizeSaid, slideRatio, customSize, slideSize, sizeFor,
     pref, prefs: () => prefs, onPrefs: (f) => heard.push(f), prefsChanged, keepPrefs, setLocal, chosen, choose, keys, prefsButton, openPrefs, historyButton, openHistory, historyModule, backUp, backupModule, ago, exportDialog, convert, importFile, importChosen, fontsWindow, fontsOffer, ask, deleteWarning, copyByHand, pasteEvent, coach,
     rereadPrefs: () => { version = readPrefs(); }, // an exported file switched its page colours on (viewer.js)
     holdMode,
@@ -12743,7 +12765,7 @@ window.SlideCite = (() => {
     for (const [id, some] of [...Object.entries(by), ...places.map((c) => ["", [c]])]) {
       const live = id ? liveById(id) : null;
       if (id && !live) continue;
-      const k = box.width / ((MARKS() && MARKS().size().W) || 1280), a = id ? null : some[0].area;
+      const k = box.width / (section.offsetWidth || (MARKS() && MARKS().size().W) || 1280), a = id ? null : some[0].area;
       const r = live ? live.getBoundingClientRect() : { left: box.left + a[0] * k, top: box.top + a[1] * k, right: box.left + (a[0] + a[2]) * k, width: a[2] * k, height: a[3] * k };
       if (!r.width && !r.height) continue;
       const m = h("button", { type: "button", className: "cm-mark" + (some.some((c) => c.kind === "todo") ? " todo" : ""), title: some.map((c) => c.text).join("\n"),
@@ -14566,6 +14588,16 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
 .edit-name:empty { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .edit-name:empty::before { content: attr(data-placeholder); color: var(--ui-muted); font-weight: 400; font-style: italic; }
 .edit-name-id { grid-column: 3; justify-self: end; white-space: nowrap; font-size: calc(11px * var(--ui-scale, 1)); line-height: calc(20px * var(--ui-scale, 1)); color: var(--ui-muted); }
+/* A slide made for a page of another shape, shown whole on this one (theme/deck.js fit()): the bands beside it are
+   the page, not the slide. They are hatched, and the slide's own edge is a dashed line, so that it is plain where a
+   thing can be put. (Drawn by the page's box, .deck-chrome, with the slide's box cut out of it.) */
+html.editing .reveal > .slides section[data-deck-fit] > .deck-chrome::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--ui-muted) 22%, transparent) 7px 8px), color-mix(in srgb, var(--ui-desk) 55%, transparent);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--fit-x) var(--fit-y), calc(var(--fit-x) + var(--fit-w)) var(--fit-y), calc(var(--fit-x) + var(--fit-w)) calc(var(--fit-y) + var(--fit-h)), var(--fit-x) calc(var(--fit-y) + var(--fit-h)), var(--fit-x) var(--fit-y));
+}
+html.editing .reveal > .slides section[data-deck-fit] { outline: calc(1px / var(--fit-k)) dashed var(--ui-muted); outline-offset: 0; }
 // editor.js: changes to a slide, made on the slide in the editor page and written back to its file.
 // Only the editor page loads it (editor/main.js, with the editor's other files); the viewer, an
 // exported file or a PDF never holds it.
@@ -14588,7 +14620,11 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
   const Reveal = window.Reveal;
   const root = document.documentElement;
   const el = window.SlideCore.h; // (the pages' one element builder)
-  const W = config.width, H = config.height;
+  // The slide's size in its own px: the presentation's page, or, for a slide made for a page of another shape and
+  // shown whole on this one, its own (theme/deck.js fit(): the section is then the slide's own box, fitted on the page,
+  // so everything here that measures from the section's corner is in the slide's own px). W follows the slide on show.
+  let W = config.width;
+  const H = config.height;
   // The layouts there are: the tool's built-in ones and the library's own (/api/looks, fetched by main.js).
   // (chat.js gives a new list when Claude made or changed one: setLooks.)
   let LOOKS = (window.SLIDE_LOOKS && window.SLIDE_LOOKS.layouts) || [];
@@ -14753,6 +14789,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
   function show(text) {
     const made = quietly(() => window.SlideDeck.render(index, text, true));
     section = made[0];
+    W = (window.SlideDeck.fit && section && window.SlideDeck.fit(section).w) || config.width;
     // A slide holding a script, a handler or a javascript: address is drawn without it (core/sanitize.js); the file keeps
     // it as written, and the Code view shows it. Said once a slide. With the slides' code on (the preference
     // slides.scripts) the code runs where the slide is shown, never here: the page is the file being edited, and what a
@@ -19738,7 +19775,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
     fillGuides, drawEnds, writeEnds, loosen, liftAll, sayAngle, commitChosen });
 
   const host = {
-    deck, el, button, toast, ui, W, H, // (the slide's size: 1280 × 720 unless the presentation says another)
+    deck, el, button, toast, ui, get W() { return W; }, H, // (the slide's size: 1280 × 720 unless the presentation, or the slide itself, says another)
     get selected() { return selected; },
     get also() { return also; },
     get editing() { return editing; },
@@ -19761,7 +19798,7 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
     // For editor/areas.js (Put in the layout's area): the layout's places as the drag measures them.
     areaKit: { slotsFor: (shown) => slotsFor(shown), reflow, moveTo: (el, ref, area) => moveTo(el, ref, area), unplaced: (el) => unplaced(el), content: () => content(),
       giveAreas: (els) => giveAreas(els), flowIn: (area) => flowIn(area),
-      showSlots: (found, current) => showSlots(found, current), hideSlots: () => hideSlots(), W, H, SNAP },
+      showSlots: (found, current) => showSlots(found, current), hideSlots: () => hideSlots(), get W() { return W; }, H, SNAP },
     state: () => ({ canUndo: at > 0 || Boolean(window.SlideOlder && window.SlideOlder.more(host)), canRedo: at < history.length - 1, history: !ui.history.hidden }),
     focus: () => focusNow,
     setFocus,
@@ -19930,6 +19967,12 @@ html.ws-phone .edit-name-bar { display: none; } /* (no row is made for it on a p
       const n = window.SlideSource.themeOnly(tree);
       if (n) retext(withAreas(tree, plan));
       return n;
+    },
+    // Slide → Slide size… → Make it this page's size (workspace.js slideFit): the size the slide says it was made for
+    // (data-size on its section; null: none said, which is 16:9), one step that Ctrl+Z takes back. The slide is laid
+    // out at that size from now on, wherever it is shown; nothing on it is moved.
+    setSize(name) {
+      retext(sectionText((now) => { if (name) now.setAttribute("data-size", name); else now.removeAttribute("data-size"); }));
     },
     async setTransition(name) {
       if (!window.SlideOutline) return;
@@ -22819,6 +22862,9 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
 .ft-pop button.primary { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); }
 .ft-slide { padding-top: 6px; border-top: var(--ui-line-width) solid var(--ui-line); }
 .ft-note { margin: 0; color: var(--menu-note); font-size: var(--menu-note-size); line-height: 1.35; }
+/* The slide's size where it is not the page's (footer.js, workspace.js slideFit): "16:9 on a 4:5 page · shown whole",
+   at the right end of the header's row; the place's quiet look, with a line so that it reads as a thing to press. */
+.edit-ui button.ft-fit { border-color: var(--ui-line); background: var(--ui-raised); }
 // Headers and footers in the editor (0.2, Library track): a click on a footer slot of the slide
 // edits what that slot says in THIS PRESENTATION (presentation.json "footer"), never the theme's
 // default, and a small panel says where the text comes from: the theme, this presentation, or
@@ -23182,7 +23228,10 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
     if (!edges) return;
     const section = shown();
     const visible = section && root.classList.contains("editing") && !root.classList.contains("presenting") && !root.classList.contains("handout-focus");
-    const rect = visible ? section.getBoundingClientRect() : null;
+    // (the page: a slide made for a page of another shape and shown whole is a box inside it, theme/deck.js fit();
+    // the header and the footer are the page's, and the page's box is the one .deck-chrome fills)
+    const pageBox = visible && section.hasAttribute("data-deck-fit") ? section.querySelector(":scope > .deck-chrome") : null;
+    const rect = visible ? (pageBox || section).getBoundingClientRect() : null;
     edges.layer.hidden = !rect || rect.width < 120;
     if (edges.layer.hidden) return;
     const bottomOf = (selector) => { const e = document.querySelector(selector); const r = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; return r && r.height ? r.bottom : 0; };
@@ -23204,6 +23253,22 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
     stored.draw(edges.place, rect.width - taken);
     edges.place.hidden = edges.place.hidden || !fitsBelow || rect.width - taken < 60 || edges.place.offsetWidth > rect.width - taken;
     Object.assign(edges.place.style, { right: Math.round(document.documentElement.clientWidth - rect.right) + "px", top: Math.round(below) + "px" });
+    // The slide's size where it is not the page's (workspace.js slideFit): a chip at the right end of the header's row.
+    const fitted = window.SlideWorkspace && window.SlideWorkspace.fitSaid ? window.SlideWorkspace.fitSaid() : "";
+    edges.fit.hidden = !fitted || lone();
+    if (!edges.fit.hidden) {
+      // In the band over the slide, at the slide's own corner, when that band has the room; else in the header's row,
+      // in what room the header's button leaves (short of it only the shapes, "16:9 on a 4:5 page"; with none, no chip).
+      const tall = edges.fit.offsetHeight || H; // (taller by touch: phone.css)
+      const own = section.getBoundingClientRect(), band = !!pageBox && own.top - rect.top >= tall + 4;
+      const room = band ? own.width : fitsAbove ? rect.width - (headBelow ? 0 : edges.head.offsetWidth + 8) - 8 : 0;
+      for (const words of [fitted, fitted.split(" · ")[0]]) {
+        if (edges.fit.firstChild.textContent !== words) edges.fit.firstChild.textContent = words;
+        if (edges.fit.offsetWidth <= room) break;
+      }
+      if (edges.fit.offsetWidth > room) edges.fit.hidden = true;
+      Object.assign(edges.fit.style, { right: Math.round(document.documentElement.clientWidth - (band ? own.right : rect.right)) + "px", top: Math.round(band ? own.top - tall - 3 : rect.top - tall - 1) + "px" });
+    }
     edges.head.classList.toggle("inside", !fitsAbove && !headBelow);
     edges.foot.classList.toggle("inside", !fitsBelow);
     // A small mark on the button when this slide sets its own footer or header (it travels with the slide).
@@ -23304,9 +23369,17 @@ html.editing.ft-hint-header .reveal .slides section.present .chrome-chapters { o
     where.hidden = true;
     where.setAttribute("aria-haspopup", "menu");
     where.addEventListener("click", () => stored.menu(where));
-    layer.append(head, foot, where);
+    // "16:9 on a 4:5 page · shown whole": opens Slide size… (Slide menu), where the choice is made.
+    const fit = document.createElement("button");
+    fit.type = "button";
+    fit.className = "ft-place ft-fit";
+    fit.hidden = true;
+    fit.title = "This slide was made for a page of another shape than this presentation's. Click to choose how it is shown here";
+    fit.append(document.createElement("span"), " ▾");
+    fit.addEventListener("click", () => { if (window.SlideWorkspace && window.SlideWorkspace.slideFit) window.SlideWorkspace.slideFit(); });
+    layer.append(head, foot, where, fit);
     document.body.append(layer);
-    edges = { layer, head, foot, place: where };
+    edges = { layer, head, foot, place: where, fit };
     stored.read();
     const api = editor();
     if (api && api.onRefresh) api.onRefresh(scheduleEdges);
@@ -27951,7 +28024,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
         "contents-current", "appear-on-click", "show-live", dots("animation-effects"), "-", "clear", "format-options"] },
       { name: "Slide", letter: "S", items: ["new-slide",
         group("New slide in a layout", null, () => layouts.map((l) => { if (outline().starter) outline().starter(l.name); /* (drawn at once when chosen: outline.js quickNew) */ return { label: l.label || l.name, run: () => outline().newSlide(l.name) }; }), () => !ctx.lone && layouts.length > 0),
-        "duplicate-slide", "delete-slide", "hide", "-", dots("layout"), dots("background-panel"), "use-theme", "transition-panel", "columns-top", "columns-flow", "-",
+        "duplicate-slide", "delete-slide", "hide", "-", dots("layout"), dots("background-panel"), "use-theme", "transition-panel", dots("slide-fit"), "columns-top", "columns-flow", "-",
         "move-up", "move-down", "-", dots("move-to-folder"), "copy-path", "show-in-library", dots("uses"), "-", "builds", dots("audiences")] },
       { name: "Arrange", letter: "A", items: ["front", "forward", "backward", "back", dots("layers"), "-",
         group("Line up", "aLeft", ["a-left", "a-center", "a-right", "a-top", "a-middle", "a-bottom"], () => !!h.selected && h.focus() === "slide"),
@@ -28605,6 +28678,14 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
       if (name) item.transition = name; else delete item.transition;
       return `${name ? "the transition " + name : "the default transition"} for ${pathOf(k)}`;
     },
+    // How the slide at this place is drawn on a page of another shape than the one it was made for (format SPEC §3,
+    // A slide's size): "adapt" lays it out at this presentation's size; whole, the default, is said by saying nothing.
+    fit(outline, k, how) {
+      const item = findK(outline, k).item;
+      if ((item.fit === "adapt") === (how === "adapt")) return null;
+      if (how === "adapt") item.fit = "adapt"; else delete item.fit;
+      return `${how === "adapt" ? "adapted to this page" : "shown whole"}: ${pathOf(k)}`;
+    },
     hide(outline, slides) {
       const items = slides.map((k) => findK(outline, k).item);
       const hide = !items.every((item) => item.hidden);
@@ -29084,7 +29165,7 @@ html.maths-source .edit-float { display: none; } /* (the inline-source way: the 
     const key = layout || "plain";
     if (starters.has(key) || asking.has(key) || lone()) return;
     asking.add(key);
-    window.SlideCore.get(`/api/starter?layout=${encodeURIComponent(key)}`)
+    window.SlideCore.get(`/api/starter?layout=${encodeURIComponent(key)}&talk=${encodeURIComponent(deck.name || "")}`) // (talk: a new slide is made for this presentation's page)
       .then((got) => { if (got && typeof got.text === "string" && got.id) starters.set(key, got); }, () => {})
       .finally(() => asking.delete(key));
   }
@@ -30660,7 +30741,7 @@ window.SlideOverflow = (ed) => {
     if (layer.hidden) return;
     const rect = section.getBoundingClientRect();
     const view = window.SlideDeck && window.SlideDeck.config;
-    const k = rect.width / ((view && view.width) || 1280);
+    const k = rect.width / (section.offsetWidth || (view && view.width) || 1280); // (the slide's own width: one shown whole on a page of another shape is fitted, theme/deck.js)
     Object.assign(layer.style, { left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px" });
     const at = (r) => [r.left - rect.left, r.top - rect.top, r.width, r.height];
     // The layout: the slide's class that names one (the editor's own rule), else plain.
@@ -31537,7 +31618,8 @@ html.ws-phone .edit-float > * { flex: none; }
 /* A finger moves and resizes things: each handle has a larger place to press than it shows. */
 html.ws-phone .edit-handle::after { content: ""; position: absolute; inset: calc(-14px * var(--k, 1)); }
 /* The Header and Footer rows beside the slide: Insert → Header and footer… on a phone, and the Layout panel's switches. */
-html.ws-phone .ft-edges { display: none; }
+html.ws-phone .ft-edges > :not(.ft-fit) { display: none; } /* (the slide's size chip stays: the way to Slide size… by a finger) */
+html.ws-phone .edit-ui button.ft-fit { height: 28px; padding: 0 var(--ui-space-2); }
 
 /* ---------------------------------------------------------------- a side panel: a sheet under the slide, which stays in view */
 html.ph-stacked :is(.sp-panel, .cm-panel, .ws-chat, .edit-history), html.ph-stacked.workspace aside.hp {
@@ -37630,8 +37712,8 @@ html.sp-looking .lp-layer { display: none; }
     T("print", "Print", { key: "editor.print", ppt: "Print", gs: "Print", state: notLone, run: (c) => c.ws.printNow() }),
     soon("share", "Share with others", "Several people editing the same presentation at once, each seeing where the others are.", { ppt: "Share", gs: "Share" }),
     soon("open-web", "Open in the browser, from GitHub", "The tool as a web page: a library kept on GitHub, edited from any browser with nothing installed."),
-    T("slide-size", "Slide size", { ppt: "Slide Size", gs: "Page setup", state: notLone,
-      tip: "Every slide of this presentation in 16:9, 4:3, 16:10 or A4: text keeps its size, the layouts fit the new width", run: (c) => c.ws.slideSize() }),
+    T("slide-size", "Page size", { ppt: "Slide Size", gs: "Page setup", state: notLone,
+      tip: "This presentation's page: widescreen, 4:3, portrait, A4 or a size of your own. Slides keep the size they were made at", run: (c) => c.ws.slideSize() }),
     T("all-presentations", "Back to all presentations", { icon: "undo", run: (c) => { location.href = c.lone ? core.urls.library("slides") : core.urls.library(); } }),
   ]);
 })();
@@ -38444,6 +38526,8 @@ html.sp-looking .lp-layer { display: none; }
       state: notLone, run: (c) => c.ws.useThemeAll() }),
     T("background-panel", "Change background", { icon: "background", ppt: "Format Background", gs: "Change background", state: (c) => ok(onSlide(c)), run: (c) => c.ws.panel("background") }),
     T("transition-panel", "Transition", { icon: "transition", ppt: "Transitions", gs: "Transition", state: notLone, run: (c) => c.ws.panel("transition") }),
+    // The size this slide was made for beside this presentation's page (workspace.js slideFit; format SPEC §3).
+    T("slide-fit", "Slide size", { state: notLone, tip: "The size this slide was made for, and how it is shown on this presentation's page: whole, adapted, or made this page's size", run: (c) => c.ws.slideFit() }),
     T("move-up", "Move slide up", { key: "outline.move-up", ppt: "Move Slide Up", gs: "Move slide up", state: notLone, run: () => outline().run("up") }),
     T("move-down", "Move slide down", { key: "outline.move-down", ppt: "Move Slide Down", gs: "Move slide down", state: notLone, run: () => outline().run("down") }),
     T("uses", "Where is this slide used", { icon: "slide", state: (c) => ok(c.ws.canUses && c.ws.canUses()), run: (c, anchor) => c.ws.uses(anchor) }),
@@ -39973,6 +40057,14 @@ html.ws-drawer .edit-bar .ws-present { order: -2; margin-left: 0; }
 html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
 /* What is typed before a new slide is there (outline.js, typedAhead): it has the keyboard and is never seen. */
 .ws-ahead { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* File → Page size…: the presentation's own slides too (workspace.js slideSize), and Slide → Slide size… (slideFit):
+   the three things that can be done, each a name and what it does. */
+.ws-size-all { display: flex; align-items: baseline; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 0; color: var(--menu-note); font-size: var(--menu-note-size); cursor: pointer; }
+.ws-size-all input { flex: none; margin: 0; }
+.ws-fit-list { margin: var(--ui-space-2) 0 0; }
+.ws-fit-list dt { font-weight: 700; margin-top: var(--ui-space-2); }
+.ws-fit-list dd { margin: 0; color: var(--menu-note); font-size: var(--menu-note-size); }
+.ws-fit-now { margin-left: var(--ui-space-2); padding: 0 var(--ui-space-1); font-weight: 400; font-size: var(--ui-size-caption); color: var(--ui-muted); border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); }
 // workspace.js: the frame of the editor page (/editor/?talk=<name>), where ./run and the
 // library page open a talk. Only that page loads this file (main.js fetches it): a talk that
 // is only shown or presented, a thumbnail and an exported file never do.
@@ -40784,7 +40876,7 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     // What the menu bar and the side panel ask of the page (menubar.js, panel.js); each looked up when used.
     const host = window.SlideEditor.host;
     const commands = {
-      rename: () => startRename(), libraryHistory: () => core.openHistory(), exportNow: () => openExport(), printNow: () => openPrint(), slideSize: () => slideSize(), preferences: () => cog.click(),
+      rename: () => startRename(), libraryHistory: () => core.openHistory(), exportNow: () => openExport(), printNow: () => openPrint(), slideSize: () => slideSize(), slideFit: () => window.SlideWorkspace.slideFit && window.SlideWorkspace.slideFit(), preferences: () => cog.click(),
       canUndo: () => host.state().canUndo || !!(window.SlideOutline.lastChange && window.SlideOutline.lastChange()), undo: () => oneUndo(),
       present: () => openAs(DEFAULT(), true), presentHere: () => presentNow(false), single: () => singleNow(false), read: () => studyNow(),
       toggleNotes: () => window.SlideManuscript && window.SlideManuscript.fold(),
@@ -40952,20 +41044,15 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
     // drawn again at the new size; choosing the old size again takes it back. A custom size goes the same way: only its
     // name differs ("1080x1920"). The options stand in one grid: a column of names that never wrap, the descriptions
     // in one column beside them (under them where the dialog is narrow: workspace.css).
-    const ratioWords = (w, h) => {
-      const gcd = (a, b) => (b ? gcd(b, a % b) : a), g = gcd(w, h);
-      const usual = [[16, 9], [16, 10], [4, 3], [3, 2], [5, 4], [1, 1], [21, 9], [32, 9]].flatMap(([a, b]) => [[a, b], [b, a]]).find(([a, b]) => w * b === h * a);
-      const [a, b] = usual || [w / g, h / g];
-      const ratio = usual || (a <= 16 && b <= 16) ? `${a}:${b}` : w >= h ? `${(w / h).toFixed(2)}:1` : `1:${(h / w).toFixed(2)}`;
-      return `${ratio}, ${w > h ? "landscape" : w < h ? "portrait" : "square"}`;
-    };
+    const ratioWords = (w, h) => `${core.shapeOf(w, h)}, ${w > h ? "landscape" : w < h ? "portrait" : "square"}`;
     async function slideSize() {
       if (!(await api.settle())) return;
       const now = deck.size || "16:9", drawn = core.slideSize(now), c = core.customSize;
       const choice = (value, name, note, extra) => el("label", { className: "ws-size-choice" + (extra ? " " + extra : "") },
-        el("input", { type: "radio", name: "slide-size", value, checked: value === (drawn.own ? "custom" : now) }),
+        el("input", { type: "radio", name: "slide-size", value, checked: value === (drawn.own && !core.morePages.some((s) => s.name === now) ? "custom" : now) }),
         el("span", { className: "ws-size-name" }, name), el("span", { className: "ws-size-note" }, note));
-      const picks = core.slideSizes.map((s) => choice(s.name, s.words, `${s.width} × ${s.height}: ${s.note[0].toLowerCase()}${s.note.slice(1)}`));
+      const picks = [...core.slideSizes.map((s) => choice(s.name, s.words, `${s.name === "a4" ? "29.7 × 21 cm (1123 × 794)" : `${s.width} × ${s.height}`}: ${s.note[0].toLowerCase()}${s.note.slice(1)}`)),
+        ...core.morePages.map((s) => choice(s.name, s.words, s.note))];
       // Custom: the width and height typed (px), their proportions said as they are typed, and what is wrong with them
       // said beside them in plain words; nothing is changed to fit.
       const [w0, h0] = drawn.own || [drawn.width, drawn.height];
@@ -41016,17 +41103,63 @@ html.ws-drawer .edit-bar .ws-present-more { order: -1; margin-right: 6px; }
       }
       list.addEventListener("change", judge);
       judge();
-      const answer = await core.ask({ title: "Slide size", action: "Use this size", wide: true,
-        text: ["The size of every slide in this presentation. Text keeps its size; the layouts fit the new width, and things placed by hand keep their place.", el("div", { className: "ws-size-box" }, list)],
+      // (the presentation's own slides too, when asked: /api/slides-size, deck-write.js resize_slides)
+      const all = el("input", { type: "checkbox", name: "size-all" });
+      const answer = await core.ask({ title: "Page size", action: "Use this size", wide: true,
+        text: ["The page of this presentation. Slides keep the size they were made at and are shown whole; change a slide with Slide size… in the Slide menu.", el("div", { className: "ws-size-box" }, list),
+          el("label", { className: "ws-size-all" }, all, el("span", {}, "Also make this presentation's own slides this size. They are laid out at the new size; things placed by hand keep their positions and may need moving. Slides that another presentation shows too are left."))],
         check: () => { const bad = judge(); if (bad) { bad[0].focus(); return "The custom size cannot be used yet: see the words beside it."; } return null; } });
       const picked = (list.querySelector("input:checked") || {}).value;
       const chosen = picked === "custom" ? core.sizeFor(+wide.value.trim(), +high.value.trim()) : picked;
-      if (!answer || !chosen || chosen === now) return;
-      try { await core.post("/api/settings", { deck: deck.name, set: { size: chosen === "16:9" ? null : chosen } }); } catch (error) { api.toast("The size was not changed: " + error.message, true); return; }
-      const words = core.slideSize(chosen).words;
-      store(AT, { at: view.here(), slide: (deck.slides[view.here()] || {}).file, said: `The slides are ${words} now. File → Slide size… changes it back.` });
+      if (!answer || !chosen || (chosen === now && !all.checked)) return;
+      let also = "";
+      try {
+        if (chosen !== now) await core.post("/api/settings", { deck: deck.name, set: { size: chosen === "16:9" ? null : chosen } });
+        if (all.checked) { const done = await core.post("/api/slides-size", { deck: deck.name }); also = ` ${done.changed === 1 ? "1 slide was" : done.changed + " slides were"} made this size${done.left ? `; ${done.left} that another presentation shows too ${done.left === 1 ? "was" : "were"} left` : ""}.`; }
+      } catch (error) { api.toast("The size was not changed: " + error.message, true); return; }
+      const words = (core.morePages.find((s) => s.name === chosen) || core.slideSize(chosen)).words;
+      store(AT, { at: view.here(), slide: (deck.slides[view.here()] || {}).file, said: `The page is ${words} now.${also || " The slides keep the size they were made at; File → Page size… changes it back."}` });
       location.reload();
     }
+    // Slide → Slide size… and the chip over the slide (footer.js): the size this slide was made for (data-size on its
+    // section, format SPEC §3, A slide's size) beside this presentation's page. Where their shapes differ the slide is
+    // shown whole, as it was made, or, for this place in this presentation only ("fit": "adapt" in the outline),
+    // laid out at the page's size; "Make it this page's size" changes the slide itself (one step, Ctrl+Z).
+    const fitNow = () => { const section = window.Reveal.getCurrentSlide && window.Reveal.getCurrentSlide(); return section && view.fit ? view.fit(section) : null; };
+    const fitSaid = () => {
+      const f = fitNow();
+      if (!f || !f.differs || lone) return "";
+      const page = core.sizeShape(deck.size || "16:9");
+      return `${core.sizeShape(f.name)} on ${/^(A|8|11|18)/.test(page) ? "an" : "a"} ${page} page · ${f.whole ? "shown whole" : "adapted"}`;
+    };
+    async function slideFit() {
+      if (lone) { api.toast("A slide open by itself is its own page. Its size matters in a presentation: open one that shows it."); return; }
+      const f = fitNow();
+      if (!f) return;
+      const page = deck.size || "16:9", made = core.sizeSaid(f.name), here = core.sizeSaid(page);
+      if (!f.differs) {
+        await core.ask({ title: "Slide size", notice: true, action: "Close", text: [`This slide was made for ${made}, the shape of this presentation's page${made === here ? "" : ` (${here})`}: it fills the page.`,
+          "A slide made for a page of another shape is shown whole, as it was made, and can be adapted here. File → Page size… changes this presentation's page."] });
+        return;
+      }
+      const answer = await core.ask({ title: "Slide size", className: "ws-fit-ask",
+        text: [`Made for ${made}. This presentation's page is ${here}.`,
+          el("dl", { className: "ws-fit-list" },
+            el("dt", {}, "Show whole", f.whole ? el("span", { className: "ws-fit-now" }, "now") : null), el("dd", {}, "As it was made, scaled to fit the page, with empty bands beside it."),
+            el("dt", {}, "Adapt to this page", f.whole ? null : el("span", { className: "ws-fit-now" }, "now")), el("dd", {}, "Laid out at this page's size, in this presentation only. Things placed by hand keep their positions."),
+            el("dt", {}, "Make it this page's size"), el("dd", {}, "The slide itself becomes this size, wherever it is shown. Things placed by hand keep their positions and may need moving. Ctrl+Z takes it back."))],
+        choices: [{ key: "whole", label: "Show whole", primary: !f.whole }, { key: "adapt", label: "Adapt to this page", primary: f.whole }, { key: "make", label: "Make it this page's size" }] });
+      if (answer === "make") {
+        if (!(window.SlideEditor.host && window.SlideEditor.host.setSize)) return;
+        window.SlideEditor.host.setSize(core.slideSize(page).name === "16:9" && !core.slideSize(page).own ? null : page);
+        api.toast(`This slide is ${here} now, wherever it is shown. Things placed by hand kept their positions. Ctrl+Z takes it back.`);
+      } else if ((answer === "whole" || answer === "adapt") && (answer === "whole") !== f.whole) {
+        if (!(await api.settle())) return;
+        window.SlideOutline.act("fit", view.here(), view.here(), answer);
+      }
+    }
+    window.SlideWorkspace.fitSaid = fitSaid;
+    window.SlideWorkspace.slideFit = slideFit;
     const share = window.SlideToolbar.toolButton({ id: "share", name: `Export: one file to hand out, a PDF, PowerPoint or Beamer; opens with your last settings, Enter exports (${core.keys.label("editor.export")})`, icon: "share", text: "Export", run: openExport });
     document.addEventListener("keydown", (event) => {
       if (core.keys.is(event, "editor.export")) { event.preventDefault(); openExport(); }
@@ -46308,6 +46441,19 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
 /* A video takes the room that is left under the heading and keeps 16:9. */
 .reveal .slide-body > .video-box { flex: 1 1 0; min-height: 0; width: auto; margin: 0; align-self: center; }
 .deck-chrome { position: absolute; inset: 0; pointer-events: none; }
+/* A slide made for a page of another shape, shown whole (deck.js fit(), format SPEC §3, A slide's size): the
+   section is the slide's own box, laid out at its own size (--slide-width, --slide-height), scaled to fit the page
+   and centred (--fit-k, --fit-x, --fit-y). What the presentation draws on every slide, the footer and the section
+   bar, stays the page's: drawn at the page's size (--page-width, --page-height) around the fitted slide. The bands
+   beside the slide show its background colour (reveal's background fills the page), else the page's. */
+.reveal .slides section[data-deck-fit]:not(.stack) { width: var(--slide-width) !important; height: var(--slide-height) !important; }
+/* (translate and scale, not transform: a transition's own transform of the slide coming or going stays reveal.js's) */
+.reveal .slides section[data-deck-fit]:not(.stack) { transform-origin: 0 0; translate: var(--fit-x) var(--fit-y); scale: var(--fit-k); }
+.reveal .slides section[data-deck-fit] > .deck-chrome {
+  inset: auto; left: 0; top: 0; width: var(--page-width); height: var(--page-height); transform-origin: 0 0;
+  transform: scale(calc(1 / var(--fit-k))) translate(calc(-1 * var(--fit-x)), calc(-1 * var(--fit-y)));
+  --slide-width: var(--page-width); --slide-height: var(--page-height);
+}
 
 /* The footer. What it says is the theme's choice, as three strings with tokens that deck.js
    fills for the talk and slide on screen: {title} {short_title} {author} {date} {event}
@@ -48194,16 +48340,17 @@ window.SlideShapes = (() => {
     // slide's: its left and width scaled to this one, narrower or wider. A thing placed by hand keeps its place, unless
     // it would run past a narrower slide's right edge: then it is drawn smaller to fit (zoom: its place, size and text
     // times width / 1280), except while it is edited, where the editor says so (editor.js) and it stays as written.
+    // (`wide`: the width the slide is laid out at: the page's, or its own where it is shown whole, fitOf() below)
     const PLACED = /(^|;)\s*position\s*:\s*absolute/;
-    function narrower(el, placed) {
-      const k = config.width / SIDE;
+    function narrower(el, placed, wide) {
+      const k = wide / SIDE;
       if (k === 1 || (placed && k > 1)) return;
       const px = (side) => { const m = (el.getAttribute("style") || "").match(new RegExp(`(?:^|;)\\s*${side}\\s*:\\s*(-?[\\d.]+)px`)); return m ? +m[1] : null; };
       const left = px("left"), width = px("width");
       if (!placed) {
         if (left !== null) el.style.left = left * k + "px";
         if (width !== null) el.style.width = width * k + "px";
-      } else if (left !== null && width !== null && left + width > config.width + 0.5) {
+      } else if (left !== null && width !== null && left + width > wide + 0.5) {
         el.dataset.deckPast = "";
         if (!workspace) el.style.zoom = String(k);
       }
@@ -48222,6 +48369,60 @@ window.SlideShapes = (() => {
       };
       const [left, width] = side("left", room.x, x, w), [top, height] = side("top", room.y, y, h);
       Object.assign(area.style, { left, top, width, height });
+    }
+    // A slide's own size (format SPEC §3, A slide's size). A slide says the size it was made for (data-size on its
+    // <section>, a presentation's "size" said the same way; the server says it for a slide from before the attribute,
+    // slide.size). On a page of the same shape it is laid out at the page's size, as ever. On a page of another shape
+    // it is shown whole: laid out at its own size, scaled to fit and centred (the section is the slide's own box, so
+    // everything measured from the section's corner, here and in the editor, is the slide's own px), with the page's
+    // footer and section bar at the page's size around it. "fit": "adapt" at its place in the outline (slide.fit)
+    // lays it out at the page's size instead. Every page that draws a slide draws it through here.
+    const SIZE_WIDTHS = { "16:9": 1280, "4:3": 960, "16:10": 1152, a4: 1018 };
+    const sizeWidth = (name) => {
+      if (Object.hasOwn(SIZE_WIDTHS, name || "")) return SIZE_WIDTHS[name];
+      const m = /^([1-9][0-9]{1,3})x([1-9][0-9]{1,3})$/.exec(name || "");
+      return m ? Math.round(720 * m[1] / m[2]) : 0;
+    };
+    function fitOf(section) {
+      const top = section.closest("[data-at]") || section, slide = deck.slides[Number(top.dataset.at) || 0] || {};
+      const holder = section.closest("[data-size]"), said = holder && sizeWidth(holder.getAttribute("data-size")) ? holder.getAttribute("data-size") : "";
+      const name = said || slide.size || "", w = sizeWidth(name), h = 720;
+      const P = { w: config.width, h: config.height };
+      const same = !w || Math.abs(w / h - P.w / P.h) <= 0.01 * Math.max(w / h, P.w / P.h);
+      // (the PowerPoint and Beamer writers measure a page laid out at the presentation's size, viewer/measure.js: they
+      // know one size a file, and text sizes that are the page's)
+      if (same || slide.fit === "adapt" || (host && host.app === "measure")) return { name, whole: false, differs: !same, w: P.w, h: P.h, k: 1, x: 0, y: 0 };
+      const k = Math.min(P.w / w, P.h / h);
+      return { name, whole: true, differs: true, w, h, k, x: (P.w - w * k) / 2, y: (P.h - h * k) / 2 };
+    }
+    const fits = new WeakMap(); // a slide's section -> how it is fitted (fitOf)
+    function fit(section) {
+      const f = fitOf(section);
+      fits.set(section, f);
+      if (!f.whole) {
+        if (section.hasAttribute("data-deck-fit")) { section.removeAttribute("data-deck-fit"); for (const name of FIT_VARS) section.style.removeProperty(name); }
+        return f;
+      }
+      dress(section, f);
+      return f;
+    }
+    function dress(section, f) {
+      section.setAttribute("data-deck-fit", "whole");
+      const vars = { "--slide-width": f.w + "px", "--slide-height": f.h + "px", "--slide-x": String(f.w / SIDE), "--fit-k": String(f.k), "--fit-x": f.x + "px", "--fit-y": f.y + "px", "--fit-w": f.w * f.k + "px", "--fit-h": f.h * f.k + "px",
+        "--page-width": config.width + "px", "--page-height": config.height + "px" };
+      for (const name of FIT_VARS) section.style.setProperty(name, vars[name]);
+    }
+    const FIT_VARS = ["--slide-width", "--slide-height", "--slide-x", "--fit-k", "--fit-x", "--fit-y", "--fit-w", "--fit-h", "--page-width", "--page-height"];
+    // A fitted slide's background picture or video covers the slide's own box, not the page: the bands beside it
+    // show the slide's background colour (its own or the theme's), else the page's. reveal.js makes the backgrounds
+    // anew whenever the slides are read again, so this is done whenever they change.
+    function fitBackgrounds() {
+      document.querySelectorAll(".reveal .slides section[data-deck-fit]").forEach((section) => {
+        const f = fits.get(section), bg = section.slideBackgroundElement, content = bg && bg.querySelector(".slide-background-content");
+        if (!f || !content) return;
+        const pc = (v, of) => (v / of * 100) + "%";
+        Object.assign(content.style, { left: pc(f.x, config.width), top: pc(f.y, config.height), width: pc(f.w * f.k, config.width), height: pc(f.h * f.k, config.height) });
+      });
     }
     function finish(sections, still) {
       for (const section of sections) {
@@ -48251,13 +48452,14 @@ window.SlideShapes = (() => {
         // A boxed area holding one thing draws that thing in the box itself (as a positioned layout's slot always
         // did), so the theme's rules for the slide body's children (a heading's underline) still reach it.
         const links = [];
+        const wide = fit(section).w; // (the width it is laid out at: its own where it is shown whole)
         const all = [...section.querySelectorAll(":scope > [data-area]")];
         // (linked areas, flow(): a boxed area in a link keeps its box as a wrapper, even holding one thing or none, for what runs on)
         const linked = new Set(all.flatMap((a) => (a.dataset.continues ? [a.dataset.area, a.dataset.continues] : [])));
         for (const area of all) {
           if (area.hasAttribute("data-box")) proportional(area);
           const box = boxed(area);
-          if (box && !area.hasAttribute("data-box")) narrower(area, false); // (a box in px is the 1280 px slide's: format SPEC)
+          if (box && !area.hasAttribute("data-box")) narrower(area, false, wide); // (a box in px is the 1280 px slide's: format SPEC)
           if (area.dataset.continues) links.push(`${area.dataset.area}>${area.dataset.continues}`); // (linked areas: flow())
           if (box && (area.children.length > 1 || linked.has(area.dataset.area))) { area.classList.add("deck-area"); continue; }
           for (const kid of area.children) {
@@ -48270,7 +48472,7 @@ window.SlideShapes = (() => {
           area.replaceWith(...area.childNodes);
         }
         if (links.length) section.dataset.flow = links.join(" ");
-        for (const el of section.children) if (PLACED.test(el.getAttribute("style") || "")) narrower(el, true);
+        for (const el of section.children) if (PLACED.test(el.getAttribute("style") || "")) narrower(el, true, wide);
         const body = make("div", "slide-body");
         body.append(...section.childNodes);
         section.append(body);
@@ -48348,7 +48550,7 @@ window.SlideShapes = (() => {
     }
     const NONE = "<section><h2>No slides yet</h2><p>This presentation's outline names no slide. Add one in the editor, or with <code>./slide new</code>.</p></section>";
     // What a slide's sections were made from: the same key, the same sections (fill's `keep`).
-    const keyOf = (slide, text) => [text, assetsOf(slide), slide.transition || ""].join("\u0000");
+    const keyOf = (slide, text) => [text, assetsOf(slide), slide.transition || "", slide.size || "", slide.fit || ""].join("\u0000");
     const drawnFrom = new WeakMap(); // the first top section of a slide -> { key, tops }
     const keepAs = (tops, slide, text) => drawnFrom.set(tops[0], { key: keyOf(slide, text), tops });
     // `keep` (the editor's outline changed: a new slide, a move): the sections of slides whose text did not
@@ -48461,6 +48663,11 @@ window.SlideShapes = (() => {
     // Connectors follow what they are attached to, as the slide on screen is drawn (theme/deck.js: connect).
     const reconnect = () => { const shown = window.Reveal.getCurrentSlide && window.Reveal.getCurrentSlide(); if (shown) window.SlideShapes.connect(shown); };
     window.Reveal.on("ready", reconnect);
+    window.Reveal.on("ready", () => {
+      fitBackgrounds();
+      const backgrounds = document.querySelector(".reveal > .backgrounds");
+      if (backgrounds) new MutationObserver(fitBackgrounds).observe(backgrounds, { childList: true });
+    });
     // (printed, every slide is on the page at once: each one's text shrunk to fit, not only the first's)
     if (printing) window.Reveal.on("ready", () => document.querySelectorAll(".reveal .slides section").forEach((s) => { if (!s.querySelector("section")) window.SlideShapes.fit(s); }));
     window.Reveal.on("slidechanged", reconnect);
@@ -48989,6 +49196,8 @@ window.SlideShapes = (() => {
       for (const name of ["hidden", "style", "aria-hidden", "id", "data-at"]) copy.removeAttribute(name); // a copy is a picture, not the slide at that place
       copy.classList.remove("past", "future");
       copy.classList.add("present");
+      const fitted = fits.get(original); // (shown whole on a page of another shape: the copy too)
+      if (fitted && fitted.whole) dress(copy, fitted);
       copy.querySelectorAll("iframe, video, audio").forEach((el) => el.removeAttribute("src")); // a copy must not start a second player
       copy.querySelectorAll(".edit-box, .edit-ports, .crop-whole, .edit-overflow, .edit-slot").forEach((el) => el.remove());
       const stage = make("div", "slides");
@@ -49003,6 +49212,7 @@ window.SlideShapes = (() => {
       if (image) {
         const back = make("div", "slide-copy-back");
         Object.assign(back.style, { backgroundImage: `url("${encodeURI(decodeURI(image))}")`, backgroundSize: original.getAttribute("data-background-size") || "", backgroundPosition: original.getAttribute("data-background-position") || "", opacity: original.getAttribute("data-background-opacity") || "" });
+        if (fitted && fitted.whole) { const pc = (v, of) => (v / of * 100) + "%"; Object.assign(back.style, { inset: "auto", left: pc(fitted.x, config.width), top: pc(fitted.y, config.height), width: pc(fitted.w * fitted.k, config.width), height: pc(fitted.h * fitted.k, config.height) }); }
         box.append(back);
       }
       box.append(stage);
@@ -49380,6 +49590,8 @@ window.SlideShapes = (() => {
         go,
         here,
         slide: leafAt,
+        // How a slide's section is fitted on the page (fitOf above): { name, whole, differs, w, h, k, x, y }.
+        fit: (section) => fits.get(section) || fitOf(section),
         // Shows slide `index` from new text, in place of what is there; `still` as in a thumbnail.
         render(index, text, still) {
           const file = deck.slides[index].file;
@@ -49405,7 +49617,7 @@ window.SlideShapes = (() => {
     // In a snapshot the marking tools find what they need here (they never talk to another window there).
     if (snapshot && !window.SlideDeck) window.SlideDeck = { deck, config, overview, leading: false, upstream, peer: () => null, copyOf, go, here };
     const view = {
-      deck, config, copyOf, go, here, groups, mode: reading, overview, switchMode: window.SlideViewer ? switchMode : null, slide: leafAt,
+      deck, config, copyOf, go, here, groups, mode: reading, overview, switchMode: window.SlideViewer ? switchMode : null, slide: leafAt, fit: (section) => fits.get(section) || fitOf(section),
     };
     if (host && host.start) {
       // A page that builds on this one (the editor, the handout) takes over from here.
@@ -58250,7 +58462,8 @@ html.st-full .st-slot .deck-controls { display: none; }
         "data-footer-center",
         "data-footer-right",
         "data-layout",
-        "data-copy-of"
+        "data-copy-of",
+        "data-size"
       ],
       "svg": [
         "viewBox",
