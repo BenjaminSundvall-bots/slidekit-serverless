@@ -46,14 +46,51 @@
   // The editor's save status: is there an upstream, how many versions wait, the last push, what is wrong (local git only).
   routes.get_sync_brief = async (_a) => { S.sync.kick(); return S.sync.brief(); };
 
-  // (here only) The GitHub token of this device (app/server/github.js): whether one is saved and its last four
-  // characters, never the token; and what a fetch or push under way is doing, for the panel to show while it waits.
+  // (here only) The accounts connected on this device (app/server/github.js; 2026-12-30): GitHub by a sign-in or a
+  // pasted key, several at once. No answer holds a token. What a page may know of one is github.describe():
+  // {id, service, host, label, kind ("app" | "key"), login, name, ending (a key's last four), saved, signed_out, can}.
+  const signin_of = (app) => (app ? { service: app.service, label: app.label, app: app.app, client_id: app.client_id, authorize: app.authorize, install: app.install, manage: app.manage } : null);
+  // GET /api/accounts → {accounts: [describe()…], signin: where "Continue with GitHub" goes (when this copy of the
+  // tool may offer it: github.app), services: the services an account can be on}.
+  routes.get_accounts = async (_a) => {
+    const app = await S.github.app();
+    return { accounts: (await S.github.accounts()).map(S.github.describe), ...(app ? { signin: signin_of(app) } : {}),
+      services: Object.entries(S.github.SERVICES).map(([service, s]) => ({ service, label: s.label, host: s.host })) };
+  };
+  // POST /api/accounts/remove {id}: the account leaves this device (nothing changes on GitHub); libraries that synced
+  // through it keep their address and say they need connecting again. /use {account, path}: the library (the open
+  // one without a path) syncs through that account from now on.
+  routes.post_accounts = async (h, { path }) => {
+    let told = null;
+    try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
+    if (!py.is_dict(told)) return h.send_json({ error: "bad request" }, 400);
+    if (path === "/api/accounts/remove") {
+      const gone = await S.github.remove(String(told.id || ""));
+      S.sync.wake();
+      return h.send_json({ removed: gone, accounts: (await S.github.accounts()).map(S.github.describe) });
+    }
+    if (path === "/api/accounts/use") {
+      const account = await S.github.account(String(told.account || "")), folder = typeof told.path === "string" && told.path ? S.libraries.folder_named(told.path) : S.deck.HOME;
+      if (!account) return h.send_json({ error: "That account is not on this device any more." }, 400);
+      if (!(await S.git.repo(folder)) || !(await S.libraries.repository(folder).catch(() => ""))) return h.send_json({ error: "That library is not backed up yet." }, 400);
+      await S.github.record(folder, account.id);
+      await S.github.identify(folder, account.id).catch(() => false);
+      if (py.path.normpath(folder) === py.path.normpath(S.deck.HOME)) { S.sync.STATE.error = ""; S.sync.wake(); }
+      return h.send_json({ account: S.github.describe(account) });
+    }
+    return h.send_json({ error: "no such action" }, 404);
+  };
+
+  // GET /api/github/token: one account as the pages from before accounts read it (the open library's, else the first;
+  // ?account=<id> names one): describe() and `busy`, what a fetch or push under way is doing, for a page to show
+  // while it waits; `accounts`: how many there are; `signin` as GET /api/accounts. Never a token.
   // With ?repo=owner/repository (a link from another device, core/other-device.js): also `library`, the folder of the
   // library known here that syncs with that repository, or "".
   routes.get_github_token = async (asked) => {
-    // (`signin`: where "Sign in with GitHub" goes, when this copy of the tool may offer it: github.app.)
-    const app = await S.github.app();
-    const said = { ...(await S.github.describe()), ...(app ? { signin: { app: app.app, client_id: app.client_id, authorize: app.authorize, install: app.install, manage: app.manage } } : {}) };
+    const app = await S.github.app(), list = await S.github.accounts();
+    const one = asked && asked.account ? await S.github.account(asked.account) : await S.github.current();
+    const d = S.github.describe(one);
+    const said = { ...d, signed_out: !!one && d.signed_out, busy: S.github.progress.text, accounts: list.length, ...(app ? { signin: signin_of(app) } : {}) };
     const want = asked && asked.repo ? S.github.address(asked.repo) : null;
     if (!want) return said;
     let library = "";
@@ -65,40 +102,56 @@
     return { ...said, library };
   };
 
-  // (here only; Back up to GitHub, 2026-12-27) What the saved key reaches: whose it is and the repositories it may
-  // write to (github.repos), for the page to offer by name. {saved: false} without a key; {error, refused} when
-  // GitHub says no (401: a wrong key) or cannot be reached (0); {repos: null, refused, error} when only the list is
-  // refused. With ?repo=owner/repository: that one repository instead ({repo: {name, private, push, empty}}).
+  // (here only; Back up to GitHub, 2026-12-27; by account 2026-12-30) What the accounts reach.
+  //   no parameter:          {accounts: [{account: describe(), repos, more, …}…]}: one group per account, in their order;
+  //   ?account=<id>:         one such group alone: {account, repos: [{name, short, private, empty, push, created}], more};
+  //   ?repo=owner/name:      that one repository, as ?account (else the account found for it): {account, repo: {name,
+  //                          private, push, empty}}; with &library=1 only {library: whether it holds a library}.
+  // In a group, when GitHub says no (401: a wrong key, a sign-in that ended) or cannot be reached (0):
+  // {repos: null, problem, refused, fatal, signed_out}; {repos: null, refused} when only the list is refused.
   // Never an answer of 400 or more: each of these is something the page says in words.
   routes.get_github_repos = async (asked) => {
-    const said = await S.github.describe(), who = { saved: true, ending: said.ending, kind: said.kind };
-    if (!said.saved) return { saved: false, repos: null, signed_out: said.signed_out };
-    try {
-      if (asked && asked.repo) return { ...who, repo: await S.github.look(asked.repo) };
-      const listed = await S.github.repos(), user = await S.github.whoami().catch(() => null);
-      return { ...who, user: user ? user.name : "", login: user ? user.login : "", ...listed };
-    } catch (e) {
-      if (!(e instanceof S.github.Refused)) throw e;
-      // (a sign-in that ended while this was asked: said as signed out, which is what the device now is)
-      return { ...who, repos: null, problem: e.message, refused: e.status || 0, fatal: true, signed_out: (await S.github.describe()).signed_out };
+    const G = S.github, fresh = async (a) => G.describe((await G.account(a.id)) || a);
+    const failed = async (a, e) => { const d = a ? await fresh(a) : G.describe(null); return { account: d, repos: null, problem: e.message, refused: e.status || 0, fatal: true, signed_out: !!a && d.signed_out }; };
+    const group = async (a) => {
+      try {
+        const listed = await G.repos(a.id);
+        await G.whoami(a.id).catch(() => null);
+        return { account: await fresh(a), ...listed };
+      } catch (e) { if (!(e instanceof G.Refused)) throw e; return failed(a, e); }
+    };
+    const named = asked && asked.account ? await G.account(asked.account) : null;
+    if (asked && asked.account && !named) return failed(null, new G.Refused("That account is not on this device any more.", 401));
+    if (asked && asked.repo) {
+      let a = named;
+      try {
+        if (!a) a = await G.account((await G.acting(asked.repo, "")).id);
+        if (asked.library) return { library: await G.holds_library(asked.repo, a.id) };
+        return { account: await fresh(a), repo: await G.look(asked.repo, a.id) };
+      } catch (e) { if (!(e instanceof G.Refused)) throw e; return failed(a, e); }
     }
+    if (named) return group(named);
+    return { accounts: await Promise.all((await G.accounts()).map(group)) };
   };
 
   routes.post_github_token_reveal = async (h, _c) => {
-    // The token itself ({"reveal": true} → {"token": "…"}), for "Use on another device" (core/other-device.js) to
-    // show as a code, a link and text: the one answer that holds it, only to a request that asks in these words,
-    // never to a GET, and written nowhere.
+    // A key itself ({"reveal": true, "account": id} → {"token": "…"}; without an account: the open library's when it
+    // is a key, else the first key), for "Use on another device" (core/other-device.js) to show as a code, a link and
+    // text: the one answer that holds it, only to a request that asks in these words, never to a GET, and written nowhere.
     let told = null;
     try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
     if (!py.is_dict(told) || told.reveal !== true) return h.send_json({ error: "bad request" }, 400);
-    if ((await S.github.describe()).kind === "app") return h.send_json({ error: "A sign-in cannot be taken to another device: sign in with GitHub there." }, 404);
-    const token = await S.github.token();
-    return token ? h.send_json({ token }) : h.send_json({ error: "No GitHub key is saved on this device." }, 404);
+    const list = await S.github.accounts(), now = await S.github.current();
+    const one = told.account ? list.find((a) => a.id === told.account) : (now && now.kind !== "app" && now.token ? now : list.find((a) => a.kind !== "app" && a.token)) || now;
+    if (one && one.kind === "app") return h.send_json({ error: "A sign-in cannot be taken to another device: sign in with GitHub there." }, 404);
+    return one && one.token ? h.send_json({ token: one.token }) : h.send_json({ error: "No GitHub key is saved on this device." }, 404);
   };
 
   routes.post_github_token = async (h, _c) => {
-    // Saves the token on this device ({"token": "…"}), or removes it ({"token": ""}). Answered before the gates of
-    // a write: the token is no part of a library, and is wanted before there is one to open.
+    // A pasted key becomes an account of this device ({"token": "…"} → describe(), `id`, `already`: this very key
+    // was here), or an account is taken off it ({"token": ""}: the one named by "account", else the open library's,
+    // else the first). Answered before the gates of a write: an account is no part of a library, and is wanted
+    // before there is one to open.
     let told;
     try {
       told = py.json_loads(await h.read_body(4096));
@@ -107,49 +160,45 @@
       if (!(e instanceof S.ValueError)) throw e;
       return h.send_json({ error: "bad request" }, 400);
     }
-    // ({"keep": true}: a token that differs from the one saved is not put in its place; the answer then says
-    // "other": true, for the page to ask first. A link from another device, core/other-device.js.)
-    const now_saved = await S.github.token(), before = await S.places.read_json(S.github.token_file(), {}, true);
-    const now = told.keep === true ? now_saved : "";
-    if (now && told.token.trim() && now !== told.token.trim()) return h.send_json({ ...(await S.github.describe()), other: true });
-    try {
-      const said = await S.github.set_token(told.token);
-      // ({"check": true}, Back up to GitHub: GitHub is asked at once whether it takes the key. One it does not accept
-      // (401) is not kept: the key that was saved before stays, and the answer says so in words.)
-      if (told.check === true && said.saved) {
-        try { await S.github.call(null, "GET", "/user"); }
-        catch (e) {
-          if (!(e instanceof S.github.Refused)) throw e;
-          if (e.status === 401) { if (before.token || before.signed_out) await S.fs.write(S.github.token_file(), py.json_dumps(before, { indent: 2 }) + "\n"); else await S.github.remove_token(); }
-          if (e.status === 401 || e.status === 0) return h.send_json({ ...(await S.github.describe()), saved: false, problem: e.message, refused: e.status });
-        }
-      }
-      // (Whose token it is, asked of GitHub once: the libraries' histories are written in that name from now on,
-      // unless one names someone already: github.identify.)
-      if (said.saved) {
-        const user = await S.github.whoami().catch(() => null);
-        if (user) { said.user = user.name; for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false); }
-      }
-      return h.send_json({ ...said, ...(now ? { same: true } : {}) });
+    const legacy = async (a) => { const d = S.github.describe(a); return { ...d, signed_out: !!a && d.signed_out, busy: S.github.progress.text }; };
+    if (!told.token.trim()) {
+      const one = told.account ? await S.github.account(String(told.account)) : await S.github.current();
+      if (one) await S.github.remove(one.id);
+      return h.send_json(await legacy(await S.github.current()));
     }
-    catch (e) { if (!(e instanceof S.github.Refused)) throw e; return h.send_json({ error: e.message }, 400); }
+    try {
+      // ({"check": true}, Back up to GitHub: a key GitHub does not accept (401), or cannot be asked about, is not
+      // kept, and the answer says so in words: {saved: false, problem, refused}.)
+      const made = await S.github.add_key(told.token, told.check === true), account = await S.github.account(made.id);
+      // ({"use": true}, the History panel's key field: the open library syncs through this key from now on.)
+      if (told.use === true && await S.git.repo(S.deck.HOME) && await S.libraries.repository(S.deck.HOME).catch(() => "")) { await S.github.record(S.deck.HOME, made.id); S.sync.STATE.error = ""; }
+      // (The libraries' histories are written in their account's name from now on, unless one names someone
+      // already: github.identify.)
+      for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false);
+      return h.send_json({ ...(await legacy(account)), already: made.already, user: account.name || "" });
+    } catch (e) {
+      if (!(e instanceof S.github.Refused)) throw e;
+      if (told.check === true && (e.status === 401 || e.status === 0)) return h.send_json({ ...(await legacy(await S.github.current())), id: "", saved: false, problem: e.message, refused: e.status });
+      return h.send_json({ error: e.message }, 400);
+    }
   };
 
   // (here only; Sign in with GitHub, 2026-12-27) GitHub came back to the page with a code ({"code": "…"}): the
-  // backend exchanges it (github.signin_app), keeps the access on this device and asks whose it is. The answer is
-  // describe() and `user`; a code GitHub does not take, or no network: {problem, refused}, never 400 or more, never a token.
+  // backend exchanges it (github.signin_app), asks whose it is and keeps it as that person's account. The answer is
+  // describe() with `id`, `already` (that person was signed in here: nothing was added) and `user`; a code GitHub
+  // does not take, or no network: {problem, refused}, never 400 or more, never a token.
   routes.post_github_signin = async (h, _c) => {
     let told = null;
     try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
     if (!py.is_dict(told) || typeof told.code !== "string" || !told.code) return h.send_json({ error: "bad request" }, 400);
     try {
-      const said = await S.github.signin_app(told.code), user = await S.github.whoami().catch(() => null);
-      if (user) { said.user = user.name; said.login = user.login; said.name = user.name; for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false); }
+      const made = await S.github.signin_app(told.code), account = await S.github.account(made.id);
+      for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false);
       S.sync.STATE.error = "";
-      return h.send_json(said);
+      return h.send_json({ ...S.github.describe(account), already: made.already, user: account.name || account.login });
     } catch (e) {
       if (!(e instanceof S.github.Refused)) throw e;
-      return h.send_json({ ...(await S.github.describe()), problem: e.message, refused: e.status || 0 });
+      return h.send_json({ id: "", saved: false, problem: e.message, refused: e.status || 0 });
     }
   };
 
@@ -185,7 +234,7 @@
     // The History panel's actions (app/server/sync.js). Pushing goes only to the upstream the user set.
     const interval = request.interval;
     const acts = {
-      upstream: () => S.sync.set_upstream(text("url")), test: () => S.sync.test(text("url") || null),
+      upstream: () => S.sync.set_upstream(text("url"), text("account")), test: () => S.sync.test(text("url") || null),
       push: () => S.sync.push(), pull: () => S.sync.pull(), now: () => S.sync.now(), continue: () => S.sync.go_on(),
       resolve: () => S.sync.resolve(given("choices", "dict", {})),
       settings: () => S.sync.set_settings(given("auto", "bool", null), typeof interval === "number" ? interval : null),
@@ -206,4 +255,4 @@
     h.send_json(await S.history.save_version(text("text")));
 })(typeof self !== "undefined" ? self : globalThis);
 // Not carried over: nothing. (post_beat also does one round of history.sweep(), which Python's thread did, and it,
-// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, get_github_repos, post_github_token, post_github_token_reveal, post_github_signin.)
+// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, get_github_repos, post_github_token, post_github_token_reveal, post_github_signin, get_accounts, post_accounts.)

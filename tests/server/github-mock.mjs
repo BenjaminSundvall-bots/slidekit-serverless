@@ -46,6 +46,8 @@ const HEX = /^[0-9a-f]{40}$/;
 //        {"error": "bad_verification_code" | "bad_refresh_token", "error_description"} (seen on the real exchange).
 //        `expires_in` is mock.set({expires_in: seconds}) (default 28800).
 //   GET  /user/installations, /user/installations/<id>/repositories   what the person let the app use
+// mock.writes() lists every write to a repository with the login whose token made it (for "each library syncs as its
+// own account"); mock.prompts() the `prompt` each sign-in page was asked with; GET /repos/o/r/contents/ lists the top folder.
 // mock.expire() makes every access token handed out so far dead at once (GitHub then answers 401, as for an expired
 // one); mock.forget() makes every refresh token dead. mock.exchanges() counts the questions to the exchange.
 // UNVERIFIED against the real GitHub: the shapes of the two installation listings for a user token (taken from the
@@ -53,7 +55,7 @@ const HEX = /^[0-9a-f]{40}$/;
 // token is dead the moment its pair is renewed.
 export async function start({ port = 0, root, token = "mock-token-0000", users = {}, people = {} } = {}) {
   const accounts = { [token]: { login: "mock-user", id: 1, name: "Mock User", push: true }, ...users };
-  const state = { fail: "", truncate: 0, wait: 2, stats: {}, limited: 0, person: Object.keys(people)[0] || "", expires_in: 28800, callback: "", grant: [] };
+  const state = { fail: "", truncate: 0, wait: 2, stats: {}, limited: 0, person: Object.keys(people)[0] || "", expires_in: 28800, callback: "", grant: [], prompts: [], writes: [] };
   // The sign-in: codes handed out and not used yet, refresh tokens that still work, how often the exchange was asked.
   const codes = new Map(), refreshes = new Map();
   let made = 0, exchanged = 0;
@@ -207,6 +209,7 @@ export async function start({ port = 0, root, token = "mock-token-0000", users =
     if (url.pathname === "/login/oauth/authorize" && request.method === "GET") {
       const back = new URL(url.searchParams.get("redirect_uri") || "http://127.0.0.1/");
       if (!people[state.person] || !url.searchParams.get("client_id")) return fail(404, "Not Found");
+      state.prompts.push(url.searchParams.get("prompt") || "");
       back.searchParams.set("code", code_for(state.person));
       if (url.searchParams.get("state")) back.searchParams.set("state", url.searchParams.get("state"));
       return send(302, null, { Location: back.href });
@@ -252,6 +255,7 @@ export async function start({ port = 0, root, token = "mock-token-0000", users =
     if (state.fail === "403") return fail(403, "Resource not accessible by personal access token");
     if ((state.fail === "readonly" || account.push === false) && write) return fail(403, "Resource not accessible by personal access token");
     if (url.pathname === "/user" && !write) return send(200, { login: account.login, id: account.id, name: account.name === undefined ? null : account.name, type: "User" });
+    if (m && write) state.writes.push({ login: account.login, repo: `${m[1]}/${m[2]}`, kind });
     let p;
     const reaches = (o, n) => !account.repos || account.repos.some((r) => r.toLowerCase() === `${o}/${n}`.toLowerCase());
     if (url.pathname === "/user/repos" && !write) {
@@ -368,6 +372,12 @@ export async function start({ port = 0, root, token = "mock-token-0000", users =
     // ---- a file made the simple way: the one address that works on an empty repository.
     // UNVERIFIED against the real API: on an empty repository, which branch the commit goes to when "branch" is given
     // (that branch is assumed here).
+    // (the top folder's listing: [{name, path, type: "dir" | "file"}]; an empty repository is 404, as GitHub answers)
+    if (/^\/contents\/?$/.test(rest) && request.method === "GET") {
+      if (empty(dir)) return fail(404, "This repository is empty.");
+      const rows = (git(dir, ["ls-tree", `refs/heads/${default_branch(dir)}`]) || "").split("\n").filter(Boolean).map((line) => /^(\d+) (\w+) ([0-9a-f]{40})\t(.+)$/.exec(line)).filter(Boolean);
+      return send(200, rows.map((r) => ({ name: r[4], path: r[4], sha: r[3], type: r[2] === "tree" ? "dir" : "file" })));
+    }
     if ((p = /^\/contents\/(.+)$/.exec(rest)) && request.method === "PUT") {
       if (typeof body.message !== "string" || typeof body.content !== "string") return fail(422, "Invalid request.");
       const branch = body.branch || default_branch(dir), ref = `refs/heads/${branch}`, parent = (git(dir, ["rev-parse", "-q", "--verify", ref]) || "").trim();
@@ -385,6 +395,8 @@ export async function start({ port = 0, root, token = "mock-token-0000", users =
   await new Promise((done) => server.listen(port, "127.0.0.1", done));
   return { server, port: server.address().port, url: `http://127.0.0.1:${server.address().port}`, token, stats: () => state.stats, people,
     code: (who) => code_for(who || state.person), exchanges: () => exchanged,
+    // (every write to a repository: {login: whose token made it, repo, kind}; and what "prompt" each sign-in page was opened with)
+    writes: () => state.writes, prompts: () => state.prompts,
     expire: () => { for (const [t, a] of Object.entries(accounts)) if (a.app) delete accounts[t]; }, forget: () => refreshes.clear(),
     set: (changes) => { if (changes.reset) state.stats = {}; Object.assign(state, changes); delete state.reset; state.limited = 0; },
     close: () => new Promise((done) => { fs.rmSync(scratch, { recursive: true, force: true }); server.close(done); server.closeAllConnections && server.closeAllConnections(); }) };

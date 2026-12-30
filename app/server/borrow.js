@@ -417,7 +417,7 @@
     const fetched = await git.exec(top, "fetch", follows.remote);
     if (fetched.status) return { ok: false, error: S.sync.plain_error(fetched.stderr || fetched.stdout) };
     let readonly = found.readonly === true;
-    try { readonly = !(await S.github.may_push((await git.exec(top, "remote", "get-url", follows.remote)).stdout.trim())); } catch (e) { if (!(e instanceof S.github.Refused)) throw e; }
+    try { const url = (await git.exec(top, "remote", "get-url", follows.remote)).stdout.trim(); readonly = !(await S.github.may_push(url, await S.github.for_library(top, url, follows.remote))); } catch (e) { if (!(e instanceof S.github.Refused)) throw e; }
     await S.libraries.set_info(top, { readonly, checked: Math.floor(py.time()) });
     const head = (await git.head(top)).oid, theirs = await git.resolve_ref(top, follows.ref);
     let moved = false;

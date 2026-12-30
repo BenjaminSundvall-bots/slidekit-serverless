@@ -39,11 +39,15 @@ window.SlideBackup = (() => {
   const home = () => location.origin + (window.SLIDE_BASE || "/");  // (the library page: the address GitHub comes back to)
   /** To GitHub's sign-in page. `signin`: what GET /api/github/token said; `then`: what follows when GitHub comes
    *  back ({then: "backup" | "add" | "sync"}), kept in this browser with a word of our own that GitHub hands back. */
-  function signIn(signin, then) {
+  function signIn(signin, then, another = false) {
     const state = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
     local.set(SIGNIN, { state, then: then || {}, at: Date.now() });
-    location.assign(signin.authorize + "?" + new URLSearchParams({ client_id: signin.client_id, state, redirect_uri: home() }));
+    // (`another`: an account is connected already, so GitHub is asked to show its account chooser instead of signing
+    // in whoever its own session holds: prompt=select_account.)
+    location.assign(signin.authorize + "?" + new URLSearchParams({ client_id: signin.client_id, state, redirect_uri: home(), ...(another ? { prompt: "select_account" } : {}) }));
   }
+  /** What is said before leaving for GitHub to add one more account. */
+  const ANOTHER = "GitHub signs in the account you are using there. To add another one, switch accounts on GitHub when it asks.";
   /** To GitHub's page where a person says which repositories the app may use; it comes back as a sign-in does. */
   function choose(signin, then) {
     local.set(CHOOSE, { then: then || {}, at: Date.now() });
@@ -51,9 +55,9 @@ window.SlideBackup = (() => {
   }
   /** signIn() for a caller that has not asked what the tool may offer. → false when there is no sign-in here. */
   async function signInNow(then) {
-    const hub = await get("/api/github/token").catch(() => null);
+    const hub = await get("/api/accounts").catch(() => null);
     if (!hub || !hub.signin) return false;
-    signIn(hub.signin, then);
+    signIn(hub.signin, then, !!then && then.another === true);
     return true;
   }
   /** The library page opened with ?code=… : GitHub came back. The address forgets it at once. It is taken only when
@@ -61,7 +65,8 @@ window.SlideBackup = (() => {
    *  GitHub's repository page was opened from here (it comes back without a state); a code with a state that is
    *  not ours is refused in words, any other is ignored. `say(text, bad)`: the page's passing message; `q`: the
    *  query the page opened with, when the page has rewritten its address since.
-   *  → what was to follow ({then, …}), or null. */
+   *  → what was to follow ({then, …}) with `account` (the id of the account that signed in) and `already` (it was
+   *  connected on this device: nothing was added), or null. */
   async function returned(say, q = new URLSearchParams(location.search)) {
     const code = q.get("code"), state = q.get("state") || "";
     if (!code) return null;
@@ -74,8 +79,8 @@ window.SlideBackup = (() => {
     say("Signing in to GitHub…");
     const said = await post("/api/github/signin", { code }).catch((error) => ({ problem: error.message }));
     if (said.problem) { say("Signing in did not work: " + said.problem, true); return null; }
-    say(`Signed in to GitHub as ${said.user || said.login || "you"}.`);
-    return mine.then || {};
+    say(said.already ? `Already connected: ${said.login || said.user}` : `Signed in to GitHub as ${said.user || said.login || "you"}.`);
+    return { ...(mine.then || {}), account: said.id || "", already: !!said.already, who: said.user || said.login || "" };
   }
 
   // ---------------------------------------------------------------- a field that takes a pasted key
@@ -98,46 +103,74 @@ window.SlideBackup = (() => {
 
   // ---------------------------------------------------------------- the repositories a key reaches, by name
   let serial = 0;
-  /** `repos`: what GET /api/github/repos listed ([{name, short, private, empty}], newest first), or null when GitHub
-   *  refused the list (or [] when it reaches none): then one address field. `prefer`: a name that goes first (the library's); `want`: "empty"
+  /** The words of an account in a heading: "Ada Lovelace · GitHub", a key with its last four characters. */
+  const titled = (account) => [account.name || account.login || "An account", account.label || "GitHub", account.kind === "key" && account.ending ? `key …${account.ending}` : ""].filter(Boolean).join(" · ");
+  /** `repos`: what GET /api/github/repos listed for one account ([{name, short, private, empty}], newest first), or null when GitHub
+   *  refused the list (or [] when it reaches none): then one address field. `groups`: in place of `repos` and `more`,
+   *  the same for several accounts ([{account, repos, more, problem, other}]): with more than one the list is in
+   *  parts, each under its account's name, and the chosen repository carries its account. `prefer`: a name that goes first (the library's); `want`: "empty"
    *  (to send a library to: an empty one before the others) or "full" (to get a library from). The first is chosen
    *  already. Over eight, a small filter. "Not in the list?" opens the address field (`typed: false`: no such way
    *  out, a sign-in reaches only what is listed); `other`: {label, tip, run}, one more quiet way out under the list
-   *  ("Not listed? Choose repositories on GitHub"). `enter()`: Enter was pressed.
-   *  → {el, value(): "owner/name" or what was typed, focus()} */
-  function chooser({ repos, more = false, prefer = "", want = "empty", enter, typed: mayType = true, other = null }) {
+   *  ("Not listed? Choose repositories on GitHub"; in `groups`, each account's own). `enter()`: Enter was pressed.
+   *  `mark`: the first ten that are not empty are asked about, one after another, and one that holds a library says so.
+   *  → {el, value(): "owner/name" or what was typed, account(): the chosen one's account id ("" for a typed address), focus()} */
+  function chooser({ repos, more = false, groups = null, prefer = "", want = "empty", enter, typed: mayType = true, other = null, mark = false }) {
     core.load("/core/backup.css");  // (the list is also shown outside the dialog: where a library is added)
+    const sets = groups && groups.length ? groups : [{ account: null, repos, more, other }], several = sets.length > 1;
     const typed = h("input", { type: "text", placeholder: "owner/repository", spellcheck: false, autocomplete: "off", ariaLabel: "The repository's address on GitHub" });
     const typedRow = h("label", { className: "bk-typed" }, "Repository ", typed);
     const el = h("div", { className: "bk-repos" });
     el.addEventListener("keydown", (event) => { if (event.key === "Enter" && event.target.localName === "input") { event.preventDefault(); if (enter && event.target.type !== "search") enter(); } });
-    if (!repos || !repos.length) {
+    const lone = !several && sets[0].account ? sets[0].account.id : "";
+    if (!sets.some((g) => g.repos && g.repos.length) && !several) {
       el.append(typedRow);
-      return { el, value: () => typed.value.trim(), focus: () => typed.focus() };
+      return { el, value: () => typed.value.trim(), account: () => lone, focus: () => typed.focus() };
     }
     const rank = (r) => (prefer && r.short.toLowerCase() === prefer.toLowerCase() ? 0 : (want === "empty") === !!r.empty ? 1 : 2);
-    const sorted = repos.map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
-    const group = "bk-repo-" + (serial += 1);
-    let chosen = sorted[0].name;
-    const rows = sorted.map((r) => {
-      const radio = h("input", { type: "radio", name: group, value: r.name, checked: r.name === chosen });
-      radio.addEventListener("change", () => { chosen = r.name; typedRow.hidden = true; typed.value = ""; });
-      const cut = r.name.lastIndexOf("/");
-      // (Two lines: the repository's own name whole, then whose it is and what it is, small.)
-      const facts = [r.name.slice(0, cut), r.private ? "private" : "public", r.empty ? "empty" : "", r.push === false ? "read only" : ""].filter(Boolean).join(" · ");
-      return h("label", { className: "bk-repo" + (sorted.length === 1 ? " only" : "") }, radio,
-        h("span", { className: "bk-repo-text" }, h("span", { className: "bk-repo-name" }, r.name.slice(cut + 1)), h("span", { className: "bk-repo-facts" }, facts)));
-    });
-    const list = h("div", { className: "bk-repo-list", role: "radiogroup", ariaLabel: "Repositories on GitHub" }, ...rows);
-    if (sorted.length > 8) {
+    const group = "bk-repo-" + (serial += 1), total = sets.reduce((n, g) => n + (g.repos || []).length, 0);
+    let chosen = null;  // {name, account}
+    const rows = [], parts = [];
+    for (const g of sets) {
+      const id = g.account ? g.account.id : "", sorted = (g.repos || []).map((r, i) => [rank(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+      if (several) parts.push(h("div", { className: "bk-group", role: "presentation" }, titled(g.account || {})));
+      for (const r of sorted) {
+        if (!chosen) chosen = { name: r.name, account: id };
+        const radio = h("input", { type: "radio", name: group, value: r.name, checked: chosen.name === r.name && chosen.account === id });
+        radio.dataset.account = id;
+        radio.addEventListener("change", () => { chosen = { name: r.name, account: id }; typedRow.hidden = true; typed.value = ""; });
+        const cut = r.name.lastIndexOf("/");
+        // (Two lines: the repository's own name whole, then whose it is and what it is, small.)
+        const facts = h("span", { className: "bk-repo-facts" }, [r.name.slice(0, cut), r.private ? "private" : "public", r.empty ? "empty" : "", r.push === false ? "read only" : ""].filter(Boolean).join(" · "));
+        const row = h("label", { className: "bk-repo" + (total === 1 ? " only" : "") }, radio,
+          h("span", { className: "bk-repo-text" }, h("span", { className: "bk-repo-name" }, r.name.slice(cut + 1)), facts));
+        rows.push({ row, r, id, facts });
+        parts.push(row);
+      }
+      if (several && !sorted.length) parts.push(h("p", { className: "bk-group-none" }, g.problem || (g.repos ? "No repository yet." : "GitHub does not let this key list its repositories.")));
+      if (several && g.other) parts.push(h("div", { className: "bk-group-more" }, button(g.other.label, g.other.tip || "", g.other.run, "link-button")));
+    }
+    const list = h("div", { className: "bk-repo-list", role: "radiogroup", ariaLabel: "Repositories on GitHub" }, ...parts);
+    if (total > 8) {
       const filter = h("input", { type: "search", className: "bk-filter", placeholder: "Filter", spellcheck: false, autocomplete: "off", ariaLabel: "Filter the repositories" });
-      filter.addEventListener("input", () => { const q = filter.value.trim().toLowerCase(); rows.forEach((row, i) => { row.hidden = !!q && !sorted[i].name.toLowerCase().includes(q); }); });
+      filter.addEventListener("input", () => { const q = filter.value.trim().toLowerCase(); rows.forEach((one) => { one.row.hidden = !!q && !one.r.name.toLowerCase().includes(q); }); });
       el.append(filter);
     }
     typedRow.hidden = true;
-    el.append(...[list, mayType ? button("Not in the list? Type its address", more ? "GitHub listed the newest hundred" : "", () => { typedRow.hidden = false; typed.focus(); }, "link-button bk-other") : null,
-      other ? button(other.label, other.tip || "", other.run, "link-button bk-other") : null, typedRow].filter(Boolean));
-    return { el, value: () => (!typedRow.hidden && typed.value.trim()) || chosen, focus: () => { const on = rows.find((row) => row.firstChild.checked); if (on) on.firstChild.focus(); } };
+    const out = !several && sets[0].other ? sets[0].other : null;
+    el.append(...[list, mayType ? button("Not in the list? Type its address", sets.some((g) => g.more) ? "GitHub listed the newest hundred" : "", () => { typedRow.hidden = false; typed.focus(); }, "link-button bk-other") : null,
+      out ? button(out.label, out.tip || "", out.run, "link-button bk-other") : null, typedRow].filter(Boolean));
+    // (Which of them hold a library is not in GitHub's list: asked one at a time, after the list shows, never before.)
+    if (mark) (async () => {
+      for (const one of rows.filter((x) => !x.r.empty).slice(0, 10)) {
+        if (!list.isConnected) { await new Promise((done) => setTimeout(done, 400)); if (!list.isConnected) return; }  // (the list was drawn anew: this one asks no more)
+        const told = await get("/api/github/repos?library=1&repo=" + encodeURIComponent(one.r.name) + (one.id ? "&account=" + encodeURIComponent(one.id) : "")).catch(() => null);
+        if (told && told.library === true) { one.facts.textContent += ` · ${core.product} library`; one.row.classList.add("is-library"); }
+      }
+    })();
+    const typing = () => !typedRow.hidden && typed.value.trim();
+    return { el, value: () => typing() || (chosen ? chosen.name : ""), account: () => (typing() || !chosen ? lone : chosen.account),
+      focus: () => { const on = rows.find((one) => one.row.firstChild.checked); if (on) on.row.firstChild.focus(); else typed.focus(); } };
   }
 
   // ---------------------------------------------------------------- the dialog
@@ -146,14 +179,17 @@ window.SlideBackup = (() => {
   const OFFLINE = "GitHub could not be reached: this device seems to be offline. Nothing was changed; try again when it is connected.";
 
   /** The dialog. `name`, `path`: the open library's (asked of the server without them). `done(backed)`: it closed. */
-  async function open({ name = "", path = "", done = null, repo: wanted = "" } = {}) {
+  async function open({ name = "", path = "", done = null, repo: wanted = "", account: wantedAs = "" } = {}) {
     core.load("/core/backup.css");
     if (document.querySelector("dialog.bk-ask")) return;
     if (!path) {
       try { const here = (await get("/api/libraries")).libraries.find((l) => l.open); if (here) { name = here.name; path = here.path; } } catch (error) { /* (asked again by nothing: the words then say "your library") */ }
     }
-    const hub = await get("/api/github/token").catch(() => ({ saved: false, ending: "" }));
-    const signin = hub.signin || null, app = signin ? signin.app : "the tool";
+    // (The accounts connected on this device: with exactly one the dialog is as it was for one access; with several
+    // the repositories are listed for all of them, each under its account.)
+    const told = await get("/api/accounts").catch(() => ({ accounts: [] }));
+    const accounts = told.accounts || [], signin = told.signin || null, only = accounts.length === 1 ? accounts[0] : null;
+    const hub = only || { saved: false, ending: "", kind: "", name: "", login: "", signed_out: false };
     const called = name || "your library", repo = repoName(name);
     // Where the person is, kept in this browser per library: steps 1 and 2 are links to GitHub, and the dialog is
     // opened again after coming back from there.
@@ -163,9 +199,10 @@ window.SlideBackup = (() => {
     // stage: start (sign in, or a key instead) | have (a key is saved: use it?) | paste | checking | listing | none |
     //        where (signed in, nothing chosen yet) | choose | confirm | sending | done | failed
     // `app`: the access is a sign-in (then no key is asked for); `steps`: the three steps of the key way are shown.
-    const byApp = hub.saved && hub.kind === "app", haveKey = hub.saved && !byApp;
-    const s = { stage: byApp ? "listing" : haveKey && !kept().fresh ? "have" : signin && !haveKey && !kept().usekey ? "start" : "paste", app: byApp, signed: byApp ? hub.name || hub.login : "", login: byApp ? hub.login : "", ending: hub.ending,
-      said: hub.signed_out && signin ? "Signed out of GitHub: sign in again." : "", bad: false, list: null, more: false, picked: "", pick: null, progress: "", conflict: false };
+    const byApp = hub.saved && hub.kind === "app", haveKey = hub.saved && !byApp, many = accounts.length > 1;
+    const s = { stage: byApp || many ? "listing" : haveKey && !kept().fresh ? "have" : signin && !haveKey && !kept().usekey ? "start" : "paste", app: byApp, signed: byApp ? hub.name || hub.login : "", login: byApp ? hub.login : "", ending: hub.ending,
+      said: hub.signed_out && hub.kind === "app" && signin ? "Signed out of GitHub: sign in again." : "", bad: false, list: null, more: false, picked: "", pick: null, progress: "", conflict: false,
+      groups: null, account: "", byKey: false };  // (groups: what was listed, by account; account: the chosen repository's; byKey: that account is a key)
     s.steps = s.stage === "paste";
     const follow = { then: "backup" };
     const body = h("div", { className: "bk" });
@@ -202,9 +239,10 @@ window.SlideBackup = (() => {
             link("Your keys on GitHub", KEYS_URL, "bk-link", "Which repositories a key covers, when it runs out"))];
       }
       if (s.stage === "choose") {
-        const go = () => picked(s.pick.value());
-        s.pick = chooser({ repos: s.list, more: s.more, prefer: repo, want: "empty", enter: go, typed: !(s.app && s.list),
-          other: s.app && signin ? { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) } : null });
+        const go = () => picked(s.pick.value(), s.pick.account());
+        const onGitHub = { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) };
+        s.pick = chooser({ groups: (s.groups || []).map((g) => ({ ...g, other: g.account.kind === "app" && signin ? onGitHub : null })), prefer: repo, want: "empty", enter: go,
+          typed: !s.list || (s.groups || []).some((g) => g.account.kind !== "app") });
         return [h("p", {}, s.list ? "Choose a repository:" : `GitHub does not let ${s.app ? "the tool" : "this key"} list its repositories. Type the address of the one you made (owner/repository):`),
           s.said ? bad(s.said) : null, s.pick.el,
           h("div", { className: "bk-row" }, button("Back up", `Send ${called} to the chosen repository and keep the two in step`, go, "button primary"),
@@ -231,7 +269,7 @@ window.SlideBackup = (() => {
       const k = kept(), parts = [];
       if (s.stage === "start") {
         parts.push(s.said ? bad(s.said) : null,
-          h("div", { className: "bk-row bk-signin" }, button("Sign in with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => signIn(signin, follow), "button primary")),
+          h("div", { className: "bk-row bk-signin" }, button("Continue with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => signIn(signin, follow, accounts.length > 0), "button primary")),
           h("hr", { className: "bk-or" }),
           button("Use a key instead", "Without signing in: make a key on GitHub by hand and paste it here (three steps)", () => { keep({ usekey: true }); s.steps = true; s.stage = "paste"; s.said = ""; draw(); (body.querySelector(".bk-step:not(.done) a.button") || field).focus(); }, "link-button"));
       } else if (s.stage === "have") {
@@ -249,7 +287,7 @@ window.SlideBackup = (() => {
             h("p", { className: "hint" }, "Kept on this device only.")]))));
         // (ways back: the key that is saved already; signing in instead)
         const ways = [haveKey && !signed ? button(`Use the key that is saved (ending …${hub.ending})`, "", () => { keep({ fresh: false }); s.steps = false; listed(); }, "link-button") : null,
-          signin && !signed ? button("Sign in with GitHub instead", "", () => { keep({ usekey: false }); s.steps = false; s.stage = "start"; s.said = ""; draw(); }, "link-button") : null].filter(Boolean);
+          signin && !signed ? button("Continue with GitHub instead", "", () => { keep({ usekey: false }); s.steps = false; s.stage = "start"; s.said = ""; draw(); }, "link-button") : null].filter(Boolean);
         parts.push(...tail(), ways.length ? h("div", { className: "bk-row bk-ways" }, ...ways) : null);
       } else {
         if (s.signed) parts.push(h("p", { className: "bk-signed" }, h("span", { className: "bk-mark done", ariaHidden: "true" }, "✓"), h("span", {}, "Signed in as ", s.login ? link(s.signed, "https://github.com/" + encodeURIComponent(s.login), "", "Opens this account on GitHub") : s.signed)));
@@ -294,34 +332,51 @@ window.SlideBackup = (() => {
       field.forget();
       s.ending = saved.ending;
       s.signed = saved.user || "";
+      // (a key pasted here just before that reached no repository is of no use as an account: the new one is in
+      // its place, as a pasted key always was. A key that was on the device before this dialog is never removed.)
+      if (s.useless && s.useless !== saved.id) await post("/api/accounts/remove", { id: s.useless }).catch(() => {});
+      s.useless = "";
+      s.only = saved.id || "";  // (the account this key became: its repositories are the ones meant)
+      s.mine = saved.id && !saved.already ? saved.id : "";
       keep({ place: true, key: true });
       await listed();
     }
-    // Which repositories the saved key may write to: none (help), one (used), several (the list), or no list (an address).
+    // Which repositories the accounts may write to: none (help), one (used), several (the list, by account when
+    // there are several accounts), or no list (an address).
     async function listed() {
       s.stage = "listing"; s.said = ""; s.bad = false; s.progress = "";
       draw();
-      const r = await get("/api/github/repos").catch((error) => ({ fatal: true, problem: error.message, refused: -1 }));
-      if (problem(r)) return;
-      s.signed = r.user || s.signed || "your GitHub account";
-      s.list = r.repos && r.repos.filter((one) => one.push !== false); s.more = !!r.more;  // (to send a library: the ones the key may write to)
-      if (s.list && !s.list.length) { s.stage = s.app ? "where" : "none"; draw(); if (!s.app) field.focus(); return; }
-      if (s.list && s.list.length === 1) return picked(s.list[0].name);
+      const r = await get("/api/github/repos" + (s.only ? "?account=" + encodeURIComponent(s.only) : "")).catch((error) => ({ fatal: true, problem: error.message, refused: -1 }));
+      if (!r.accounts && !r.account && problem(r)) return;
+      const groups = r.accounts || (r.account ? [r] : []);
+      if (!groups.length) { s.stage = signin ? "start" : "paste"; s.steps = !signin; draw(); return; }
+      if (groups.length === 1 || groups.every((g) => g.fatal)) {
+        s.app = groups[0].account.kind === "app";
+        if (problem(groups[0])) return;
+        s.signed = groups[0].account.name || s.signed || "your GitHub account"; s.login = groups[0].account.login;
+      } else { s.app = groups.some((g) => g.account.kind === "app"); s.signed = ""; s.steps = false; }
+      // (to send a library: the ones the account may write to)
+      s.groups = groups.map((g) => ({ account: g.account, repos: g.fatal ? [] : g.repos && g.repos.filter((one) => one.push !== false), more: !!g.more, problem: g.fatal ? g.problem : "" }));
+      s.list = s.groups.some((g) => g.repos) ? s.groups.flatMap((g) => g.repos || []) : null; s.more = s.groups.some((g) => g.more);
+      if (s.list && !s.list.length) { s.stage = s.app ? "where" : "none"; if (!s.app && s.mine && s.mine === s.only) s.useless = s.mine; draw(); if (!s.app) field.focus(); return; }
+      if (s.list && s.list.length === 1) { const g = s.groups.find((x) => x.repos && x.repos.length); return picked(s.list[0].name, g.account.id); }
       s.stage = "choose";
       draw();
       s.pick.focus();
     }
     // A repository is chosen: looked at first, and one that already has files is said before anything is sent.
-    async function picked(named) {
+    async function picked(named, as = "") {
       if (!named) return s.pick && s.pick.focus();
       s.stage = "listing"; s.said = "";
       draw();
-      const r = await get("/api/github/repos?repo=" + encodeURIComponent(named)).catch((error) => ({ fatal: true, problem: error.message, refused: -1 }));
-      const back = (words) => { s.stage = "choose"; s.said = words; draw(); s.pick.focus(); };
-      if (r.fatal && (r.refused === 401 || r.refused === 0)) return problem(r);
+      const r = await get("/api/github/repos?repo=" + encodeURIComponent(named) + (as ? "&account=" + encodeURIComponent(as) : "")).catch((error) => ({ fatal: true, problem: error.message, refused: -1 }));
+      const back = (words) => { if (!s.groups) return listed().then(() => { if (s.stage === "choose") { s.said = words; draw(); } }); s.stage = "choose"; s.said = words; draw(); s.pick.focus(); };
+      if (r.fatal && (r.refused === 401 || r.refused === 0) && accounts.length < 2) return problem(r);
       if (r.fatal) return back(r.problem);
-      if (!r.repo.push) return back(s.app ? `GitHub lets you read ${r.repo.name} and not change it. Choose a repository of your own.` : `This key cannot write to ${r.repo.name}. On GitHub, give the key access to that repository with Contents: Read and write, or make another key.`);
+      const app = r.account ? r.account.kind === "app" : s.app;
+      if (!r.repo.push) return back(app ? `GitHub lets you read ${r.repo.name} and not change it. Choose a repository of your own.` : `This key cannot write to ${r.repo.name}. On GitHub, give the key access to that repository with Contents: Read and write, or make another key.`);
       s.picked = r.repo.name;
+      s.account = r.account ? r.account.id : as;
       if (!r.repo.empty) { s.stage = "confirm"; return draw(); }
       return send(s.picked);
     }
@@ -334,7 +389,7 @@ window.SlideBackup = (() => {
         if (told && s.stage === "sending" && told.busy !== s.progress) { s.progress = told.busy || ""; draw(); }
       }, 700);
       try {
-        await post("/api/sync/upstream", { url: named });
+        await post("/api/sync/upstream", { url: named, ...(s.account ? { account: s.account } : {}) });
         s.stage = "done";
         local.drop(slot);
       } catch (error) {
@@ -346,7 +401,7 @@ window.SlideBackup = (() => {
       if (dialog) dialog.querySelector(".core-ask-choices > button[type=submit]")?.focus();
     }
 
-    if (!s.app) draw();
+    if (!s.app && !many) draw();
     const asked = core.ask({ title: `Back up ${called} to GitHub`, className: "bk-ask", notice: true, action: "Close",
       text: [body] });
     dialog = document.querySelector("dialog.bk-ask");
@@ -354,7 +409,7 @@ window.SlideBackup = (() => {
     if (dialog) dialog.append(h("button", { type: "button", className: "bk-x", title: "Close", ariaLabel: "Close", onclick: () => close() }, "×"));
     close = () => { if (dialog && dialog.open) dialog.querySelector(".core-ask-choices > button[type=submit]").click(); };
     // (`repo`: the repository was chosen already, where the library was made: looked at and sent to at once)
-    if (wanted && hub.saved) picked(wanted); else if (s.app) listed(); else draw();
+    if (wanted && accounts.some((a) => a.saved)) picked(wanted, wantedAs); else if (s.app || many) listed(); else draw();
     if (s.stage === "have" || s.stage === "start") body.querySelector("button")?.focus();
     else if (kept().place && kept().key) field.focus();
     else (body.querySelector(".bk-step:not(.done) a.button") || field).focus();
@@ -362,5 +417,5 @@ window.SlideBackup = (() => {
     if (done) done(s.stage === "done");
   }
 
-  return { open, chooser, keyField, keyUrl, placeUrl, repoName, keysUrl: KEYS_URL, signIn, signInNow, choose, returned };
+  return { open, chooser, keyField, keyUrl, placeUrl, repoName, keysUrl: KEYS_URL, signIn, signInNow, choose, returned, titled, ANOTHER };
 })();

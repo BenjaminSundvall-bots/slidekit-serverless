@@ -6,12 +6,12 @@ Part of [the manual](README.md).
 
 The library page (the page the tool opens on) is laid out as a file manager. On a computer the sections
 (Presentations, Slides, Layouts, Themes) are in the side bar under the name slidekit and **+ New**; the search is at the top with Help,
-Version history, Preferences and your GitHub account at its right; your libraries are tabs under it. On a phone the
+Version history, Preferences and your accounts (the circle: one row per account, Add an account…) at its right; your libraries are tabs under it. On a phone the
 sections are a bar at the bottom, one **+** floats above it, and ☰ at the top left holds the rest (what the list
 shows, Import presentation…, Fonts…, Version history…, Preferences…, Help, Send feedback…). Each library's tab has
 a small mark saying how it is backed up: a laptop (on this device only), a cloud with a tick (backed up to GitHub), a
 cloud with an arrow (versions waiting to be sent), a cloud with a warning (the backup needs you). The open tab's ▾
-opens the library's menu: its backup line and what to do about it first, then Show another library beside this one…,
+opens the library's menu: its backup line (the repository and the account it is sent as; with several accounts, Use another account…) and what to do about it first, then Show another library beside this one…,
 Add a library… and Remove from this device.
 
 **Presentations** is a list of the presentations, one line each: title,

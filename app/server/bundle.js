@@ -1607,7 +1607,7 @@
     const fetched = await git.exec(top, "fetch", follows.remote);
     if (fetched.status) return { ok: false, error: S.sync.plain_error(fetched.stderr || fetched.stdout) };
     let readonly = found.readonly === true;
-    try { readonly = !(await S.github.may_push((await git.exec(top, "remote", "get-url", follows.remote)).stdout.trim())); } catch (e) { if (!(e instanceof S.github.Refused)) throw e; }
+    try { const url = (await git.exec(top, "remote", "get-url", follows.remote)).stdout.trim(); readonly = !(await S.github.may_push(url, await S.github.for_library(top, url, follows.remote))); } catch (e) { if (!(e instanceof S.github.Refused)) throw e; }
     await S.libraries.set_info(top, { readonly, checked: Math.floor(py.time()) });
     const head = (await git.head(top)).oid, theirs = await git.resolve_ref(top, follows.ref);
     let moved = false;
@@ -8662,6 +8662,15 @@
   };
   git.upstream = async (repo) => { try { return await upstream_of(await git.repo(repo), ""); } catch (e) { if (e instanceof Fatal) return null; throw e; } };
   const github = (work) => work().catch((e) => { if (S.github && e instanceof S.github.Refused) throw new Fatal(`fatal: GitHub: ${e.message}`); throw e; });
+  /** The account to ask GitHub as (github.js, acting): the one this repository records for the remote
+   *  ([remote "origin"] slidekit-account), else the one found for the address, which is then recorded when the
+   *  remote is one of this repository's. → its id */
+  const acting = async (ctx, name, url) => {
+    const key = S.github.account_key(name), mine = ctx.repo && (await config_get({ repo: ctx.repo }, `remote.${name}.url`)) !== null;
+    const found = await github(async () => S.github.acting(url, (ctx.repo && await config_get(ctx, key)) || ""));
+    if (found.remember && mine) await config_set(ctx.repo, key, found.id);
+    return found.id;
+  };
   const remote_url = async (ctx, name) => {
     const url = await config_get(ctx, `remote.${name}.url`);
     if (url === null) throw new Fatal(`fatal: '${name}' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.`);
@@ -8686,8 +8695,10 @@
   commands["ls-remote"] = async (ctx, args) => {
     const named = args.filter((a) => a !== "--heads");
     if (named.length !== 1 || named[0].startsWith("-")) throw new Unsupported(`ls-remote ${args.join(" ")}`);
-    const url = (await config_get(ctx, `remote.${named[0]}.url`)) || named[0];
-    const heads = await github(() => S.github.heads(url));
+    const kept = await config_get(ctx, `remote.${named[0]}.url`), url = kept || named[0];
+    // (an address that is no remote yet, tried before it becomes "origin": asked as the account origin records)
+    const as = await acting(ctx, kept ? named[0] : "origin", url);
+    const heads = await github(() => S.github.heads(url, as));
     return { status: 0, stdout: heads.map((head) => `${head.sha}\trefs/heads/${head.name}\n`).join("") };
   };
 
@@ -8699,7 +8710,8 @@
     const repo = ctx.repo, name = args[0], url = await remote_url(ctx, name), head = await head_of(repo);
     const follows = await git.upstream(repo), branch = follows && follows.remote === name ? follows.branch : head.ref ? branch_of(head) : null;
     if (!branch) throw new Unsupported("fetch without a branch checked out");
-    const found = await github(() => S.github.fetch(repo, url, branch));
+    const as = await acting(ctx, name, url);
+    const found = await github(() => S.github.fetch(repo, url, branch, as));
     if (found.sha) await write_own(py.path.join(repo.gitdir, "refs", "remotes", name, branch), found.sha + "\n");
     await write_own(py.path.join(repo.gitdir, "FETCH_HEAD"), found.sha ? `${found.sha}\t\tbranch '${branch}' of ${url}\n` : "");
     return { status: 0 };
@@ -8722,7 +8734,8 @@
       [remote, branch] = [named[0], m[2]];
     }
     const url = await remote_url(ctx, remote);
-    const done = await github(() => S.github.push(repo, url, branch, head.oid));
+    const as = await acting(ctx, remote, url);
+    const done = await github(() => S.github.push(repo, url, branch, head.oid, as));
     if (done.rejected) {
       throw new Fatal(`To ${url}\n ! [rejected]        ${branch_of(head)} -> ${branch} (${done.rejected})\nerror: failed to push some refs to '${url}'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again.`, 1);
     }
@@ -8812,9 +8825,11 @@
 // words; one here that GitHub could not make the same (a signed one, such a header) stops the push before anything
 // is moved.
 //
-// The token (a fine-grained personal access token with Contents: Read and write on the repository) is kept in
-// /config/github.json: on this device, outside every library, so that it is never committed or synced. No answer to
-// a page holds it (describe() gives its last four characters), and it is never put in an error or a log. It is
+// Everything is done as an account (2026-12-30): /config/accounts.json holds the accounts connected on this device
+// (a pasted key: a fine-grained personal access token with Contents: Read and write on the repository; or a sign-in
+// through the tool's GitHub App), outside every library, so that none is ever committed or synced. Each library
+// records which account it syncs through, and every function here that asks GitHub takes that account. No answer to
+// a page holds a token (describe() gives a key's last four characters), and none is put in an error or a log. It is
 // sent to api.github.com only (S.env.GITHUB_API names another server for the checks; sw.js takes one on localhost
 // only).
 (function (root) {
@@ -8851,52 +8866,119 @@
   };
   /** The address as it is kept in .git/config (one real git can use too), or null when it is not GitHub's. */
   github.address = (url) => { const at = github.parse(url); return at ? `https://github.com/${at.owner}/${at.repo}` : null; };
-  const need = (url) => { const at = github.parse(url); if (!at) throw new Refused(github.NOT_GITHUB); return at; };
+  /** {owner, repo, as: the id of the account to ask as} of an address; a Refused when it is not GitHub's. */
+  const need = (url, who = "") => { const at = github.parse(url); if (!at) throw new Refused(github.NOT_GITHUB); return { ...at, as: py.is_dict(who) ? String(who.id || "") : String(who || "") }; };
   const named = (at) => `${at.owner}/${at.repo}`;
 
-  // ---------------------------------------------------------------- the token
-  // /config/github.json holds one of two kinds of access (2026-12-27):
-  //   a key      {token, user}: a fine-grained personal access token the person pasted ("key" in every word shown);
-  //   a sign-in  {kind: "app", token, expires, refresh, refresh_expires, user}: "Sign in with GitHub" through the
-  //              GitHub App of app/core/github-app.json. Its access token lasts some hours and is renewed here with
-  //              the refresh token (signin_app below), which is used once and replaced each time.
-  // {signed_out: true, user} is left when a sign-in could not be renewed: the device says so until someone signs in.
-  github.token_file = () => py.path.join(S.places.config_dir(), "github.json");
-  const kept = async () => S.places.read_json(github.token_file(), {}, true);
-  const keep = async (what) => fs.write(github.token_file(), py.json_dumps(what, { indent: 2 }) + "\n");
-  let kind_now = "";  // ("app" | "key" | "": what the last read found; for the words of a refusal)
+  // ---------------------------------------------------------------- the services
+  // (2026-12-30) What an account is on: one row per service the tool can sync with through its web API. Everything a
+  // person reads names the service from here (label), so that another service is another row and its own connector,
+  // not other words everywhere. Only GitHub is here now.
+  github.SERVICES = { github: { label: "GitHub", host: "github.com", web: "https://github.com/" } };
+  github.service = (name) => github.SERVICES[name] || github.SERVICES.github;
+
+  // ---------------------------------------------------------------- the accounts
+  // /config/accounts.json: {"accounts": [...]}, on this device, outside every library (2026-12-30). An account is
+  //   {id, service: "github", host: "github.com", kind, login, name, uid, added_at, …what it acts with}
+  //   kind "key": {token}: a fine-grained personal access token the person pasted ("key" in every word shown);
+  //   kind "app": {token, expires, refresh, refresh_expires}: "Continue with GitHub" through the GitHub App of
+  //               app/core/github-app.json. Its access token lasts some hours and is renewed here with the refresh
+  //               token (renew below), which is used once and replaced each time.
+  // An app account without a token is signed out (its sign-in could not be renewed): the device says so until
+  // someone signs in as the same person again. Several accounts may be on one service (two GitHub logins); a sign-in
+  // or a key adds one, or renews the one of the same service, host, login and kind, and never takes another's place.
+  // Before 2026-12-30 there was one access, in /config/github.json ({token, user} or {kind: "app", …} or
+  // {signed_out, user}): it becomes the first account the first time the list is read, and the old file goes.
+  github.accounts_file = () => py.path.join(S.places.config_dir(), "accounts.json");
+  github.token_file = () => py.path.join(S.places.config_dir(), "github.json");  // (the file of before, for the move)
+  const FIRST = "a0000000first";  // (the id of the account that was the one access: the same whoever moves it)
+  const new_id = () => "a" + [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const SIGNED_OUT = github.SIGNED_OUT = "Signed out of GitHub: sign in again.";
-  /** The token, or "". (For this file only: no route answers with it.) A sign-in's token that ends within five
-   *  minutes is renewed first. */
-  github.token = async () => {
-    let found = await kept();
-    if (found.kind === "app" && typeof found.token === "string" && found.token && typeof found.expires === "number" && found.expires - py.time() < 300) {
+  github.GONE = "The account this library was backed up through is no longer on this device: connect it again (the library's tab, Connect again…).";
+  const whose = (user) => (py.is_dict(user) && user.login ? { login: String(user.login), name: String(user.name || user.login), uid: user.id === undefined ? "" : user.id } : {});
+  const save = async (list) => fs.write(github.accounts_file(), py.json_dumps({ accounts: list }, { indent: 2 }) + "\n");
+  let moving = null;
+  const load = async () => {
+    const found = await S.places.read_json(github.accounts_file(), null, true);
+    if (py.is_dict(found) && Array.isArray(found.accounts)) return found.accounts.filter((a) => py.is_dict(a) && typeof a.id === "string" && a.id);
+    if (!moving) moving = (async () => {
+      try {
+        const old = await S.places.read_json(github.token_file(), {}, true), list = [];
+        const token = py.is_dict(old) && typeof old.token === "string" ? old.token : "";
+        if (token || (py.is_dict(old) && old.signed_out === true)) {
+          const app = old.kind === "app" || (!token && old.signed_out === true);
+          list.push({ id: FIRST, service: "github", host: "github.com", kind: app ? "app" : "key", login: "", name: "", uid: "", ...whose(old.user), added_at: Math.floor(py.time()),
+            ...(token ? { token } : {}), ...(app && token ? { expires: old.expires, refresh: old.refresh || "", refresh_expires: old.refresh_expires || 0 } : {}) });
+        }
+        if (list.length || await fs.isfile(github.token_file())) { await save(list); if (await fs.isfile(github.token_file())) await fs.remove(github.token_file()); }
+        return list;
+      } finally { moving = null; }
+    })();
+    return moving;
+  };
+  /** One change to the list at a time: work(list) changes it in place, and it is written. → what work answered */
+  let chain = Promise.resolve();
+  const change = (work) => {
+    const run = chain.then(async () => { const list = await load(), out = await work(list); await save(list); return out; });
+    chain = run.catch(() => null);
+    return run;
+  };
+  const id_of = (who) => (py.is_dict(who) ? String(who.id || "") : String(who || ""));
+  /** The accounts as they are kept (with what they act with: for this file and the routes' own use, never an answer). */
+  github.accounts = load;
+  github.account = async (who) => { const id = id_of(who); return id ? (await load()).find((a) => a.id === id) || null : null; };
+  /** What a page may know of an account: never a token. `saved`: it can act; `signed_out`: a sign-in that ended;
+   *  `ending`: a key's last four characters; `can`: what may be done with it. */
+  github.describe = (a) => {
+    if (!a) return { id: "", saved: false, ending: "", kind: "", login: "", name: "", signed_out: false };
+    const live = typeof a.token === "string" && !!a.token, service = github.service(a.service);
+    return { id: a.id, service: a.service || "github", host: a.host || service.host, label: service.label, kind: a.kind === "app" ? "app" : "key", login: String(a.login || ""), name: String(a.name || a.login || ""),
+      ending: live && a.kind !== "app" ? a.token.slice(-4) : "", saved: live, signed_out: !live,
+      can: { manage: a.kind === "app", choose: a.kind === "app", another_device: live && a.kind !== "app" } };
+  };
+  /** The account a page that names none means: the open library's (when it has one that is still here), else the first. */
+  github.current = async () => {
+    const list = await load();
+    let id = "";
+    try { if (S.deck && S.deck.HOME && S.git && await S.git.repo(S.deck.HOME)) id = await github.recorded(S.deck.HOME); } catch (e) { if (!S.is_error(e, [S.OSError, S.ValueError])) throw e; }
+    return list.find((a) => a.id === id) || list[0] || null;
+  };
+  /** An account's token, or "". (For this file only: no route answers with it, but the one that shows a key for
+   *  another device.) A sign-in's token that ends within five minutes is renewed first. */
+  github.token = async (who) => {
+    let a = await github.account(who);
+    if (a && a.kind === "app" && a.token && typeof a.expires === "number" && a.expires - py.time() < 300) {
       // (It ended: "" from now on, and the caller says so. No network: the old one is tried, and that says offline.)
-      try { await renew(found.token); } catch (e) { if (!(e instanceof Refused)) throw e; }
-      found = await kept();
+      try { await renew(a.id, a.token); } catch (e) { if (!(e instanceof Refused)) throw e; }
+      a = await github.account(a.id);
     }
-    kind_now = typeof found.token === "string" && found.token ? (found.kind === "app" ? "app" : "key") : found.signed_out ? "app" : "";
-    return typeof found.token === "string" ? found.token : "";
+    return a && typeof a.token === "string" ? a.token : "";
   };
-  /** What a page may know of the access: whether there is one, its kind ("key" with the key's last four characters,
-   *  "app" with none), whose it is (login, name) once GitHub said, `signed_out` when a sign-in ended and nothing
-   *  took its place, and what is being done. Never a token. */
-  github.describe = async () => {
-    const found = await kept(), token = typeof found.token === "string" ? found.token : "", app = found.kind === "app";
-    const user = py.is_dict(found.user) ? found.user : {};
-    return { saved: !!token, ending: token && !app ? token.slice(-4) : "", kind: token ? (app ? "app" : "key") : "", login: token || found.signed_out ? String(user.login || "") : "",
-      name: token || found.signed_out ? String(user.name || "") : "", signed_out: !token && found.signed_out === true, busy: github.progress.text };
+  /** Whose a token is, as GitHub says (GET /user) → {login, name, uid}; a Refused when it does not tell. */
+  const asked_who = async (token, kind) => {
+    const told = await call({ token, kind }, "GET", "/user");
+    if (!py.is_dict(told) || typeof told.login !== "string" || !told.login) throw new Refused("GitHub did not say whose account that is: try again in a moment.", 502);
+    return { login: told.login, name: typeof told.name === "string" && told.name.trim() ? told.name.trim() : told.login, uid: told.id === undefined ? "" : told.id };
   };
-  /** Saves a key on this device ("" removes whatever access there is). → describe() */
-  github.set_token = async (text) => {
+  const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+  /** A pasted key becomes an account (or is the one that holds this very key already). `check`: one GitHub does not
+   *  accept (401), or cannot be asked about (no network), is not kept: a Refused. Another key of the same login is
+   *  another account: a fine-grained key covers its own repositories. → {id, already} */
+  github.add_key = async (text, check = false) => {
     const token = String(text || "").trim();
-    if (!token) return github.remove_token();
-    if (!/^[\x21-\x7e]{20,400}$/.test(token)) throw new Refused("That does not look like a GitHub key (one begins with github_pat_ and has no spaces).");
-    await keep({ token });
-    return github.describe();
+    if (!/^[\x21-\x7e]{20,400}$/.test(token)) throw new Refused("That does not look like a GitHub key (one begins with github_pat_ and has no spaces).", 422);
+    let user = null;
+    try { user = await asked_who(token, "key"); } catch (e) { if (!(e instanceof Refused)) throw e; if (check && (e.status === 401 || e.status === 0)) throw e; }
+    return change((list) => {
+      let a = list.find((x) => x.kind !== "app" && x.token === token);
+      const already = !!a;
+      if (!a) { a = { id: new_id(), service: "github", host: "github.com", kind: "key", login: "", name: "", uid: "", added_at: Math.floor(py.time()) }; list.push(a); }
+      Object.assign(a, { token }, user || {});
+      return { id: a.id, already };
+    });
   };
 
-  // ---------------------------------------------------------------- Sign in with GitHub (a GitHub App)
+  // ---------------------------------------------------------------- Continue with GitHub (a GitHub App)
   /** The sign-in this tool may offer, or null: app/core/github-app.json ({app, client_id, exchange, callback}) names
    *  a GitHub App and the address that finishes its sign-in (worker/slidekit-login.js: a page cannot, GitHub wants
    *  the app's secret there), and the tool is served at the app's callback address (S.env.TOOL_ADDRESS, from sw.js):
@@ -8907,13 +8989,13 @@
     let conf = null;
     try { conf = py.json_loads(await fs.read_text(py.path.join(S.deck.ROOT, "app", "core", "github-app.json"))); } catch (e) { if (!S.is_error(e, [S.OSError, S.ValueError])) throw e; }
     if (!py.is_dict(conf) || !conf.app || !conf.client_id || !conf.exchange) return null;
-    const app = String(conf.app), client_id = String(conf.client_id);
+    const app = String(conf.app), client_id = String(conf.client_id), label = github.SERVICES.github.label;
     if (env.GITHUB_API && env.GITHUB_SIGNIN) {
       const at = github.api();
-      return { app, client_id, authorize: at + "/login/oauth/authorize", exchange: at + "/login/exchange", install: `${at}/apps/${app}/installations/new`, manage: "https://github.com/settings/installations" };
+      return { service: "github", label, app, client_id, authorize: at + "/login/oauth/authorize", exchange: at + "/login/exchange", install: `${at}/apps/${app}/installations/new`, manage: "https://github.com/settings/installations" };
     }
     if (!conf.callback || String(env.TOOL_ADDRESS || "") !== String(conf.callback)) return null;
-    return { app, client_id, authorize: "https://github.com/login/oauth/authorize", exchange: String(conf.exchange), install: `https://github.com/apps/${app}/installations/new`, manage: "https://github.com/settings/installations" };
+    return { service: "github", label, app, client_id, authorize: "https://github.com/login/oauth/authorize", exchange: String(conf.exchange), install: `https://github.com/apps/${app}/installations/new`, manage: "https://github.com/settings/installations" };
   };
   /** One question to the exchange: {code} or {refresh_token} → GitHub's answer ({access_token, expires_in,
    *  refresh_token, refresh_token_expires_in} or {error, error_description}; GitHub says an error with status 200,
@@ -8929,120 +9011,183 @@
     if (!py.is_dict(told)) throw new Refused("The sign-in service gave no answer that can be read: try again in a moment.", answer.status >= 500 ? answer.status : 502);
     return told;
   };
-  const pair = (told, user) => ({ kind: "app", token: String(told.access_token), expires: py.time() + (Number(told.expires_in) || 28800),
-    refresh: typeof told.refresh_token === "string" ? told.refresh_token : "", refresh_expires: told.refresh_token_expires_in ? py.time() + Number(told.refresh_token_expires_in) : 0, ...(user ? { user } : {}) });
-  /** GitHub came back with a code: it is exchanged for the access and kept. → describe(); a code GitHub does not
-   *  take (used, too old) is a Refused. */
+  const pair = (told) => ({ token: String(told.access_token), expires: py.time() + (Number(told.expires_in) || 28800),
+    refresh: typeof told.refresh_token === "string" ? told.refresh_token : "", refresh_expires: told.refresh_token_expires_in ? py.time() + Number(told.refresh_token_expires_in) : 0 });
+  /** GitHub came back with a code: it is exchanged for the access, GitHub says whose it is, and it is kept as that
+   *  person's account: a new one, or the sign-in of the same person renewed (`already`: it was signed in here).
+   *  → {id, already}; a code GitHub does not take (used, too old) is a Refused. */
   github.signin_app = async (code) => {
     const told = await exchange({ code: String(code || "") });
     if (typeof told.access_token !== "string" || !told.access_token) throw new Refused("GitHub did not finish the sign-in (the answer was used already, or it took too long): sign in again.", 401);
-    await keep(pair(told));
-    kind_now = "app";
-    return github.describe();
+    const fresh = pair(told), user = await asked_who(fresh.token, "app");
+    return change((list) => {
+      let a = list.find((x) => x.kind === "app" && (x.service || "github") === "github" && same(x.login, user.login));
+      const already = !!a && !!a.token;
+      if (!a) { a = { id: new_id(), service: "github", host: "github.com", kind: "app", added_at: Math.floor(py.time()) }; list.push(a); }
+      Object.assign(a, fresh, user);
+      return { id: a.id, already };
+    });
   };
-  /** The sign-in's access token renewed with its refresh token. One at a time, whoever asks (a refresh token works
-   *  once: two questions with the same one would end the sign-in). `stale`: the token the caller found too old or
-   *  refused; when another is kept by now, that one is the answer and nothing is asked. A refresh GitHub does not
-   *  take ends the sign-in on this device: said, never tried again by itself. */
-  let renewing = null;
-  const renew = (stale) => {
-    if (!renewing) renewing = (async () => {
+  /** A sign-in's access token renewed with its refresh token. One at a time for an account, whoever asks (a refresh
+   *  token works once: two questions with the same one would end the sign-in). `stale`: the token the caller found
+   *  too old or refused; when another is kept by now, that one is the answer and nothing is asked. A refresh GitHub
+   *  does not take ends that account's sign-in on this device: said, never tried again by itself. */
+  const renewing = new Map();
+  const renew = (who, stale) => {
+    const id = id_of(who);
+    if (!renewing.has(id)) renewing.set(id, (async () => {
       try {
-        const found = await kept();
-        if (found.kind !== "app" || !found.token) return;
+        const found = await github.account(id);
+        if (!found || found.kind !== "app" || !found.token) return;
         if (stale && found.token !== stale) return;  // (renewed meanwhile)
-        const out = async () => { await keep({ signed_out: true, ...(py.is_dict(found.user) ? { user: found.user } : {}) }); kind_now = "app"; throw new Refused(SIGNED_OUT, 401); };
+        const put = (fresh) => change((list) => { const a = list.find((x) => x.id === id); if (!a) return; for (const k of ["token", "expires", "refresh", "refresh_expires"]) delete a[k]; Object.assign(a, fresh || {}); });
+        const out = async () => { await put(null); throw new Refused(SIGNED_OUT, 401); };
         if (!found.refresh) return out();
         const told = await exchange({ refresh_token: found.refresh });
         if (typeof told.access_token !== "string" || !told.access_token) return out();
-        await keep(pair(told, py.is_dict(found.user) ? found.user : null));
-      } finally { renewing = null; }
-    })();
-    return renewing;
+        await put(pair(told));
+      } finally { renewing.delete(id); }
+    })());
+    return renewing.get(id);
   };
   github.renew = renew;
-  /** Whose token it is, as GitHub says (GET /user): {login, id, name}, kept beside the token and asked once per token;
-   *  null without a token, or when GitHub does not tell (offline, a token that may not ask). For the name in the
-   *  libraries' histories (identify below): Shared Libraries, 2026-12-26. */
-  github.whoami = async () => {
-    const found = await S.places.read_json(github.token_file(), {}, true);
-    if (typeof found.token !== "string" || !found.token) return null;
-    if (py.is_dict(found.user) && found.user.login) return found.user;
-    let told;
-    try { told = await call(null, "GET", "/user"); } catch (e) { if (!(e instanceof Refused)) throw e; return null; }
-    if (!py.is_dict(told) || typeof told.login !== "string" || !told.login) return null;
-    const user = { login: told.login, id: told.id, name: typeof told.name === "string" && told.name.trim() ? told.name.trim() : told.login };
-    const now = await kept();
-    if (now.token === found.token || (now.kind === "app" && found.kind === "app" && now.token)) await keep({ ...now, user });  // (a sign-in renewed meanwhile is the same account)
-    return user;
+  /** Whose an account is: {login, id, name}, kept with it and asked of GitHub once; null without a token, or when
+   *  GitHub does not tell (offline, a key that may not ask). For the name in the libraries' histories (identify). */
+  github.whoami = async (who) => {
+    const found = await github.account(who);
+    if (!found) return null;
+    if (found.login) return { login: found.login, id: found.uid, name: found.name || found.login };
+    if (!found.token) return null;
+    let user;
+    try { user = await asked_who(await github.token(found.id), found.kind); } catch (e) { if (!(e instanceof Refused)) throw e; return null; }
+    await change((list) => { const a = list.find((x) => x.id === found.id); if (a) Object.assign(a, user); });
+    return { login: user.login, id: user.uid, name: user.name };
   };
-  /** A library's history is written in the account's name: user.name its name (or login) and user.email its
-   *  no-reply address at GitHub, unless the repository names someone already (the person set it, or it was set
-   *  here before for the same account). → true when it was set. */
-  github.identify = async (folder) => {
-    const user = await github.whoami();
-    if (!user || !S.git || !(await S.git.repo(folder))) return false;
+  /** A library's history is written in its account's name (the account it syncs through, else the first on this
+   *  device): user.name its name (or login) and user.email its no-reply address at GitHub, unless the repository
+   *  names someone already (the person set it, or it was set here before for the same account). → true when set. */
+  github.identify = async (folder, who = null) => {
+    if (!S.git || !(await S.git.repo(folder))) return false;
+    const list = await load(), kept = who ? "" : await github.recorded(folder);
+    const account = who ? await github.account(who) : list.find((a) => a.id === kept) || list.find((a) => a.token) || null;
+    const user = account ? await github.whoami(account.id) : null;
+    if (!user) return false;
     const email = `${user.id}+${user.login}@users.noreply.github.com`;
     const now = await S.git.exec(folder, "config", "user.name"), mail = await S.git.exec(folder, "config", "user.email");
     const named = now.status === 0 ? now.stdout.trim() : "", mailed = mail.status === 0 ? mail.stdout.trim() : "";
-    if (named && mailed !== email) return false;  // (someone's own name: left)
+    if (named && mailed !== email && !(who && /@users\.noreply\.github\.com$/.test(mailed))) return false;  // (someone's own name: left; another account's of this device gives way to the one named)
     if (named === user.name && mailed === email) return false;
     await S.git.exec(folder, "config", "user.name", user.name);
     await S.git.exec(folder, "config", "user.email", email);
     return true;
   };
-  /** Whether this device's token may push to a repository: GitHub's own word (permissions.push of GET /repos/o/r);
+
+  // ---------------------------------------------------------------- which account a library syncs through
+  // Kept where the library's other copy is recorded on this device: its repository's own config, beside the remote's
+  // address ([remote "origin"] slidekit-account = <id>). That file is never committed or sent, and it goes with the
+  // library when it is taken off the device.
+  const KEY_OF = github.account_key = (remote = "origin") => `remote.${remote || "origin"}.slidekit-account`;
+  /** The id recorded for a library ("" for none). */
+  github.recorded = async (folder, remote = "origin") => {
+    const got = await S.git.exec(folder, "config", KEY_OF(remote));
+    return got.status === 0 ? got.stdout.trim() : "";
+  };
+  github.record = async (folder, who, remote = "origin") => { await S.git.exec(folder, "config", KEY_OF(remote), id_of(who)); };
+  /** The account to act as for a repository. `recorded`: the id the library names ("" for a library from before
+   *  accounts, or an address not yet a library's). With one recorded, that account, or a Refused when it is no
+   *  longer on this device (never another in its place). With none: the only account of the service; else the one
+   *  account that reaches the repository (GitHub is asked), or the one among them that may write to it; else a
+   *  Refused that asks which (`which`: true). → {id, remember: the library should record it} */
+  github.acting = async (url, recorded = "") => {
+    const list = (await load()).filter((a) => (a.service || "github") === "github");
+    if (recorded) {
+      if (list.some((a) => a.id === recorded)) return { id: recorded, remember: false };
+      const gone = new Refused(github.GONE, 401); gone.gone = true; throw gone;
+    }
+    if (!list.length) throw new Refused(github.NO_TOKEN, 401);
+    if (list.length === 1) return { id: list[0].id, remember: true };
+    const at = need(url), reach = [];
+    for (const a of list) {
+      if (!a.token) continue;
+      try {
+        const info = await call({ ...at, as: a.id }, "GET", "", { allow: [401, 403, 404] });
+        if (!info.refused) reach.push({ id: a.id, push: !!(py.is_dict(info.permissions) && info.permissions.push === true) });
+      } catch (e) { if (!(e instanceof Refused)) throw e; }
+    }
+    const writers = reach.filter((r) => r.push), one = reach.length === 1 ? reach[0] : writers.length === 1 ? writers[0] : null;
+    if (one) return { id: one.id, remember: true };
+    if (!reach.length) throw new Refused(`None of the accounts on this device reaches ${named(at)} on GitHub: the address is wrong, or the account that may use it is not connected here.`, 404);
+    const which = new Refused(`More than one account on this device reaches ${named(at)}: say which one this library is backed up through (the library's tab, Use another account…).`, 409);
+    which.which = true;
+    throw which;
+  };
+  /** The account a library on this device syncs through (recorded, or found and then recorded). → its id */
+  github.for_library = async (folder, url = "", remote = "origin") => {
+    if (!url) { const got = await S.git.exec(folder, "remote", "get-url", remote); url = got.status === 0 ? got.stdout.trim() : ""; }
+    const found = await github.acting(url, await github.recorded(folder, remote));
+    if (found.remember) await github.record(folder, found.id, remote);
+    return found.id;
+  };
+  /** Whether an account may push to a repository: GitHub's own word (permissions.push of GET /repos/o/r);
    *  a repository that does not say (one read without rights) may not. */
-  github.may_push = async (url) => {
-    const info = await call(need(url), "GET", "");
+  github.may_push = async (url, who) => {
+    const info = await call(need(url, who), "GET", "");
     return !!(py.is_dict(info.permissions) && info.permissions.push === true);
   };
-  /** (Back up to GitHub, 2026-12-27) The repositories this device's key reaches, as GitHub lists them for it
-   *  (GET /user/repos: for a fine-grained key, the ones it was given), newest first: {repos: [{name: "owner/name",
-   *  short, private, empty, push, created}], more}. `push`: the key may write to it (GitHub's permissions.push; one
-   *  that does not say counts as yes: the first sync asks). `empty` is a hint only (GitHub's "size" of 0). When GitHub refuses the list (a key that may
-   *  not ask): {repos: null, refused: status}, for the page to ask for an address instead. A wrong key, no
-   *  network and a rate limit are a Refused, as everywhere. */
-  github.repos = async () => {
-    await github.token();
+  /** (Back up to GitHub, 2026-12-27) The repositories an account reaches, as GitHub lists them for it
+   *  (a key: GET /user/repos, for a fine-grained key the ones it was given; a sign-in: the ones the person let the
+   *  app use), newest first: {repos: [{name: "owner/name", short, private, empty, push, created}], more}. `push`:
+   *  it may write there (GitHub's permissions.push; one that does not say counts as yes: the first sync asks).
+   *  `empty` is a hint only (GitHub's "size" of 0). When GitHub refuses the list (a key that may not ask):
+   *  {repos: null, refused: status}, for the page to ask for an address instead. A wrong key, no network and a rate
+   *  limit are a Refused, as everywhere. */
+  github.repos = async (who) => {
+    const as = id_of(who), account = await github.account(as);
     let told;
-    if (kind_now === "app") {
+    if (account && account.kind === "app") {
       // (A sign-in: the repositories the person let the app use, installation by installation.)
-      const places = await call(null, "GET", "/user/installations?per_page=100", { allow: [403, 404] });
+      const places = await call({ as }, "GET", "/user/installations?per_page=100", { allow: [403, 404] });
       told = places.refused ? places : [];
       for (const one of (py.is_dict(places) && Array.isArray(places.installations) ? places.installations : [])) {
-        const got = await call(null, "GET", `/user/installations/${encodeURIComponent(one.id)}/repositories?per_page=100`, { allow: [403, 404] });
+        const got = await call({ as }, "GET", `/user/installations/${encodeURIComponent(one.id)}/repositories?per_page=100`, { allow: [403, 404] });
         if (py.is_dict(got) && Array.isArray(got.repositories)) told.push(...got.repositories);
       }
       if (Array.isArray(told)) told.sort((a, b) => (String(b.created_at || "") < String(a.created_at || "") ? -1 : 1));
-    } else told = await call(null, "GET", "/user/repos?per_page=100&sort=created&direction=desc", { allow: [403, 404] });
+    } else told = await call({ as }, "GET", "/user/repos?per_page=100&sort=created&direction=desc", { allow: [403, 404] });
     if (!Array.isArray(told)) return { repos: null, refused: (told && told.refused) || 0 };  // (no "error": a page takes that for a failed request)
     const repos = told.filter((r) => py.is_dict(r) && typeof r.full_name === "string" && github.parse(r.full_name))
       .map((r) => ({ name: r.full_name, short: String(r.name || r.full_name.split("/")[1]), private: r.private === true, empty: r.size === 0,
         push: !py.is_dict(r.permissions) || r.permissions.push === true, created: typeof r.created_at === "string" ? r.created_at : "" }));
     return { repos, more: told.length >= 100 };
   };
-  /** One repository, before a library is first sent to it: {name, private, push (the key may write to it), empty
+  /** One repository, before a library is first sent to it: {name, private, push (the account may write to it), empty
    *  (it has no commit at all: GitHub answers 409 for its commits)}. */
-  github.look = async (url) => {
-    const at = need(url), info = await call(at, "GET", "");
+  github.look = async (url, who) => {
+    const at = need(url, who), info = await call(at, "GET", "");
     const first = await call(at, "GET", "/commits?per_page=1", { allow: [409] });
     return { name: typeof info.full_name === "string" && github.parse(info.full_name) ? info.full_name : named(at), private: info.private === true,
       push: !!(py.is_dict(info.permissions) && info.permissions.push === true), empty: !Array.isArray(first) || !first.length };
   };
-  /** The key removed, or the sign-in ended, on this device (nothing changes on GitHub). */
-  github.remove_token = async () => {
-    if (await fs.isfile(github.token_file())) await fs.remove(github.token_file());
-    kind_now = "";
-    return github.describe();
+  /** Whether a repository holds a library (slides/ and presentations/ at its top, or a library.json): one question. */
+  github.holds_library = async (url, who) => {
+    const top = await call(need(url, who), "GET", "/contents/", { allow: [403, 404, 409] });
+    const folders = Array.isArray(top) ? top.filter((e) => py.is_dict(e) && e.type === "dir").map((e) => e.name) : [];
+    // (a library that holds nothing yet has neither folder in git, which keeps no empty folder: its library.json says it)
+    return (folders.includes("slides") && folders.includes("presentations")) || (Array.isArray(top) && top.some((e) => py.is_dict(e) && e.type === "file" && e.name === "library.json"));
+  };
+  /** An account taken off this device (nothing changes on GitHub). Libraries that synced through it keep their
+   *  address and say that the account must be connected again. → whether it was there */
+  github.remove = async (who) => {
+    const id = id_of(who);
+    return change((list) => { const at = list.findIndex((a) => a.id === id); if (at < 0) return false; list.splice(at, 1); return true; });
   };
 
   // ---------------------------------------------------------------- one request
   const clock = (seconds) => { const d = new Date(seconds * 1000); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   /** A status GitHub answered, as a sentence a person can act on. */
-  const words = (at, method, status, said) => {
-    const name = at ? named(at) : "that";
-    const app = kind_now === "app", it = app ? "the tool" : "this key", It = app ? "The tool" : "The key";
+  const words = (at, method, status, said, kind) => {
+    const name = at && at.owner ? named(at) : "that";
+    const app = kind === "app", it = app ? "the tool" : "this key", It = app ? "The tool" : "The key";
     if (status === 401) return app ? SIGNED_OUT : "GitHub did not accept the key: it is wrong, or it has expired. Make a new one on GitHub and paste it in its place.";
     if (status === 403 || status === 404) {
       return method === "GET"
@@ -9054,14 +9199,19 @@
     if (status >= 500) return "GitHub has a problem of its own just now: try again in a moment.";
     return `GitHub answered with an error${said ? ` (${said})` : ""}.`;
   };
-  /** One request to the API. `at`: {owner, repo} (the path is then under /repos/owner/repo) or null. options:
+  /** One request to the API, as an account. `at`: {owner, repo, as} (the path is then under /repos/owner/repo) or
+   *  {as} alone; `as` is the account's id (need() makes it). {token, kind} in place of `as`: a token that is no
+   *  account yet (a key just pasted, a sign-in just made). options:
    *  body (sent as JSON), raw (the answer's bytes instead of its JSON), allow ([statuses] answered as
    *  {refused: status, message} instead of thrown). A rate limit of a few seconds is waited out; a longer one, a
    *  refusal and no network are a Refused in plain words. */
   const call = async (at, method, path, options = {}) => {
-    let token = await github.token(), renewed = false;
-    if (!token) throw new Refused(kind_now === "app" ? SIGNED_OUT : github.NO_TOKEN, 401);
-    const url = github.api() + (at ? `/repos/${encodeURIComponent(at.owner)}/${encodeURIComponent(at.repo)}` : "") + path;
+    const loose = !!(at && at.token), account = loose ? null : await github.account(at && at.as);
+    const kind = loose ? at.kind : account ? account.kind : "";
+    if (!loose && !account) throw new Refused(at && at.as ? github.GONE : github.NO_TOKEN, 401);
+    let token = loose ? at.token : await github.token(account.id), renewed = false;
+    if (!token) throw new Refused(kind === "app" ? SIGNED_OUT : github.NO_TOKEN, 401);
+    const url = github.api() + (at && at.owner ? `/repos/${encodeURIComponent(at.owner)}/${encodeURIComponent(at.repo)}` : "") + path;
     for (let attempt = 0; ; attempt++) {
       let answer;
       try {
@@ -9086,10 +9236,10 @@
         throw new Refused(`GitHub asks to wait: too many requests were made from this device. Try again ${seconds <= 90 ? "in a minute" : "after " + clock(py.time() + seconds)}; what was done so far is kept.`, status);
       }
       // (A sign-in's token GitHub no longer takes: renewed once, and the request made once more.)
-      if (status === 401 && kind_now === "app" && !renewed) { renewed = true; await renew(token); token = await github.token(); if (!token) throw new Refused(SIGNED_OUT, 401); continue; }
+      if (status === 401 && kind === "app" && !loose && !renewed) { renewed = true; await renew(account.id, token); token = await github.token(account.id); if (!token) throw new Refused(SIGNED_OUT, 401); continue; }
       if ((options.allow || []).includes(status)) return { refused: status, message: said };
       if (status >= 500 && attempt < 2) { await py.sleep(1 + attempt); continue; }
-      throw new Refused(words(at, method, status, said), status);
+      throw new Refused(words(at, method, status, said, kind), status);
     }
   };
   github.call = call;
@@ -9154,8 +9304,8 @@
 
   // ---------------------------------------------------------------- fetch
   /** Where the branches of a repository stand: [{name, sha}] ([] for an empty repository). For `git ls-remote --heads`. */
-  github.heads = async (url) => {
-    const at = need(url);
+  github.heads = async (url, who) => {
+    const at = need(url, who);
     let found = await call(at, "GET", "/git/matching-refs/heads", { allow: [404, 409] });
     if (found.refused === 404) { await call(at, "GET", ""); found = []; }  // (the repository is there: it has no branch yet)
     return found.refused ? [] : found.map((ref) => ({ name: ref.ref.replace(/^refs\/heads\//, ""), sha: ref.object.sha }));
@@ -9269,8 +9419,8 @@
 
   /** `git fetch`, for one branch: {sha: where it stands on GitHub (null: it has no such branch, or nothing at all)}.
    *  Everything that commit stands on is in the object store when this returns. */
-  github.fetch = async (repo, url, branch) => {
-    const at = need(url);
+  github.fetch = async (repo, url, branch, who) => {
+    const at = need(url, who);
     try {
       const ref = await call(at, "GET", ref_path(branch), { allow: [404, 409] });
       if (ref.refused) {
@@ -9303,8 +9453,8 @@
    *  {rejected: "fetch first" | "non-fast-forward"} when it has commits this repository lacks or does not stand on.
    *  What GitHub lacks is made there in the order of what stands on what (files, trees, commits), each id it
    *  answers is compared with the one here, and only then is the branch moved, never by force. */
-  github.push = async (repo, url, branch, tip) => {
-    const at = need(url), git = S.git;
+  github.push = async (repo, url, branch, tip, who) => {
+    const at = need(url, who), git = S.git;
     repo = await git.repo(repo);
     try {
       const ref = await call(at, "GET", ref_path(branch), { allow: [404, 409] });
@@ -9366,7 +9516,7 @@
     const made = await call(at, "PUT", `/contents/${github.SEED}`, { allow: [403, 404, 409, 422],
       body: { message: "Start the repository for " + S.PRODUCT + "\n\nThis commit is replaced by the library's own history at once.", content: btoa(S.PRODUCT + ": the first sync is under way.\n"), branch } });
     if (made.refused || !made.commit || !made.commit.sha) {
-      throw new Refused(`The repository ${named(at)} on GitHub is empty, and it could not be started from here${made.refused === 403 || made.refused === 404 ? (kind_now === "app" ? " (GitHub does not let the tool write to it)" : " (the key may not write to it: it needs Contents: Read and write)") : ""}. `
+      throw new Refused(`The repository ${named(at)} on GitHub is empty, and it could not be started from here${made.refused === 403 || made.refused === 404 ? (((await github.account(at.as)) || {}).kind === "app" ? " (GitHub does not let the tool write to it)" : " (the key may not write to it: it needs Contents: Read and write)") : ""}. `
         + "On GitHub, open the repository, choose “creating a new file” (or “Add a README”) and commit it. Then press Start syncing again: this library's history is joined with it.", made.refused || 0);
     }
     return made.commit.sha;
@@ -9449,9 +9599,9 @@
   };
 
   // ---------------------------------------------------------------- a library from a repository
-  /** `git clone`: a new folder with the repository's default branch checked out, following it. → {folder, branch, sha} */
-  github.clone = async (url, folder) => {
-    const at = need(url), git = S.git;
+  /** `git clone`, as an account: a new folder with the repository's default branch checked out, following it. → {folder, branch, sha} */
+  github.clone = async (url, folder, who) => {
+    const at = need(url, who), git = S.git;
     const info = await call(at, "GET", "");
     const branch = String(info.default_branch || "main");
     if (await fs.exists(folder)) throw new Refused(`There is a folder ${folder} already.`);
@@ -9463,6 +9613,7 @@
     try {
       await run("init", "--quiet", `--initial-branch=${branch}`);
       await run("remote", "add", "origin", github.address(url));
+      await run("config", KEY_OF("origin"), at.as);  // (the account it is got as, and syncs through from now on)
       await run("fetch", "origin");
       const sha = await git.resolve_ref(folder, `refs/remotes/origin/${branch}`);
       if (!sha) throw new Refused(`${named(at)} is empty on GitHub: there is nothing to make a library from.`);
@@ -11268,6 +11419,9 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     // (here: what the switcher shows too: whether it is one's own, where it came from, its tag, whether it was the
     // one open before. One's own come first.)
     const previous = (await shared()).previous;
+    // (here: `account`, `as`: the account a backed-up library syncs through, by id and login, "" when none is
+    // recorded; `gone`: it names one that is no longer on this device. 2026-12-30)
+    const accounts = S.github && S.github.accounts ? await S.github.accounts() : [];
     for (const p of paths) {
       const found = await libraries.info(p);
       // (here: `ahead`, how many versions the library has that its copy on GitHub lacks, as its own git knows it without
@@ -11281,9 +11435,11 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
         const count = same ? null : await S.git.exec(p, "rev-list", "--count", "@{u}..HEAD").catch(() => null);
         if (count && count.status === 0 && /^\d+$/.test(count.stdout.trim())) ahead = parseInt(count.stdout.trim(), 10);
       }
+      const through = from && S.git && await S.git.repo(p) ? await S.github.recorded(p) : "", account = accounts.find((x) => x.id === through) || null;
       out.push({ path: p, name: py.path.basename(p.replace(/\/+$/, "")) || p, open: py.path.normpath(p) === py.path.normpath(S.deck.HOME),
         builtin: false, there: await libraries.is_library(p),
         own: !Object.keys(found).length || found.mine === true, previous: p === previous, from, ahead,
+        account: account ? account.id : "", as: account ? String(account.login || "") : "", gone: !!through && !account,
         readonly: found.readonly === true, trusted: !Object.keys(found).length || found.trusted === true, asked: !Object.keys(found).length || found.asked === true,
         tag: libraries.tag(found) });
     }
@@ -15168,14 +15324,51 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
   // The editor's save status: is there an upstream, how many versions wait, the last push, what is wrong (local git only).
   routes.get_sync_brief = async (_a) => { S.sync.kick(); return S.sync.brief(); };
 
-  // (here only) The GitHub token of this device (app/server/github.js): whether one is saved and its last four
-  // characters, never the token; and what a fetch or push under way is doing, for the panel to show while it waits.
+  // (here only) The accounts connected on this device (app/server/github.js; 2026-12-30): GitHub by a sign-in or a
+  // pasted key, several at once. No answer holds a token. What a page may know of one is github.describe():
+  // {id, service, host, label, kind ("app" | "key"), login, name, ending (a key's last four), saved, signed_out, can}.
+  const signin_of = (app) => (app ? { service: app.service, label: app.label, app: app.app, client_id: app.client_id, authorize: app.authorize, install: app.install, manage: app.manage } : null);
+  // GET /api/accounts → {accounts: [describe()…], signin: where "Continue with GitHub" goes (when this copy of the
+  // tool may offer it: github.app), services: the services an account can be on}.
+  routes.get_accounts = async (_a) => {
+    const app = await S.github.app();
+    return { accounts: (await S.github.accounts()).map(S.github.describe), ...(app ? { signin: signin_of(app) } : {}),
+      services: Object.entries(S.github.SERVICES).map(([service, s]) => ({ service, label: s.label, host: s.host })) };
+  };
+  // POST /api/accounts/remove {id}: the account leaves this device (nothing changes on GitHub); libraries that synced
+  // through it keep their address and say they need connecting again. /use {account, path}: the library (the open
+  // one without a path) syncs through that account from now on.
+  routes.post_accounts = async (h, { path }) => {
+    let told = null;
+    try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
+    if (!py.is_dict(told)) return h.send_json({ error: "bad request" }, 400);
+    if (path === "/api/accounts/remove") {
+      const gone = await S.github.remove(String(told.id || ""));
+      S.sync.wake();
+      return h.send_json({ removed: gone, accounts: (await S.github.accounts()).map(S.github.describe) });
+    }
+    if (path === "/api/accounts/use") {
+      const account = await S.github.account(String(told.account || "")), folder = typeof told.path === "string" && told.path ? S.libraries.folder_named(told.path) : S.deck.HOME;
+      if (!account) return h.send_json({ error: "That account is not on this device any more." }, 400);
+      if (!(await S.git.repo(folder)) || !(await S.libraries.repository(folder).catch(() => ""))) return h.send_json({ error: "That library is not backed up yet." }, 400);
+      await S.github.record(folder, account.id);
+      await S.github.identify(folder, account.id).catch(() => false);
+      if (py.path.normpath(folder) === py.path.normpath(S.deck.HOME)) { S.sync.STATE.error = ""; S.sync.wake(); }
+      return h.send_json({ account: S.github.describe(account) });
+    }
+    return h.send_json({ error: "no such action" }, 404);
+  };
+
+  // GET /api/github/token: one account as the pages from before accounts read it (the open library's, else the first;
+  // ?account=<id> names one): describe() and `busy`, what a fetch or push under way is doing, for a page to show
+  // while it waits; `accounts`: how many there are; `signin` as GET /api/accounts. Never a token.
   // With ?repo=owner/repository (a link from another device, core/other-device.js): also `library`, the folder of the
   // library known here that syncs with that repository, or "".
   routes.get_github_token = async (asked) => {
-    // (`signin`: where "Sign in with GitHub" goes, when this copy of the tool may offer it: github.app.)
-    const app = await S.github.app();
-    const said = { ...(await S.github.describe()), ...(app ? { signin: { app: app.app, client_id: app.client_id, authorize: app.authorize, install: app.install, manage: app.manage } } : {}) };
+    const app = await S.github.app(), list = await S.github.accounts();
+    const one = asked && asked.account ? await S.github.account(asked.account) : await S.github.current();
+    const d = S.github.describe(one);
+    const said = { ...d, signed_out: !!one && d.signed_out, busy: S.github.progress.text, accounts: list.length, ...(app ? { signin: signin_of(app) } : {}) };
     const want = asked && asked.repo ? S.github.address(asked.repo) : null;
     if (!want) return said;
     let library = "";
@@ -15187,40 +15380,56 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     return { ...said, library };
   };
 
-  // (here only; Back up to GitHub, 2026-12-27) What the saved key reaches: whose it is and the repositories it may
-  // write to (github.repos), for the page to offer by name. {saved: false} without a key; {error, refused} when
-  // GitHub says no (401: a wrong key) or cannot be reached (0); {repos: null, refused, error} when only the list is
-  // refused. With ?repo=owner/repository: that one repository instead ({repo: {name, private, push, empty}}).
+  // (here only; Back up to GitHub, 2026-12-27; by account 2026-12-30) What the accounts reach.
+  //   no parameter:          {accounts: [{account: describe(), repos, more, …}…]}: one group per account, in their order;
+  //   ?account=<id>:         one such group alone: {account, repos: [{name, short, private, empty, push, created}], more};
+  //   ?repo=owner/name:      that one repository, as ?account (else the account found for it): {account, repo: {name,
+  //                          private, push, empty}}; with &library=1 only {library: whether it holds a library}.
+  // In a group, when GitHub says no (401: a wrong key, a sign-in that ended) or cannot be reached (0):
+  // {repos: null, problem, refused, fatal, signed_out}; {repos: null, refused} when only the list is refused.
   // Never an answer of 400 or more: each of these is something the page says in words.
   routes.get_github_repos = async (asked) => {
-    const said = await S.github.describe(), who = { saved: true, ending: said.ending, kind: said.kind };
-    if (!said.saved) return { saved: false, repos: null, signed_out: said.signed_out };
-    try {
-      if (asked && asked.repo) return { ...who, repo: await S.github.look(asked.repo) };
-      const listed = await S.github.repos(), user = await S.github.whoami().catch(() => null);
-      return { ...who, user: user ? user.name : "", login: user ? user.login : "", ...listed };
-    } catch (e) {
-      if (!(e instanceof S.github.Refused)) throw e;
-      // (a sign-in that ended while this was asked: said as signed out, which is what the device now is)
-      return { ...who, repos: null, problem: e.message, refused: e.status || 0, fatal: true, signed_out: (await S.github.describe()).signed_out };
+    const G = S.github, fresh = async (a) => G.describe((await G.account(a.id)) || a);
+    const failed = async (a, e) => { const d = a ? await fresh(a) : G.describe(null); return { account: d, repos: null, problem: e.message, refused: e.status || 0, fatal: true, signed_out: !!a && d.signed_out }; };
+    const group = async (a) => {
+      try {
+        const listed = await G.repos(a.id);
+        await G.whoami(a.id).catch(() => null);
+        return { account: await fresh(a), ...listed };
+      } catch (e) { if (!(e instanceof G.Refused)) throw e; return failed(a, e); }
+    };
+    const named = asked && asked.account ? await G.account(asked.account) : null;
+    if (asked && asked.account && !named) return failed(null, new G.Refused("That account is not on this device any more.", 401));
+    if (asked && asked.repo) {
+      let a = named;
+      try {
+        if (!a) a = await G.account((await G.acting(asked.repo, "")).id);
+        if (asked.library) return { library: await G.holds_library(asked.repo, a.id) };
+        return { account: await fresh(a), repo: await G.look(asked.repo, a.id) };
+      } catch (e) { if (!(e instanceof G.Refused)) throw e; return failed(a, e); }
     }
+    if (named) return group(named);
+    return { accounts: await Promise.all((await G.accounts()).map(group)) };
   };
 
   routes.post_github_token_reveal = async (h, _c) => {
-    // The token itself ({"reveal": true} → {"token": "…"}), for "Use on another device" (core/other-device.js) to
-    // show as a code, a link and text: the one answer that holds it, only to a request that asks in these words,
-    // never to a GET, and written nowhere.
+    // A key itself ({"reveal": true, "account": id} → {"token": "…"}; without an account: the open library's when it
+    // is a key, else the first key), for "Use on another device" (core/other-device.js) to show as a code, a link and
+    // text: the one answer that holds it, only to a request that asks in these words, never to a GET, and written nowhere.
     let told = null;
     try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
     if (!py.is_dict(told) || told.reveal !== true) return h.send_json({ error: "bad request" }, 400);
-    if ((await S.github.describe()).kind === "app") return h.send_json({ error: "A sign-in cannot be taken to another device: sign in with GitHub there." }, 404);
-    const token = await S.github.token();
-    return token ? h.send_json({ token }) : h.send_json({ error: "No GitHub key is saved on this device." }, 404);
+    const list = await S.github.accounts(), now = await S.github.current();
+    const one = told.account ? list.find((a) => a.id === told.account) : (now && now.kind !== "app" && now.token ? now : list.find((a) => a.kind !== "app" && a.token)) || now;
+    if (one && one.kind === "app") return h.send_json({ error: "A sign-in cannot be taken to another device: sign in with GitHub there." }, 404);
+    return one && one.token ? h.send_json({ token: one.token }) : h.send_json({ error: "No GitHub key is saved on this device." }, 404);
   };
 
   routes.post_github_token = async (h, _c) => {
-    // Saves the token on this device ({"token": "…"}), or removes it ({"token": ""}). Answered before the gates of
-    // a write: the token is no part of a library, and is wanted before there is one to open.
+    // A pasted key becomes an account of this device ({"token": "…"} → describe(), `id`, `already`: this very key
+    // was here), or an account is taken off it ({"token": ""}: the one named by "account", else the open library's,
+    // else the first). Answered before the gates of a write: an account is no part of a library, and is wanted
+    // before there is one to open.
     let told;
     try {
       told = py.json_loads(await h.read_body(4096));
@@ -15229,49 +15438,45 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
       if (!(e instanceof S.ValueError)) throw e;
       return h.send_json({ error: "bad request" }, 400);
     }
-    // ({"keep": true}: a token that differs from the one saved is not put in its place; the answer then says
-    // "other": true, for the page to ask first. A link from another device, core/other-device.js.)
-    const now_saved = await S.github.token(), before = await S.places.read_json(S.github.token_file(), {}, true);
-    const now = told.keep === true ? now_saved : "";
-    if (now && told.token.trim() && now !== told.token.trim()) return h.send_json({ ...(await S.github.describe()), other: true });
-    try {
-      const said = await S.github.set_token(told.token);
-      // ({"check": true}, Back up to GitHub: GitHub is asked at once whether it takes the key. One it does not accept
-      // (401) is not kept: the key that was saved before stays, and the answer says so in words.)
-      if (told.check === true && said.saved) {
-        try { await S.github.call(null, "GET", "/user"); }
-        catch (e) {
-          if (!(e instanceof S.github.Refused)) throw e;
-          if (e.status === 401) { if (before.token || before.signed_out) await S.fs.write(S.github.token_file(), py.json_dumps(before, { indent: 2 }) + "\n"); else await S.github.remove_token(); }
-          if (e.status === 401 || e.status === 0) return h.send_json({ ...(await S.github.describe()), saved: false, problem: e.message, refused: e.status });
-        }
-      }
-      // (Whose token it is, asked of GitHub once: the libraries' histories are written in that name from now on,
-      // unless one names someone already: github.identify.)
-      if (said.saved) {
-        const user = await S.github.whoami().catch(() => null);
-        if (user) { said.user = user.name; for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false); }
-      }
-      return h.send_json({ ...said, ...(now ? { same: true } : {}) });
+    const legacy = async (a) => { const d = S.github.describe(a); return { ...d, signed_out: !!a && d.signed_out, busy: S.github.progress.text }; };
+    if (!told.token.trim()) {
+      const one = told.account ? await S.github.account(String(told.account)) : await S.github.current();
+      if (one) await S.github.remove(one.id);
+      return h.send_json(await legacy(await S.github.current()));
     }
-    catch (e) { if (!(e instanceof S.github.Refused)) throw e; return h.send_json({ error: e.message }, 400); }
+    try {
+      // ({"check": true}, Back up to GitHub: a key GitHub does not accept (401), or cannot be asked about, is not
+      // kept, and the answer says so in words: {saved: false, problem, refused}.)
+      const made = await S.github.add_key(told.token, told.check === true), account = await S.github.account(made.id);
+      // ({"use": true}, the History panel's key field: the open library syncs through this key from now on.)
+      if (told.use === true && await S.git.repo(S.deck.HOME) && await S.libraries.repository(S.deck.HOME).catch(() => "")) { await S.github.record(S.deck.HOME, made.id); S.sync.STATE.error = ""; }
+      // (The libraries' histories are written in their account's name from now on, unless one names someone
+      // already: github.identify.)
+      for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false);
+      return h.send_json({ ...(await legacy(account)), already: made.already, user: account.name || "" });
+    } catch (e) {
+      if (!(e instanceof S.github.Refused)) throw e;
+      if (told.check === true && (e.status === 401 || e.status === 0)) return h.send_json({ ...(await legacy(await S.github.current())), id: "", saved: false, problem: e.message, refused: e.status });
+      return h.send_json({ error: e.message }, 400);
+    }
   };
 
   // (here only; Sign in with GitHub, 2026-12-27) GitHub came back to the page with a code ({"code": "…"}): the
-  // backend exchanges it (github.signin_app), keeps the access on this device and asks whose it is. The answer is
-  // describe() and `user`; a code GitHub does not take, or no network: {problem, refused}, never 400 or more, never a token.
+  // backend exchanges it (github.signin_app), asks whose it is and keeps it as that person's account. The answer is
+  // describe() with `id`, `already` (that person was signed in here: nothing was added) and `user`; a code GitHub
+  // does not take, or no network: {problem, refused}, never 400 or more, never a token.
   routes.post_github_signin = async (h, _c) => {
     let told = null;
     try { told = py.json_loads(await h.read_body(4096)); } catch (e) { if (!(e instanceof S.ValueError)) throw e; }
     if (!py.is_dict(told) || typeof told.code !== "string" || !told.code) return h.send_json({ error: "bad request" }, 400);
     try {
-      const said = await S.github.signin_app(told.code), user = await S.github.whoami().catch(() => null);
-      if (user) { said.user = user.name; said.login = user.login; said.name = user.name; for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false); }
+      const made = await S.github.signin_app(told.code), account = await S.github.account(made.id);
+      for (const known of await S.libraries.known()) if (!known.builtin && known.there) await S.github.identify(known.path).catch(() => false);
       S.sync.STATE.error = "";
-      return h.send_json(said);
+      return h.send_json({ ...S.github.describe(account), already: made.already, user: account.name || account.login });
     } catch (e) {
       if (!(e instanceof S.github.Refused)) throw e;
-      return h.send_json({ ...(await S.github.describe()), problem: e.message, refused: e.status || 0 });
+      return h.send_json({ id: "", saved: false, problem: e.message, refused: e.status || 0 });
     }
   };
 
@@ -15307,7 +15512,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     // The History panel's actions (app/server/sync.js). Pushing goes only to the upstream the user set.
     const interval = request.interval;
     const acts = {
-      upstream: () => S.sync.set_upstream(text("url")), test: () => S.sync.test(text("url") || null),
+      upstream: () => S.sync.set_upstream(text("url"), text("account")), test: () => S.sync.test(text("url") || null),
       push: () => S.sync.push(), pull: () => S.sync.pull(), now: () => S.sync.now(), continue: () => S.sync.go_on(),
       resolve: () => S.sync.resolve(given("choices", "dict", {})),
       settings: () => S.sync.set_settings(given("auto", "bool", null), typeof interval === "number" ? interval : null),
@@ -15328,7 +15533,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     h.send_json(await S.history.save_version(text("text")));
 })(typeof self !== "undefined" ? self : globalThis);
 // Not carried over: nothing. (post_beat also does one round of history.sweep(), which Python's thread did, and it,
-// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, get_github_repos, post_github_token, post_github_token_reveal, post_github_signin.)
+// get_sync_status and get_sync_brief let the sync watcher take its turn. Added here: get_github_token, get_github_repos, post_github_token, post_github_token_reveal, post_github_signin, get_accounts, post_accounts.)
 
 ;
 // ---- routes/library.js
@@ -15517,9 +15722,17 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
           }
           let target = libraries.folder_named(at.repo);
           for (let n = 2; await S.fs.exists(target); n++) target = libraries.folder_named(`${at.repo}-${n}`);
+          // ({"account": id}: the account the page listed the repository as; without one, the account found for it.)
           let made;
-          try { made = await S.sync.alone(() => S.github.clone(folder, target)); }
+          try {
+            const as = text("account") || (await S.github.acting(folder, "")).id;
+            if (!(await S.github.account(as))) throw new S.github.Refused("That account is not on this device any more.");
+            made = await S.sync.alone(() => S.github.clone(folder, target, as));
+          }
           catch (e) { if (!(e instanceof S.github.Refused)) throw e; throw new libraries.Refused(e.message); }
+          // (here: a library backed up before anything was made in it has no slides/ or presentations/ in git,
+          // which keeps no empty folder: its library.json says what it is, and the two folders are made. 2026-12-30)
+          if (!(await libraries.is_library(target)) && await S.fs.isfile(py.path.join(target, "library.json"))) for (const part of ["slides", "presentations"]) await S.fs.makedirs(py.path.join(target, part));
           if (!(await libraries.is_library(target))) {
             await S.fs.rmtree(target);
             throw new libraries.Refused(`${at.owner}/${at.repo} is not a library (it has no slides/ and presentations/)`);
@@ -16797,6 +17010,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     ["GET", "json", "/api/sync/status", "history.get_sync_status", [], null],
     ["GET", "json", "/api/sync/brief", "history.get_sync_brief", [], null],
     ["GET", "json", "/api/sync/log", "history.sync_log", [S.DeckError], 400],
+    ["GET", "json", "/api/accounts", "history.get_accounts", [], null],  // (not Python's: the accounts connected on this device)
     ["GET", "json", "/api/github/token", "history.get_github_token", [], null],  // (not Python's: the browser's sync is GitHub's web API)
     ["GET", "json", "/api/github/repos", "history.get_github_repos", [], null],  // (not Python's: the repositories the saved key may write to; Back up to GitHub)
     ["GET", "json", "/api/undo", "slides.get_undo", [], null],
@@ -16827,6 +17041,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     ["POST", "raw", "/api/undo", "slides.post_undo", [], null],
     ["POST", "raw", "/api/beat", "history.post_beat", [], null],
     ["POST", "raw", "/api/close-entry", "history.post_beat", [], null],
+    ["POST", "raw", "/api/accounts/", "history.post_accounts", [], null],  // (not Python's: remove, use)
     ["POST", "raw", "/api/github/token", "history.post_github_token", [], null],  // (not Python's)
     ["POST", "raw", "/api/github/signin", "history.post_github_signin", [], null],  // (not Python's: Sign in with GitHub came back with a code)
     ["POST", "raw", "/api/github/token/reveal", "history.post_github_token_reveal", [], null],  // (not Python's: the token itself, for "Use on another device")
@@ -17588,7 +17803,16 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     const newest = count ? parseInt((await sync.git("log", "-1", "--format=%ct"))[1].trim() || "0", 10) || 0 : 0;
     return { upstream: true, ahead: count, pushed: STATE.pushed, due: count ? Math.max(0, Math.ceil(newest + sync.PUSH_DELAY - py.time())) : 0, busy: !!STATE.thread,
       problem: STATE.error, paused: STATE.paused, auto: (await sync.settings()).auto,
-      signed_out: (await S.github.describe()).signed_out, repo: at ? `${at.owner}/${at.repo}` : "", synced: STATE.pushed || (await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0) };  // (not "error": the page's get() takes that for a failed request)
+      ...(await sync.through(remote)), repo: at ? `${at.owner}/${at.repo}` : "", synced: STATE.pushed || (await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0) };  // (not "error": the page's get() takes that for a failed request)
+  };
+
+  /** (here only, 2026-12-30) The account the open library syncs through, for the pages: {account: its id ("" when
+   *  none is recorded yet), as: its login, kind, signed_out: its sign-in ended, gone: the recorded account is no
+   *  longer on this device, accounts: how many accounts of the service are}. Never asks the network. */
+  sync.through = async (remote) => {
+    const id = await S.github.recorded(await sync.top(), remote || "origin"), list = await S.github.accounts();
+    const found = list.find((a) => a.id === id) || (!id && list.length === 1 ? list[0] : null), said = S.github.describe(found);
+    return { account: found ? found.id : "", as: said.login, as_name: said.name, kind: said.kind, signed_out: !!found && said.signed_out, gone: !!id && !found, accounts: list.length };
   };
 
   /** Sync now, the save status's button: what the upstream has is brought in, then what it lacks is sent. */
@@ -17615,14 +17839,22 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
    *  this library has not (one made on GitHub with a README, or another device's library) made Python's first push
    *  fail with "pull first", though nothing could be pulled without an upstream: here the upstream is set all the
    *  same, the two are joined by a pull (a merge, or the conflict to choose in), and then the push is made.) */
-  sync.set_upstream = async (url) => {
+  sync.set_upstream = async (url, account = "") => {
     url = (url || "").trim();
     sync.wake();
     if (await sync.own()) return { ok: false, error: sync.OWN };
     if (!url) return { ok: false, error: "Say where the upstream is (an address, or a folder on this computer)." };
     url = S.github.address(url) || url;
+    // (here: `account`, the account the page chose the repository as: recorded for the library before anything is
+    // asked, so that it is asked as that account; what was recorded before comes back when the address does not answer.)
+    const top = await sync.top(), before = account && top ? await S.github.recorded(top) : "";
+    if (account && top) {
+      if (!(await S.github.account(account))) return { ok: false, error: "That account is not on this device any more." };
+      await S.github.record(top, account);
+    }
     const tried = await sync.test(url);
-    if (!tried.ok) return tried;
+    if (!tried.ok) { if (account && top && before && before !== account) await S.github.record(top, before); return tried; }
+    if (top) await S.github.identify(top, account || null).catch(() => false);
     const has = (await sync.git("remote", "get-url", "origin"))[0];
     let [known, out] = await sync.git("remote", has ? "set-url" : "add", "origin", url);
     if (!known) return { ok: false, error: sync.plain_error(out) };
@@ -17972,7 +18204,7 @@ wadi wasabi wattle whelk whimbrel wicker wildcat wimple wombat yuzu zinnia ziti 
     if (!Object.keys(found).length) return;
     const got = await sync.git("remote", "get-url", (await sync.upstream())[0] || "origin");
     if (!got[0]) return;
-    try { await S.libraries.set_info(S.deck.HOME, { readonly: !(await S.github.may_push(got[1].trim())), checked: Math.floor(py.time()) }); }
+    try { await S.libraries.set_info(S.deck.HOME, { readonly: !(await S.github.may_push(got[1].trim(), await S.github.for_library(await sync.top(), got[1].trim()))), checked: Math.floor(py.time()) }); }
     catch (e) { if (!(e instanceof S.github.Refused)) throw e; }
   };
 

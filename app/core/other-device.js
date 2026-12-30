@@ -12,11 +12,12 @@ window.SlideOtherDevice = (() => {
   const say = (text, bad) => (window.SlideLibraryPage ? window.SlideLibraryPage.toast([text], bad) : core.ask({ title: text, notice: true, action: "OK" }));
 
   // ---------------------------------------------------------------- this device shows it
-  /** The dialog. `address`: the open library's sync address, when it has one. */
-  async function share(address) {
+  /** The dialog. `address`: the open library's sync address, when it has one; `account`: the id of the key's
+   *  account (without one: the open library's key, else the first key on this device). */
+  async function share(address, account = "") {
     let token;
     try {
-      token = (await core.post("/api/github/token/reveal", { reveal: true })).token;
+      token = (await core.post("/api/github/token/reveal", { reveal: true, ...(account ? { account } : {}) })).token;
       await core.load("/core/qr.js");
     } catch (error) { return core.ask({ title: "Use on another device", text: "The key could not be read: " + error.message, notice: true, action: "OK" }); }
     const at = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/\s]+\/[^/\s#?]+?)(?:\.git)?\/?$/i.exec(String(address || "").trim());
@@ -53,16 +54,10 @@ window.SlideOtherDevice = (() => {
   // ---------------------------------------------------------------- the other device takes it
   async function receive(token, repo) {
     try {
-      let saved = await core.post("/api/github/token", { token, keep: true });
-      if (saved.other) {
-        const swap = saved.kind === "app"
-          ? await core.ask({ title: "Use the key from your other device?", action: "Use the key", cancel: "Stay signed in", text: `This device is signed in to GitHub${saved.name ? " as " + saved.name : ""}. The link from your other device holds a key, which would take the sign-in's place here.` })
-          : await core.ask({ title: "Replace the GitHub key on this device?", action: "Replace it", cancel: "Keep mine",
-            text: `This device has a GitHub key already (ending in …${saved.ending}). The link from your other device holds a different one.` });
-        if (!swap) return;
-        saved = await core.post("/api/github/token", { token });
-      }
-      const done = saved.same ? "This device has the GitHub key from your other device already." : "The GitHub key from your other device is saved on this device.";
+      // (The key becomes one more account of this device; it takes no other account's place. 2026-12-30)
+      const saved = await core.post("/api/github/token", { token });
+      window.dispatchEvent(new Event("slidekit:accounts"));
+      const done = saved.already ? "This device has the GitHub key from your other device already." : "The GitHub key from your other device is saved on this device.";
       if (!repo) return say(done);
       const here = (await core.get("/api/github/token?repo=" + encodeURIComponent(repo))).library;
       if (here) return say(`${done} The library ${repo} is on this device too (${here}).`);
@@ -70,7 +65,7 @@ window.SlideOtherDevice = (() => {
         text: `Your other device syncs a library with ${repo} on GitHub. Add it here now? This device gets a copy that stays in step with it, and opens it.` });
       if (!add) return;
       say("Getting the library from GitHub…");
-      const added = await core.post("/api/libraries/add", { path: "https://github.com/" + repo, mine: true });
+      const added = await core.post("/api/libraries/add", { path: "https://github.com/" + repo, mine: true, ...(saved.id ? { account: saved.id } : {}) });
       await core.post("/api/libraries/open", { path: added.path });
       location.reload();
     } catch (error) { say("That did not work: " + error.message, true); }

@@ -169,7 +169,16 @@
     const newest = count ? parseInt((await sync.git("log", "-1", "--format=%ct"))[1].trim() || "0", 10) || 0 : 0;
     return { upstream: true, ahead: count, pushed: STATE.pushed, due: count ? Math.max(0, Math.ceil(newest + sync.PUSH_DELAY - py.time())) : 0, busy: !!STATE.thread,
       problem: STATE.error, paused: STATE.paused, auto: (await sync.settings()).auto,
-      signed_out: (await S.github.describe()).signed_out, repo: at ? `${at.owner}/${at.repo}` : "", synced: STATE.pushed || (await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0) };  // (not "error": the page's get() takes that for a failed request)
+      ...(await sync.through(remote)), repo: at ? `${at.owner}/${at.repo}` : "", synced: STATE.pushed || (await fs.isfile(fetched) ? await fs.getmtime(fetched) : 0) };  // (not "error": the page's get() takes that for a failed request)
+  };
+
+  /** (here only, 2026-12-30) The account the open library syncs through, for the pages: {account: its id ("" when
+   *  none is recorded yet), as: its login, kind, signed_out: its sign-in ended, gone: the recorded account is no
+   *  longer on this device, accounts: how many accounts of the service are}. Never asks the network. */
+  sync.through = async (remote) => {
+    const id = await S.github.recorded(await sync.top(), remote || "origin"), list = await S.github.accounts();
+    const found = list.find((a) => a.id === id) || (!id && list.length === 1 ? list[0] : null), said = S.github.describe(found);
+    return { account: found ? found.id : "", as: said.login, as_name: said.name, kind: said.kind, signed_out: !!found && said.signed_out, gone: !!id && !found, accounts: list.length };
   };
 
   /** Sync now, the save status's button: what the upstream has is brought in, then what it lacks is sent. */
@@ -196,14 +205,22 @@
    *  this library has not (one made on GitHub with a README, or another device's library) made Python's first push
    *  fail with "pull first", though nothing could be pulled without an upstream: here the upstream is set all the
    *  same, the two are joined by a pull (a merge, or the conflict to choose in), and then the push is made.) */
-  sync.set_upstream = async (url) => {
+  sync.set_upstream = async (url, account = "") => {
     url = (url || "").trim();
     sync.wake();
     if (await sync.own()) return { ok: false, error: sync.OWN };
     if (!url) return { ok: false, error: "Say where the upstream is (an address, or a folder on this computer)." };
     url = S.github.address(url) || url;
+    // (here: `account`, the account the page chose the repository as: recorded for the library before anything is
+    // asked, so that it is asked as that account; what was recorded before comes back when the address does not answer.)
+    const top = await sync.top(), before = account && top ? await S.github.recorded(top) : "";
+    if (account && top) {
+      if (!(await S.github.account(account))) return { ok: false, error: "That account is not on this device any more." };
+      await S.github.record(top, account);
+    }
     const tried = await sync.test(url);
-    if (!tried.ok) return tried;
+    if (!tried.ok) { if (account && top && before && before !== account) await S.github.record(top, before); return tried; }
+    if (top) await S.github.identify(top, account || null).catch(() => false);
     const has = (await sync.git("remote", "get-url", "origin"))[0];
     let [known, out] = await sync.git("remote", has ? "set-url" : "add", "origin", url);
     if (!known) return { ok: false, error: sync.plain_error(out) };
@@ -553,7 +570,7 @@
     if (!Object.keys(found).length) return;
     const got = await sync.git("remote", "get-url", (await sync.upstream())[0] || "origin");
     if (!got[0]) return;
-    try { await S.libraries.set_info(S.deck.HOME, { readonly: !(await S.github.may_push(got[1].trim())), checked: Math.floor(py.time()) }); }
+    try { await S.libraries.set_info(S.deck.HOME, { readonly: !(await S.github.may_push(got[1].trim(), await S.github.for_library(await sync.top(), got[1].trim()))), checked: Math.floor(py.time()) }); }
     catch (e) { if (!(e instanceof S.github.Refused)) throw e; }
   };
 

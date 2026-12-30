@@ -183,9 +183,17 @@
           }
           let target = libraries.folder_named(at.repo);
           for (let n = 2; await S.fs.exists(target); n++) target = libraries.folder_named(`${at.repo}-${n}`);
+          // ({"account": id}: the account the page listed the repository as; without one, the account found for it.)
           let made;
-          try { made = await S.sync.alone(() => S.github.clone(folder, target)); }
+          try {
+            const as = text("account") || (await S.github.acting(folder, "")).id;
+            if (!(await S.github.account(as))) throw new S.github.Refused("That account is not on this device any more.");
+            made = await S.sync.alone(() => S.github.clone(folder, target, as));
+          }
           catch (e) { if (!(e instanceof S.github.Refused)) throw e; throw new libraries.Refused(e.message); }
+          // (here: a library backed up before anything was made in it has no slides/ or presentations/ in git,
+          // which keeps no empty folder: its library.json says what it is, and the two folders are made. 2026-12-30)
+          if (!(await libraries.is_library(target)) && await S.fs.isfile(py.path.join(target, "library.json"))) for (const part of ["slides", "presentations"]) await S.fs.makedirs(py.path.join(target, part));
           if (!(await libraries.is_library(target))) {
             await S.fs.rmtree(target);
             throw new libraries.Refused(`${at.owner}/${at.repo} is not a library (it has no slides/ and presentations/)`);

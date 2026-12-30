@@ -625,3 +625,36 @@ button.borrowed-update:hover { background: var(--panel); }
 .add-sync-more { margin-top: var(--ui-space-2) !important; }
 .add-sync a { color: inherit; }
 .add-busy { flex: 1 1 200px; }
+
+/* The first visit's card (library/shared.js, adder with `first`; 2026-12-30): how to begin as two buttons of one size,
+   the key as a quiet link under them; then, signed in, who and the two things to do as a pair of tabs. */
+body.first-visit .first-run { text-align: left; box-sizing: border-box; width: min(480px, 100%); }
+.first-run .first-lead { margin: 0 0 var(--ui-space-4); color: var(--muted); }
+.first-card .first-ways { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: var(--ui-space-4) 0 0; }
+.first-big { display: flex; justify-content: center; align-items: center; width: 100%; min-height: var(--ui-control-touch); padding: var(--ui-space-2) var(--ui-space-4); font-size: var(--ui-size-body); }
+.first-card .first-key { margin: var(--ui-space-3) 0 0; }
+.first-status { margin: var(--ui-space-3) 0 0 !important; color: var(--text) !important; }
+.first-status.bad { padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius); background: color-mix(in srgb, var(--ui-danger) 14%, transparent); }
+.first-status[hidden] { display: none; }
+.first-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); }
+.first-head .add-library-part { margin-top: var(--ui-space-2); }
+.first-signed { display: flex; align-items: center; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 var(--ui-space-3); color: var(--muted); }
+.first-tabs { display: flex; gap: var(--ui-space-1); padding: var(--ui-space-1); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); }
+.first-tab { flex: 1 1 50%; width: 50%; min-width: 0; text-align: center; white-space: normal; line-height: 1.2; min-height: var(--ui-control); padding: var(--ui-space-1) var(--ui-space-2); border: 0; border-radius: var(--ui-radius); background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.first-tab:hover { background: var(--ui-hover); color: var(--text); }
+.first-tab.on { background: var(--ui-picked); color: var(--text); }
+.first-tab:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.first-panel { margin-top: var(--ui-space-3); }
+.first-panel .first-run-hub { margin-top: 0; }
+.first-others { margin-top: var(--ui-space-4) !important; padding-top: var(--ui-space-3); border-top: var(--ui-line-width) solid var(--line); }
+.first-card .bk-repo-list { max-height: 228px; }
+.first-run .bk-mark { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: var(--ui-line-width) solid var(--ui-ok); border-radius: var(--ui-radius); color: var(--ui-ok); font-weight: 700; font-size: var(--ui-size-label); }
+@media (any-pointer: coarse) { .first-tab { min-height: var(--ui-control-touch); } .first-card .link-button, .add-account-ask .link-button { min-height: var(--ui-space-8); } }
+/* Add an account… (the accounts menu): the same button and link in a small dialog. */
+.other-ask.add-account-ask { width: min(440px, calc(100vw - 2 * var(--ui-space-4))); max-width: none; box-sizing: border-box; }
+.add-account-ask .first-ways { display: flex; flex-direction: column; margin: var(--ui-space-3) 0 0; }
+.add-account-ask .first-key, .add-account-ask .hint { margin: var(--ui-space-2) 0 0; font-size: var(--ui-size-label); color: var(--muted); }
+.add-account-ask .first-run-row input { flex: 1; min-width: 0; font: inherit; padding: 6px var(--ui-space-2); border: var(--ui-line-width) solid var(--line); border-radius: var(--ui-radius); background: var(--bg, transparent); color: var(--text); }
+/* An account's row in the accounts menu: its initial in a circle, as the button's own. */
+.account.account-card { width: 28px; height: 28px; margin: 0; pointer-events: none; }
+.account.account-card.out { box-shadow: 0 0 0 2px var(--ui-warn); }

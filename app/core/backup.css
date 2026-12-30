@@ -62,3 +62,10 @@ dialog.bk-ask { position: relative; }
 dialog.bk-ask .core-ask-choices > button[type=submit]:not(.primary) { display: none; }
 dialog.bk-ask h2 { padding-right: var(--ui-control); }
 .bk-signed a { color: inherit; }
+/* Several accounts (2026-12-30): the list in parts, each under its account's name. */
+.bk-group { position: sticky; top: 0; z-index: 1; padding: var(--ui-space-1) var(--ui-space-2); background: var(--ui-sunken); color: var(--ui-text-soft); font-size: var(--ui-size-caption); font-weight: 700; }
+.bk-group:not(:first-child) { border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-group + .bk-repo { border-top: var(--ui-line-width) solid var(--ui-line); }
+.bk-group-none, .bk-group-more { margin: 0; padding: var(--ui-space-1) var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-size-caption); }
+.bk-group-more .link-button { padding: 0; border: 0; background: none; color: var(--ui-accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
+.bk-group-more { border-top: var(--ui-line-width) solid var(--ui-line); }

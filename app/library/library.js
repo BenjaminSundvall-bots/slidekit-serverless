@@ -1382,6 +1382,10 @@
       mark = "device"; said = ["On this device only"]; tip = "on this device only";
       act = ["Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it",
         () => core.backUp({ name: where && where.name, path: where && where.path, done: () => backUp() })];
+    } else if (brief.gone) {
+      // (The account it was backed up through was taken off this device: nothing is sent as another account by itself.)
+      mark = "cloud-warn"; attention = true; said = ["Needs connecting again"]; tip = `the account it is backed up through is no longer on this device: the backup to ${there} waits until one is chosen`;
+      act = ["Connect again…", "Choose the account this library is backed up through, or add it again", () => window.SlideShared.useAccount("", () => backUp())];
     } else if (brief.signed_out) {
       mark = "cloud-warn"; attention = true; said = ["Signed out of GitHub"]; tip = `signed out of GitHub: the backup to ${there} waits until you sign in again`;
       act = ["Sign in again", "Syncing waits until you do; your library is safe on this device",
@@ -1401,8 +1405,11 @@
     line.append(...said, ...(act ? [" · ", button(act[0], act[1], act[2], "link-button")] : []));
     line.classList.toggle("attention", attention);
     document.getElementById("libs").append(line);
-    window.SlideShared.backup({ mark, attention, tip, words: line.textContent.split(" · ").slice(0, act ? -1 : undefined).join(" · "),
+    // (In the tab's menu: which account it goes through, and with several accounts the way to another.)
+    const through = brief.upstream && !brief.gone && (brief.as_name || brief.as) ? ` · as ${brief.as || brief.as_name}` : "";
+    window.SlideShared.backup({ mark, attention, tip, words: line.textContent.split(" · ").slice(0, act ? -1 : undefined).join(" · ") + through,
       entries: [...(act ? [{ label: act[0], tip: act[1], run: act[2] }] : []),
+        ...(brief.upstream && !brief.gone && brief.accounts > 1 ? [{ label: "Use another account…", tip: "Back this library up through another of the accounts on this device", run: () => window.SlideShared.useAccount(brief.account, () => backUp()) }] : []),
         ...(brief.upstream && brief.repo ? [{ label: `Open ${brief.repo} on GitHub`, tip: "The repository that holds the copy, in a new tab", run: () => window.open("https://github.com/" + brief.repo, "_blank", "noopener") }] : [])] });
     clearInterval(backUpTimer);
     // (Every ten seconds while versions wait: asking is what lets the worker send them, and the line follows.)
@@ -1539,40 +1546,54 @@
     { label: "Help: what is where", run: () => core.coach.toggle("library") },
     { label: "Send feedback…", tip: "Report a problem or an idea (opens GitHub; you need a GitHub account)", run: sendFeedback },
   ], { gap: 4, focus: true, label: "Menu" }));
-  // The account at the top right is the GitHub account and nothing else (a library's backup is on its tab): who is
-  // signed in, Sign in or Sign out, and GitHub's page for what the tool may use. Left out where there is no key, no
-  // sign-in and none offered here (the search field takes the room). What was known at the last visit is drawn first.
+  // The circle at the top right is the accounts on this device (2026-12-30; a library's backup is on its tab): each
+  // connected account as a row (its initial, its name, the service and host, "key" where it is one, and that it needs
+  // signing in again), with what can be done with it; then Add an account…. With none: a person, and Add an
+  // account…. What was known at the last visit is drawn first.
   const topTools = document.getElementById("top-tools");
   function drawAccount(hub) {
     const was = document.getElementById("account");
-    if (!hub || !(hub.saved || hub.signed_out || hub.signin)) { was?.remove(); return; }
-    const who = hub.name || hub.login || "";
-    const words = hub.saved ? (hub.kind === "app" ? `Signed in to GitHub as ${who || "you"}` : `A GitHub key ending in …${hub.ending} is saved on this device`)
-      : hub.signed_out ? "Signed out of GitHub" : "Not signed in to GitHub";
-    const b = h("button", { type: "button", id: "account", className: "account", title: words, ariaLabel: "GitHub account: " + words },
-      hub.saved && who ? h("span", { className: "account-initial", ariaHidden: "true" }, who.trim()[0].toUpperCase()) : icon("person", 18),
-      hub.signed_out ? h("span", { className: "account-dot", ariaHidden: "true" }) : null);
+    if (!hub || !Array.isArray(hub.accounts)) { was?.remove(); return; }
+    const list = hub.accounts, first = list[0], named = (a) => a.name || a.login || (a.kind === "key" ? `A key ending in …${a.ending}` : "An account");
+    const out = list.filter((a) => a.signed_out);
+    const words = !list.length ? "No account connected"
+      : list.length > 1 ? `${list.length} accounts: ${list.map(named).join(", ")}` + (out.length ? ` (${out.map(named).join(", ")}: sign in again)` : "")
+        : first.signed_out ? `Signed out of ${first.label}` : first.kind === "app" ? `Signed in to ${first.label} as ${named(first)}` : `A ${first.label} key ending in …${first.ending} is saved on this device`;
+    const initial = (a) => h("span", { className: "account-initial", ariaHidden: "true" }, named(a).trim()[0].toUpperCase());
+    const b = h("button", { type: "button", id: "account", className: "account", title: words, ariaLabel: "Accounts: " + words },
+      first && (first.name || first.login) ? initial(first) : icon("person", 18),
+      out.length ? h("span", { className: "account-dot", ariaHidden: "true" }) : null);
     b.setAttribute("aria-haspopup", "menu");
-    const signIn = () => core.backupModule().then((kit) => kit.signInNow({ then: "sync" })).then((went) => { if (!went) core.openHistory(); });
     const manage = (hub.signin && hub.signin.manage) || "https://github.com/settings/installations";
-    b.addEventListener("click", () => window.SlideMenu.open(b, [{ heading: words },
-      ...(hub.saved && hub.kind === "app" ? [
-        { label: "Manage on GitHub…", tip: "Which repositories the tool may use, and removing it from your account: GitHub → Settings → Applications", run: () => window.open(manage, "_blank", "noopener") },
-        { label: "Sign out", tip: "Remove the sign-in from this device (syncing stops until you sign in again)",
-          run: async () => { try { await post("/api/github/token", { token: "" }); toast(["Signed out of GitHub on this device."]); } catch (error) { toast([error.message], true); } account(); backUp(); } }]
-        : hub.saved ? [{ label: "Manage the key…", tip: "Version history, More: use it on another device, replace it or remove it", run: () => core.openHistory() }]
-          : [{ label: hub.signed_out ? "Sign in again" : "Sign in with GitHub", tip: "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", run: signIn }]),
-    ], { end: true, gap: 4, focus: true, label: "GitHub account" }));
+    const remove = async (a) => {
+      try { await post("/api/accounts/remove", { id: a.id }); toast([a.kind === "app" ? `Signed out of ${a.label} on this device: ${named(a)}.` : `The key ending in …${a.ending} is removed from this device.`]); }
+      catch (error) { toast([error.message], true); }
+      account(); backUp();
+    };
+    const row = (a) => ({ label: named(a), id: "account-" + a.id,
+      note: [a.label, a.host, a.kind === "key" ? (a.ending && (a.name || a.login) ? `key …${a.ending}` : "key") : "", a.signed_out ? "sign in again" : ""].filter(Boolean).join(" · "),
+      card: h("span", { className: "account account-card" + (a.signed_out ? " out" : "") }, initial(a)),
+      tip: a.signed_out ? "Its sign-in ended: sign in again to go on backing up through it" : "",
+      sub: [
+        ...(a.signed_out && a.kind === "app" ? [{ label: "Sign in again", tip: "Goes to GitHub and comes back here", run: () => core.backupModule().then((kit) => kit.signInNow({ then: "sync", another: list.length > 1 })) }] : []),
+        ...(a.kind === "app" ? [{ label: `Manage on ${a.label}…`, tip: "Which repositories the tool may use, and removing it from your account: GitHub → Settings → Applications", run: () => window.open(manage, "_blank", "noopener") }]
+          : [{ label: "Use on another device…", tip: "A code or a link that carries this key to another device", run: async () => { await core.load("/core/history.css"); window.SlideOtherDevice.share("", a.id); } },
+            { label: `Your keys on ${a.label}…`, tip: "Which repositories a key covers, and when it runs out", run: () => core.backupModule().then((kit) => window.open(kit.keysUrl, "_blank", "noopener")) }]),
+        { label: a.kind === "app" ? "Sign out" : "Remove from this device", tip: "It leaves this device; nothing changes on GitHub. Libraries backed up through it keep their place there and wait until it is connected again", run: () => remove(a) }] });
+    b.addEventListener("click", () => window.SlideMenu.open(b, [{ heading: list.length ? "Accounts on this device" : words }, ...list.map(row), ...(list.length ? ["-"] : []),
+      { label: "Add an account…", id: "account-add", tip: "Continue with GitHub, or use a key", run: () => window.SlideShared.addAccount() },
+    ], { end: true, gap: 4, focus: true, label: "Accounts" }));
     if (was) was.replaceWith(b); else topTools.append(b);
   }
   async function account() {
     if (!HOSTED) return;
-    const hub = await get("/api/github/token").catch(() => null);
+    const hub = await get("/api/accounts").catch(() => null);
     if (!hub) return;
-    const kept = { saved: !!hub.saved, kind: hub.kind, ending: hub.ending, name: hub.name, login: hub.login, signed_out: !!hub.signed_out, signin: hub.signin ? { manage: hub.signin.manage } : null };
+    const kept = { accounts: (hub.accounts || []).map((a) => ({ id: a.id, service: a.service, host: a.host, label: a.label, kind: a.kind, ending: a.ending, name: a.name, login: a.login, signed_out: !!a.signed_out })), signin: hub.signin ? { manage: hub.signin.manage } : null };
     remember("account", kept);
     drawAccount(kept);
   }
+  if (HOSTED) window.addEventListener("slidekit:accounts", () => { account(); if (window.SlideShared.welcoming()) window.SlideShared.card().refresh(); });
   // A phone's keyboard: the bar of sections and the + leave while it is up (the part of the window seen shrinks:
   // visualViewport, as the editor's phone.js reads it), so neither sits on the keyboard.
   const keyboardUp = () => {
@@ -1715,11 +1736,20 @@
   // was begun goes on: the backup dialog, the library to add, or the sync that waited for it.
   // (`said`: the address's query as the page opened with it; showing a tab has written the address anew by now.)
   if (HOSTED && said.get("code")) {
-    core.backupModule().then((kit) => kit.returned((text, bad) => toast([text], bad), said)).then((follow) => {
+    const shared = window.SlideShared;
+    let last = ["", false];
+    // (On a first visit the welcome's card says it, and goes on from there; elsewhere a passing message.)
+    if (shared.welcoming()) shared.card().returning();
+    core.backupModule().then((kit) => kit.returned((text, bad) => { last = [text, bad]; if (!(shared.welcoming() && shared.card().said(text, bad))) toast([text], bad); }, said)).then((follow) => {
+      account();
+      if (shared.welcoming()) return shared.card().returned(follow, last[0], last[1]);
       if (!follow) return null;
       if (follow.then === "backup") return core.backUp({ done: () => backUp() });
-      if (follow.then === "add") return window.SlideShared.fromGitHub();
-      if (follow.then === "new") return window.SlideShared.newSynced(follow);
+      if (follow.then === "add") return shared.fromGitHub();
+      if (follow.then === "new") return shared.newSynced(follow);
+      if (follow.then === "account" || follow.then === "first") return backUp();
+      // ("use": the open library is backed up through the account that just signed in.)
+      if (follow.then === "use" && follow.account) return post("/api/accounts/use", { account: follow.account }).then(() => post("/api/sync/now", {})).catch(() => null).then(() => backUp());
       return post("/api/sync/now", {}).catch(() => null).then(() => backUp());
     }).catch((error) => toast(["Signing in did not work: " + error.message], true));
   }

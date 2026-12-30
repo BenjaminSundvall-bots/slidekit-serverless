@@ -35,6 +35,7 @@
     ["GET", "json", "/api/sync/status", "history.get_sync_status", [], null],
     ["GET", "json", "/api/sync/brief", "history.get_sync_brief", [], null],
     ["GET", "json", "/api/sync/log", "history.sync_log", [S.DeckError], 400],
+    ["GET", "json", "/api/accounts", "history.get_accounts", [], null],  // (not Python's: the accounts connected on this device)
     ["GET", "json", "/api/github/token", "history.get_github_token", [], null],  // (not Python's: the browser's sync is GitHub's web API)
     ["GET", "json", "/api/github/repos", "history.get_github_repos", [], null],  // (not Python's: the repositories the saved key may write to; Back up to GitHub)
     ["GET", "json", "/api/undo", "slides.get_undo", [], null],
@@ -65,6 +66,7 @@
     ["POST", "raw", "/api/undo", "slides.post_undo", [], null],
     ["POST", "raw", "/api/beat", "history.post_beat", [], null],
     ["POST", "raw", "/api/close-entry", "history.post_beat", [], null],
+    ["POST", "raw", "/api/accounts/", "history.post_accounts", [], null],  // (not Python's: remove, use)
     ["POST", "raw", "/api/github/token", "history.post_github_token", [], null],  // (not Python's)
     ["POST", "raw", "/api/github/signin", "history.post_github_signin", [], null],  // (not Python's: Sign in with GitHub came back with a code)
     ["POST", "raw", "/api/github/token/reveal", "history.post_github_token_reveal", [], null],  // (not Python's: the token itself, for "Use on another device")

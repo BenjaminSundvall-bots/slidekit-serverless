@@ -146,7 +146,8 @@ window.SlideHistory = (() => {
       input.setAttribute("aria-label", "GitHub key");
       const save = async () => {
         if (!input.value.trim()) { say("Paste the key first.", true); return draw(); }
-        const answer = await act("/api/github/token", { token: input.value.trim() }, "The key is saved on this device.");
+        // (`use`: the key becomes an account of this device, and this library syncs through it from now on.)
+        const answer = await act("/api/github/token", { token: input.value.trim(), use: true }, "The key is saved on this device.");
         if (answer && answer.saved) swapping = false;
       };
       input.addEventListener("keydown", (event) => { if (event.key === "Enter") save(); });

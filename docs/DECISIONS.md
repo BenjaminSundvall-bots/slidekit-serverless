@@ -4021,3 +4021,69 @@ Benjamin, seeing "slide-deck" as the author of the first commit in a library bac
 slidekit". Where a library's git config names nobody, the browser's git (app/server/git.js) now commits as
 "slidekit" <slidekit@localhost>. Commits already made keep the old name; nothing reads the name back. The Python
 side's own fallback is not changed.
+
+## 2026-12-30: Accounts: several, one remembered per library
+
+Benjamin: "yes, start with accounts and the new first screen" (after: it must work for GitHub, gitlab and
+gitlab.liu.se; keep the sign-in Worker). Until now the device held one access to GitHub, and a new sign-in or key
+replaced it.
+
+- **What an account is.** One way into one service as one person: `id`, `service` ("github"), `host`
+  ("github.com"), `kind` ("app": a sign-in through the GitHub App; "key": a pasted key), `login`, `name`, the token
+  (and for a sign-in its expiry and the token that renews it), `added_at`.
+- **Where they are kept.** `/config/accounts.json` on the device, outside every library, never committed. The old
+  `/config/github.json` is read once: its one access becomes the first account (id `a0000000first`) and the old file
+  is removed. Nothing else changes for that device.
+- **Adding never replaces.** A sign-in or a key adds an account. Signing in again as a person already connected
+  renews that account and says "Already connected: <login>"; the same key pasted again is the same account. A
+  different key of the same person is a separate account, because two fine-grained keys reach different
+  repositories (rejected: one account per person and kind, which would silently drop the first key's reach).
+- **How a library finds its account.** The account's id is written where the library's address on GitHub is written
+  on the device: its repository's own config (`remote.origin.slidekit-account` in `.git/config`), which is never
+  committed. A library from before has none recorded: with one account on the device it is that one; with several,
+  each is asked whether it reaches the repository, and the only one that does (or the only one that may write) is
+  taken and remembered; where several could, syncing stops with "which account?" and the library's tab offers "Use
+  another account…". An account that was removed is never replaced by another one by itself: the library says
+  "Needs connecting again" (rejected: falling back to any account that reaches the repository, which would push as
+  somebody else without anyone choosing it).
+- **In the code.** Every call in `app/server/github.js` takes the account; no token is held in a variable of the
+  module. `GET /api/accounts`, `POST /api/accounts/remove`, `POST /api/accounts/use`; a sign-in and a saved key
+  answer with the account's id; `GET /api/github/repos` answers per account (`?account=<id>` for one, else every
+  account as a group). `GET` and `POST /api/github/token` stay for the callers that mean "the open library's
+  account" (the History panel, the progress of a backup): they describe and change one account.
+- **Shaped for GitLab, not built.** Services are a table (`github.SERVICES`: service → label, host, web address);
+  an account names its service and host; the lists and the menu print the label and host from it. GitLab adds a row
+  and its own calls. Nothing of GitLab is in the interface.
+- **In the interface.** The circle at the top right of the library page is the accounts: a row per account (initial,
+  name, service · host, "key …XXXX" for a key, a mark when it needs signing in again) with Manage on GitHub… and
+  Sign out, and Add an account… (Continue with GitHub, or Use a key instead). Adding a second GitHub account asks
+  GitHub for its account chooser (`prompt=select_account`; untried against GitHub) and the dialog says before
+  leaving: "GitHub signs in the account you are using there. To add another one, switch accounts on GitHub when it
+  asks." With several accounts every list of repositories is grouped under a heading per account (name · service),
+  "Not listed? Choose repositories on GitHub" under each sign-in's part, and the repository chosen carries its
+  account. A library's tab says "Backed up to owner/repo · as <login>" and, with several accounts, "Use another
+  account…".
+
+## 2026-12-30: The first screen: Continue with GitHub, or Start on this device only
+
+The first visit (no library on the device) is one card: "Welcome to slidekit", "Make slides in your browser.",
+**Continue with GitHub** (the main button), **Start on this device only** (a full button of the same size) and a
+small "Use a key instead".
+
+- "Start on this device only" is a full option, not a footnote: the tool works with no account at all (file over
+  app, fully offline), and a newcomer who only wants to try it should not have to read past a sign-in. It asks for
+  the name, with the "Back up to GitHub" tick there and not ticked, and a way back.
+- "Continue with GitHub" goes to GitHub and comes back to the same card, which now says "Signed in as <name>" and
+  offers two things: "Open a library from GitHub" (the repositories; "Open library") and "New library" (a name,
+  "Back up to GitHub" ticked since they are signed in, "Create library"). With no repository granted it is the
+  "Choose repositories on GitHub" step. "Add another account" and "Start on this device only" stay under it.
+- In the list, a repository that holds a library is marked "slidekit library" (one question per repository, the
+  first ten only, asked after the list is shown) and chosen first.
+- A library backed up before anything was made in it has no `slides/` or `presentations/` in git (git keeps no empty
+  folder); opening it from GitHub now takes its `library.json` as the sign and makes the two folders.
+- Every button says at once what it is doing ("Opening GitHub…", "Opening…", "Creating…") and is off meanwhile; what
+  is being fetched is said in the card.
+- Rejected: the name field and the tick on the first screen itself (the previous first screen: three decisions
+  before the first click); "Sign in" as a separate step before anything is offered (a sign-in is only a means to
+  one of the two things); hiding "on this device only" behind a link.
+- A returning visitor never sees this card. "Add a library" keeps its two halves and draws from every account.

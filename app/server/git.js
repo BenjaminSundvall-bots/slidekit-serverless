@@ -2262,6 +2262,15 @@
   };
   git.upstream = async (repo) => { try { return await upstream_of(await git.repo(repo), ""); } catch (e) { if (e instanceof Fatal) return null; throw e; } };
   const github = (work) => work().catch((e) => { if (S.github && e instanceof S.github.Refused) throw new Fatal(`fatal: GitHub: ${e.message}`); throw e; });
+  /** The account to ask GitHub as (github.js, acting): the one this repository records for the remote
+   *  ([remote "origin"] slidekit-account), else the one found for the address, which is then recorded when the
+   *  remote is one of this repository's. → its id */
+  const acting = async (ctx, name, url) => {
+    const key = S.github.account_key(name), mine = ctx.repo && (await config_get({ repo: ctx.repo }, `remote.${name}.url`)) !== null;
+    const found = await github(async () => S.github.acting(url, (ctx.repo && await config_get(ctx, key)) || ""));
+    if (found.remember && mine) await config_set(ctx.repo, key, found.id);
+    return found.id;
+  };
   const remote_url = async (ctx, name) => {
     const url = await config_get(ctx, `remote.${name}.url`);
     if (url === null) throw new Fatal(`fatal: '${name}' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.`);
@@ -2286,8 +2295,10 @@
   commands["ls-remote"] = async (ctx, args) => {
     const named = args.filter((a) => a !== "--heads");
     if (named.length !== 1 || named[0].startsWith("-")) throw new Unsupported(`ls-remote ${args.join(" ")}`);
-    const url = (await config_get(ctx, `remote.${named[0]}.url`)) || named[0];
-    const heads = await github(() => S.github.heads(url));
+    const kept = await config_get(ctx, `remote.${named[0]}.url`), url = kept || named[0];
+    // (an address that is no remote yet, tried before it becomes "origin": asked as the account origin records)
+    const as = await acting(ctx, kept ? named[0] : "origin", url);
+    const heads = await github(() => S.github.heads(url, as));
     return { status: 0, stdout: heads.map((head) => `${head.sha}\trefs/heads/${head.name}\n`).join("") };
   };
 
@@ -2299,7 +2310,8 @@
     const repo = ctx.repo, name = args[0], url = await remote_url(ctx, name), head = await head_of(repo);
     const follows = await git.upstream(repo), branch = follows && follows.remote === name ? follows.branch : head.ref ? branch_of(head) : null;
     if (!branch) throw new Unsupported("fetch without a branch checked out");
-    const found = await github(() => S.github.fetch(repo, url, branch));
+    const as = await acting(ctx, name, url);
+    const found = await github(() => S.github.fetch(repo, url, branch, as));
     if (found.sha) await write_own(py.path.join(repo.gitdir, "refs", "remotes", name, branch), found.sha + "\n");
     await write_own(py.path.join(repo.gitdir, "FETCH_HEAD"), found.sha ? `${found.sha}\t\tbranch '${branch}' of ${url}\n` : "");
     return { status: 0 };
@@ -2322,7 +2334,8 @@
       [remote, branch] = [named[0], m[2]];
     }
     const url = await remote_url(ctx, remote);
-    const done = await github(() => S.github.push(repo, url, branch, head.oid));
+    const as = await acting(ctx, remote, url);
+    const done = await github(() => S.github.push(repo, url, branch, head.oid, as));
     if (done.rejected) {
       throw new Fatal(`To ${url}\n ! [rejected]        ${branch_of(head)} -> ${branch} (${done.rejected})\nerror: failed to push some refs to '${url}'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again.`, 1);
     }
