@@ -16,8 +16,8 @@
   // A stroke's width in the slide's px: any between the thinnest and the thickest; the [ and ] keys go by `step`.
   const WIDTH = { min: 3, max: 12, start: 6, step: 1.5 };
   const DASHES = ["solid", "dashed", "dotted"];
-  const TOOLS = [["laser", "Laser pointer", "Laser pointer"], ["pen", "Pen", "Pen; hold Shift while drawing for a straight segment"], ["arrow", "Arrow", "Arrow"], ["rect", "Box", "Box"], ["ellipse", "Circle", "Circle"],
-    ["number", "Numbered marker", "Numbered marker: each press gives the next number; drag to point at something"], ["eraser", "Eraser", "Eraser: click or drag over a mark"]];
+  const TOOLS = [["laser", "Laser pointer", "Laser pointer"], ["pen", "Pen", "Pen (Shift: a straight segment)"], ["arrow", "Arrow", "Arrow"], ["rect", "Box", "Box"], ["ellipse", "Circle", "Circle"],
+    ["number", "Numbered marker", "Numbered marker"], ["eraser", "Eraser", "Eraser: click or drag over a mark"]];
   // The bar out of the box: the tools; red, blue and ink (one of which reads on any slide; every colour is in the
   // stroke's popup) and the stroke; undo, redo, clear. Any of the six colours may be put on it.
   const SECTIONS = [TOOLS.map(([id]) => id), ["colour-0", "colour-4", "colour-5", "stroke"], ["undo", "redo", "clear"]];
@@ -38,20 +38,20 @@
     registered = true;
     const said = (keys, name) => keys(name) || "no key";
     window.SlideRegistry.register("pen",
-      ...TOOLS.map(([id, name, tip]) => ({ id, name, key: id, icon: ICON[id] || id, tip: (keys) => `${tip} (${said(keys, id)}); again, or Esc, puts it away`,
+      ...TOOLS.map(([id, name, tip]) => ({ id, name, key: id, icon: ICON[id] || id, tip: (keys) => `${tip} (${said(keys, id)})`,
         run: (c) => { c.close(); c.act("tool", id); }, state: (c) => ({ on: c.m.tool === id }) })),
       ...COLOURS.map((c, i) => ({ id: "colour-" + i, name: NAMES[i], key: "colour-" + (i + 1), className: "mk-swatch", tip: (keys) => `${NAMES[i]} (${said(keys, "colour-" + (i + 1))})`,
         run: (cx) => cx.act("pick", i), state: (cx) => ({ on: cx.m.colour === i, swatch: cx.paint(i) }) })),
       // (a colour of the popup's in hand, one not on the bar: its button is the one lit)
       { id: "stroke", name: "Stroke and colours", className: "mk-line", popup: true,
-        tip: (keys) => `The stroke: its width (${said(keys, "thinner")} thinner, ${said(keys, "thicker")} thicker), its type (${said(keys, "dash")} goes through the three) and more colours`,
+        tip: (keys) => `Stroke: width, type and colours`,
         run: (c, b) => c.stroke(b), state: (c) => ({ on: typeof c.m.colour !== "number" || !c.onBar("colour-" + c.m.colour), html: wave(c.paint(c.m.colour), c.m.width, DASHES[c.m.dash]) }) },
       // (Undo and Redo leave "⋯" open: one presses them several times)
-      { id: "undo", name: "Undo", key: "undo", icon: "undo", stay: true, tip: (keys) => `Undo: take away the last mark on this slide (${said(keys, "undo")})`,
+      { id: "undo", name: "Undo", key: "undo", icon: "undo", stay: true, tip: (keys) => `Undo (${said(keys, "undo")})`,
         run: (c) => { c.close(); c.act("undo"); }, state: (c) => ({ enabled: !!c.m.undo }) },
-      { id: "redo", name: "Redo", key: "redo", icon: "redo", stay: true, tip: (keys) => `Redo: bring back what Undo took away on this slide (${said(keys, "redo")})`,
+      { id: "redo", name: "Redo", key: "redo", icon: "redo", stay: true, tip: (keys) => `Redo (${said(keys, "redo")})`,
         run: (c) => { c.close(); c.act("redo"); }, state: (c) => ({ enabled: !!c.m.redo }) },
-      { id: "clear", name: "Clear the slide", key: "clear", icon: "trash", tip: (keys) => `Take away every mark on this slide (${said(keys, "clear")})`,
+      { id: "clear", name: "Clear the slide", key: "clear", icon: "trash", tip: (keys) => `Clear this slide's marks (${said(keys, "clear")})`,
         run: (c) => { c.close(); c.act("clear"); } });
   }
   // A line type's dashes at a width, for the marks and for the samples (its round ends take a width of every gap).
@@ -182,7 +182,7 @@
       width.input.style.setProperty("--track", "linear-gradient(to right, var(--mk-text), var(--mk-text)) center / 100% 3px no-repeat");
       width.input.style.setProperty("--own", "var(--mk-text)");
       const types = DASHES.map((dash, i) => button("dash-" + i, `<svg viewBox="0 0 44 16" width="44" height="16" aria-hidden="true"><path d="M4 8H40" stroke="currentColor" style="stroke-width:3" stroke-dasharray="${dashes(dash, 3)}"/></svg>`,
-        `${dash[0].toUpperCase() + dash.slice(1)} line (${said("dash")} goes through the three)`, () => options.act("dash", i)));
+        `${dash[0].toUpperCase() + dash.slice(1)} line (${said("dash")})`, () => options.act("dash", i)));
       // Every colour, one's own once there is one, and the plus that opens the sliders it is mixed with.
       const swatches = COLOURS.map((c, i) => swatch(i)), mine = button("colour-own", "", "Your own colour", () => options.act("pick", own.mixed), "mk-swatch");
       const plus = button("colour-more", icon("plus"), "Mix a colour of your own", () => { own.open = !own.open; draw(pop.box); place(); }, "mk-plus");

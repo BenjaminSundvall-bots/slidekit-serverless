@@ -147,7 +147,7 @@
   function plain(error) {
     const raw = String(error.rawMessage || error.message || error).replace(/^KaTeX parse error:\s*/, "");
     const said = [
-      [/Undefined control sequence: (\\\S+)/, (m) => `KaTeX does not know the command ${m[1]}. The symbol search below finds the right name.`],
+      [/Undefined control sequence: (\\\S+)/, (m) => `KaTeX does not know ${m[1]}. The symbol search below finds the right name.`],
       [/Expected '}', got 'EOF'/, () => "A { is not closed: a } is missing."],
       [/end of input in a macro argument, expected '}'/, () => "A { is not closed, or a command such as \\frac is missing its parts in { }."],
       [/Expected 'EOF', got '}'/, () => "There is a } with no { before it."],
@@ -686,7 +686,7 @@
     let own = null;
     if (options.canSwitch) {
       const tick = h("input", { type: "checkbox", checked: !!options.display });
-      own = h("label", { className: "mf-own", title: "On a line of its own, centred and larger, or in the line of text" }, tick, " On its own line");
+      own = h("label", { className: "mf-own", title: "On a line of its own, or in the line of text" }, tick, " On its own line");
       own.addEventListener("pointerdown", (event) => { if (event.target !== tick) event.preventDefault(); });
       tick.addEventListener("change", () => {
         if (!field) return;
@@ -1133,7 +1133,7 @@
     const { span, preview } = src, drawn = preview.firstChild, error = preview.lastChild;
     const parts = dollars(span.textContent.replace(/​/g, ""));
     const one = parts.length === 1 && parts[0].tex !== undefined ? parts[0] : null;
-    const made = one ? draw(drawn, one.tex, false) : { message: parts.some((p) => p.tex !== undefined) ? "This is more than one piece of maths now: each is drawn when the cursor leaves." : "Not maths now: it needs a $ at each end, with no space inside them." };
+    const made = one ? draw(drawn, one.tex, false) : { message: parts.some((p) => p.tex !== undefined) ? "More than one piece of maths now: each is drawn when the cursor leaves." : "Not maths now: it needs a $ at each end, with no space inside." };
     src.good = made === true;
     drawn.classList.toggle("maths-stale", !src.good);
     if (!src.good && !drawn.childNodes.length) drawn.textContent = " ";

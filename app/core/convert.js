@@ -104,13 +104,13 @@ window.SlideConvert = (() => {
     // Its fonts that are not here and that Google Fonts has: one question, Get or Not now (core/fonts.js); nothing fetched before.
     if ((answer.fonts || []).some((f) => f.google)) await core.fontsOffer(answer.fonts, say);
     // (A .tex whose pictures did not come: how to bring them, in the words of the Import dialog's buttons.)
-    const bring = !missing.length ? [] : [(others.length ? "These files it uses were not among the files chosen: " : "These files it uses did not come with it: ")
+    const bring = !missing.length ? [] : [(others.length ? "Not among the files chosen: " : "Missing files: ")
       + missing.join(", ") + ". To bring them, import it again and choose the .tex together with them, or choose the folder that holds them all (Choose a folder…)."];
     const open = await core.ask({ title: `Imported ${file.name}`, wide: true, action: "Open it",
       text: [`${answer.slides} slide${answer.slides === 1 ? "" : "s"} as the presentation ${answer.name}.`, ...bring,
         ...(lines.length ? ["What was simplified or not carried (also in " + answer.report + "):", list(lines)] : ["Everything was carried."]),
         // (The format's own checks on what was written: the presentation is there, these parts need a look.)
-        ...(problems.length ? ["Some of what was written does not follow the slide-deck format; the editor may not show these parts as meant:", list(problems)] : [])] });
+        ...(problems.length ? ["These parts may not show as meant in the editor:", list(problems)] : [])] });
     if (open) location.href = `/editor/?talk=${encodeURIComponent(answer.name)}`;
     return answer;
   }
@@ -145,9 +145,9 @@ window.SlideConvert = (() => {
     const whole = [];
     for (const f of texs) if (/\\begin\s*\{document\}/.test(await f.text())) whole.push(f);
     const decks = files.filter((f) => ending(f.name) === ".pptx");
-    if (whole.length > 1) return { error: `More than one of the .tex files is a whole presentation (${whole.map(path).join(", ")}): choose one of them with the files it uses.` };
+    if (whole.length > 1) return { error: `More than one .tex file is a whole presentation (${whole.map(path).join(", ")}): choose one, with the files it uses.` };
     if (!whole.length) return decks.length === 1 && !texs.length ? { main: decks[0], others: [] }
-      : { error: decks.length ? "Choose one PowerPoint file (.pptx) at a time: it holds its own pictures." : "None of the files chosen is a PowerPoint file (.pptx) or a whole Beamer file (.tex)." };
+      : { error: decks.length ? "Choose one PowerPoint file (.pptx) at a time." : "None of the files is a PowerPoint (.pptx) or a whole Beamer file (.tex)." };
     const main = whole[0], at = path(main).slice(0, path(main).length - main.name.length);
     // (In a folder chosen, only the files in the .tex's own folder and below: its pictures are named from there.)
     const others = files.filter((f) => f !== main && USES.includes(ending(f.name)) && path(f).startsWith(at))
@@ -164,12 +164,10 @@ window.SlideConvert = (() => {
     let folder = false;
     const go = await core.ask({ title: "Import a presentation", action: "Choose files…", wide: true,
       aside: { label: "Choose a folder…", run: () => { folder = true; } },
-      text: ["A PowerPoint file (.pptx) or a Beamer file (.tex) becomes a new presentation in this library, each slide a folder of its own, kept as one version. What could not be carried is listed after.",
-        "From Google Slides: File → Download → Microsoft PowerPoint (.pptx) there first. From Keynote, LibreOffice or an old .ppt: save it as .pptx first.",
-        "A Beamer file's pictures do not travel inside it: choose the .tex together with them (hold Ctrl, or Cmd on a Mac, to choose several files), or choose the folder that holds them all.",
-        "A PowerPoint file keeps its own look: its colours, fonts and layouts become a new theme of this library, named after the presentation. A Beamer file takes this library's usual theme.",
-        h("p", {}, h("label", { className: "import-plain-label" }, plain, " Use this library's usual theme instead of the file's own look")),
-        "With the box ticked, a PowerPoint file comes in plain: this library's usual theme, with only the file's fonts."] });
+      text: [h("ul", { className: "core-ask-rows" },
+        h("li", {}, h("b", {}, "PowerPoint (.pptx)"), h("span", { className: "hint" }, "Google Slides, Keynote: save as .pptx first.")),
+        h("li", {}, h("b", {}, "Beamer (.tex)"), h("span", { className: "hint" }, "Choose it with its pictures, or their folder."))),
+        h("p", {}, h("label", { className: "import-plain-label", title: "A PowerPoint file then keeps only its fonts" }, plain, " Use this library's theme, not the file's look"))] });
     if (!go && !folder) return null;
     const files = await pick(folder ? "" : [READS, ...USES.filter((e) => e !== ".tex")].join(","), folder);
     if (!files.length) return null;

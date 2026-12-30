@@ -100,8 +100,8 @@
       return b;
     };
     const box = el("div", { className: "ft-scope", role: "group" },
-      make("presentation", "Whole presentation", "Every slide of this presentation (the slides stay as they are)"),
-      make("slide", "Only this slide", "This slide alone; it keeps this when it is used in another presentation"));
+      make("presentation", "Whole presentation", "Every slide of this presentation"),
+      make("slide", "Only this slide", "This slide, in every presentation"));
     box.setAttribute("aria-label", "What to change");
     return box;
   }
@@ -146,7 +146,7 @@
   async function useForTheme(slot, text) {
     const api = editor();
     const choice = await api.ask(`Use this for the theme ${themeLabel()}?`, [
-      `The footer's ${SLOTS[slot]} will say "${text || "(nothing)"}" in every presentation in ${themeLabel()} that does not set its own.`,
+      `The footer's ${SLOTS[slot]} says "${text || "(nothing)"}" in every presentation in ${themeLabel()}.`,
     ], [["cancel", "Cancel"], ["theme", "Use for the theme"]], "cancel");
     if (choice !== "theme" || !(await api.settle())) return;
     try {
@@ -189,17 +189,17 @@
     const actions = [btn("Apply", "Use this text (Enter)", apply, "primary")];
     if (scope === "presentation") {
       if (now.from === "presentation" || (deck().footer || {})[slot] !== undefined) actions.push(btn("Reset to the theme's default", `The theme says "${themed(slot) || "(nothing)"}"`, () => { close(); setTalkSlot(slot, null); }));
-      if (looks().editable) actions.push(btn("Use for the theme…", `Make this the default of the theme ${themeLabel()}, for every presentation in it`, () => { const text = input.value; close(); useForTheme(slot, text); }));
+      if (looks().editable) actions.push(btn("Use for the theme…", `The default of the theme ${themeLabel()}`, () => { const text = input.value; close(); useForTheme(slot, text); }));
     } else if (ownFooter() && !lone()) {
-      actions.push(btn("Back to the presentation's", "Take away everything this slide sets for its footer: its text and on or off", () => { close(); backToTalk(FOOTER_OWN); }));
+      actions.push(btn("Back to the presentation's", "Remove this slide's own footer text and on or off", () => { close(); backToTalk(FOOTER_OWN); }));
     }
     // On or off for this slide: its layout decides, the slide may say otherwise.
     const said = slideAttr("data-footer"), layoutOn = layoutShows("footer");
     const slideRow = [];
-    if (said === "none") slideRow.push(btn("Show the footer on this slide", "The footer is off on this slide; its layout shows it", () => { close(); setSlideAttr("data-footer", null); }));
-    else if (said === "show") slideRow.push(btn("Leave it off, as the layout does", "This slide shows the footer though its layout leaves it off", () => { close(); setSlideAttr("data-footer", null); }));
-    else if (!layoutOn) slideRow.push(btn("Show the footer on this slide", "This slide's layout leaves the footer off; show it here anyway", () => { close(); setSlideAttr("data-footer", "show"); }));
-    else slideRow.push(btn("Hide the footer on this slide", "Leave the footer off this slide only (a full picture, say)", () => { close(); setSlideAttr("data-footer", "none"); }));
+    if (said === "none") slideRow.push(btn("Show the footer on this slide", "Off on this slide; its layout shows it", () => { close(); setSlideAttr("data-footer", null); }));
+    else if (said === "show") slideRow.push(btn("Leave it off, as the layout does", "On here; its layout leaves it off", () => { close(); setSlideAttr("data-footer", null); }));
+    else if (!layoutOn) slideRow.push(btn("Show the footer on this slide", "Its layout leaves the footer off", () => { close(); setSlideAttr("data-footer", "show"); }));
+    else slideRow.push(btn("Hide the footer on this slide", "On this slide only", () => { close(); setSlideAttr("data-footer", "none"); }));
     // The three slots side by side: the panel switches between them in place, keeping the scope.
     const slots = el("div", { className: "ft-slots", role: "group" }, ...Object.entries(SLOTS).map(([key, name]) => {
       const b = btn(name[0].toUpperCase() + name.slice(1), `The footer's ${name}`, () => openFooter(key, anchor, scope), key === slot ? "on" : "");
@@ -208,8 +208,8 @@
     }));
     slots.setAttribute("aria-label", "Which part of the footer");
     const note = scope === "slide"
-      ? (lone() ? "Apply changes it on this slide; in a presentation it keeps this text." : "Apply changes it on this slide only. The slide keeps it when it is used in another presentation.")
-      : "Apply changes it on every slide of this presentation; the theme and the slides stay as they are.";
+      ? (lone() ? "On this slide." : "On this slide only, in every presentation.")
+      : "On every slide of this presentation.";
     const why = said === null && !layoutOn ? "This slide's layout leaves the footer off." : said === "none" ? "Off on this slide." : said === "show" ? "Shown on this slide; its layout leaves it off." : "";
     pop = el("div", { className: "edit-ui ft-pop", role: "dialog" },
       el("div", { className: "ft-head" }, el("b", {}, "Footer"), slots, el("span", { className: "ft-chip ft-" + now.from, title: "Where this slide's text comes from" }, CHIP[now.from])),
@@ -250,22 +250,22 @@
     const actions = [];
     if (scope === "presentation") {
       actions.push(talkOff
-        ? btn("Turn it on for this presentation", "Every slide of this presentation shows the section bar again (where its layout shows it)", setTalk(null, "The section bar is on again in this presentation."))
-        : btn("Turn it off for this presentation", "Every slide of this presentation, without the section bar", setTalk(false, "The section bar is off in this presentation (the theme's footer and look stay).")));
+        ? btn("Turn it on for this presentation", "On again, where a layout shows it", setTalk(null, "The section bar is on again in this presentation."))
+        : btn("Turn it off for this presentation", "In this presentation", setTalk(false, "The section bar is off in this presentation.")));
     } else {
-      if (said === "none") actions.push(btn("Show it on this slide", "It is off on this slide; its layout shows it", () => setSlideAttr("data-header", null)));
-      else if (said === "show") actions.push(btn("Leave it off, as the layout does", "This slide shows it though its layout leaves it off", () => setSlideAttr("data-header", null)));
-      else if (!layoutOn) actions.push(btn("Show it on this slide", "This slide's layout leaves the section bar off; show it here anyway", () => setSlideAttr("data-header", "show")));
-      else actions.push(btn("Hide it on this slide", "This slide only; it keeps this when it is used in another presentation", () => setSlideAttr("data-header", "none")));
-      if (ownHeader() && !lone()) actions.push(btn("Back to the presentation's", "Take away what this slide says about its header", () => backToTalk(["data-header"])));
+      if (said === "none") actions.push(btn("Show it on this slide", "Off on this slide; its layout shows it", () => setSlideAttr("data-header", null)));
+      else if (said === "show") actions.push(btn("Leave it off, as the layout does", "On here; its layout leaves it off", () => setSlideAttr("data-header", null)));
+      else if (!layoutOn) actions.push(btn("Show it on this slide", "Its layout leaves the section bar off", () => setSlideAttr("data-header", "show")));
+      else actions.push(btn("Hide it on this slide", "This slide, in every presentation", () => setSlideAttr("data-header", "none")));
+      if (ownHeader() && !lone()) actions.push(btn("Back to the presentation's", "Remove this slide's own header setting", () => backToTalk(["data-header"])));
     }
     // Why there may be nothing to see at the top of the slide.
-    const why = lone() ? "A slide on its own has no sections; in a presentation the bar names them."
+    const why = lone() ? "A slide on its own has no sections."
       : talkOff ? "It is off for this whole presentation."
         : said === "none" ? "Off on this slide."
           : said !== "show" && !layoutOn ? "This slide's layout leaves the section bar off."
-            : !sections ? "This presentation has no sections yet, so the bar is empty. Sections are made in the slide list."
-              : "It names the presentation's sections and marks where this slide is. Sections are made in the slide list.";
+            : !sections ? "No sections yet: make them in the slide list."
+              : "It names the sections and marks where this slide is.";
     const chip = talkOff ? "Off in this presentation" : said === "none" ? "Off on this slide" : said === "show" ? "On, this slide only" : "This presentation";
     pop = el("div", { className: "edit-ui ft-pop", role: "dialog" },
       el("div", { className: "ft-head" }, el("b", {}, "Header: the section bar"), el("span", { className: "ft-chip " + (said !== null ? "ft-slide" : "ft-presentation") }, chip)),
@@ -411,8 +411,8 @@
       markShown(b, part);
       if (b.classList.contains("own") === own[which]) continue;
       b.classList.toggle("own", own[which]);
-      b.pen.title = own[which] ? `Edit the ${part}: this slide has its own ${part}, which goes with it into other presentations`
-        : which === "foot" ? "Edit the footer: what its left, middle and right say in this presentation" : "Edit the header: the section bar at the top of the slide";
+      b.pen.title = own[which] ? `Edit the ${part}: this slide's own`
+        : which === "foot" ? "Edit the footer" : "Edit the header";
     }
   }
   // ---------------------------------------------------------------- where the slide is (Benjamin, 2026-12-28)
@@ -438,7 +438,7 @@
     async move() {
       const api = editor(), file = stored.file();
       if (!file) return;
-      if (stored.readonly) { api.toast("This library is read only for you: you can copy from it into your own", true); return; }
+      if (stored.readonly) { api.toast("Read only: you can copy from it into your own library", true); return; }
       if (!(await api.settle())) return;
       const folders = await window.SlideCore.folders();
       try {
@@ -480,7 +480,7 @@
       button.dataset.key = key;
       const folder = at.label ? el("span", { className: "ft-place-folder" }, at.label) : null;
       button.replaceChildren(...(folder ? [folder, el("span", { className: "ft-place-sep" }, "/")] : []), el("span", { className: "ft-place-id" }, at.id));
-      button.title = `Where this slide is kept: ${at.path}\n${at.folder ? "In the folder " + at.label : "In no folder"}. Click to ${stored.canMove() ? "move it, " : ""}copy its path or show it in the library.`;
+      button.title = `${at.path}\n${at.folder ? "In the folder " + at.label : "In no folder"}`;
       button.setAttribute("aria-label", `The slide's place: ${at.label ? at.label + ", " : ""}${at.id}`);
       // (a long folder name gives way from its middle, a few letters at a time, until the line fits its room)
       for (let keep = at.label.length - 1; folder && button.offsetWidth > room && keep >= 2; keep -= 1) {
@@ -494,8 +494,8 @@
   function startEdges() {
     const layer = document.createElement("div");
     layer.className = "edit-ui ft-edges";
-    const head = edgeButton("Header", "Edit the header: the section bar at the top of the slide", "edit-header", "header");
-    const foot = edgeButton("Footer", "Edit the footer: what its left, middle and right say in this presentation", "header-footer", "footer");
+    const head = edgeButton("Header", "Edit the header", "edit-header", "header");
+    const foot = edgeButton("Footer", "Edit the footer", "header-footer", "footer");
     const where = document.createElement("button");
     where.type = "button";
     where.className = "ft-place";
@@ -507,7 +507,7 @@
     fit.type = "button";
     fit.className = "ft-place ft-fit";
     fit.hidden = true;
-    fit.title = "This slide was made for a page of another shape than this presentation's. Click to choose how it is shown here";
+    fit.title = "Made for another page shape: click to choose how it is shown";
     fit.append(document.createElement("span"), " ▾");
     fit.addEventListener("click", () => { if (window.SlideWorkspace && window.SlideWorkspace.slideFit) window.SlideWorkspace.slideFit(); });
     layer.append(head, foot, where, fit);
@@ -556,9 +556,9 @@
     document.addEventListener("pointerover", (event) => {
       const found = hit(event);
       if (!found || !found.anchor || found.anchor.title) return;
-      found.anchor.title = found.kind === "header" ? "The section bar: click to hide it on this slide or turn it off"
-        : found.anchor.hasAttribute("data-own") ? "This slide's own footer text: click to change it"
-          : lone() ? "Footer: click to change it on this slide or for the theme" : "Footer: click to change what it says in this presentation";
+      found.anchor.title = found.kind === "header" ? "The section bar"
+        : found.anchor.hasAttribute("data-own") ? "This slide's own footer text"
+          : lone() ? "Footer" : "Footer";
     }, true);
     // Keys in the panel are the panel's (before the editor's own shortcuts, which listen on the
     // document): Enter applies, Esc closes it and changes nothing, the rest types in the field.

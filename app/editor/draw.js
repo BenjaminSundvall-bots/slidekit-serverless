@@ -64,7 +64,7 @@
     stop();
     const slide = host.slideShown();
     if (!slide) return;
-    const veil = host.el("div", { className: "edit-ui draw-veil", title: "Drag to draw; Shift keeps it square (a line straight); Esc stops" });
+    const veil = host.el("div", { className: "edit-ui draw-veil", title: "Drag to draw; Shift: square or straight; Esc stops" });
     // A line is shown as the line itself while it is drawn, from where the press was to the pointer.
     const ghost = isLine(kind) ? (() => {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -74,7 +74,7 @@
     })() : host.el("div", { className: "draw-ghost" });
     // (On a phone the tap comes first: it puts one of the usual size there.)
     const named = (SHAPES.concat(LINES).find(([k]) => k === kind) || [kind, kind])[1].toLowerCase();
-    const hint = host.el("div", { className: "edit-ui draw-hint" }, document.documentElement.classList.contains("ws-phone") ? `Tap the slide to put the ${named} there, or drag on it to draw one.` : `Drag on the slide to draw ${named}. Shift: square or straight. Esc stops.`);
+    const hint = host.el("div", { className: "edit-ui draw-hint" }, document.documentElement.classList.contains("ws-phone") ? `Drag on the slide to draw ${named}. Esc stops.` : `Drag on the slide to draw ${named}. Shift: square or straight. Esc stops.`);
     veil.append(ghost);
     document.body.append(veil, hint);
     const r = slide.getBoundingClientRect();
@@ -156,11 +156,11 @@
     stop();
     const slide = host.slideShown();
     if (!slide) return;
-    const veil = host.el("div", { className: "edit-ui draw-veil", title: "Click each corner; click the first one again, double-click or press Enter to close it; Esc stops" });
+    const veil = host.el("div", { className: "edit-ui draw-veil", title: "Click each corner; Enter closes it; Esc stops" });
     const ghost = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     ghost.setAttribute("class", "draw-ghost-line");
     ghost.innerHTML = "<polyline points=\"\"></polyline>";
-    const hint = host.el("div", { className: "edit-ui draw-hint" }, "Click each corner of the shape. Click the first corner again, double-click or press Enter to close it. Backspace takes a corner back. Esc stops.");
+    const hint = host.el("div", { className: "edit-ui draw-hint" }, "Click each corner. Enter closes the shape; Backspace takes a corner back; Esc stops.");
     veil.append(ghost);
     document.body.append(veil, hint);
     const r = slide.getBoundingClientRect(), s = r.width / (slide.offsetWidth || 1280);

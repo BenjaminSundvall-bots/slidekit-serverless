@@ -186,11 +186,11 @@
   const lengthOf = (n, unit) => (n === undefined ? "" : unit && unit.toLowerCase() === "m" ? n + "m" : n + "s");
   const markerOf = (m) => (/^\[pause/i.test(m[0]) ? (m[1] === undefined ? "[pause]" : `[pause ${lengthOf(m[1], m[2])}]`) : m[0].toLowerCase().replace(/\s+/g, " "));
   const chipOf = (m) => {
-    if (/^\[next\]$/i.test(m[0])) return ["→ next slide", "Next slide: the Teleprompter holds here until you move on"];
-    if (/^\[step\]$/i.test(m[0])) return ["▸ click", "A click (a step): the press that shows the slide's next item; the Teleprompter shows the cue, and the notes move on to here"];
-    if (/^\[step\s+auto\]$/i.test(m[0])) return ["⚡ auto", "An auto cue: the Teleprompter does the click (the slide's next step) as it scrolls past here, without a press"];
+    if (/^\[next\]$/i.test(m[0])) return ["→ next slide", "Next slide: the Teleprompter holds here"];
+    if (/^\[step\]$/i.test(m[0])) return ["▸ click", "A click: the slide's next item"];
+    if (/^\[step\s+auto\]$/i.test(m[0])) return ["⚡ auto", "An auto cue: the Teleprompter does the click here"];
     const said = m[1] === undefined ? "2 s" : m[2] && m[2].toLowerCase() === "m" ? m[1] + " min" : m[1] + " s";
-    return ["⏸ " + said, `A pause for the Teleprompter (${said}); put the text cursor on it to change its length`];
+    return ["⏸ " + said, `A pause for the Teleprompter (${said})`];
   };
   const isChip = (node) => !!node && node.nodeType === 1 && node.classList.contains("pause-chip");
   const isSource = (node) => !!node && node.nodeType === 1 && node.classList.contains("cue-src");
@@ -464,17 +464,17 @@
     return true;
   }
   const CUES = [
-    ["cue-pause", "Pause", "[pause]", "The Teleprompter holds here for 2 seconds (type [pause 5s] for another length)"],
-    ["cue-next", "Next slide", "[next]", "Where you move on to the next slide: the Teleprompter holds here until the slide changes"],
-    ["cue-click", "Click", "[step]", "Where you press for the slide's next item: the Teleprompter shows a reminder here"],
-    ["cue-auto", "Auto click", "[step auto]", "The Teleprompter does the click itself as it scrolls past here"],
+    ["cue-pause", "Pause", "[pause]", "The Teleprompter holds here for 2 seconds"],
+    ["cue-next", "Next slide", "[next]", "The Teleprompter holds here until the slide changes"],
+    ["cue-click", "Click", "[step]", "A reminder to press for the next item"],
+    ["cue-auto", "Auto click", "[step auto]", "The Teleprompter does the click here"],
   ];
   function cueMenu() {
     if (!window.SlideToolbar || !window.SlideToolbar.openMenu) return;
     window.SlideToolbar.openMenu(ui.cue, CUES.map(([id, label, marker, note]) => ({ id, label, note, tip: note, run: () => cueAtCaret(marker, true) })));
   }
   function buildStrip() {
-    ui.notes = h("div", { className: "notes-area", contentEditable: "true", spellcheck: true, "aria-multiline": "true", "aria-label": "Speaker notes: only you see these, in the presenter view" });
+    ui.notes = h("div", { className: "notes-area", contentEditable: "true", spellcheck: true, "aria-multiline": "true", "aria-label": "Speaker notes: only you see these" });
     ui.notes.setAttribute("role", "textbox");
     ui.notes.addEventListener("input", notesTyped);
     // Where the text cursor was last in these notes (a cue goes there: SlideManuscript.cue); gone with the notes shown anew.
@@ -506,7 +506,7 @@
     });
     // Insert cue, the strip's one button, in its top right corner: the four cues the Teleprompter reads (the format's
     // markers, format/SPEC.md), put where the text cursor is in the notes, or at their end.
-    ui.cue = h("button", { type: "button", className: "notes-cue", title: `Insert a cue for the Teleprompter where the text cursor is in the speaker notes (${window.SlideCore.keys.label("text.insert-cue")})` }, "+ Cue");
+    ui.cue = h("button", { type: "button", className: "notes-cue", title: `Insert a Teleprompter cue (${window.SlideCore.keys.label("text.insert-cue")})` }, "+ Cue");
     ui.cue.addEventListener("pointerdown", (event) => event.preventDefault()); // (the text cursor stays in the notes)
     ui.cue.addEventListener("click", cueMenu);
     const fold = h("button", { type: "button", className: "notes-fold", title: "Fold the speaker notes away, or open them" });
@@ -514,7 +514,7 @@
     ui.fold = fold;
     // The strip's top edge is dragged to make it taller or shorter; a double-click on it folds the
     // strip away or opens it again at the height it had. The height is remembered in this browser.
-    const grip = h("div", { className: "notes-grip", title: "Drag to make the speaker notes taller or shorter; double-click to fold them away or open them again" });
+    const grip = h("div", { className: "notes-grip", title: "Drag to resize; double-click to fold" });
     grip.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -577,7 +577,7 @@
   const numbers = () => { let n = 0; return deck.slides.map((s) => (s.hidden ? "–" : String(n += 1))); };
 
   function buildDoc() {
-    ui.doc = h("div", { className: "edit-ui hd-doc", "aria-label": "The slide notes: the whole presentation's text, a section per slide" });
+    ui.doc = h("div", { className: "edit-ui hd-doc", "aria-label": "Slide notes" });
     ui.page = h("div", { className: "hd-page" });
     ui.doc.append(ui.page);
     ui.doc.addEventListener("keydown", (event) => {
@@ -606,7 +606,7 @@
     sections.length = 0;
     const no = numbers();
     ui.page.append(h("header", { className: "hd-head" }, h("h1", {}, deck.title || deck.name || deck.lone || ""),
-      h("p", {}, "The slide notes: each slide's text, in the presentation's order, as readers get it in Read mode and in the PDF. Click a text to write it.")));
+      h("p", {}, "Each slide's text, as readers get it in Read and in the PDF.")));
     deck.slides.forEach((slide, i) => {
       const first = deck.slides.findIndex((s) => s.file === slide.file);
       const copy = view.copyOf(view.slide(i), 200);
@@ -615,7 +615,7 @@
       copy.querySelectorAll("section").forEach((c) => c.classList.remove("present"));
       const shot = h("button", { type: "button", className: "hd-shot reveal", title: "Work on this slide (the Slide focus)" }, copy);
       shot.addEventListener("click", () => { focus("slide"); view.go(i); });
-      const history = h("button", { type: "button", className: "hd-history", title: "This slide's history: earlier versions, with their slide notes" }, "History");
+      const history = h("button", { type: "button", className: "hd-history", title: "This slide's history" }, "History");
       history.addEventListener("click", () => { focus("slide"); view.go(i); setTimeout(() => api.toggleHistory && api.toggleHistory(), 50); });
       const head = h("div", { className: "hd-title" }, h("b", {}, `${no[i]}. ${titleOf(i)}`),
         slide.hidden ? h("small", {}, "hidden in this presentation") : "", history);
@@ -623,7 +623,7 @@
       if (first !== i) {
         // One file shown at two places: its text is written once, at the first.
         part.append(h("div", { className: "hd-side" }, shot), h("div", { className: "hd-main" }, head,
-          h("p", { className: "hd-again" }, `This is slide ${no[first]} again (one file, shown at two places); its text is with slide ${no[first]}.`)));
+          h("p", { className: "hd-again" }, `Slide ${no[first]} again: its text is with slide ${no[first]}.`)));
         part.classList.add("again");
       } else {
         const text = h("div", { className: "hd-text handout-text", contentEditable: "true", spellcheck: true, "aria-multiline": "true", "aria-label": `Slide notes of slide ${no[i]}` });

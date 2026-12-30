@@ -85,8 +85,8 @@ window.SlideLayers = (() => {
   function flag(el, name) {
     const on = !el.hasAttribute(name);
     change(() => { if (on) el.setAttribute(name, ""); else el.removeAttribute(name); });
-    host().toast(name === "data-hidden" ? (on ? "Hidden on the slide: not shown when presenting. Ctrl+Z brings it back." : "Shown on the slide again.")
-      : on ? "Locked: a click on the slide passes through it. Choose it here." : "Unlocked.");
+    host().toast(name === "data-hidden" ? (on ? "Hidden: not shown when presenting." : "Shown on the slide again.")
+      : on ? "Locked: choose it here." : "Unlocked.");
   }
   // A row moved within its family to `to` (an index into that part, shown order).
   function move(p, el, part, to) {
@@ -106,7 +106,7 @@ window.SlideLayers = (() => {
     const h0 = host();
     shown = [];
     if (!h0.slideShown()) return;
-    body.append(h("p", { className: "sp-note" }, "As they are drawn, the top row in front. Click to select, drag to reorder, double-click a name to rename."));
+    body.append(h("p", { className: "sp-note" }, "The top row is in front. Drag to reorder, double-click to rename."));
     const p = plan(h0.content());
     if (!p.front.length && !p.layout.length && !p.behind.length) { body.append(h("p", { className: "sp-note" }, "Nothing on this slide yet.")); return; }
     if (!p.hasLayout) { body.append(list(p, "front", "Things, front to back")); return; }
@@ -155,7 +155,7 @@ window.SlideLayers = (() => {
       h("span", { className: "ly-grip", ariaHidden: "true" }, "⋮⋮"), name,
       button(hidden ? "hide" : "eye", hidden, hidden ? "Show on the slide" : "Hide on the slide (not shown when presenting)", () => flag(el, "data-hidden")),
       button("eyeDim", off, off ? "Show while editing" : "Hide while editing only (this visit, nothing saved)", () => { setUnseen(el, !off); window.SlidePanel.draw(); }),
-      button(locked ? "lock" : "unlock", locked, locked ? "Unlock" : "Lock (a click on the slide passes through it)", () => flag(el, "data-locked")));
+      button(locked ? "lock" : "unlock", locked, locked ? "Unlock" : "Lock", () => flag(el, "data-locked")));
     li.addEventListener("pointerdown", (event) => startDrag(event, li, el, p, part));
     li.addEventListener("mouseenter", () => mark(el, true));
     li.addEventListener("mouseleave", () => mark(el, false));
@@ -291,7 +291,7 @@ window.SlideLayers = (() => {
     if (!window.SlidePanel || !window.SlidePanel.add) return;
     window.SlidePanel.add("layers", {
       label: "Layers", short: "Layers", icon: "layers",
-      tip: "Layers (as PowerPoint's Selection pane): the slide's things front to back; select, rename, hide, lock and reorder them",
+      tip: "Layers: the slide's things front to back",
       draw: (body) => draw(body),
     });
     window.addEventListener("keydown", rowKeys, true);

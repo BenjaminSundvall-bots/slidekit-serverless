@@ -24,7 +24,7 @@
       await core.post("/api/add-reference", { deck: talk.name, slides: [slide().file] });
       await refresh();
       const at = uses().find((u) => u.talk === talk.name);
-      api.toast(`${talk.title || talk.name} shows this slide now${at ? `, as slide ${at.n}` : ""}. Its theme decides how it looks there.`);
+      api.toast(`${talk.title || talk.name} shows this slide now${at ? `, as slide ${at.n}` : ""}.`);
     } catch (error) { api.toast("Not added: " + error.message, true); }
   }
 
@@ -60,8 +60,8 @@
   // picker, one version), through the Slide menu's tool; the copy is made beside the slide, in the same folder.
   async function copyNow() {
     if (!(await api.settle())) return;
-    const got = await core.ask({ title: "Make a copy", action: "Make the copy", text: `The copy of “${deck.title || "this slide"}” is a slide of its own, with its own files: a change to one does not show in the other. It is made beside this one, in the same folder, and opens here.`,
-      fields: [{ name: "name", label: "Name", value: "", placeholder: core.slideTitle(slide().text || "") || "", hint: "The copy's name; empty: its heading stands for it" }] });
+    const got = await core.ask({ title: "Make a copy", action: "Make the copy", text: `A change to one does not show in the other.`,
+      fields: [{ name: "name", label: "Name", value: "", placeholder: core.slideTitle(slide().text || "") || "", hint: "Empty: its heading" }] });
     if (!got) return;
     try {
       const answer = await core.post("/api/copy-slide", { slide: slide().file });
@@ -84,7 +84,7 @@
     const talksShown = [...new Map(list.map((u) => [u.talk, u])).values()];
     const rows = talksShown.map((u) => {
       const places = list.filter((x) => x.talk === u.talk).map((x) => x.n);
-      return el("li", {}, el("a", { href: core.urls.editor(u.talk, slide().file), title: `Open ${u.title} at this slide: the presentation in the side bar, this slide in the middle` },
+      return el("li", {}, el("a", { href: core.urls.editor(u.talk, slide().file), title: `Open ${u.title} at this slide` },
         el("span", { className: "ws-alone-talk" }, u.title), el("span", { className: "ws-alone-n" }, `slide ${places.join(", ")}`)));
     });
     // Flat rows with an icon, as the side panel's (layout.css .sp-row; cohesion audit item 27); the
@@ -95,16 +95,16 @@
       b.append(el("span", { className: "sp-row-text" }, el("b", {}, label), note ? el("small", {}, note) : null));
       return b;
     };
-    const add = row("Add to a presentation…", "", "insert", "Show this slide in a presentation too (the same file, so a change shows everywhere), or start a new presentation with it", (event) => addMenu(event.currentTarget), "ws-alone-add");
+    const add = row("Add to a presentation…", "", "insert", "The same slide, not a copy", (event) => addMenu(event.currentTarget), "ws-alone-add");
     const drawnAs = deck.drawn_as && talksShown.find((u) => u.talk === deck.drawn_as);
-    const copy = row("Make a copy…", "", "duplicate", "A slide of its own with its own files, beside this one; it opens here", copyNow, "ws-alone-copy");
-    const move = window.SLIDE_BASE ? row("Move to folder…", "", "replace", "Into a folder of the library, or out of one; presentations keep showing it", moveNow, "ws-alone-move") : null;
+    const copy = row("Make a copy…", "", "duplicate", "A slide of its own, beside this one", copyNow, "ws-alone-copy");
+    const move = window.SLIDE_BASE ? row("Move to folder…", "", "replace", "", moveNow, "ws-alone-move") : null;
     const file = el("details", { className: "ws-alone-file" }, el("summary", {}, "Its file"),
-      el("p", { title: "The slide's folder in the library, and its id: presentations name it by the id" }, `slides/${slide().file.replace(/\/slide\.html$/, "/")}`, slide().id ? el("br") : null, slide().id || ""));
+      el("p", { title: "The slide's folder and id" }, `slides/${slide().file.replace(/\/slide\.html$/, "/")}`, slide().id ? el("br") : null, slide().id || ""));
     box.replaceChildren(
       el("h3", {}, talksShown.length ? `In ${talksShown.length} presentation${talksShown.length === 1 ? "" : "s"}` : "Not part of a presentation"),
       talksShown.length ? el("ul", {}, ...rows)
-        : el("p", { className: "sp-note ws-alone-hint" }, "This slide is in the library on its own. Add it to a presentation to show it there; it stays one file, wherever it is shown."),
+        : el("p", { className: "sp-note ws-alone-hint" }, "This slide is on its own. Add it to a presentation to show it there."),
       el("div", { className: "ws-alone-acts" }, add, copy, move),
       el("p", { className: "sp-note ws-alone-hint" }, drawnAs ? `Drawn in the theme of ${drawnAs.title}.` : "Drawn in the theme a new presentation gets."),
       file);

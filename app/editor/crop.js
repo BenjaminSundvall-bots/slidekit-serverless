@@ -26,7 +26,7 @@ window.SlideCrop = (() => {
     const shown = h.liveOf(el);
     if (!shown) return false;
     // A turned picture or shape is cropped straight: not yet (the frame would have to turn with it).
-    if (h.turnOf && h.turnOf(shown)) { h.toast("Straighten it first (Arrange → Rotate → Straighten), crop it, then turn it again."); return false; }
+    if (h.turnOf && h.turnOf(shown)) { h.toast("Straighten it first (Arrange → Rotate → Straighten), then crop."); return false; }
     const inset = insetOf(el), vis = h.rectOf(shown);
     const fw = vis.w / (1 - (inset[1] + inset[3]) / 100), fh = vis.h / (1 - (inset[0] + inset[2]) / 100);
     const full = { x: vis.x - inset[3] / 100 * fw, y: vis.y - inset[0] / 100 * fh, w: fw, h: fh };
@@ -51,11 +51,11 @@ window.SlideCrop = (() => {
     for (const k of ["nw", "n", "ne", "e", "se", "s", "sw", "w"]) { const dot = h.el("i", { className: "crop-handle" }); dot.dataset.h = k; frame.append(dot); }
     whole.append(ghost, frame);
     section.append(whole);
-    const bar = h.el("div", { className: "edit-ui tb-crop-bar crop-bar" }, h.el("span", {}, "Drag the frame's handles, or the picture inside it. Enter keeps the crop."));
+    const bar = h.el("div", { className: "edit-ui tb-crop-bar crop-bar" }, h.el("span", {}, "Drag the handles or the picture. Enter keeps the crop."));
     bar.append(
       h.button("No crop", "Show the whole picture again", () => { now.frame = { ...now.full }; draw(); }),
       h.button("Cancel", "Leave the crop as it was", () => close(false)),
-      h.button("Done", "Keep this crop (Enter, Esc or a click outside)", () => close(true), { className: "edit-done" }));
+      h.button("Done", "Keep this crop (Enter)", () => close(true), { className: "edit-done" }));
     document.body.append(bar);
     now = { el, shown, full, frame: { ...vis }, start: { inset, vis }, whole, frameEl: frame, bar, visibility: shown.style.visibility };
     shown.style.visibility = "hidden";
@@ -171,8 +171,8 @@ window.SlideCrop = (() => {
   function offerShrink(path, picture, bytes) {
     const { button, el } = host();
     document.querySelectorAll(".edit-large").forEach((old) => old.remove());
-    const keep = button("Keep original", "Leave the picture as it is (also what happens if you choose nothing)", () => note.remove());
-    const shrink = button("Shrink to fit slide", `Replace the file by a copy of at most ${FIT[0]}×${FIT[1]}, enough for the slide on any screen`, async () => { note.remove(); await shrinkPicture(path); });
+    const keep = button("Keep original", "Leave the picture as it is", () => note.remove());
+    const shrink = button("Shrink to fit slide", `Replace the file by a copy of at most ${FIT[0]}×${FIT[1]}`, async () => { note.remove(); await shrinkPicture(path); });
     const note = el("div", { className: "edit-ui edit-large", role: "status" },
       el("span", {}, `Large picture (${picture.naturalWidth}×${picture.naturalHeight}, ${mb(bytes)}).`), shrink, keep);
     document.body.append(note);
@@ -185,7 +185,7 @@ window.SlideCrop = (() => {
       picture.src = `${folderUrl()}${path}?v=${Date.now()}`;
       await picture.decode();
       const k = Math.min(1, FIT[0] / picture.naturalWidth, FIT[1] / picture.naturalHeight);
-      if (k >= 1) { toast("This picture is no larger than the slide needs already."); return false; }
+      if (k >= 1) { toast("This picture is already small enough."); return false; }
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(picture.naturalWidth * k);
       canvas.height = Math.round(picture.naturalHeight * k);
@@ -208,13 +208,13 @@ window.SlideCrop = (() => {
   async function shrinkAsked(img) {
     const { toast, folderUrl } = host(), { ask } = window.SlideEditor.internal;
     const path = img.getAttribute("src") || "";
-    if (/^(?:[a-z]+:|\/)/i.test(path)) { toast("Only a picture of this slide's own folder can be shrunk.", true); return; }
+    if (/^(?:[a-z]+:|\/)/i.test(path)) { toast("Only a picture in this slide's own folder can be shrunk.", true); return; }
     const picture = new Image();
     picture.src = `${folderUrl()}${path}?v=${Date.now()}`;
     await picture.decode().catch(() => {});
     const choice = await ask("Shrink this picture?", [
-      `${path} is ${picture.naturalWidth}×${picture.naturalHeight}. Its file is replaced by a copy of at most ${FIT[0]}×${FIT[1]}, which the slide shows the same on any screen.`,
-      "Ctrl+Z cannot bring the original back: it is replaced on disk. The version history keeps it only if it was recorded before (in Automatic history, a version earlier than this visit).",
+      `${path} is ${picture.naturalWidth}×${picture.naturalHeight}. Its file is replaced by a copy of at most ${FIT[0]}×${FIT[1]}.`,
+      "Ctrl+Z cannot bring the original back. History keeps it only if it was recorded before.",
     ], [["cancel", "Cancel"], ["shrink", "Shrink"]], "cancel");
     if (choice === "shrink") await shrinkPicture(path);
   }

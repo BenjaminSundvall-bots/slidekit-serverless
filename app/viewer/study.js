@@ -173,7 +173,7 @@
       const contents = el("ol", { className: "pair-contents" });
       for (const group of api.groups) if (group.title) contents.append(el("li", {}, group.title, el("span", {}, group.items.length === 1 ? ` · slide ${group.items[0] + 1}` : ` · slides ${group.items[0] + 1}–${group.items[group.items.length - 1] + 1}`)));
       sheet("right", contents.children.length ? el("h2", {}, "Contents") : null, contents.children.length ? contents : null,
-        el("p", { className: "pair-note" }, `${places.length} slides. Each is followed by a page with its slide notes.`),
+        el("p", { className: "pair-note" }, `${places.length} slides, each followed by its slide notes.`),
         about.line && el("p", { className: "pair-about" + (about.notes ? " private" : "") }, about.line));
       for (const i of places) {
         sheet("left", fit(i, 1016), el("p", { className: "pair-n" }, `${i + 1} / ${places.length}`));
@@ -256,33 +256,33 @@
     const picker = h("input", { type: "file", accept: ".md,.txt,text/plain,text/markdown", hidden: true });
 
     // ---------------------------------------------------------------- the bar
-    const contentsButton = shell.button("contents", "Contents: the sections and slides, where you are and what you have seen", () => showContents(!contentsOn()));
+    const contentsButton = shell.button("contents", "Contents", () => showContents(!contentsOn()));
     // (A short placeholder: "Search this presentation" was cut at every width, cohesion audit 23; the label says the rest.)
     const search = h("input", { type: "search", placeholder: "Search", className: "st-search" });
     search.setAttribute("aria-label", "Search this presentation");
-    search.title = `Search the slides, their text and your notes (${keyOf("search")})`;
+    search.title = `Search (${keyOf("search")})`;
     const found = h("ul", { className: "st-found", hidden: true });
     const searchBox = h("div", { className: "st-search-box" }, h("span", { className: "st-search-icon", innerHTML: shell.svg("search", 16) }), search, found);
-    const overviewButton = shell.button("overview", "Overview: every slide, section by section; type to search it (O)", () => api.overview.toggle());
-    const notesButton = shell.button("notes", `Your notes beside each slide, if you want them; off stays off (${keyOf("notes")})`, () => setNotes(!notesOn()), { label: "Your notes" });
+    const overviewButton = shell.button("overview", "Overview (O)", () => api.overview.toggle());
+    const notesButton = shell.button("notes", `Your notes (${keyOf("notes")})`, () => setNotes(!notesOn()), { label: "Your notes" });
     // Copy link to this slide: a button of its own (it was in Print's menu, cohesion audit 23).
     const linkButton = shell.button("link", "Copy link to this slide", () => copyLink(), { className: "st-link" });
     const moreButton = shell.button("print", "Print, and your notes as a file", () => shell.menu(moreButton, moreItems()));
     const phoneButton = shell.button("more", "Search, overview, notes, print", () => shell.menu(phoneButton, phoneItems()), { className: "vw-phone" });
-    const liveButton = h("button", { type: "button", className: "vw-live", hidden: true, title: "The audience still sees the slide on show. Present takes you back to it." });
+    const liveButton = h("button", { type: "button", className: "vw-live", hidden: true, title: "The audience still sees the slide on show." });
     liveButton.addEventListener("click", () => switchTo("present"));
     // "Follow the lecture": while this presentation is being presented from the tool (a presenter
     // view anywhere that reaches this server), Study can go along with the slide on show. Shown only
     // then; off until asked for; moving on one's own stops it, with a word, and a tap starts it again.
     // An exported file has no live source, so it never shows.
-    const followButton = shell.button("follow", "Follow the lecture: go to each slide as the presenter shows it. Moving on your own stops following", () => follow(!following),
+    const followButton = shell.button("follow", "Follow the lecture: go to each slide as the presenter shows it", () => follow(!following),
       { label: "Follow", className: "vw-keep st-follow" });
     followButton.hidden = true;
     let following = false, liveNow = null, steering = false;
     function follow(on) {
       following = !!on;
       shell.press(followButton, following);
-      followButton.title = following ? "Following the lecture: each slide as the presenter shows it. Click to stop" : "Follow the lecture: go to each slide as the presenter shows it. Moving on your own stops following";
+      followButton.title = following ? "Following the lecture. Click to stop" : "Follow the lecture: go to each slide as the presenter shows it";
       if (following) goLive();
     }
     function goLive() {
@@ -300,7 +300,7 @@
         const was = liveNow;
         liveNow = answer.live;
         followButton.hidden = !liveNow;
-        if (!liveNow && following) { follow(false); say("The lecture has ended, or the presenter view has closed: you are on your own again."); }
+        if (!liveNow && following) { follow(false); say("The lecture has ended: you are on your own again."); }
         if (liveNow && (!was || was.seq !== liveNow.seq)) goLive();
       } catch (error) { /* the server is gone: nothing to follow */ }
     }
@@ -321,11 +321,11 @@
     }
     function moreItems() {
       return [
-        ["Print", "The whole presentation on paper: every slide with its slide notes", () => printIt(false)],
+        ["Print", "Every slide with its slide notes", () => printIt(false)],
         (notesOn() || anyNotes()) && ["Print with your notes", "The same, with your notes under each slide", () => printIt(true)],
         null,
-        anyNotes() && ["Download your notes", "Save your notes as a Markdown file: each slide's title, then your note", download],
-        ["Load notes…", "Read notes from a Markdown file downloaded here earlier", () => picker.click()],
+        anyNotes() && ["Download your notes", "Save your notes as a Markdown file", download],
+        ["Load notes…", "Read notes from a file downloaded earlier", () => picker.click()],
       ].filter((item) => item !== false);
     }
     function phoneItems() {
@@ -343,15 +343,15 @@
     core.coach.guide("read", {
       title: "Read",
       steps: [
-        { title: "Reading", areas: [{ at: ".vw-outline", say: "Contents: every section and slide, and which you have seen." },
+        { title: "Reading", areas: [{ at: ".vw-outline", say: "Contents, and which slides you have seen." },
           { at: core.coach.span(".st-main .st-slot", ".st-main .st-paper"), say: "The slide, with its slide notes under it." }] },
         { title: "Searching and your notes", areas: [{ at: ".st-search-box", say: "Search the slides, their text and your notes." },
-          { at: () => notesButton, say: "Your notes beside each slide, kept in this browser." }] },
+          { at: () => notesButton, say: "Your notes, kept in this browser." }] },
         { title: "Sharing and presenting", areas: [{ at: () => linkButton, say: "A link to this slide, to send." }, { at: () => moreButton, say: "Print, and your notes as a file." },
           { at: ".deck-modes", say: "Slides, Presenter view, Read." }] },
       ],
       keys: () => (mine = ["read.search", "read.notes", "read.present", "read.full", "read.help"].map((action) => String(k(action)).toUpperCase()), pen = PEN.filter(([key]) => !mine.includes(key)), [["→  ↓  Space  Enter", "Next (and the next step of a slide)"], ["←  ↑  Backspace", "Previous"], ["Home  End", "First or last slide"], ["Shift+↑  Shift+↓", "First slide of the section before or after"],
-        ["O", "Overview, every slide by section; type to search it"], [k("read.search"), "Search the slides, their text and your notes"],
+        ["O", "Overview; type to search it"], [k("read.search"), "Search the slides, their text and your notes"],
         [k("read.notes"), "Your notes beside the slide, on or off"], [k("read.present"), "Presenter view"], ["Ctrl+←  Ctrl+→", "Back from a jump, and forward"],
         // (Read's own keys come first, above: a pen letter or F that one of them has is not listed with a second meaning.
         // By default N is Your notes, so the numbered marker is chosen in the pen's bar, and F is the slide alone.)
@@ -392,7 +392,7 @@
     const again = h("p", { className: "st-kept st-again", hidden: true });
     const notesPanel = h("aside", { className: "st-notes" },
       h("div", { className: "st-notes-head" }, notesTitle,
-        shell.button("close", `Hide your notes (${keyOf("notes")}). They stay hidden until you want them: the Your notes button brings them back`, () => setNotes(false), { className: "st-notes-close" })),
+        shell.button("close", `Hide your notes (${keyOf("notes")})`, () => setNotes(false), { className: "st-notes-close" })),
       area, again, keptNote);
     notesPanel.setAttribute("aria-label", "Your notes for this slide");
     const stage = h("div", { className: "st-stage" }, slot, notesPanel);
@@ -577,9 +577,9 @@
     area.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); area.blur(); } });
     function keptLine() {
       keptNote.classList.toggle("warn", !kept);
-      keptNote.textContent = kept ? "Saved as you type, in this browser only." : "This browser does not keep notes for this page (private window, or storage is off): download them before you close it.";
-      keptNote.title = "Your notes live in this browser, on this computer only, and nowhere else. Download them (the print menu) to keep them, to move them or to print them."
-        + (carried ? ` They began as your notes on the earlier copy of this presentation (${carried}).` : "") + " Marks drawn on a slide are not kept: they are gone when the page is closed.";
+      keptNote.textContent = kept ? "Saved as you type, in this browser only." : "This browser does not keep notes for this page: download them before you close it.";
+      keptNote.title = "Your notes are kept in this browser only. Download them (the print menu) to keep them."
+        + (carried ? ` They began as your notes on the earlier copy of this presentation (${carried}).` : "") + " Marks drawn on a slide are not kept.";
     }
     function setNotes(on) {
       look.notes = !!on;
@@ -588,7 +588,7 @@
       // (By touch, no key: the place to tap is said instead; on a phone the bar's ⋯ holds it. Cohesion audit 24.)
       const touch = root.classList.contains("st-phone") || matchMedia("(hover: none) and (pointer: coarse)").matches;
       const back = root.classList.contains("st-phone") ? "Show your notes in the ⋯ menu" : touch ? "The Your notes button" : (keyOf("notes") || "The Your notes button");
-      if (!on) say(`Your notes are hidden, and stay hidden. ${back} brings them back.`);
+      if (!on) say(`Your notes are hidden. ${back} brings them back.`);
       else said.hidden = true;
     }
 
@@ -797,7 +797,7 @@
         follow(false);
         const back = h("button", { type: "button" }, "Follow again");
         back.addEventListener("click", () => { follow(true); said.hidden = true; });
-        say("You moved on your own, so Read stopped following the lecture. ", back);
+        say("Read stopped following the lecture. ", back);
       }
       const group = api.groups.find((g) => g.items.includes(i));
       top.setWhere(`${group && group.title ? group.title + " · " : ""}${i + 1} / ${places.length}`);
@@ -849,7 +849,7 @@
     if (wanted !== undefined) api.move(wanted);
     else if (unknownLink) {
       api.move(0);
-      say("The link named a slide that is not in this presentation (or not in this copy of it), so it opens at the start.");
+      say("The link named a slide that is not in this presentation, so it opens at the start.");
     } else if (!addressed && !inside && left > 0) {
       api.move(left);
       const start = h("button", { type: "button" }, "Start from the beginning");
@@ -878,7 +878,7 @@
         try { data = JSON.parse(event.data); } catch (error) { return; }
         if (!data || data.namespace !== "viewer-shell") return;
         if (data.act === "go") { const i = places.find((j) => idOf(j) === idNow(data.file || "")); if (i !== undefined) { api.move(i); } }
-        else if (data.act === "live") { liveButton.hidden = !data.n; liveButton.textContent = `Live: slide ${data.n}`; liveButton.title = `The audience still sees slide ${data.n}${data.title ? ": " + data.title : ""}. Presenter takes you back to it.`; }
+        else if (data.act === "live") { liveButton.hidden = !data.n; liveButton.textContent = `Live: slide ${data.n}`; liveButton.title = `The audience still sees slide ${data.n}${data.title ? ": " + data.title : ""}.`; }
       });
       window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: "ready" }), "*");
     }

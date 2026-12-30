@@ -361,7 +361,7 @@
     api.setText(text);
     const drawn = !read.broken && api.preview(text);
     ui.hint.hidden = !read.broken && drawn;
-    ui.hint.textContent = read.broken ? `HTML doesn't parse cleanly here: ${read.broken}. The slide shows the last good version.`
+    ui.hint.textContent = read.broken ? `The HTML does not parse: ${read.broken}. The slide shows the last good version.`
       : "The slide could not be drawn from this text; it shows the last good version.";
   }
   // Text typed and not yet taken into the model: nothing from outside may write over it (sync).

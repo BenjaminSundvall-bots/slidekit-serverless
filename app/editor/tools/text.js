@@ -427,12 +427,12 @@
     // All caps (PowerPoint's, in its Font dialog): drawn in capitals, the letters kept as typed (style text-transform,
     // format/SPEC.md). In Format → Text, not in the row (it would fold the row's Size at 1280 px), as PowerPoint keeps it.
     { id: "caps", name: "All caps", icon: "caps", type: "toggle", ppt: "All Caps", gs: "Capitalization",
-      state: (c) => (window.SlideText && isText(c) ? { on: !!textAt().caps, tip: textAt().caps ? "All caps: on (click for the letters as typed)" : "All caps: drawn in capitals, the letters kept as typed" } : null),
+      state: (c) => (window.SlideText && isText(c) ? { on: !!textAt().caps, tip: textAt().caps ? "All caps: on" : "All caps" } : null),
       run: () => window.SlideText.apply({ caps: !textAt().caps }) },
     { id: "link", name: "Link", key: "text.link", icon: "link", type: "toggle", ppt: "Hyperlink", gs: "Insert link", state: (c) => (wholeTable(c) ? null : { on: !!textAt().link }), run: () => format("createLink") },
-    { id: "cite", name: "Cite", tip: "Cite: a reference at the cursor (search your references, or add one)", icon: "reference", ppt: "Insert Citation", state: (c) => (c.host.editing && window.SlideCite ? {} : null), run: (c) => window.SlideCite.open(c.host) },
+    { id: "cite", name: "Cite", tip: "Cite: a reference at the cursor", icon: "reference", ppt: "Insert Citation", state: (c) => (c.host.editing && window.SlideCite ? {} : null), run: (c) => window.SlideCite.open(c.host) },
     { id: "bullets", name: "Bullets", icon: "bullets", type: "toggle", ppt: "Bullets", gs: "Bulleted list",
-      state: (c) => ({ on: listTag(c) === "ul", enabled: c.cell ? !!(c.host.editing && c.host.editing.cell) : listy(c), tip: listTag(c) === "ul" ? "Bullets: on (click for plain text)" : "Bullets: a list with dots, a point per line" }),
+      state: (c) => ({ on: listTag(c) === "ul", enabled: c.cell ? !!(c.host.editing && c.host.editing.cell) : listy(c), tip: listTag(c) === "ul" ? "Bullets: on (click for plain text)" : "Bullets" }),
       run: (c) => (c.cell ? c.host.cellList("ul") : list("ul")) },
     // A point's level in a list (PowerPoint's Decrease and Increase List Level): the point at the cursor or the points
     // selected while typing, every point of a list selected.
@@ -455,13 +455,13 @@
         const every = (c.kind === "table" || !!c.cell) && !(window.SlideTables && window.SlideTables.range());
         const now = can ? valignOf(c.el) : "", said = now ? VALIGNS.find((x) => x[0] === now)[1] : "mixed";
         return { enabled: can, value: can ? said + (every ? ", every cell" : "") : "",
-          tip: can ? `Align text${every ? " in every cell" : ""}: ${said} (top, middle or bottom: where the text sits when its box is taller)` : "Align text: top, middle or bottom (for text boxes, paragraphs and lists, shapes and tables)" };
+          tip: can ? `Align text${every ? " in every cell" : ""}: ${said}` : "Align text: top, middle or bottom" };
       },
       options: (c) => valignEntries(c.el), run: (c, b) => openMenu(b, valignEntries(c.el)) },
     // Line and paragraph spacing, indents (PowerPoint's Line Spacing and Paragraph): a menu of the usual values.
     { id: "spacing", name: "Line and paragraph spacing", icon: "spacing", type: "choice", ppt: "Line Spacing", gs: "Line & paragraph spacing",
       state: (c) => (!isText(c) || c.cell ? null : !c.el ? { enabled: false }
-        : { tip: `Line and paragraph spacing: line ${c.host.styleOf(c.el, "line-height") || "the theme's"}; the space before and after a paragraph, and its indent` }),
+        : { tip: `Line and paragraph spacing: line ${c.host.styleOf(c.el, "line-height") || "the theme's"}` }),
       options: (c) => spacingEntries(c.el), run: (c, b) => openMenu(b, spacingEntries(c.el)) },
     // The font box (PowerPoint's and Google Slides' font family): the font at the cursor ("Several" for words in more
     // than one), and the one font list (editor/fontpick.js): the theme's, this presentation's, the library's, yours, the
@@ -470,7 +470,7 @@
       state: (c) => {
         if (!window.SlideFontPick || !(isText(c) || c.kind === "multi" || c.kind === "shape" && !isLine(c))) return null;
         const at = c.kind === "shape" ? { font: fontNow(c.el) } : textAt(), said = at.fontMixed ? "Several" : at.font || fontNow(textEl(c));
-        return { value: said, tip: `Font: ${said} (the theme's, or one of its own for the words selected or the whole text)` };
+        return { value: said, tip: `Font: ${said}` };
       },
       options: (c) => window.SlideFontPick.entries(window.SlideFontPick.forSelection(c)),
       run: (c, b) => openMenu(b, window.SlideFontPick.entries(window.SlideFontPick.forSelection(c))) },
@@ -494,7 +494,7 @@
       run: (c) => (c.cell ? c.host.cellList("ol") : list("ol")) },
     // A list's own marks (PowerPoint's Bullets and Numbering ▸): a bullet or none, letters or roman numbers, the first number.
     { id: "list-marks", name: "Bullet and number style", icon: "marks", type: "choice", ppt: "Bullets and Numbering", gs: "Bulleted list menu",
-      state: (c) => (/^(ul|ol|li)$/.test(listTag(c)) ? { tip: `Bullet and number style: ${markOf(marksOn(c)) || "the theme's"} (a bullet of the list's own or none, letters or roman numbers, the first number)` } : null),
+      state: (c) => (/^(ul|ol|li)$/.test(listTag(c)) ? { tip: `Bullet and number style: ${markOf(marksOn(c)) || "the theme's"}` } : null),
       options: (c) => markEntries(marksOn(c)), run: (c, b) => openMenu(b, markEntries(marksOn(c))) },
     // The text style (the theme's Normal text, Title, Subtitle, Heading … : theme-panel.js); "Heading 1" etc. are
     // words to find it by (Search the menus), as Word's and Google Docs' names.
@@ -506,21 +506,21 @@
         // (Cells of a table selected: every style, on all their paragraphs.)
         if (cellsPicked(c)) {
           const now = cellsStyleNow(c.el), said = now === "mixed" ? "Several" : (TEXT_STYLES.find((s) => s[0] === now) || [, ""])[1];
-          return { value: said, tip: `Text style: ${said} (the theme's look for this kind of paragraph, in the selected cells)` };
+          return { value: said, tip: `Text style: ${said}` };
         }
         // (In a table's cell typed in: every style, the paragraphs at the cursor; a cell that is one list is its points.)
         if (c.cell) {
           const e = cellTyping(c);
           if (!e) return { enabled: false, why: "For a cell's paragraphs, while typing in it (a list's points are Normal text)." };
           const now = cellStyleNow(e), said = now === "mixed" ? "Several" : (TEXT_STYLES.find((s) => s[0] === now) || [, ""])[1];
-          return { value: said, tip: `Text style: ${said} (the theme's look for this kind of paragraph, in this cell only)` };
+          return { value: said, tip: `Text style: ${said}` };
         }
         if (!isText(c) || !c.el) return null;
         const paras = styleParas(c.el);
         // (A list's points are Normal text, a point given another style leaving its list.)
         if (!paras.length) return /^(ul|ol|li)$/.test(c.el.localName) || c.el.querySelector("ul, ol") ? null : { enabled: false, why: "For paragraphs and text boxes." };
         const now = textStyleNow(c.el), said = now === "mixed" ? "Several" : (TEXT_STYLES.find((s) => s[0] === now) || [, ""])[1];
-        return { value: said, tip: `Text style: ${said} (the theme's look for this kind of paragraph; picking one clears the paragraph's own size, font, colour and spacing)` };
+        return { value: said, tip: `Text style: ${said}` };
       },
       options: (c) => textStyleEntries(c.el, c.cell && cellTyping(c), cellsPicked(c)), run: (c, b) => openMenu(b, textStyleEntries(c.el, c.cell && cellTyping(c), cellsPicked(c))) },
     { id: "clear", name: "Clear formatting", icon: "clear", ppt: "Clear All Formatting", gs: "Clear formatting", state: (c) => ({ enabled: isText(c) }), run: clear },

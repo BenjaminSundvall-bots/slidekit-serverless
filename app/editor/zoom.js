@@ -165,10 +165,10 @@
   const pct = (s) => Math.round(s * 100) + "%";
   function build() {
     const b = (text, title, run, cls) => core.button(text, title, run, "ws-status-b " + cls);
-    const out = b("−", `Zoom out (${core.keys.label("editor.zoom-out")}, or Ctrl and the scroll wheel)`, () => step(false), "zm-out");
-    const pick = core.h("select", { className: "zm-pick", title: "Zoom: how large the slide is drawn here (100% is its own size)", "aria-label": "Zoom" });
+    const out = b("−", `Zoom out (${core.keys.label("editor.zoom-out")})`, () => step(false), "zm-out");
+    const pick = core.h("select", { className: "zm-pick", title: "Zoom", "aria-label": "Zoom" });
     pick.addEventListener("change", () => { if (pick.value === "fit") fit(); else zoomTo(Number(pick.value)); pick.blur(); });
-    const inn = b("+", `Zoom in (${core.keys.label("editor.zoom-in")}, or Ctrl and the scroll wheel)`, () => step(true), "zm-in");
+    const inn = b("+", `Zoom in (${core.keys.label("editor.zoom-in")})`, () => step(true), "zm-in");
     const fitB = b("Fit", `Fit the slide to the window (${core.keys.label("editor.zoom-fit")})`, () => fit(), "zm-fit");
     widget = core.h("span", { className: "zm" }, out, pick, inn, fitB);
     widget.pick = pick; widget.fitB = fitB;

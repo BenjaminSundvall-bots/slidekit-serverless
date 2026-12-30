@@ -81,9 +81,9 @@
       toast(`The theme could not be opened: ${error.message}`, true);
     }
   }
-  const COPY_NOTE = "Built-in themes come with the tool and are not changed directly. The copy is your library's own; this presentation keeps its theme until you choose Use in this presentation.";
+  const COPY_NOTE = "Built-in themes are not changed directly: the copy is your library's own.";
   async function offerCopy(name) {
-    if (readonly()) { toast(`${labelOf(name)} is built in, and this library is read only here: themes are copied and changed in a library of your own.`, true); return; }
+    if (readonly()) { toast(`${labelOf(name)} is built in and this library is read only: use a library of your own.`, true); return; }
     const yes = await core.ask({ title: `${labelOf(name)} is built in`, text: COPY_NOTE, action: "Make a copy to edit" });
     if (yes) copyToEdit(name);
   }
@@ -98,7 +98,7 @@
     const sent = await postRaw("/api/look/duplicate", { kind: "theme", name, to: fileName(label, "theme"), label });
     if (!sent.ok) { toast(sent.answer.error || "The copy was not made.", true); return; }
     await afterSave();
-    toast(`Made ${label} in your library, a copy of ${labelOf(name)}. You are editing the copy; this presentation keeps its theme until you choose Use in this presentation.`);
+    toast(`Made ${label}, a copy of ${labelOf(name)}. You are editing the copy.`);
     await edit(sent.answer.name);
   }
   // Out of the editor, back to the list of themes: what was changed saved first (asked, with saving by
@@ -110,7 +110,7 @@
     if (pending() && how !== "discard") {
       let keep = true;
       if (!autosaving()) {
-        const choice = await core.ask({ title: `Save the changes to the theme ${labelOf(ed.name)}?`, text: "They are shown on the slides now; without saving they go.",
+        const choice = await core.ask({ title: `Save the changes to the theme ${labelOf(ed.name)}?`, text: "Without saving they are lost.",
           choices: [{ key: "discard", label: "Don't save" }, { key: "save", label: "Save", safe: true }] });
         if (choice === null) return false;
         keep = choice === "save";
@@ -139,7 +139,7 @@
     if (!ed) return false;
     if (saving) await saving;
     if (!ed || !pending()) return true;
-    if (readonly()) { toast("This library is read only here: themes are changed in a library of your own.", true); return false; }
+    if (readonly()) { toast("This library is read only: use a library of your own.", true); return false; }
     const was = { name: ed.name, source: ed.source, before: JSON.parse(ed.saved) }, now = snapshot();
     saving = postRaw("/api/look/save", { kind: "theme", name: ed.name, data: ed.current.data, css: ed.current.css });
     const sent = await saving;
@@ -446,7 +446,7 @@
       parts.append(
         row("Font", choice(STYLE_FONTS, s().font || "", (v) => { put(key, "font", v); summary(); })),
         typeKey ? (() => {
-          const sized = size(typeKey, "Size", typeKey === "base" ? 12 : 10, typeKey === "base" ? 40 : 110, "The theme's size for this (the same as the slider above)");
+          const sized = size(typeKey, "Size", typeKey === "base" ? 12 : 10, typeKey === "base" ? 40 : 110, "The theme's size for this");
           const slider = sized.querySelector("input");
           delete slider.dataset.size;
           slider.dataset.style = `${key}.size`;
@@ -494,14 +494,14 @@
       h("div", { className: "tp-name" }, h("b", {}, labelOf(ed.name)), chip),
       h("small", { className: "tp-where" }, (ed.source === "built-in" ? "Built in" : ed.source === "customised" ? "Built in, changed in your library" : "Your library's own")
         + (ours ? " · this presentation's theme" : " · shown here while you edit it") + (used ? ` · used by ${used} presentation${used === 1 ? "" : "s"}` : "")),
-      h("label", { className: "tp-test-tick", title: "Shows this slide's place with something of every kind: text, a list, a table, maths, code, a quote, a picture, shapes. Never saved." }, test, " Show on test slide")));
+      h("label", { className: "tp-test-tick", title: "Shows something of every kind. Never saved." }, test, " Show on test slide")));
 
     // Colours: a swatch each; the background's lightness decides whether the theme is dark.
     const colours = h("div", { className: "tp-swatches" });
     const warn = h("div", { className: "tp-contrast" });
     const checkContrast = () => {
       const bad = hardToRead(data.palette);
-      warn.replaceChildren(...(bad.length ? bad.map((c) => h("div", { className: "bad", title: `Contrast ${c.value.toFixed(1)} to 1; at least ${c.need} to 1 is easy to read (WCAG AA)` },
+      warn.replaceChildren(...(bad.length ? bad.map((c) => h("div", { className: "bad", title: `Contrast ${c.value.toFixed(1)} to 1; at least ${c.need} to 1 is easy to read` },
         `⚠ ${c.words} hard to read on ${c.b === "accent" ? "the accent" : c.b === "panel" ? "panels" : "the background"}`)) : [h("div", { className: "ok" }, "✓ Everything is easy to read")]));
     };
     // Each colour a swatch that opens the one colour picker (core/colour.js): Custom and the grid, no Default or Theme row
@@ -534,7 +534,7 @@
       changed();
     }
     checkContrast();
-    into.append(...heading("Colours", "The theme's colours, used everywhere on its slides. A slide may have colours of its own; those stay."), colours, warn);
+    into.append(...heading("Colours", "A slide's own colours stay."), colours, warn);
 
     // Text: sizes in points; which font for body text and headings: sans-serif, serif, or any by name (Choose a font…).
     exact = () => {
@@ -546,7 +546,7 @@
     // Choose a font…: the editor's one font list (editor/fontpick.js), for the body text or the headings: the theme's
     // font by name, as Advanced → Fonts by name sets it (a font of your folder or this computer copied into the library).
     const chooseFont = (key, label) => {
-      const b = button(label, `Choose the ${label.toLowerCase().replace("…", "")}'s font from the font list (the library's, yours, the tool's, More fonts…)`, () => {
+      const b = button(label, `Choose the ${label.toLowerCase().replace("…", "")}'s font`, () => {
         if (!window.SlideFontPick || !window.SlideToolbar) return;
         const now = named(key)[0];
         window.SlideToolbar.openMenu(b, window.SlideFontPick.entries({ now: now ? now[1] : "", cls: null, theme: false, useTip: `Use it for the theme's ${label.toLowerCase().replace("…", "")}`,
@@ -556,14 +556,14 @@
       b.dataset.font = key;
       return b;
     };
-    const pickFont = h("div", { className: "tp-row tp-choose-font", title: "Any font by name for the body text or the headings: the editor's font list" },
+    const pickFont = h("div", { className: "tp-row tp-choose-font", title: "Any font by name" },
       h("span", { className: "tp-label" }, "Choose a font…"), h("span", { className: "tp-actions" }, chooseFont("body", "Body text…"), chooseFont("heading", "Headings…")));
-    into.append(...heading("Text", "Sizes in points, as the editor's text sizes. A heading's size follows the body text's when it is a multiple of it (the exact values are under Advanced)."),
-      size("base", "Body text", 12, 40, "The size of ordinary text; lists, tables and quotes follow it"),
+    into.append(...heading("Text", "Sizes in points."),
+      size("base", "Body text", 12, 40, "Lists, tables and quotes follow it"),
       size("h1", "Title", 24, 110, "A title slide's title"), size("h2", "Heading", 18, 80, "Each slide's heading"), size("h3", "Subheading", 14, 60),
       fontKind("body", "Body text in"), fontKind("heading", "Headings in"), pickFont);
-    into.append(...heading("Text styles", "How each kind of paragraph looks: a paragraph given a style in the editor (Format → Text style) takes these. "
-      + "Theme's means the theme's own look. Formatting set on a paragraph by hand wins over its style."), stylesList(data, ro));
+    into.append(...heading("Text styles", "How each text style looks (Format → Text style). "
+      + "Formatting set by hand wins over a style."), stylesList(data, ro));
 
     // Header and footer.
     let lastSlot = null;
@@ -575,7 +575,7 @@
       return row(slot === "center" ? "Middle" : slot[0].toUpperCase() + slot.slice(1), input);
     });
     const tokens = h("div", { className: "tp-tokens" }, ...TOKENS.map(([words, token]) => {
-      const b = button(words, token === "logo" ? "The theme's logo (the slot then shows only the logo)" : `Put the ${words.toLowerCase()} into the slot last typed in`, () => {
+      const b = button(words, token === "logo" ? "The theme's logo" : `Put the ${words.toLowerCase()} into the slot last typed in`, () => {
         const input = lastSlot || slots[0].querySelector("input");
         const at = input.selectionStart ?? input.value.length;
         input.value = token === "logo" ? "logo" : input.value.slice(0, at) + token + input.value.slice(input.selectionEnd ?? at);
@@ -585,7 +585,7 @@
       b.disabled = ro;
       return b;
     }));
-    into.append(...heading("Header and footer", "What every slide in this theme shows at its top and bottom. A layout or a slide may leave them off; Insert → Header and footer changes one presentation's."),
+    into.append(...heading("Header and footer", "What every slide in this theme shows at its top and bottom."),
       row("Header shows", choice([["chapters", "The sections"], ["none", "Nothing"]], data.header || "chapters", (v) => { data.header = v; })),
       ...slots, tokens);
 
@@ -599,7 +599,7 @@
       return h("div", { className: "tp-row tp-logo" }, h("span", { className: "tp-label" }, label),
         h("span", { className: "tp-logo-pic " + which }, file ? h("img", { src: `/theme/looks/theme/${ed.name}/${file}?v=${Date.now()}`, alt: "" }) : h("i", {}, "None")), choose, picker);
     };
-    into.append(...heading("Logos", "The theme's logo, where the footer says Logo: one for light slides, one for dark and coloured slides."),
+    into.append(...heading("Logos", "One for light slides, one for dark and coloured slides."),
       logo("light", "On light slides"), logo("dark", "On dark slides"));
 
     // Advanced: the exact values, the fonts' names, code colours, the theme's own CSS.
@@ -617,15 +617,15 @@
       });
       return row(label, hex);
     })), row("The theme is", choice([["light", "Light (dark text)"], ["dark", "Dark (light text)"]], data.scheme === "dark" ? "dark" : "light", (v) => { data.scheme = v; }),
-      "Set by the background's colour; reveal.js's controls and the editor's marks follow it"));
+      "Set by the background's colour"));
     // Exact sizes (CSS), and the steps A− and A+ go through.
     adv.append(sub("Exact sizes (CSS)"), h("div", { className: "tp-codes" }, ...[["base", "Body text"], ["h1", "Title"], ["h2", "Heading"], ["h3", "Subheading"], ["h4", "Small heading"]].map(([key, label]) => {
       const input = h("input", { type: "text", value: data.type[key] || "", className: "tp-exact", spellcheck: false, placeholder: DEFAULT_TYPE[key], disabled: ro });
       input.dataset.size = key;
       input.addEventListener("input", () => { data.type[key] = input.value.trim(); changed(); });
       input.addEventListener("change", () => { if (body) window.SlidePanel.draw(); });
-      return row(label, input, "A size in px, or em for a multiple of the body text's");
-    })), sub("The sizes A− and A+ step through (× body text)"), h("div", { className: "tp-codes tp-steps" }, ...[["xs", "Smallest"], ["s", "Small"], ["l", "Large"], ["xl", "Larger"], ["xxl", "Largest"]].map(([key, label]) => {
+      return row(label, input, "In px, or em (× body text)");
+    })), sub("The sizes A− and A+ step through"), h("div", { className: "tp-codes tp-steps" }, ...[["xs", "Smallest"], ["s", "Small"], ["l", "Large"], ["xl", "Larger"], ["xxl", "Largest"]].map(([key, label]) => {
       const input = h("input", { type: "number", step: "0.05", min: "0.2", max: "5", value: data.type.steps[key] ?? "", className: "tp-step", disabled: ro });
       input.dataset.step = key;
       input.addEventListener("input", () => { if (input.value !== "") { data.type.steps[key] = Number(input.value); changed(); } });
@@ -634,16 +634,16 @@
     // The fonts' names as lists (Choose a font… sets one family), and a font file for the theme.
     const fontFile = h("input", { type: "file", accept: ".woff2,.woff,.ttf,.otf", hidden: true });
     fontFile.addEventListener("change", () => upload("font", fontFile.files[0]));
-    const addFont = button("Add a font file…", "A .woff2, .woff, .ttf or .otf file, kept in the theme's folder so the slides draw it offline", () => fontFile.click());
+    const addFont = button("Add a font file…", "A .woff2, .woff, .ttf or .otf file", () => fontFile.click());
     addFont.disabled = ro;
     // The Fonts window (core/fonts.js), as the font menu's More fonts…: what there is, Add from Google Fonts, Remove.
-    const moreFonts = button("More fonts…", "Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts",
+    const moreFonts = button("More fonts…", "Fonts",
       () => core.fontsWindow({ toast, changed: async () => { window.SLIDE_LOOKS = await core.get("/api/looks"); } }));
     adv.append(sub("Fonts by name"), ...[["sans", "Sans-serif"], ["serif", "Serif"], ["mono", "Code"]].map(([key, label]) => {
       const input = h("input", { type: "text", value: data.fonts[key] || "", className: "tp-font", spellcheck: false, disabled: ro });
       input.dataset.font = key;
       input.addEventListener("input", () => { data.fonts[key] = input.value; changed(); });
-      return row(label, input, "Font names in order of preference, the first one this computer has is used");
+      return row(label, input, "Font names in order of preference");
     }), h("div", { className: "tp-actions" }, addFont, moreFonts, fontFile), (ed.current.fonts || []).length ? h("p", { className: "sp-note" }, "In the theme: " + ed.current.fonts.join(", ")) : null);
     // Code colours, from a style.
     const styles = looks().code_styles || {};
@@ -671,20 +671,20 @@
     frame.addEventListener("change", () => { data.frame = frame.checked; changed(); });
     const css = h("textarea", { className: "tp-css", spellcheck: false, rows: 10, disabled: ro }, ed.current.css || "");
     css.addEventListener("input", () => { ed.current.css = css.value; changed(); });
-    adv.append(sub("Slide frame"), h("label", { className: "tp-tick" }, frame, " Header and footer at the window's edges, the slide filling it"),
+    adv.append(sub("Slide frame"), h("label", { className: "tp-tick" }, frame, " Header and footer at the window's edges"),
       sub("The theme's own CSS"), css);
     into.append(adv);
 
     // Library: copies, use, reset, delete.
     if (!ro) {
       const actions = [
-        button("Duplicate…", "A copy of this theme under another name, in your library", duplicateNow),
-        data.scheme !== "dark" ? button("Make a dark one…", "A dark theme of your library's own that keeps everything of this one but its colours", duplicateDarkNow) : null,
+        button("Duplicate…", "A copy in your library", duplicateNow),
+        data.scheme !== "dark" ? button("Make a dark one…", "A dark copy: the same but its colours", duplicateDarkNow) : null,
         !ours ? button("Use in this presentation", "Draw this presentation in this theme", useNow, "primary") : null,
-        ed.source === "customised" ? button("Back to built-in…", "Throw your library's changes to it away and use the tool's own again", resetNow) : null,
-        ed.source === "library" ? button("Delete theme…", "Take this theme out of your library (its history keeps it)", deleteNow, "danger") : null,
+        ed.source === "customised" ? button("Back to built-in…", "Delete your library's changes to it", resetNow) : null,
+        ed.source === "library" ? button("Delete theme…", "Delete it from your library (History keeps it)", deleteNow, "danger") : null,
       ].filter(Boolean);
-      into.append(...heading("Library", "This theme is in your library: every presentation drawn in it changes with it. Duplicate it to change a copy only."),
+      into.append(...heading("Library", "Every presentation in this theme changes with it. Duplicate it to change a copy."),
         h("div", { className: "tp-actions tp-library" }, ...actions));
     }
     const others = h("button", { type: "button", className: "sp-row tp-others" });
@@ -702,7 +702,7 @@
     const ro = readonly();
     chip.className = "tp-state" + (pending() ? " pending" : "");
     chip.textContent = ro ? "Read only" : pending() ? (autosaving() ? "Saving…" : "Not saved") : "Saved";
-    chip.title = ro ? "The tutorial that comes with the tool: themes are changed in a library of your own"
+    chip.title = ro ? "The tutorial: themes are changed in a library of your own"
       : pending() ? (autosaving() ? "Saved by itself in a moment" : `Not saved yet: ${core.keys.label("editor.save")} saves`) : `Every change is saved; ${core.keys.label("editor.undo")} takes it back`;
     const test = body.querySelector(".tp-test");
     if (test) test.checked = testing;
@@ -718,25 +718,25 @@
   async function duplicateNow() {
     if (!(await save())) return;
     const label = labelOf(ed.name);
-    const answer = await core.ask({ title: `Duplicate ${label}`, text: "A copy of this theme in your library, to change as you like. This presentation keeps its theme until you choose Use in this presentation.",
+    const answer = await core.ask({ title: `Duplicate ${label}`, text: "This presentation keeps its theme until you choose Use in this presentation.",
       fields: nameField(`${label} (copy)`), action: "Duplicate", check: needName });
     if (!answer || !ed) return;
     const sent = await postRaw("/api/look/duplicate", { kind: "theme", name: ed.name, to: fileName(answer.label, "theme"), label: answer.label });
     if (!sent.ok) { toast(sent.answer.error || "Not duplicated.", true); return; }
     await afterSave();
-    toast(`Made ${answer.label}, a copy of ${label}. You are editing the copy now.`);
+    toast(`Made ${answer.label}. You are editing the copy.`);
     await edit(sent.answer.name);
   }
   async function duplicateDarkNow() {
     if (!(await save())) return;
     const label = labelOf(ed.name);
-    const answer = await core.ask({ title: `A dark theme from ${label}`, text: `It keeps everything of ${label} but its colours: a dark set made from them, which you can change.`,
+    const answer = await core.ask({ title: `A dark theme from ${label}`, text: `A dark set of colours made from its own.`,
       fields: nameField(`${label.replace(/\s+light$/i, "")} dark`), action: "Make it", check: needName });
     if (!answer || !ed) return;
     const sent = await postRaw("/api/look/duplicate-dark", { kind: "theme", name: ed.name, to: fileName(answer.label, "dark"), label: answer.label });
     if (!sent.ok) { toast(sent.answer.error || "Not made.", true); return; }
     await afterSave();
-    toast(`Made ${answer.label}: ${label}'s look with dark colours. Change them here; the rest follows ${label}.`);
+    toast(`Made ${answer.label}: ${label} with dark colours.`);
     await edit(sent.answer.name);
   }
   async function useNow() {
@@ -748,7 +748,7 @@
   }
   async function resetNow() {
     const label = labelOf(ed.name);
-    if (!(await core.ask({ title: `${label} back to built-in?`, text: "Your library's changes to it are thrown away and the tool's own is used again. The library's history keeps them.", action: "Back to built-in", danger: true }))) return;
+    if (!(await core.ask({ title: `${label} back to built-in?`, text: "Your library's changes to it are deleted. History keeps them.", action: "Back to built-in", danger: true }))) return;
     clearTimeout(saveTimer);
     const sent = await postRaw("/api/look/reset", { kind: "theme", name: ed.name });
     if (!sent.ok) { toast(sent.answer.error || "Not reset.", true); return; }
@@ -769,9 +769,9 @@
     const fallback = labelOf(looks().default_theme || "generic");
     if (!(await core.deleteWarning({ title: `Delete the theme ${label}?`,
       things: [{ name: label, id: ed.name, swatch: item ? core.themeSwatch(item) : null }],
-      goes: "The theme goes from your library: its colours, fonts, logos and styles.",
+      goes: "The theme is deleted from your library.",
       users: users.map((u) => ({ name: u.title, id: u.id, href: core.urls.show(u.key) })), noun: "presentation", other: false,
-      then: `They keep their slides and are drawn in ${fallback} instead.`,
+      then: `They are drawn in ${fallback} instead.`,
       none: "No presentation uses it.", keeps: "The library's history keeps a copy." }))) return;
     clearTimeout(saveTimer);
     const sent = await postRaw("/api/look/delete", { kind: "theme", name: ed.name, force: users.length > 0 });

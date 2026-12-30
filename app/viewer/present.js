@@ -48,7 +48,7 @@ window.SlidePresent = { start() {
   const startAt = linkedId && !/^\d+$/.test(linkedId) ? linkedId : null;
   const now = frame("pv-now", `${base}?receiver&postMessageEvents=true&relay#${startAt || "/" + from}`);
   const next = frame("pv-next", `${base}?receiver#${startAt || "/" + (from + 1)}`);
-  now.title = "The slide on show: draw on it with the pen";
+  now.title = "The slide on show";
   // The slide's proportions (the presentation's size, format SPEC) for this page's frames, the filmstrip's too: this
   // page draws no slide itself, so --slide-ratio is taken from the exported file's data or the slide on show (its
   // deck.js sets it); a file opened from the disk, whose frames cannot be read, has the data.
@@ -61,7 +61,7 @@ window.SlidePresent = { start() {
     if (typeof placeStrip === "function") requestAnimationFrame(() => placeStrip(true));
   };
   takeRatio();
-  const clock = h("span", { className: "pv-clock deck-said", title: "Time since the presentation started, and the time of day" }, "0:00");
+  const clock = h("span", { className: "pv-clock deck-said", title: "Time since the start, and the time of day" }, "0:00");
   const notes = h("div", { className: "pv-notes" });
   const say = h("div", { className: "pv-say", hidden: true });
   const black = h("div", { className: "pv-black" }, "The audience sees a black screen (B)");
@@ -75,7 +75,7 @@ window.SlidePresent = { start() {
     // Opened in the same instant as the click, or the browser takes it for an unasked-for pop-up.
     const at = state.last ? state.last.indexh : from;
     state.win = window.open(viewer.address("audience", at || "0"), "slide-deck-audience", "popup,width=1280,height=760");
-    if (!state.win) told("The browser blocked the window. Allow pop-ups for this page (the icon in the address bar), then try again.", [button("Open the audience's window", "", openWindow, "pv-main")]);
+    if (!state.win) told("The browser blocked the window. Allow pop-ups for this page, then try again.", [button("Open the audience's window", "", openWindow, "pv-main")]);
     else say.hidden = true;
   }
   // The audience's window: one button in the bar that says what it is and whether it is open, closed or on the other
@@ -518,7 +518,7 @@ window.SlidePresent = { start() {
   const endButton = window.SlideControls.button("", "End presentation", () => end(), "End");
   endButton.classList.add("pv-end", "deck-end");
   const controls = window.SlideControls.build({
-    mode: "present", modes: true, compact: 1400, modeKeys: { read: core.keys.label("presenter.read") },
+    mode: "present", modes: true, modeKeys: { read: core.keys.label("presenter.read") },
     run: {
       prev: () => cockpit("prev"), next: () => cockpit("next"), overview: () => cockpit("overview"), annotate: () => cockpit("mark", "tool", "pen"),
       fullscreen: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); view.focus(); },
@@ -534,7 +534,7 @@ window.SlidePresent = { start() {
       barTool("chapter-down", "down", "Section after" + keyed("chapter-next"), () => cockpit("chapter", 1)),
       Object.assign(barTool("blank", "blank", "Black screen (B)", () => blank(undefined, false)), { className: "deck-black" }),
       barTool("white", "white", "White screen (W)", () => blank(undefined, true)),
-      gap("pv-gap"),
+      gap(),
       clock,
       barTool("clock", "pause", "Pause clock", pauseClock),
       barTool("reset", "reset", "Reset clock", resetClock),
@@ -596,7 +596,7 @@ window.SlidePresent = { start() {
   const videoNote = h("span", { className: "pv-vnote" });
   const videoBar = h("div", { className: "pv-video", hidden: true },
     videoName, picker,
-    tool("video-toggle", "start", "Play or pause the video for the audience (V)", () => video("toggle")),
+    tool("video-toggle", "start", "Play or pause the video (V)", () => video("toggle")),
     tool("video-restart", "again", "From the start the slide gives it", () => video("restart")),
     tool("video-back", "−10 s", "Back 10 seconds", () => video("seek", -10), "pv-wide"),
     tool("video-forward", "+10 s", "On 10 seconds", () => video("seek", 10), "pv-wide"),
@@ -623,13 +623,13 @@ window.SlidePresent = { start() {
     toggle.innerHTML = svg(ICONS[icon]);
     toggle.classList.toggle("waiting", !v.ready);
     toggle.classList.toggle("on", v.playing);
-    toggle.title = !v.ready ? (v.waiting ? "Waiting for the player in the audience's window; it plays as soon as it is ready (V)" : "The player in the audience's window is still loading (V)")
+    toggle.title = !v.ready ? (v.waiting ? "Waiting for the audience's player (V)" : "The audience's player is still loading (V)")
       : v.playing ? "Pause the video for the audience (V)" : "Play the video for the audience (V)";
     toggle.dataset.state = !v.ready ? (v.waiting ? "waiting" : "loading") : v.playing ? "playing" : "paused";
     tools["video-mute"].innerHTML = svg(ICONS[v.muted ? "muted" : "sound"]);
     tools["video-mute"].classList.toggle("on", v.muted);
     readout.textContent = !v.ready ? (v.waiting ? "waiting for the player…" : "loading…") : `${mmss(v.time)} / ${v.duration ? mmss(v.duration) : "–:––"}`;
-    videoNote.textContent = v.blocked ? "no sound until something is clicked or pressed in the audience's window" : "";
+    videoNote.textContent = v.blocked ? "no sound until something is pressed in the audience's window" : "";
   }
 
   // The help (core/coach.js): ? outlines the view's areas a few at a time and lists its keys as the
@@ -640,9 +640,9 @@ window.SlidePresent = { start() {
   core.coach.guide("present", {
     title: "The Presenter view",
     steps: [
-      { title: "What you and they see", areas: [{ at: ".pv-now", say: "What the audience sees. Draw on it with the Pen: its tools are under it." },
-        { at: ".pv-side", say: "Your speaker notes, only here. A− and A+ set their size." }] },
-      { title: "Finding your way", areas: [{ at: ".pv-strip", say: "The slides before and after, by section. A click shows one; its eye hides it for this run." },
+      { title: "What you and they see", areas: [{ at: ".pv-now", say: "What the audience sees." },
+        { at: ".pv-side", say: "Your speaker notes. A− and A+ set their size." }] },
+      { title: "Finding your way", areas: [{ at: ".pv-strip", say: "The slides before and after. A click shows one; its eye hides it." },
         { at: ".deck-modes", say: "Slides, Presenter view, Read. Read opens here only." },
         { at: ".pv-checklist", say: "A checklist before you start." }] },
       { title: "Running the talk", areas: [{ at: core.coach.span('.pv-bar [data-action="prev"]', '.pv-bar [data-action="help"]'), say: "Move through the talk, the overview, the pen." },
@@ -651,17 +651,17 @@ window.SlidePresent = { start() {
         { at: ".pv-window", say: "The audience's window: show, open or close it." },
         { at: ".pv-end", say: "End the presentation." }] },
     ],
-    keys: () => [["next", "Next"], ["prev", "Previous"], [["first", "last"], "First or last slide"], [["chapter-prev", "chapter-next"], "First slide of the section before or after"], ["overview", "Overview, in this window; a click on a slide takes the audience there"],
-      [["laser", "pen", "arrow", "box", "circle", "number", "eraser"], "Laser, pen, arrow, box, circle, numbered marker, eraser (again, or Esc, puts it away)"],
-      [null, "With the pen, while held: a straight segment in the stroke (let go: freehand again from its end)", "Shift"],
-      [["colour-1", "colour-2", "colour-3", "colour-4", "colour-5", "colour-6", "thinner", "thicker", "dash"], "With a tool in hand: colour, line width, line type"],
-      [["undo-pen", "redo-pen"], "Undo or redo the Pen's marks, step by step"], [["undo-mark", "clear-marks"], "Take away the last mark, or every mark on the slide"],
-      ["blank", "Black screen for the audience, and back"], ["white", "White screen for the audience, and back"], [null, "Go to slide 12 (with no marking tool in hand)", "12  Enter"],
+    keys: () => [["next", "Next"], ["prev", "Previous"], [["first", "last"], "First or last slide"], [["chapter-prev", "chapter-next"], "First slide of the section before or after"], ["overview", "Overview; a click takes the audience there"],
+      [["laser", "pen", "arrow", "box", "circle", "number", "eraser"], "Laser, pen, arrow, box, circle, numbered marker, eraser"],
+      [null, "With the pen: a straight segment", "Shift"],
+      [["colour-1", "colour-2", "colour-3", "colour-4", "colour-5", "colour-6", "thinner", "thicker", "dash"], "Colour, line width, line type"],
+      [["undo-pen", "redo-pen"], "Undo or redo the Pen's marks"], [["undo-mark", "clear-marks"], "Remove the last mark, or all on the slide"],
+      ["blank", "Black screen for the audience, and back"], ["white", "White screen for the audience, and back"], [null, "Go to slide 12", "12  Enter"],
       [null, "Back from a jump, and forward", "Ctrl+←  Ctrl+→"],
-      ["video", "Play or pause the slide's video for the audience"], [["notes-down", "notes-up"], "Scroll the notes"],
-      ["teleprompter", "The Teleprompter on and off (while on: Space pauses it, + and - set its pace)"], ["hide-slide", "Hide the slide on show, for this run only"],
-      [null, "Teams, Zoom or Meet: share the window named Audience View, not this one, Presenter View", "In a meeting"],
-      ["read", "Read, here; the audience sees nothing of it (again: back)"], ["end", "End the presentation: asks first, again or Enter ends it"], ["help", "What is where, and these keys"]]
+      ["video", "Play or pause the slide's video"], [["notes-down", "notes-up"], "Scroll the notes"],
+      ["teleprompter", "Teleprompter (Space pauses it, + and - set its pace)"], ["hide-slide", "Hide the slide on show, for this run"],
+      [null, "Teams, Zoom or Meet: share the window named Audience View", "In a meeting"],
+      ["read", "Read; the audience sees nothing of it"], ["end", "End the presentation (asks first)"], ["help", "What is where, and these keys"]]
       .map(([actions, what, keys]) => ({ group: "Presenter view", what, keys: keys || said(...[].concat(actions)) })),
   });
   core.onPrefs(() => arrange());
@@ -706,10 +706,10 @@ window.SlidePresent = { start() {
   };
   const smaller = button("A−", "Smaller notes", () => step(-1), "pv-size");
   const larger = button("A+", "Larger notes", () => step(1), "pv-size");
-  const edge = h("div", { className: "pv-grip pv-grip-side", title: "Drag to make the side with the notes wider or narrower; double-click for the usual width" });
+  const edge = h("div", { className: "pv-grip pv-grip-side", title: "Drag to resize; double-click for the usual width" });
   dragging(edge, (now) => { room.side = Math.round(innerWidth - now.clientX); });
   edge.addEventListener("dblclick", () => { delete room.side; keepRoom(); arrange(); });
-  const between = h("div", { className: "pv-grip pv-grip-next", title: "Drag to give the notes more or less room; double-click to fold the next slide away or bring it back" });
+  const between = h("div", { className: "pv-grip pv-grip-next", title: "Drag to resize; double-click to fold the next slide" });
   dragging(between, (now) => { room.folded = false; room.next = Math.round(now.clientY - next.getBoundingClientRect().top); });
   between.addEventListener("dblclick", () => { room.folded = !room.folded; keepRoom(); arrange(); });
 
@@ -738,9 +738,9 @@ window.SlidePresent = { start() {
   const paceValue = h("button", { type: "button", className: "tp-pace-value", title: "Click to type an exact pace" });
   const paceDown = button("−", "Slower (−)", () => tpPace(-1), "tp-step-pace");
   const paceUp = button("+", "Faster (+)", () => tpPace(1), "tp-step-pace");
-  const keepMine = button("Save as my pace", "Keep this pace as yours, for every presentation (Preferences → Teleprompter)", () => keepPace("mine"), "tp-keep");
+  const keepMine = button("Save as my pace", "Keep this pace for every presentation", () => keepPace("mine"), "tp-keep");
   const keepHere = button("For this presentation", "Keep this pace for this presentation only", () => keepPace("here"), "tp-keep");
-  const useDefault = button("Use my default", "Forget this presentation's own pace: your speaking pace again", () => keepPace("default"), "tp-keep");
+  const useDefault = button("Use my default", "Use your usual pace again", () => keepPace("default"), "tp-keep");
   paceValue.addEventListener("click", () => editPace());
   const closeBand = button("✕", "Turn the Teleprompter off (T)", () => tpToggle(), "tp-close");
   const tpBar = h("div", { className: "tp-bar" }, paceDown, paceValue, paceUp, keepMine, keepHere, useDefault, h("span", { className: "pv-gap" }));
@@ -751,7 +751,7 @@ window.SlidePresent = { start() {
   opacity.setAttribute("aria-label", "Teleprompter opacity");
   opacity.addEventListener("input", () => view.style.setProperty("--tp-opacity", opacity.value));
   opacity.addEventListener("change", () => { setPref({ "presenter.teleprompter.opacity": Number(opacity.value) }); view.focus(); });
-  const popout = button("Pop out", "The Teleprompter in a window of its own, on top of other programs (Chrome and Edge)", () => popOut(), "tp-popout");
+  const popout = button("Pop out", "In a window of its own (Chrome and Edge)", () => popOut(), "tp-popout");
   let popped = null;
   async function popOut() {
     if (!window.documentPictureInPicture || popped) return;
@@ -1151,7 +1151,7 @@ window.SlidePresent = { start() {
   const strip = h("div", { className: "pv-strip" });
   const track = h("div", { className: "pv-track" });
   strip.append(track);
-  const chapterInfo = h("span", { className: "pv-chapter deck-soft", title: "The section on show, and the slide's place in it" });
+  const chapterInfo = h("span", { className: "pv-chapter deck-soft", title: "The section on show" });
   clock.before(chapterInfo);
   let film = [];
   // The slides with marks from this run (their places in the presentation, as annotate.js tells of them): a pen badge on each in the filmstrip.
@@ -1175,8 +1175,8 @@ window.SlidePresent = { start() {
         key = chapter;
         const parts = chapter ? chapter.split(" › ") : [];
         const items = [];
-        const hideIt = h("button", { type: "button", className: "pv-chap-act", title: "Hide this section for this run, or show it again (the presentation file is not changed)" }, "hide");
-        const stopIt = h("button", { type: "button", className: "pv-chap-act", title: "Stop after this section: the sections after it are not shown in this run" }, "stop after");
+        const hideIt = h("button", { type: "button", className: "pv-chap-act", title: "Hide this section for this run" }, "hide");
+        const stopIt = h("button", { type: "button", className: "pv-chap-act", title: "Stop after this section in this run" }, "stop after");
         hideIt.addEventListener("click", (event) => { event.stopPropagation(); toggleSection(items); view.focus(); });
         stopIt.addEventListener("click", (event) => { event.stopPropagation(); stopAfter(items); view.focus(); });
         group = h("div", { className: "pv-chap" + (chapter ? "" : " none") + (groups % 2 ? " odd" : "") },
@@ -1193,7 +1193,7 @@ window.SlidePresent = { start() {
       }
       group.items.push(i);
       const baseN = slide.hidden ? 0 : (base += 1); // its number as the presentation shows it (its picture's)
-      const eye = h("span", { className: "pv-film-eye", role: "button", title: "Hide for this run, or show (H for the slide on show)" });
+      const eye = h("span", { className: "pv-film-eye", role: "button", title: "Hide for this run (H)" });
       const badge = h("span", { className: "pv-film-marks", title: "Has marks from this run", hidden: !marked.has(String(i)) });
       badge.innerHTML = window.SlideMarkBar.icon("pen");
       const item = h("button", { type: "button", className: "pv-film" }, h("span", { className: "pv-film-title" }, slide.title), h("b", { className: "pv-film-n" }), eye, badge);
@@ -1227,7 +1227,7 @@ window.SlidePresent = { start() {
       f.el.querySelector(".pv-film-n").textContent = on ? String(f.n) : "hidden";
       const eye = f.el.querySelector(".pv-film-eye");
       eye.textContent = on ? "hide" : "show";
-      eye.title = on ? "Hide this slide for this run (H for the slide on show)" : "Show this slide in this run";
+      eye.title = on ? "Hide for this run (H)" : "Show this slide in this run";
     }
     for (const group of track.querySelectorAll(".pv-chap")) {
       if (!group.items || !group.hideIt) continue;
@@ -1291,11 +1291,11 @@ window.SlidePresent = { start() {
   // (the clock, the audience's window, a clicker heard there), and the audience sees nothing of what is read. Presenter
   // (or S there) comes back to the slide the audience sees, and says how to go to the one being read.
   const shell = window.SlideShell;
-  const contentsButton = shell.button("contents", "Contents: the sections and slides; a click takes the audience there too", () => showContents(!room.contents));
+  const contentsButton = shell.button("contents", "Contents", () => showContents(!room.contents));
   const top = shell.bar({
     title: talk, contents: contentsButton,
     back: !embedded && viewer.library ? viewer.library() : null,
-    right: [button("Checklist", "The checklist before you start: screens, the audience's window, sound, pictures, the clicker…", () => preflight(), "pv-checklist"), core.prefsButton()],
+    right: [button("Checklist", "Checklist before you start", () => preflight(), "pv-checklist"), core.prefsButton()],
   });
   const contentsBox = h("div", { className: "pv-contents-box" });
   let contents = null;
@@ -1354,7 +1354,7 @@ window.SlidePresent = { start() {
       if (!read || read === state.n) return;
       // No one watching yet: the cockpit goes to the slide that was read. Someone watching: it stays where they are, and says how to go there.
       if (!state.attached) cockpit("goto", read);
-      else { note(`Back at slide ${state.n}, which the audience sees. You were reading slide ${read}: ${read} Enter goes there.`, 7000); typed = String(read); }
+      else { note(`Back at slide ${state.n}. You were reading slide ${read}: ${read} Enter goes there.`, 7000); typed = String(read); }
     }
   });
   // Opened from Study mode (?slide=), the cockpit starts at the slide that was being read.
@@ -1432,10 +1432,10 @@ window.SlidePresent = { start() {
     if (state.attached || state.ended) return;
     // Presenting without an audience's window (rehearsing, one screen) was chosen on this computer: nothing is offered.
     if (core.pref("presenter.audience_window", true) === false) return;
-    const without = button("Present without an audience window", "For rehearsing, or one screen: no window is opened, now or next time on this computer (the Audience button opens one any time)",
+    const without = button("Present without an audience window", "For rehearsing, or one screen",
       () => { say.hidden = true; viewer.setPrefs({ "presenter.audience_window": false }); view.focus(); });
-    told(embedded ? "Waiting for the window that shows the presentation…" : "No window is showing this presentation to the audience yet.",
-      [button("Open the audience's window", "The presentation in a window of its own: move it to the projector and press F in it for full screen", () => toggleWindow(true), "pv-main"), without]);
+    told(embedded ? "Waiting for the window that shows the presentation…" : "No window shows this to the audience yet.",
+      [button("Open the audience's window", "Move it to the projector and press F in it", () => toggleWindow(true), "pv-main"), without]);
   }, embedded ? 2500 : 500);
   viewer.title().then((title) => { top.setTitle(title); name = title; document.title = "Presenter View: " + title; windowState(); }, () => { /* the name stands */ });
 

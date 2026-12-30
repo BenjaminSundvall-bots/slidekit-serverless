@@ -145,29 +145,29 @@
   function boxTools() {
     return [
       { id: "box-fill", name: "Box fill", icon: "fillShape", type: "colour", ppt: "Shape Fill", gs: "Fill color",
-        state: boxState((el) => roleSaid(el.getAttribute("data-fill")), (v) => `Box fill: ${v} (a colour of the theme behind the text, none, or any colour)`, "Box fill: a colour behind a text box (for text boxes, paragraphs and lists)"),
+        state: boxState((el) => roleSaid(el.getAttribute("data-fill")), (v) => `Box fill: ${v}`, "Box fill: a colour behind the text"),
         run: (c, b) => boxFill(b, c.host.textThing(c.thing) || c.thing) },
       { id: "box-stroke", name: "Border colour", icon: "stroke", type: "colour", ppt: "Shape Outline", gs: "Border color",
-        state: boxState((el) => roleSaid(bordered(el) ? el.getAttribute("data-stroke") : ""), (v) => `Border colour: ${v} (a colour of the theme, none, or any colour)`, "Border colour: a line around a text box or heading"),
+        state: boxState((el) => roleSaid(bordered(el) ? el.getAttribute("data-stroke") : ""), (v) => `Border colour: ${v}`, "Border colour"),
         run: (c, b) => boxBorder(b, c.host.textThing(c.thing) || c.thing) },
-      { id: "box-width", name: "Border weight", tip: "Border weight: how thick the line around the box is", icon: "width", type: "choice", ppt: "Weight", gs: "Border weight",
+      { id: "box-width", name: "Border weight", tip: "Border weight", icon: "width", type: "choice", ppt: "Weight", gs: "Border weight",
         state: boxState((el) => (bordered(el) ? `${el.getAttribute("data-width") || 2} px` : "")), options: (c) => boxWidthEntries(c.thing), run: (c, b) => openMenu(b, boxWidthEntries(c.thing)) },
       { id: "box-dash", name: "Border dash", tip: "Border dash: none, solid, dashed, dotted or double", icon: "dash", type: "choice", ppt: "Dashes", gs: "Border dash",
         state: boxState(() => ""), options: (c) => boxDashEntries(c.thing), run: (c, b) => openMenu(b, boxDashEntries(c.thing)) },
-      { id: "box-radius", name: "Corners", tip: "Corners: how round the box's corners are (seen with a fill or a border)", icon: "corners", type: "choice",
+      { id: "box-radius", name: "Corners", tip: "Corners: how round they are", icon: "corners", type: "choice",
         state: boxState((el) => { const r = el.getAttribute("data-radius") || ""; return r === "" ? "automatic" : r === "0" ? "square" : r + " px"; }),
         options: (c) => boxRadiusEntries(c.thing), run: (c, b) => openMenu(b, boxRadiusEntries(c.thing)) },
       { id: "box-pad", name: "Padding", icon: "pad", type: "choice", ppt: "Internal margin", gs: "Padding",
-        state: boxState((el) => (PADS.find((p) => p[0] === (el.getAttribute("data-pad") || "")) || PADS[0])[1], (v) => `Padding: ${v} (the room between the box's edge and its text)`, "Padding: the room between a text box's edge and its text"),
+        state: boxState((el) => (PADS.find((p) => p[0] === (el.getAttribute("data-pad") || "")) || PADS[0])[1], (v) => `Padding: ${v}`, "Padding: between the box's edge and its text"),
         options: (c) => boxPadEntries(c.thing), run: (c, b) => openMenu(b, boxPadEntries(c.thing)) },
       { id: "box-block", name: "Titled block", icon: "block", type: "choice", gs: "Titled block",
-        state: boxState((el) => (BLOCKS.find((k) => k[0] === (el.getAttribute("data-block") || "")) || BLOCKS[0])[1], (v) => `Titled block: ${v} (the first line a title in a coloured bar, as Beamer's blocks)`, "Titled block: a text box with its first line as a title in a coloured bar"),
+        state: boxState((el) => (BLOCKS.find((k) => k[0] === (el.getAttribute("data-block") || "")) || BLOCKS[0])[1], (v) => `Titled block: ${v}`, "Titled block: the first line as a title in a coloured bar"),
         options: (c) => blockEntries(c.thing), run: (c, b) => openMenu(b, blockEntries(c.thing)) },
       { id: "text-direction", name: "Text direction", icon: "textDir", type: "choice", ppt: "Text Direction", gs: "Text direction",
-        state: boxState((el) => (DIRECTIONS.find((k) => k[0] === (el.getAttribute("data-direction") || "")) || DIRECTIONS[0])[1].toLowerCase(), (v) => `Text direction: ${v} (lines across, turned down or up, or written vertically as in Chinese and Japanese)`, "Text direction: a text box's lines turned or written vertically"),
+        state: boxState((el) => (DIRECTIONS.find((k) => k[0] === (el.getAttribute("data-direction") || "")) || DIRECTIONS[0])[1].toLowerCase(), (v) => `Text direction: ${v}`, "Text direction"),
         options: (c) => directionEntries(c.thing), run: (c, b) => openMenu(b, directionEntries(c.thing)) },
       { id: "text-columns", name: "Columns in the box", icon: "textCols", type: "choice", ppt: "Columns", gs: "Columns",
-        state: boxState((el) => (COLUMNS.find((k) => k[0] === (el.getAttribute("data-columns") || "")) || COLUMNS[0])[1].toLowerCase(), (v) => `Columns in the box: ${v} (its text runs on from one column into the next)`, "Columns in the box: a text box's text in two or three columns"),
+        state: boxState((el) => (COLUMNS.find((k) => k[0] === (el.getAttribute("data-columns") || "")) || COLUMNS[0])[1].toLowerCase(), (v) => `Columns in the box: ${v}`, "Columns in the box"),
         options: (c) => columnEntries(c.thing), run: (c, b) => openMenu(b, columnEntries(c.thing)) },
     ];
   }
@@ -180,16 +180,16 @@
     // A text box's look (fill, border, corners, padding): the row's Box group.
     ...boxTools(),
     // The box's size mode (the format's data-fit): fit to text, fixed, or shrinking its text to fit.
-    { id: "box-fit", name: "Box size", tip: "Box size: fit to text, a fixed size, or text shrunk to fit", icon: "fit", type: "choice", text: (s) => s.value, ppt: "Autofit", gs: "Autofit",
+    { id: "box-fit", name: "Box size", tip: "Box size: fit to text, fixed, or text shrunk to fit", icon: "fit", type: "choice", text: (s) => s.value, ppt: "Autofit", gs: "Autofit",
       // (a title or other text alone in its layout's place, which has a size: its text as set, or shrunk to fit the place)
       state: (c) => (c.el && !c.cell && c.host.fits(c.el) && (c.host.lifted(c.el) || c.host.slotted(c.el))
         ? { value: { fit: c.host.lifted(c.el) ? "Fit text" : "As set", fixed: "Fixed", shrink: "Shrink" }[c.thing.getAttribute("data-fit") || "fit"] } : null),
       options: (c) => { const now = c.thing.getAttribute("data-fit") || "fit"; return !c.host.lifted(c.el) ? [
-        { id: "fit-text", label: "As set: the text keeps its size (it may run over its place)", on: now !== "shrink", run: () => c.host.setFit("fit") },
-        { id: "fit-shrink", label: "Shrink text to fit: its text gets smaller until it fits its place", on: now === "shrink", run: () => c.host.setFit("shrink") }] : [
+        { id: "fit-text", label: "As set: the text keeps its size", on: now !== "shrink", run: () => c.host.setFit("fit") },
+        { id: "fit-shrink", label: "Shrink text to fit", on: now === "shrink", run: () => c.host.setFit("shrink") }] : [
         { id: "fit-text", label: "Fit text: the box's height follows its text", on: now === "fit", run: () => c.host.setFit("fit") },
-        { id: "fit-fixed", label: "Fixed size: never resizes (a mark shows when text runs over)", on: now === "fixed", run: () => c.host.setFit("fixed") },
-        { id: "fit-shrink", label: "Shrink text to fit: the box keeps its size, its text gets smaller", on: now === "shrink", run: () => c.host.setFit("shrink") }]; },
+        { id: "fit-fixed", label: "Fixed size: never resizes", on: now === "fixed", run: () => c.host.setFit("fixed") },
+        { id: "fit-shrink", label: "Shrink text to fit: the box keeps its size", on: now === "shrink", run: () => c.host.setFit("shrink") }]; },
       run: (c, b) => openMenu(b, window.SlideTools.get("box-fit").options(c)) },
     // A shadow (data-shadow) under a shape, a picture or a text box placed by hand, and soft edges (data-soft-edge):
     // PowerPoint's Shadow and Soft Edges, a few of each.
@@ -197,7 +197,7 @@
       state: (c) => (effectable(c) ? { value: (SHADOWS.find((s) => s[1] === (c.host.attr(c.el, "data-shadow") || "")) || ["Your own"])[0] } : null),
       options: (c) => SHADOWS.map(([label, v]) => ({ id: "shadow-" + label.toLowerCase().replace(/\W+/g, "-"), label, radio: true, on: (c.host.attr(c.el, "data-shadow") || "") === v, run: () => attribute("data-shadow", v || null) })),
       run: (c, b) => openMenu(b, window.SlideTools.get("shadow").options(c)) },
-    { id: "soft-edge", name: "Soft edges", tip: "Soft edges: the thing fading out at its edges", icon: "softEdge", type: "choice", ppt: "Soft Edges",
+    { id: "soft-edge", name: "Soft edges", tip: "Soft edges: fading out at its edges", icon: "softEdge", type: "choice", ppt: "Soft Edges",
       state: (c) => (effectable(c) ? { value: c.host.attr(c.el, "data-soft-edge") ? `${c.host.attr(c.el, "data-soft-edge")} px` : "None" } : null),
       options: (c) => [0, 4, 8, 16, 24].map((n) => ({ id: "soft-" + n, label: n ? `${n} px` : "None", radio: true, on: Number(c.host.attr(c.el, "data-soft-edge") || 0) === n, run: () => attribute("data-soft-edge", n ? String(n) : null) })),
       run: (c, b) => openMenu(b, window.SlideTools.get("soft-edge").options(c)) },

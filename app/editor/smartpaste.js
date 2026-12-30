@@ -113,7 +113,7 @@ window.SlideSmartPaste = (() => {
     let text = "";
     try { text = await navigator.clipboard.readText(); } catch (error) {
       const host = window.SlideEditor && window.SlideEditor.host;
-      if (host) host.toast("The browser did not let the page read the clipboard: press Ctrl+Shift+V instead.", true);
+      if (host) host.toast("The browser did not let the page read the clipboard: press Ctrl+Shift+V.", true);
       return;
     }
     if (!text) return;
@@ -152,7 +152,7 @@ window.SlideSmartPaste = (() => {
     return null;
   }
   // After such a paste: what it became and the way to the plain lines.
-  const shapedSaid = (host, said) => host.toast(`Pasted as ${said}. ${core().keys.label("editor.paste-plain")} pastes it as plain text.`);
+  const shapedSaid = (host, said) => host.toast(`Pasted as ${said}. ${core().keys.label("editor.paste-plain")} pastes plain text.`);
 
   // ------------------------------------------------------------------ the paste, taken over
   // True when the paste is handled here (the address is pasted as text, and its conversion follows).
@@ -314,11 +314,11 @@ window.SlideSmartPaste = (() => {
   function chip(host, kind, text, made) {
     document.querySelectorAll(".smartpaste-chip").forEach((old) => old.remove());
     const back = kind === "reference" || kind === "slide" ? "Keep as text" : "Keep as link";
-    const keep = h("button", { type: "button", textContent: back, title: "Undo this: the address stays as it was pasted (Ctrl+Z does the same)" });
+    const keep = h("button", { type: "button", textContent: back, title: "Keep the address as pasted (Ctrl+Z)" });
     // A slide shown small can be shown live instead: always as it is now (theme/embed.js).
     made = made && host.inner(made); // (what the new thing's wrapper holds: the link's <figure>)
     const linked = made && made.matches && made.matches("figure.slide-link") && window.SlideLive;
-    const live = linked ? h("button", { type: "button", textContent: "Make it live", title: "Show the slide as it is now, and as it changes, instead of a picture of it" }) : null;
+    const live = linked ? h("button", { type: "button", textContent: "Make it live", title: "Show the slide as it is now, not a picture of it" }) : null;
     const note = h("div", { className: "edit-ui smartpaste-chip", role: "status" }, h("span", { textContent: `Pasted as ${WORDS[kind]}.` }), live, keep);
     keep.addEventListener("click", () => {
       note.remove();

@@ -342,13 +342,13 @@
           if ((editing.dirty || typing) && s.file === editing.file) { if (typing && !editing.dirty) known = ""; continue; }
           window.SlideEditor.internal.fromDisk(s.file, theirs(s.file).text);
         }
-        if (mineTouched) api.toast(`${editing.file} was changed on disk${by} while you are editing it: your changes are kept here, unsaved. Save to keep yours, or undo them to see theirs.`, true);
+        if (mineTouched) api.toast(`${editing.file} was changed on disk${by}. Your changes are kept here, unsaved: save to keep yours, or undo to see theirs.`, true);
         else if (textChanged.some((s) => !(typing && s.file === editing.file)) && who) api.toast(`${textChanged.length === 1 ? textChanged[0].file : textChanged.length + " slides"} changed${by}.`);
         return textChanged.length > 0;
       }
       // The outline changed: drawn again in place, after one's own unsaved changes are saved (or asked about).
       if (mineTouched) {
-        api.toast(`The presentation changed${by}, and so did ${editing.file}, which you are editing: your changes are kept here, unsaved. Save or undo them, and the rest is shown.`, true);
+        api.toast(`The presentation and ${editing.file} changed${by}. Your changes are kept here, unsaved: save or undo them.`, true);
         for (const s of textChanged) if (s.file !== editing.file) window.SlideEditor.internal.fromDisk(s.file, theirs(s.file).text);
         known = ""; // looked at again on the next round
         return false;
@@ -392,8 +392,8 @@
     } catch (error) {
       if (!error.changed) throw error;
       const choice = await api.ask("This presentation was changed outside the editor", [
-        `presentations/${deck.name}.json was changed on disk after this page read it: in a text editor, by git (a pull, a checkout, a commit), or in another window.`,
-        "Load theirs: the page reads the presentation again as it is now, and this change is not made. Overwrite: the outline as this page has it, with this change, replaces theirs.",
+        `presentations/${deck.name}.json was changed on disk after this page read it.`,
+        "Load theirs drops this change. Overwrite replaces theirs with this page's outline.",
       ], [["cancel", "Cancel"], ["theirs", "Load theirs"], ["overwrite", "Overwrite with this change", "danger"]], "cancel");
       if (choice === "theirs") { await refresh(current(), "The presentation as it is on disk now."); return null; }
       if (choice === "overwrite") return api.post("/api/outline", { ...body, basis: "", entry: outlineEntry() });
@@ -448,7 +448,7 @@
     if (quick) await quick.catch(() => {});
     const stack = stored(undoKey(), []);
     const last = stack[stack.length - 1];
-    if (!last) { api.toast("There is no change of the outline to take back."); return; }
+    if (!last) { api.toast("Nothing to take back in the outline."); return; }
     if (!(await api.settle())) return;
     if (last.kind) {
       try { await undoMore(last, stack); } catch (error) { store(undoKey(), []); api.toast("That change can no longer be taken back here (" + error.message + "); git has every step.", true); }
@@ -511,8 +511,7 @@
       wide: true,
       text: [pictures(keys),
         again.length ? el("ul", { className: "ws-uses" }, ...again) : null,
-        el("p", { className: "hint" }, "Remove takes them out of this presentation only: the files stay in the library, and Ctrl+Z puts them back. "
-          + `Delete slide file${files.length > 1 ? "s" : ""}… asks first, showing every other presentation that would lose ${files.length > 1 ? "them" : "it"}.`)].filter(Boolean),
+        el("p", { className: "hint" }, "Removed slides stay in the library; Ctrl+Z puts them back.")].filter(Boolean),
       choices: [{ key: "remove", label: "Remove from this presentation", safe: true },
         { key: "delete", label: files.length > 1 ? `Delete ${files.length} slide files…` : "Delete slide file…" }],
     });
@@ -528,10 +527,10 @@
       title: one ? `Delete the slide “${titleOf(files[0])}”?` : `Delete ${files.length} slide files?`,
       things: files.map((file) => { const s = deck.slides.find((slide) => slide.file === file) || {};
         return { name: titleOf(file), id: s.id || file.split("/").slice(-2)[0], picture: window.SlideCore.urls.slideThumb(file, s.pic), uses: usesOf(file).flatMap((u) => u.ns.map((n) => ({ talk: u.talk, title: u.title, n }))) }; }),
-      goes: `${one ? "Its file goes" : "Their files go"} from the library, and ${one ? "the slide goes" : "the slides go"} from this presentation.`,
-      then: `Each of them loses ${one ? "the slide" : "those slides"} too: ${one ? "it is" : "they are"} taken out of them.`,
+      goes: `${one ? "The file is" : "The files are"} deleted from the library and this presentation.`,
+      then: `${one ? "They lose the slide" : "They lose those slides"} too.`,
       none: `No other presentation shows ${one ? "it" : "them"}.`,
-      keeps: "The library's history keeps a copy; Ctrl+Z here does not bring it back." });
+      keeps: "History keeps a copy; Ctrl+Z does not bring it back." });
     if (!sure) return;
     if (!(await api.settle())) return;
     try {
@@ -558,9 +557,8 @@
       title: `Remove the section "${chapter.chapter}"?`,
       wide: true,
       text: [n ? pictures(keys) : "It holds no slides.",
-        el("p", { className: "hint" }, n ? `Keep its slides: they stay where they are, one level up. Remove it and its ${n} slide${n === 1 ? "" : "s"}: `
-          + "they leave this presentation; their files stay in the library and in the other presentations that use them, and Ctrl+Z puts them back." : ""),
-        k ? el("label", { className: "ws-delete-lone-line", title: "Their files are deleted from the library with the section, in the same step; Ctrl+Z or the History brings them back. Slides other presentations use are never touched." },
+        n ? el("p", { className: "hint" }, "Removed slides stay in the library; Ctrl+Z puts them back.") : null,
+        k ? el("label", { className: "ws-delete-lone-line", title: "Ctrl+Z or History brings them back" },
           tick, ` Also delete the ${k === 1 ? "slide" : k + " slides"} no other presentation uses`) : null].filter(Boolean),
       choices: [{ key: "keep", label: "Remove section, keep slides", safe: true },
         ...(n ? [{ key: "drop", label: `Remove section and its ${n} slide${n === 1 ? "" : "s"}`, danger: true }] : [])],
@@ -711,11 +709,11 @@
     window.SlideCore.local.set(SLIDES_CLIP, { slides: files, from: deck.name });
     if (event && event.clipboardData) { event.clipboardData.setData("text/plain", files.join("\n")); event.preventDefault(); }
     if (cut) { const all = keysOf(deck.outline), rest = all.filter((k) => !keys.includes(k)); act("remove", rest[Math.min(all.indexOf(keys[0]), rest.length - 1)] ?? null, keys); }
-    else api.toast(`Copied ${count(files)}. Ctrl+V pastes a copy; the menu can paste it linked.`);
+    else api.toast(`Copied ${count(files)}.`);
   }
   function pasteSlides(linked) {
     const clip = slidesClipped();
-    if (!clip) { api.toast("No slides copied yet: Ctrl+C in the slide list copies the selected ones."); return; }
+    if (!clip) { api.toast("No slides copied yet (Ctrl+C in the slide list)."); return; }
     const items = clip.slides.map((slide) => (linked ? { slide } : { copy: slide }));
     placeAt(items, `pasted ${count(clip.slides)}${linked ? " (linked)" : " (copies)"}`);
   }
@@ -955,7 +953,7 @@
       const own = at.path.length ? chapterAt(deck.outline, at.path) : null;
       if (own && at.k < own.items.length - 1) {
         const s = at.path[at.path.length - 1];
-        endHere = [`End "${own.chapter}" here`, () => act("section", one, at.path.slice(0, -1), s, s + at.k + 1, null, s), "The slides after this one leave the section and stay where they are, one level up"];
+        endHere = [`End "${own.chapter}" here`, () => act("section", one, at.path.slice(0, -1), s, s + at.k + 1, null, s), "The slides after this one leave the section"];
       }
       let s = at.k - 1;
       while (s >= 0 && !isChapter(at.list[s])) s -= 1;
@@ -965,24 +963,24 @@
       }
     }
     menu(x, y, [
-      ["New slide", () => newSlide(undefined, true), "A new slide after this one (or Enter here)", { icon: "newSlide", keys: say("editor.new-slide") }],
-      ["Duplicate slide", () => act("duplicate", "made", slides), "A copy of the slide as a file of its own, right after it, to change on its own", { icon: "duplicate", keys: say("outline.duplicate") }],
-      ["Duplicate as linked slide", () => act("again", "made", slides), "The same slide file once more, right after this place: a change to one shows at both", { icon: "link" }],
+      ["New slide", () => newSlide(undefined, true), "New slide (Enter)", { icon: "newSlide", keys: say("editor.new-slide") }],
+      ["Duplicate slide", () => act("duplicate", "made", slides), "A copy with a file of its own", { icon: "duplicate", keys: say("outline.duplicate") }],
+      ["Duplicate as linked slide", () => act("again", "made", slides), "The same slide again: a change shows at both", { icon: "link" }],
       "-",
       ["Copy", () => copySlides(null), "Then paste copies, here or in another presentation", { icon: "duplicate", keys: window.SlideCore.keys.say("Mod+C") }],
-      slidesClipped() && ["Paste", () => pasteSlides(false), "Independent copies of the copied slides, after this one", { icon: "insert", keys: window.SlideCore.keys.say("Mod+V") }],
-      slidesClipped() && ["Paste as linked slides", () => pasteSlides(true), "The copied slides' own files, after this one: a change shows wherever they are used", { icon: "link" }],
+      slidesClipped() && ["Paste", () => pasteSlides(false), "Copies of the copied slides", { icon: "insert", keys: window.SlideCore.keys.say("Mod+V") }],
+      slidesClipped() && ["Paste as linked slides", () => pasteSlides(true), "The same slides: a change shows wherever they are used", { icon: "link" }],
       "-",
       [slides.every((k) => (deck.slides[k] || {}).hidden) ? "Show slide" : "Hide slide", () => act("hide", one, slides), "Hidden slides are skipped when presenting", { icon: "hide", keys: say("outline.hide") }],
       ["Move to section…", () => toChapter(slides), "", { icon: "layout" }],
-      ["Link into another presentation…", () => toTalk(paths(slides)), "The other presentation shows the same slide file: a linked slide", { icon: "share" }],
-      shared && ["Unlink: a copy just for this presentation", () => ownCopy(pathOf(one)), "This presentation gets a file of its own; the others keep the linked one", { icon: "duplicate" }],
-      !many && ["New section from here…", () => title(at.path, at.k), "Then click where it ends, and type its name", { icon: "heading" }],
+      ["Link into another presentation…", () => toTalk(paths(slides)), "The same slide, not a copy", { icon: "share" }],
+      shared && ["Unlink: a copy just for this presentation", () => ownCopy(pathOf(one)), "A copy just for this presentation", { icon: "duplicate" }],
+      !many && ["New section from here…", () => title(at.path, at.k), "Then click where it ends", { icon: "heading" }],
       endHere,
-      !many && first.id && ["Copy link to this slide", () => copyLink(first.id), "A link that opens this presentation in Read at this slide, here; it follows the slide when slides move"
+      !many && first.id && ["Copy link to this slide", () => copyLink(first.id), "Opens this presentation in Read at this slide"
         + ((deck.meta || {}).public_url ? ". The link on its published copy is offered too" : ""), { icon: "link" }],
       "-",
-      ["Remove or delete…", remove, "Remove these places from this presentation (the files stay in the library), or delete the slide files, with where else they are used", { icon: "remove", keys: "Delete" }],
+      ["Remove or delete…", remove, "Remove from this presentation, or delete the slide files", { icon: "remove", keys: "Delete" }],
     ]);
   }
   function chapterMenu(path, x, y) {
@@ -998,13 +996,13 @@
         view.go(slides[0]);
         ui.list.focus();
         mark();
-      }, `All ${slides.length} of its slides, to move, hide or remove together`, { icon: "slide" }],
-      isFolded(path) ? ["Expand section", () => setFold(path, false), "When the section is selected, or its caret", { icon: "expand", keys: window.SlideCore.keys.label("outline.unfold") }] : ["Collapse section", () => setFold(path, true), "When the section is selected, or its caret: only its header shows", { icon: "collapse", keys: window.SlideCore.keys.label("outline.fold") }],
+      }, `All ${slides.length} of its slides`, { icon: "slide" }],
+      isFolded(path) ? ["Expand section", () => setFold(path, false), "When the section is selected, or its caret", { icon: "expand", keys: window.SlideCore.keys.label("outline.unfold") }] : ["Collapse section", () => setFold(path, true), "Only its header shows", { icon: "collapse", keys: window.SlideCore.keys.label("outline.fold") }],
       ["Collapse all sections", () => foldAll(true), "Every section shows only its header", { icon: "collapseAll" }],
       ["Expand all sections", () => foldAll(false), "", { icon: "lines" }],
       "-",
       ["Rename", () => rename(path), "Or double-click the title", { icon: "font", keys: "F2" }],
-      ["Set where it ends…", () => startEnding(path.slice(0, -1), 0, k), "Click the last slide it holds: the slides after it stay outside it", { icon: "end" }],
+      ["Set where it ends…", () => startEnding(path.slice(0, -1), 0, k), "Click the last slide it holds", { icon: "end" }],
       k > 0 && ["Move up", () => act("shift", inside, path, -1), "", { icon: "up" }],
       k < list.length - 1 && ["Move down", () => act("shift", inside, path, 1), "", { icon: "down" }],
       k > 0 && isChapter(list[k - 1]) && ["Merge with the section above", () => act("merge", inside, path), "", { icon: "cellMerge" }],
@@ -1069,7 +1067,7 @@
     }));
     let changed = false;
     const { dialog } = sheet(`Show ${count(slides)} in another presentation`,
-      el("p", {}, "The other presentation names the same slide file: a change to the slide shows in both. For a slide that should differ there, duplicate it first."),
+      el("p", {}, "The same slide file: a change shows in both. Duplicate it first for a slide that should differ."),
       talks.length ? el("div", { className: "ws-pick" }, ...rows) : el("p", {}, "There is no other presentation yet."), said);
     // The slides are then used by another talk too, which the list marks: the page is loaded again when the dialog closes.
     const gone = new MutationObserver(() => { if (dialog.isConnected) return; gone.disconnect(); if (changed) refresh(current(), ""); });
@@ -1138,7 +1136,7 @@
     // "Copy to…": POST /api/libraries/borrow), and that copy is what goes into the presentation.
     let from = null;
     const index = () => (from ? from.index : reuseIndex);
-    const pickLibrary = el("select", { className: "reuse-library", title: "This library's slides, or those of another library on this device: one picked there is copied into this library" });
+    const pickLibrary = el("select", { className: "reuse-library", title: "This library, or another on this device (copied in)" });
     const libraryRow = el("label", { className: "reuse-library-row", hidden: true }, "Library: ", pickLibrary);
     const input = el("input", { type: "search", placeholder: "Search titles, words and notes; folder:name narrows", className: "ws-search reuse-search" });
     input.setAttribute("aria-label", "Search the library");
@@ -1147,9 +1145,9 @@
     grid.setAttribute("role", "listbox");
     grid.setAttribute("aria-multiselectable", "true");
     const status = el("span", { className: "reuse-status" });
-    const insertLinked = button("Insert linked", "The selected slides' own files, after this slide: an edit shows wherever they are used (Enter)", () => insert(false), "edit-done");
-    const insertCopy = button("Insert copy", "Copies of the selected slides, files of this presentation's own (Shift+Enter or C)", () => insert(true));
-    const aboutHow = el("small", {}, "linked (the same file, as Google's linked slides) or as a copy");
+    const insertLinked = button("Insert linked", "The same slides: an edit shows wherever they are used (Enter)", () => insert(false), "edit-done");
+    const insertCopy = button("Insert copy", "Copies of the selected slides (Shift+Enter or C)", () => insert(true));
+    const aboutHow = el("small", {}, "linked (the same file) or as a copy");
     const box = el("div", { className: "edit-sheet reuse-sheet" },
       el("div", { className: "reuse-head" }, el("h2", {}, "Slides from the library"), aboutHow, el("span", { className: "edit-gap" }), libraryRow),
       input, chips, grid,
@@ -1188,13 +1186,13 @@
         pic,
         el("div", { className: "reuse-name", title: s.title }, marked(s.title, r.marks.lt)),
         // Titles first (cohesion audit 8): the id and the folder only on hover, or when the search found them there.
-        r.marks.li && r.marks.li.size ? el("div", { className: "reuse-id", title: "The slide's id: presentations name it by this, wherever its folder is" }, marked(s.id, r.marks.li)) : null,
+        r.marks.li && r.marks.li.size ? el("div", { className: "reuse-id", title: "The slide's id" }, marked(s.id, r.marks.li)) : null,
         el("div", { className: "reuse-meta" }, el("span", { className: "reuse-path", title: `${s.id ? s.id + " · " : ""}slides/${s.folder}` },
           r.marks.lp && r.marks.lp.size ? marked(s.folder, r.marks.lp) : s.label), from ? null : count),
         el("div", { className: "reuse-actions" },
-          ...(from ? [button("Copy here", `A copy of it in this library, which remembers that it came from ${from.name}, after this slide (Enter)`, () => insert(true, [s]), "edit-done")]
+          ...(from ? [button("Copy here", `A copy in this library, from ${from.name} (Enter)`, () => insert(true, [s]), "edit-done")]
             : [button("Insert linked", "This slide's own file, after this slide (Enter)", () => insert(false, [s]), "edit-done"),
-              button("Insert copy", "A copy of it, this presentation's own (Shift+Enter or C)", () => insert(true, [s]))]),
+              button("Insert copy", "A copy (Shift+Enter or C)", () => insert(true, [s]))]),
           button("Preview", "The slide large, with its notes (Space)", () => preview(i))));
       card.setAttribute("role", "option");
       card.dataset.i = i;
@@ -1411,7 +1409,7 @@
         try { from = to && { ...to, index: await reuseOther(to) }; }
         catch (error) { from = null; pickLibrary.value = ""; api.toast(`${to.name} could not be read: ${error.message}`, true); }
         topic = ""; chosen = []; endPreview();
-        aboutHow.textContent = from ? `a slide of ${from.name} is copied into this library, which remembers where it came from` : "linked (the same file, as Google's linked slides) or as a copy";
+        aboutHow.textContent = from ? `a slide of ${from.name} is copied into this library` : "linked (the same file) or as a copy";
         input.placeholder = from ? "Search titles; folder:name narrows" : "Search titles, words and notes; folder:name narrows";
         insertLinked.hidden = !!from;
         dialog.classList.toggle("reuse-other", !!from);
@@ -1480,7 +1478,7 @@
       zone.append(el("span", { className: "ws-gap-btns" },
         icon(GAP_NEW, `New slide here (${window.SlideCore.keys.label("editor.new-slide")})`, () => { setLine(path, k, false); newSlide(); }, "ws-gap-new"),
         icon(GAP_LIBRARY, "Slides from the library, here", () => { setLine(path, k, false); library(); }, "ws-gap-library"),
-        icon(GAP_SECTION, "Add section: a new section starts here; then click where it ends", () => title(path, k), "ws-split")));
+        icon(GAP_SECTION, "Add section: click where it ends", () => title(path, k), "ws-split")));
       zone.addEventListener("click", (event) => { if (!event.target.closest("button")) setLine(path, k); });
       return zone;
     };
@@ -1491,12 +1489,12 @@
           const here = [...path, k];
           const shut = foldedSet().has(item.chapter), count = keysOf(item.items).length;
           const block = el("div", { className: "ws-group chapter depth" + Math.min(here.length, 4) + (shut ? " ws-folded" : "") });
-          const caret = button("", `Collapse or expand this section (${window.SlideCore.keys.label("outline.fold")} ${window.SlideCore.keys.label("outline.unfold")} when it is selected)`, (event) => { event.stopPropagation(); setFold(here, !isFolded(here)); }, "ws-caret");
+          const caret = button("", `Collapse or expand (${window.SlideCore.keys.label("outline.fold")} ${window.SlideCore.keys.label("outline.unfold")})`, (event) => { event.stopPropagation(); setFold(here, !isFolded(here)); }, "ws-caret");
           caret.innerHTML = CARET;
           caret.setAttribute("aria-expanded", String(!shut));
           const head = el("div", { className: "ws-chapter", draggable: true }, caret,
-            el("span", { className: "ws-title", title: "A section, as in PowerPoint: double-click to rename; drag to move it with all it holds" }, item.chapter),
-            el("span", { className: "ws-fold-count", title: `${count} slide${count === 1 ? "" : "s"} in it, folded away` }, `(${count})`),
+            el("span", { className: "ws-title", title: "Section: double-click to rename, drag to move" }, item.chapter),
+            el("span", { className: "ws-fold-count", title: `${count} slide${count === 1 ? "" : "s"} folded away` }, `(${count})`),
             button("⋯", "Rename, move, merge, remove", (event) => chapterMenu(here, event.clientX, event.clientY), "ws-more"));
           head.dataset.path = here.join(".");
           head.querySelector(".ws-title").addEventListener("dblclick", () => rename(here));
@@ -1533,19 +1531,19 @@
         eye.setAttribute("aria-label", item.hidden ? "Hidden; show it when presenting" : "Shown; hide it when presenting");
         // The chain is a button: where else the slide is, and a copy just for this presentation (Benjamin, 2026-12-28).
         const others = [...new Set(users.map((u) => u.title))];
-        const linked = users.length > 0 && button("", `Linked: also in ${others.join(", ")}. Click for where it is used, or to unlink it`, (event) => {
+        const linked = users.length > 0 && button("", `Linked: also in ${others.join(", ")}`, (event) => {
           event.stopPropagation();
           window.SlideMenu.open(linked, [
             { heading: `Linked: also in ${others.length === 1 ? others[0] : others.length + " other presentations"}` },
-            { label: "See where it is used…", tip: "Every presentation that shows this slide, each place opening there", run: () => window.SlideUses.open(linked, { deck, view, api, slide: slide.file }) },
-            { label: "Unlink: a copy just for this presentation", tip: "This presentation gets a slide of its own; the others keep the linked one and no longer follow changes made here", run: () => ownCopy(slide.file) },
+            { label: "See where it is used…", tip: "Every presentation that shows this slide", run: () => window.SlideUses.open(linked, { deck, view, api, slide: slide.file }) },
+            { label: "Unlink: a copy just for this presentation", tip: "A copy just for this presentation", run: () => ownCopy(slide.file) },
           ], { gap: 4, label: "Linked slide", focus: true });
         }, "ws-shared");
         if (linked) { linked.innerHTML = CHAIN; linked.setAttribute("aria-label", `Linked slide: also in ${others.join(", ")}`); linked.setAttribute("aria-haspopup", "menu"); }
         const row = el("div", { className: "ws-row" + (item.hidden ? " hidden" : ""), draggable: true, title: item.slide + (item.hidden ? " (hidden: skipped when presenting)" : "") },
           el("div", { className: "ws-side" }, el("b", { className: item.hidden ? "ws-struck" : "" }, String(n)),
             eye,
-            slide.times > 1 && el("i", { className: "ws-times", title: `This presentation shows this slide at ${slide.times} places: it is one file, and a change made at one shows at all` }, "×" + slide.times),
+            slide.times > 1 && el("i", { className: "ws-times", title: `Shown at ${slide.times} places here: a change at one shows at all` }, "×" + slide.times),
             linked));
         row.dataset.i = i;
         row.dataset.slide = item.slide;
@@ -1800,7 +1798,7 @@
     if (old) old.remove();
     if (!slide || !slide.missing || lone()) return;
     const input = el("input", { type: "search", placeholder: "Search the library: title, id, path, words", className: "ws-search" });
-    input.setAttribute("aria-label", "Search the library for the slide to show here");
+    input.setAttribute("aria-label", "Search the library");
     const results = el("div", { className: "ws-relink-results" });
     const box = el("div", { className: "edit-ui ws-ui ws-relink" },
       el("b", {}, "Missing slide"),

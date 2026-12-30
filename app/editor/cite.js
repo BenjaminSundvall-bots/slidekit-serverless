@@ -125,7 +125,7 @@ window.SlideCite = (() => {
     // (With no references yet, the line under the field says what to paste: the field's grey words do not say it again.)
     const none = !(listing.entries || []).length;
     const field = h("input", { className: "cite-query", type: "text", value: last.query, placeholder: none ? "Paste here" : "Search, or paste a DOI, link or BibTeX",
-      ariaLabel: none ? "Paste a DOI, link or BibTeX" : "Search your references, or paste a DOI, link or BibTeX" });
+      ariaLabel: none ? "Paste a DOI, link or BibTeX" : "Search, or paste a DOI, link or BibTeX" });
     const page = h("input", { className: "cite-page", type: "text", value: last.page, placeholder: "e.g. 12 or 12–14", ariaLabel: "Page (optional)" });
     // (The page is asked for only once there is a reference to give it to: one chosen, or one found.)
     const pageLabel = h("label", { className: "cite-page-label", hidden: true }, "Page ", page);
@@ -133,8 +133,8 @@ window.SlideCite = (() => {
     const said = h("p", { className: "cite-said" });
     const card = h("div", { className: "cite-preview", hidden: true });
     const act = h("button", { type: "button", className: "edit-done", hidden: true });
-    const byHand = h("button", { type: "button", className: "cite-link", textContent: "Write one by hand…", title: "A new entry in BibTeX: a template to fill in" });
-    const toManage = h("button", { type: "button", className: "cite-link", textContent: "Manage references…", title: "Every reference of the library: where each is cited, Edit entry, Delete (also Tools → Manage references…)" });
+    const byHand = h("button", { type: "button", className: "cite-link", textContent: "Write one by hand…", title: "A BibTeX template to fill in" });
+    const toManage = h("button", { type: "button", className: "cite-link", textContent: "Manage references…", title: "Every reference, and where each is cited" });
     toManage.addEventListener("click", () => { close(); manage(); });
     const cancel = h("button", { type: "button", textContent: "Cancel" });
     const sheet = h("div", { className: "edit-sheet cite-sheet", role: "dialog", ariaLabel: "Cite a reference" },
@@ -211,10 +211,10 @@ window.SlideCite = (() => {
         card.append(h("b", { className: "cite-preview-title", textContent: e.title || e.key }),
           h("p", { className: "cite-preview-who", textContent: [people, e.year].filter(Boolean).join(" · ") || "No author or year given" }),
           h("p", { className: "cite-found", textContent: [venue, picked.onFile ? "In your references" : picked.found ? "Found at " + picked.found : picked.what === "bibtex" ? "From the BibTeX you pasted" : ""].filter(Boolean).join(" · ") }));
-        if (picked.more) card.append(h("p", { className: "cite-found", textContent: `And ${picked.more} more in what you pasted: all are added, this one is cited.` }));
+        if (picked.more) card.append(h("p", { className: "cite-found", textContent: `And ${picked.more} more: all are added, this one is cited.` }));
       } else {
         card.append(h("b", { className: "cite-preview-title", textContent: "A new entry" }),
-          h("p", { className: "cite-found", textContent: "Fill it in below. Its kind can be article, book, inproceedings or misc." }));
+          h("p", { className: "cite-found", textContent: "Its kind can be article, book, inproceedings or misc." }));
       }
       if (picked.bad) card.append(h("p", { className: "cite-bad", textContent: sentence(picked.bad) }));
       if (picked.onFile) return;
@@ -337,7 +337,7 @@ window.SlideCite = (() => {
     const entry = listing.entries.find((e) => e.key === key);
     if (!entry) return;
     const source = h("textarea", { className: "cite-source", rows: 10, spellcheck: false, value: entry.source, ariaLabel: "The entry, in BibTeX" });
-    const said = h("p", { className: "cite-said", textContent: "The entry as references.bib has it. Every slide that cites it shows the change." });
+    const said = h("p", { className: "cite-said", textContent: "Every slide that cites it shows the change." });
     const save = h("button", { type: "button", className: "edit-done", textContent: "Save" });
     const cancel = h("button", { type: "button", textContent: "Cancel" });
     const dialog = h("div", { className: "edit-ui ws-ui edit-dialog cite-dialog" }, h("div", { className: "edit-sheet cite-sheet", role: "dialog", ariaLabel: "Edit a reference" },
@@ -419,7 +419,7 @@ window.SlideCite = (() => {
       const sure = await core().deleteWarning({ title: `Delete the reference “${labelOf(e)}”?`, goes: `${e.title ? `“${e.title}”` : e.key} goes from references.bib.`,
         users: e.cited.map((s) => ({ name: s.name || s.id || s.slide, id: s.id, href: core().urls.editor("", s.slide) })), noun: "slide", other: false,
         heading: `Cited on ${e.cited.length} slide${e.cited.length === 1 ? "" : "s"}:`,
-        then: `${e.cited.length === 1 ? "It keeps its citation, which then shows" : "Each keeps its citation, which then shows"} as ${e.key}? until the reference is added again.`,
+        then: `${e.cited.length === 1 ? "It then shows" : "They then show"} ${e.key}? until the reference is added again.`,
         none: "No slide cites it." });
       if (!sure) return;
       try {
@@ -458,7 +458,7 @@ window.SlideCite = (() => {
     openFile.addEventListener("click", async () => {
       try {
         const answer = await core().post("/api/open-file", { which: "references" });
-        said.textContent = answer.failed ? `references.bib could not be opened from here (${answer.failed}). It is at ${answer.path}` : "references.bib is open in your editor. Close this and open it again to see what you save there.";
+        said.textContent = answer.failed ? `references.bib could not be opened from here (${answer.failed}). It is at ${answer.path}` : "references.bib is open in your editor. Open this again to see what you save there.";
       } catch (error) { said.textContent = error.message; }
     });
     done.addEventListener("click", close);

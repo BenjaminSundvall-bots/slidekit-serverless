@@ -70,14 +70,14 @@ window.SlideFontPick = (() => {
       seen.add(key(family));
       // (One line, the name written in itself; the group's heading says where it is from.)
       return { id: "font-" + key(family), label: family, font: family, radio: true, on: !target.mixed && target.cls === null && key(target.now) === key(family),
-        tip: `${family} (${note}): a font of its own, over the text style and the theme`, run: () => target.pick(family, null, group) };
+        tip: `${family} (${note}): a font of its own`, run: () => target.pick(family, null, group) };
     };
     if (target.theme) {
       out.push({ heading: "The theme's" });
       for (const [cls, label] of THEME) {
         const family = drawnIn(cls);
         out.push({ id: "font-theme-" + (cls || "body"), label, aside: family, font: family, radio: true,
-          on: !target.mixed && target.cls === cls, tip: `${label}: the theme's font for it (${family}); it follows a change of theme`, run: () => target.pick("", cls) });
+          on: !target.mixed && target.cls === cls, tip: `${label}: the theme's font (${family})`, run: () => target.pick("", cls) });
       }
     }
     const groups = [["In this presentation", used().map((f) => font(f, "in this presentation", where(f)))]];
@@ -85,7 +85,7 @@ window.SlideFontPick = (() => {
     for (const [heading, list] of groups) { const shown = list.filter(Boolean); if (shown.length) out.push({ heading }, ...shown); }
     // (Drawn in themselves: the files of the library's, yours and the tool's declared; the browser loads a face when drawn.)
     if (window.SlideDeck && window.SlideDeck.needFonts) window.SlideDeck.needFonts(out.filter((e) => e && e.font && e.id && !e.id.startsWith("font-theme-")).map((e) => e.font));
-    out.push("-", { id: "more-fonts", label: "More fonts…", tip: "Every font there is: the library's, yours, the tool's and this computer's (Use puts one on the text); get one from Google Fonts",
+    out.push("-", { id: "more-fonts", label: "More fonts…", tip: "Every font; get one from Google Fonts",
       run: () => core.fontsWindow({ toast: host() ? host().toast : undefined, use: (family) => target.pick(family, null), useTip: target.useTip || "Use it for what is selected",
         changed: load }) });
     return out;

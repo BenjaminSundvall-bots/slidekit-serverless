@@ -19,7 +19,7 @@
     T("paste-plain", "Paste without formatting", { key: "editor.paste-plain", ppt: "Keep Text Only", gs: "Paste without formatting", state: () => ok(window.SlideSmartPaste), run: () => window.SlideSmartPaste.pastePlain() }),
     // The format painter (editor/painter.js): the brush armed for one click (a double click on the row's keeps it).
     T("painter", "Copy format", { key: "editor.copy-format", icon: "brush", ppt: "Format Painter", gs: "Paint format",
-      tip: "Format painter: copy the format of what is selected, then click something to give it the same (double-click to paint several; Esc stops)", state: (c) => ok(chosen(c) && window.SlidePainter), run: () => window.SlidePainter.toggle(false) }),
+      tip: "Format painter: copy a format, then click something to give it (double-click: several)", state: (c) => ok(chosen(c) && window.SlidePainter), run: () => window.SlidePainter.toggle(false) }),
     T("paste-format", "Paste format", { key: "editor.paste-format", state: (c) => ok(chosen(c) && window.SlidePainter && window.SlidePainter.copied()), run: () => window.SlidePainter.paste() }),
     T("select-all", "Select all", { key: "editor.select-all", ppt: "Select All", gs: "Select all", state: (c) => ok(onSlide(c)), run: (c) => c.host.selectAll() }),
     T("select-matching", "Select matching", { icon: "aLeft", type: "choice", gs: "Select all matching", state: (c) => ok(chosen(c) && onSlide(c) && window.SlideMatching), options: () => window.SlideMatching.entries() }),
@@ -27,6 +27,6 @@
     T("replace-text", "Find and replace", { key: "editor.replace", ppt: "Replace", gs: "Find and replace", state: notLone, run: () => window.SlideFind.open(true) }),
     { id: "edit-text", name: "Edit text", key: "editor.edit-text", icon: "font", ppt: "Edit Text", state: (c) => (window.SlideToolbar.isText(c) && c.host.typableNow(c.host.selected) ? {} : null),
       run: (c) => { if (c.host.startText(c.host.liveOf(c.host.selected))) c.host.chooseAll(); } },
-    { id: "show-code", name: "Show code", icon: "code", tip: "Show code: the Code view, at this thing's lines", gs: "HTML view", state: (c) => (c.el && !c.host.also.length ? {} : null), run: (c) => c.host.showCode(c.el) },
+    { id: "show-code", name: "Show code", icon: "code", tip: "Show code: at this thing's lines", gs: "HTML view", state: (c) => (c.el && !c.host.also.length ? {} : null), run: (c) => c.host.showCode(c.el) },
   ]);
 })();

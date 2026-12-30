@@ -234,7 +234,7 @@
     on.list.replaceChildren(...(!q || "separator".includes(q) ? [sep] : []),
       ...(off.length ? [el("h3", { className: "cz-group", textContent: "Not on this bar" }), ...off.map(offItem)] : []),
       ...listed.flatMap(([said, list]) => [el("h3", { className: "cz-group", textContent: said }), ...list.map(item)]),
-      ...(fixed ? [el("p", { className: "cz-none", textContent: "This bar holds only its own buttons: move them, take them off, put them back." })]
+      ...(fixed ? [el("p", { className: "cz-none", textContent: "This bar holds only its own buttons." })]
         : listed.length || off.length ? [] : [el("p", { className: "cz-none", textContent: "No tool by that name." })]));
     on.kindButton.firstChild.textContent = isMenu() ? named(on.view).label : "Row for " + (TB().kindSaid(on.view) || "Slide").toLowerCase();
     on.undoButton.disabled = !on.undo.length;
@@ -245,7 +245,7 @@
     await menu();
     const id = t ? t.id : "-";
     // (A separator needs a place between two tools: a tool's own menu in the row has "Add a separator after it".)
-    if (!t) { window.SlideMenu.open(anchor, () => [{ id: "cz-sep-how", label: "Drag it into the row, or use a tool's menu there", enabled: false, run: () => {} }], { label: "Separator" }); return; }
+    if (!t) { window.SlideMenu.open(anchor, () => [{ id: "cz-sep-how", label: "Drag it into the row", enabled: false, run: () => {} }], { label: "Separator" }); return; }
     window.SlideMenu.open(anchor, () => [
       ...shown().filter((c) => !c.fixed).map((c) => ({ id: "cz-add-" + c.name, label: `Add to ${into(c)}`, enabled: !flatOf(c).includes(id), run: () => add(c, id) })),
       ...(t ? ["-", { id: "cz-use", label: "Use it now", run: () => { const ctx = TT().ctx(); if (!TT().state(t, ctx)) return; close(); t.run(ctx, anchor); } }] : [])], { label: t ? t.name : "Separator" });
@@ -291,13 +291,13 @@
     const search = el("input", { type: "search", className: "cz-search", placeholder: "Search tools" });
     search.setAttribute("aria-label", "Search tools");
     const list = el("div", { className: "cz-list" });
-    const kindButton = el("button", { type: "button", className: "cz-kind", title: "Which bar is shown: the row for a kind of thing, or a menu (a click on a menu's title shows it too)" }, el("span"), el("span", { className: "cz-more", textContent: "▾", ariaHidden: "true" }));
+    const kindButton = el("button", { type: "button", className: "cz-kind", title: "Which bar is shown" }, el("span"), el("span", { className: "cz-more", textContent: "▾", ariaHidden: "true" }));
     const button = (text, tip, run) => { const b = el("button", { type: "button", textContent: text, title: tip }); b.addEventListener("click", run); return b; };
     const done = button("Done", "Leave Customize toolbars (Esc)", () => close());
     done.className = "primary";
     const undoButton = button("Undo", "Take back the last change (Ctrl+Z)", () => undo());
     const resetSome = (list) => { const mine = list.filter((c) => A().mine(c.name)); if (!mine.length) return; remember(mine.map((c) => c.name)); core.keepPrefs(Object.fromEntries(mine.map((c) => ["bars." + c.name, null]))); };
-    const resetRow = button("Reset this bar", "The bar shown as the tool has it (a row: its start and this kind's tools)", () => resetSome(shown()));
+    const resetRow = button("Reset this bar", "This bar as the tool has it", () => resetSome(shown()));
     const resetAll = button("Reset all", "Every row and menu as the tool has them", () => resetSome(all()));
     const panel = el("aside", { className: "cz-panel edit-ui" },
       el("div", { className: "cz-head" }, el("h2", { textContent: "Customize toolbars" }), done),

@@ -66,7 +66,7 @@
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const name = field.value.replace(/\s+/g, " ").trim(), wrong = wrongName(name)
-          || (listed.folders.some((f) => f.folder.toLowerCase() === name.toLowerCase()) ? `There is a folder called ${name} already: choose it in the list.` : "");
+          || (listed.folders.some((f) => f.folder.toLowerCase() === name.toLowerCase()) ? `There is a folder called ${name} already.` : "");
         if (wrong) { said.textContent = wrong; said.hidden = false; field.focus(); return; }
         answer = { to: name, fresh: true };
         close();
@@ -87,7 +87,7 @@
   async function move(slides, how = {}) {
     const folders = [...new Set(slides.map((s) => place(s.slide).folder))], n = slides.length;
     const got = await pick({ title: n === 1 ? "Move the slide to a folder" : `Move ${n} slides to a folder`, current: folders.length === 1 ? folders[0] : undefined,
-      text: how.text || `${n === 1 ? "It moves" : "They move"} with ${n === 1 ? "its" : "their"} files and history. Presentations keep showing ${n === 1 ? "it" : "them"}.` });
+      text: how.text || `` });
     return got ? moveTo(slides, got.to) : null;
   }
   async function moveTo(slides, to) {
@@ -100,17 +100,17 @@
   // New folder… by itself (an empty folder), Rename folder…, Delete folder. Each resolves to the server's answer, or
   // null when the question was cancelled; a refusal is thrown.
   async function make() {
-    const name = await askName("New folder", "Create", "A folder for slides, in the library's slides folder. An empty folder is kept on this device only: it is in the version history, and sent to GitHub, once a slide is in it.");
+    const name = await askName("New folder", "Create", "");
     return name === null ? null : post("/api/folders/new", { name });
   }
   async function rename(folder, label) {
-    const name = await askName("Rename the folder", "Rename", `Every slide in ${label} goes with it. Presentations keep showing them.`, folder.split("/").pop());
+    const name = await askName("Rename the folder", "Rename", ``, folder.split("/").pop());
     return name === null || name === folder.split("/").pop() ? null : post("/api/folders/rename", { folder, to: name });
   }
   async function remove(folder, label, count) {
     const sure = await core.ask({ title: `Delete the folder ${label}?`, action: "Delete the folder", danger: true,
-      text: count ? [`Its ${counted(count)} ${count === 1 ? "is" : "are"} not deleted: ${count === 1 ? "it moves" : "they move"} out of the folder and ${count === 1 ? "is" : "are"} listed under “${NONE}”. Presentations keep showing ${count === 1 ? "it" : "them"}.`,
-        "Only the folder goes. The library's history keeps how it was."] : "The folder is empty: nothing else changes." });
+      text: count ? [`Its ${counted(count)} ${count === 1 ? "stays" : "stay"}, under “${NONE}”.`,
+        ""] : "The folder is empty: nothing else changes." });
     return sure ? post("/api/folders/delete", { folder }) : null;
   }
 

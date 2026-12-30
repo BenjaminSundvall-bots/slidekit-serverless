@@ -46,7 +46,7 @@
       button("Remove the last row", () => change(-1, 0)), button("Remove the last series", () => change(0, -1)));
     const title = field("Title", data.title, "chart-title"), across = field("Label under it (across)", data.x, "chart-x"), up = field("Label beside it (up)", data.y, "chart-y");
     const ok = await window.SlideCore.ask({ title: el ? "Chart data" : "Insert a chart", action: el ? "Use this data" : "Insert chart",
-      text: ["The chart is drawn from this table, which is kept in the slide's file. Numbers with a point for decimals (12.5).", kinds, title, across, up, grid, more] });
+      text: ["Numbers with a point for decimals (12.5).", kinds, title, across, up, grid, more] });
     if (!ok) return;
     const made = { ...gridData(), kind: (kinds.querySelector("input:checked") || {}).value || "bar", title: title.querySelector("input").value.trim(),
       x: across.querySelector("input").value.trim(), y: up.querySelector("input").value.trim() };
@@ -57,10 +57,10 @@
     host.commitSelect(el);
   }
   window.SlideTools.register([
-    { id: "chart-data", name: "Chart data…", tip: "Chart data…: its kind, title, labels and numbers, in a small table (or click the chart again)", icon: "chart", text: "Chart data…",
+    { id: "chart-data", name: "Chart data…", tip: "Chart data…: its kind, title, labels and numbers", icon: "chart", text: "Chart data…",
       ppt: "Edit Data", gs: "Edit chart", state: (c) => ({ enabled: !!c.el && c.el.matches("figure.chart") }), run: (c) => chartForm(c.el) },
     // A chart drawn from a small table kept in the slide's file (theme/chart.js): bars, stacked bars, lines or a pie.
-    T("ins-chart", "Chart", { icon: "chart", ppt: "Chart", gs: "Chart", tip: "Chart…: bars, lines or a pie drawn from a small table of numbers kept in the slide",
+    T("ins-chart", "Chart", { icon: "chart", ppt: "Chart", gs: "Chart", tip: "Chart…: bars, lines or a pie from a small table",
       state: (c) => ok(onSlide(c) && window.SlideCharts), run: () => chartForm(null) }),
   ]);
 })();

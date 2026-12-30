@@ -12,8 +12,8 @@
 // run's result is remembered in this browser with its date. A 30-second dry run steps the
 // audience's window through the first three slides and back.
 window.SlidePreflight = (() => {
-  const DEFAULT_ITEMS = ["Notifications and Do Not Disturb: turned off", "Other apps closed or muted", "Screen sharing tested (in a call: share the audience's window, not this one)",
-    "Water at hand", "A backup copy: an exported file on a USB stick or in the cloud", "The clicker charged", "The room's screen: resolution and shape checked"];
+  const DEFAULT_ITEMS = ["Notifications and Do Not Disturb: turned off", "Other apps closed or muted", "Screen sharing tested (share the audience's window)",
+    "Water at hand", "A backup copy on a USB stick or in the cloud", "The clicker charged", "The room's screen: resolution and shape checked"];
   let api = null, box = null, rows = {}, ticks = {}, streams = [], timers = [], placed = null, clickerWaiting = null;
 
   const icon = { ok: "✓", warn: "!", bad: "✗", wait: "…", manual: "", info: "i" };
@@ -47,7 +47,7 @@ window.SlidePreflight = (() => {
     const act = r.el.querySelector(".pf-act");
     act.querySelectorAll(".pf-accept").forEach((b) => b.remove());
     if (r.status === "warn" || r.status === "bad") {
-      const accept = api.button("Fine as is", "Count this as ready: you know, and it is fine for this presentation", () => { ticks[id] = true; set(id, "ok", r.el.querySelector(".pf-fix").textContent + " (Fine as is, said by you.)"); }, "pf-accept");
+      const accept = api.button("Fine as is", "Count this as ready", () => { ticks[id] = true; set(id, "ok", r.el.querySelector(".pf-fix").textContent + " (Fine as is, said by you.)"); }, "pf-accept");
       act.append(accept);
     }
     sum();
@@ -63,8 +63,8 @@ window.SlidePreflight = (() => {
 
   // ---------------------------------------------------------------- the automatic checks
   async function screens() {
-    if ("isExtended" in screen) set("screens", screen.isExtended ? "ok" : "bad", screen.isExtended ? "A second screen is connected." : "Only one screen: connect the projector or the second screen.");
-    else set("screens", "manual", "This browser cannot tell (no Window Management): tick when the projector or second screen is connected.");
+    if ("isExtended" in screen) set("screens", screen.isExtended ? "ok" : "bad", screen.isExtended ? "A second screen is connected." : "Only one screen: connect the projector.");
+    else set("screens", "manual", "This browser cannot tell: tick when the projector is connected.");
   }
   function audience() {
     const s = api.state;
@@ -72,11 +72,11 @@ window.SlidePreflight = (() => {
     placed = null;
     api.pipe.say("where", {});
     timers.push(setTimeout(() => {
-      if (!placed) { set("audience", "manual", "The window is open but did not say where it is: tick when it is full screen on the other screen."); return; }
+      if (!placed) { set("audience", "manual", "Tick when it is full screen on the other screen."); return; }
       const other = placed.extended === false ? false : placed.screenLeft !== (screen.availLeft || 0) || Math.abs(placed.left - window.screenX) > screen.width / 2;
-      if (!placed.full) set("audience", "warn", "Open, but not full screen: press F in it (on the projector).");
+      if (!placed.full) set("audience", "warn", "Not full screen: press F in it.");
       else if (other) set("audience", "ok", "Open, full screen, on the other screen.");
-      else set("audience", "warn", "Full screen, but on this screen: drag it to the projector, then press F.");
+      else set("audience", "warn", "On this screen: drag it to the projector, then press F.");
     }, 600));
   }
   async function microphone() {
@@ -94,17 +94,17 @@ window.SlidePreflight = (() => {
           analyser.getByteTimeDomainData(data);
           const level = Math.min(1, Math.max(...data.map((v) => Math.abs(v - 128))) / 64);
           meter.value = level;
-          if (level > 0.08 && !heard) { heard = true; set("mic", "ok", "Hearing you. (Nothing is recorded; it stays in this browser.)", [meter]); }
+          if (level > 0.08 && !heard) { heard = true; set("mic", "ok", "Hearing you. Nothing is recorded.", [meter]); }
           requestAnimationFrame(loop);
         };
         loop();
         set("mic", "warn", "Microphone on: say something…", [meter]);
       } catch (error) {
-        set("mic", "bad", error && error.name === "NotAllowedError" ? "Not allowed: let this page use the microphone (the icon in the address bar)." : "No microphone found: plug one in or choose it in the system.", [api.button("Try again", "", start)]);
+        set("mic", "bad", error && error.name === "NotAllowedError" ? "Not allowed: let this page use the microphone." : "No microphone found.", [api.button("Try again", "", start)]);
       }
     };
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { set("mic", "manual", "This browser cannot test it here: tick when the microphone works."); return; }
-    set("mic", "manual", "For calls and recordings: Test shows a level (nothing is recorded). Tick if you need no microphone.", [api.button("Test", "Listen for a moment", start)]);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { set("mic", "manual", "Tick when the microphone works."); return; }
+    set("mic", "manual", "Test shows a level; nothing is recorded.", [api.button("Test", "Listen for a moment", start)]);
   }
   async function camera() {
     const start = async () => {
@@ -118,13 +118,13 @@ window.SlidePreflight = (() => {
         set("camera", "bad", error && error.name === "NotAllowedError" ? "Not allowed: let this page use the camera." : "No camera found.", [api.button("Try again", "", start)]);
       }
     };
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { set("camera", "manual", "This browser cannot test it here: tick when the camera works."); return; }
-    set("camera", "manual", "For calls: Test shows you to yourself. Tick if you need no camera.", [api.button("Test", "Show the camera for a moment", start)]);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { set("camera", "manual", "Tick when the camera works."); return; }
+    set("camera", "manual", "Test shows you to yourself.", [api.button("Test", "Show the camera for a moment", start)]);
   }
   // Every picture and video of the talk loads (YouTube needs the internet).
   async function media() {
     const deck = await api.deck();
-    if (!deck) { set("media", "manual", "The slides could not be read here: tick when you have clicked through them."); return; }
+    if (!deck) { set("media", "manual", "Tick when you have clicked through the slides."); return; }
     const files = deck.files || {};
     const wanted = [];
     let youtube = 0;
@@ -148,7 +148,7 @@ window.SlidePreflight = (() => {
     let online = navigator.onLine;
     if (youtube) online = await new Promise((done) => { const i = new Image(); i.onload = () => done(true); i.onerror = () => done(false); i.src = "https://i.ytimg.com/vi/aqz-KE-bpKQ/default.jpg?" + Date.now(); setTimeout(() => done(false), 6000); });
     if (failed) set("media", "bad", `${failed} of ${wanted.length} pictures and videos do not load: ./slide check names them.`);
-    else if (youtube && !online) set("media", "warn", `All ${wanted.length} pictures and videos load, but ${youtube} YouTube video${youtube > 1 ? "s need" : " needs"} the internet, which is not there.`);
+    else if (youtube && !online) set("media", "warn", `All ${wanted.length} load, but ${youtube} YouTube video${youtube > 1 ? "s need" : " needs"} the internet.`);
     else set("media", "ok", `All ${wanted.length} pictures and videos load` + (youtube ? `, and the ${youtube} YouTube video${youtube > 1 ? "s" : ""} can play.` : "."));
   }
   async function fonts() {
@@ -157,7 +157,7 @@ window.SlidePreflight = (() => {
     set("fonts", bad.length ? "warn" : "ok", bad.length ? `Not loaded: ${[...new Set(bad)].join(", ")} (a fallback is used).` : "The fonts are loaded.");
   }
   async function battery() {
-    if (!navigator.getBattery) { set("battery", "manual", "This browser cannot tell: tick when the charger is plugged in."); return; }
+    if (!navigator.getBattery) { set("battery", "manual", "Tick when the charger is plugged in."); return; }
     const b = await navigator.getBattery();
     const say = () => {
       const pct = Math.round(b.level * 100);
@@ -170,19 +170,19 @@ window.SlidePreflight = (() => {
   }
   function offline(deck) {
     const youtube = deck ? deck.slides.filter((s) => /<youtube-video/.test(s.text)).length : 0;
-    if (api.exported) set("offline", youtube ? "warn" : "ok", youtube ? `Works offline, except ${youtube} YouTube slide${youtube > 1 ? "s" : ""} (they show a picture and a link).` : "This file works with no internet at all.");
-    else set("offline", "info", "Shown from the tool on this computer. For a presentation elsewhere, take an exported file (File → Export… in the editor).");
+    if (api.exported) set("offline", youtube ? "warn" : "ok", youtube ? `Works offline, except ${youtube} YouTube slide${youtube > 1 ? "s" : ""}.` : "This file works with no internet at all.");
+    else set("offline", "info", "Shown from this computer. Elsewhere, take an exported file.");
   }
   function clicker() {
     const test = () => {
       set("clicker", "warn", "Press your clicker's next key now…", []);
       clickerWaiting = (event) => {
         clickerWaiting = null;
-        set("clicker", "ok", `It arrived: ${event.key === " " ? "Space" : event.key}. (The presentation did not move.)`, [api.button("Again", "", test)]);
+        set("clicker", "ok", `It arrived: ${event.key === " " ? "Space" : event.key}.`, [api.button("Again", "", test)]);
       };
-      timers.push(setTimeout(() => { if (clickerWaiting) { clickerWaiting = null; set("clicker", "bad", "Nothing arrived in 10 s: is it paired, and is this window in front?", [api.button("Try again", "", test)]); } }, 10000));
+      timers.push(setTimeout(() => { if (clickerWaiting) { clickerWaiting = null; set("clicker", "bad", "Nothing arrived in 10 s: is it paired?", [api.button("Try again", "", test)]); } }, 10000));
     };
-    set("clicker", "manual", "Test it: press Test, then the clicker's next key. Or tick if you use none.", [api.button("Test", "Wait for the clicker's next key", test)]);
+    set("clicker", "manual", "Press Test, then the clicker's next key.", [api.button("Test", "Wait for the clicker's next key", test)]);
   }
   function teleprompter() {
     const t = api.tp();
@@ -215,17 +215,17 @@ window.SlidePreflight = (() => {
     const manual = h("ul", { className: "pf-list pf-manual-list" }, ...itemsNow().map((label, k) => row("item-" + k, label, true)),
       ...talkItems.map((label, k) => row("talk-" + k, label + " (this presentation)", true)));
     const last = api.core.local.get("slide-deck-preflight:" + api.talk, null);
-    const start = api.button("Start presenting", "Ready: start from the first slide, the clock at 0:00", () => { close(); api.startNow(); }, "pf-start");
+    const start = api.button("Start presenting", "Start from the first slide, the clock at 0:00", () => { close(); api.startNow(); }, "pf-start");
     box = h("div", { className: "pf", role: "dialog", "aria-label": "Checklist" },
       h("div", { className: "pf-head" }, h("h2", {}, "Checklist"), h("span", { className: "pf-sum" }, ""),
         h("small", { className: "pf-last" }, last ? `Last run ${new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}: ${last.ready ? "ready" : `${last.done} of ${last.of} ready`}` : "First run for this presentation"),
         api.button("✕", "Close (Esc); nothing is lost", close, "pf-close")),
       h("div", { className: "pf-body" }, h("h3", {}, "Checked for you"), list, h("h3", {}, "To do by hand"), manual,
         h("div", { className: "pf-edit" },
-          api.button("Edit the list…", "The things to do before every presentation, on this computer (preferences): add, remove, reorder", () => editList()),
-          api.live ? api.button("This presentation's own…", "Items only for this presentation, kept in its file", () => editTalk(talkItems)) : "",
-          api.live ? api.button("Make a backup export", "Export this presentation as one file (the Export dialog, with your last settings), for a USB stick or the cloud", () => backup()) : "")),
-      h("div", { className: "pf-foot" }, api.button("Run a 30-second dry run", "Steps the audience's window through the first three slides, then back", dryRun), start));
+          api.button("Edit the list…", "Items for every presentation", () => editList()),
+          api.live ? api.button("This presentation's own…", "Items for this presentation only", () => editTalk(talkItems)) : "",
+          api.live ? api.button("Make a backup export", "Export one file, for a USB stick or the cloud", () => backup()) : "")),
+      h("div", { className: "pf-foot" }, api.button("Run a 30-second dry run", "Steps the audience's window through three slides", dryRun), start));
     document.body.append(box);
     box.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); close(); } });
     window.addEventListener("keydown", clickerKey, true);
@@ -264,11 +264,11 @@ window.SlidePreflight = (() => {
     area.focus();
   }
   function editList() {
-    editItems("Before every presentation, on this computer", "One item a line; reorder by moving lines. Empty: the defaults again.", 9, itemsNow(), "Kept in the preferences",
+    editItems("Before every presentation, on this computer", "One item a line. Empty: the defaults.", 9, itemsNow(), "Kept in the preferences",
       (lines) => api.setPrefs({ "presenter.preflight.items": lines.length ? lines : null }));
   }
   function editTalk(items) {
-    editItems("Only for this presentation", "One item a line (\"Demo video unmuted\"); kept in the presentation file, under meta.", 5, items, "Written into the presentation file, as one commit",
+    editItems("Only for this presentation", "One item a line.", 5, items, "Written into the presentation file, as one commit",
       (lines) => api.saveTalkItems(lines.join("\n")));
   }
   async function backup() {
@@ -276,7 +276,7 @@ window.SlidePreflight = (() => {
     try {
       const made = await api.exportDialog();
       if (!made) return;
-      if (rows[id]) { rows[id].tick.checked = true; ticks[id] = true; set(id, "ok", `Made ${made.file} (${made.size}); copy it to the stick or the cloud.`); }
+      if (rows[id]) { rows[id].tick.checked = true; ticks[id] = true; set(id, "ok", `Made ${made.file} (${made.size}).`); }
     } catch (error) {
       if (rows[id]) set(id, "manual", "The export failed: " + error.message);
     }

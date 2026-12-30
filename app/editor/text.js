@@ -427,7 +427,7 @@
     const wrap = make("span", { className: "edit-ui tx-size", "aria-label": "Font size" });
     wrap.setAttribute("role", "group");
     const input = make("input", { className: "tx-size-input", inputMode: "decimal", value: s.size ? String(s.size) + (s.mixed ? "+" : "") : "",
-      title: "Font size in points, as PowerPoint says them (type one and press Enter)", "aria-label": "Font size in points" });
+      title: "Font size in points", "aria-label": "Font size in points" });
     const was = input.value;
     let taken = false;
     input.addEventListener("pointerdown", () => keep());
@@ -532,7 +532,7 @@
       while (block && !block.matches("section") && !(h.sourceOf(block) && h.typableNow(h.sourceOf(block)))) block = block.parentElement;
       if (block && block.matches("section")) block = null;
       const el = block && h.sourceOf(block);
-      if (!el || !h.typableNow(el) || !h.startText(block)) { h.toast("This link is drawn from the file. Change it in the file (Code view)."); return; }
+      if (!el || !h.typableNow(el) || !h.startText(block)) { h.toast("This link is drawn from the file. Change it in the Code view."); return; }
     }
     if (!a.isConnected) return;
     if (how === "remove") a.replaceWith(...a.childNodes);

@@ -59,12 +59,12 @@ window.SlideHistory = (() => {
     // (Plain words, cohesion audit 7: git's branch, upstream and its address only on hover.)
     const line = h("p", { className: "hp-line", title: s.upstream ? `${s.branch} → ${s.upstream}` : s.branch },
       s.upstream ? h("b", {}, "Synced with another copy") : h("b", {}, "Not synced to another computer"),
-      s.upstream ? h("span", { className: "hp-counts", title: "Versions here not sent yet (↑), and versions there not here yet (↓)" }, ` ↑${s.ahead} ↓${s.behind}`) : null);
+      s.upstream ? h("span", { className: "hp-counts", title: "↑ not sent yet, ↓ not here yet" }, ` ↑${s.ahead} ↓${s.behind}`) : null);
     parts.push(line);
     if (s.upstream) {
       parts.push(h("p", { className: "hp-quiet" },
-        s.ahead ? `${s.ahead} version${s.ahead === 1 ? " is" : "s are"} not sent yet. ` : "Everything here is sent. ",
-        s.behind ? `${s.behind} from the other copy ${s.behind === 1 ? "is" : "are"} not here yet. ` : "",
+        s.ahead ? `${s.ahead} not sent yet. ` : "Everything here is sent. ",
+        s.behind ? `${s.behind} not here yet. ` : "",
         `Last looked ${when(s.fetched)}.`));
     }
     parts.push(waitingLine(s));
@@ -75,33 +75,33 @@ window.SlideHistory = (() => {
   function waitingLine(s) {
     const n = s.uncommitted.length;
     return n ? h("p", { className: "hp-quiet", title: s.uncommitted.join("\n") },
-      `${n} change${n === 1 ? "" : "s"} saved but not yet a version` + (s.mode === "manual" ? " (manual history: Save version makes one)" : " (a version when the visit ends)") + ".") : null;
+      `${n} change${n === 1 ? "" : "s"} not yet a version` + (s.mode === "manual" ? " (manual history: Save version makes one)" : " (a version when the visit ends)") + ".") : null;
   }
 
   // ---------------------------------------------------------------- the browser version: one line, and More
   let more = false;
   const repoOf = (url) => { const at = /github\.com[/:]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/i.exec(url || ""); return at ? at[1] : ""; };
   function hubLine(s) {
-    const opener = button(more ? "More ▾" : "More ▸", s.upstream ? "The sync address, this device's access to GitHub, automatic or manual history" : "Automatic or manual history, syncing by itself", () => { more = !more; draw(); }, "hp-more");
+    const opener = button(more ? "More ▾" : "More ▸", s.upstream ? "Sync address, GitHub access, history mode" : "Automatic or manual history, syncing by itself", () => { more = !more; draw(); }, "hp-more");
     opener.setAttribute("aria-expanded", String(more));
     const busy = s.busy ? h("p", { className: "hp-warn" }, s.busy) : null;
     if (!s.upstream) {
       return [h("div", { className: "hp-row hp-backup" }, h("b", { className: "hp-grow" }, "On this device only"),
-        button("Back up to GitHub…", "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it", () => core.backUp({ done: () => load() }), "hp-main"), opener), busy];
+        button("Back up to GitHub…", "", () => core.backUp({ done: () => load() }), "hp-main"), opener), busy];
     }
     const repo = repoOf(s.url), hub = data.github, failed = hub.signed_out ? "" : s.sync.error;
     // (A sign-in with GitHub that ended on this device: said in the line's place, with the way back in.)
     // (The same when someone signed out by hand of a library that is backed up.)
     if (hub.signed_out || (s.upstream && !hub.saved && hub.signin)) {
-      return [h("div", { className: "hp-row hp-backup" }, h("span", { className: "hp-grow" }, h("b", {}, hub.signed_out ? "Signed out of GitHub" : "Not signed in to GitHub"), h("span", { className: "hp-quiet" }, " · nothing is sent or fetched until you sign in; your library is safe on this device")),
-        hub.signin && window.SlideBackup ? button("Sign in again", "Goes to GitHub and comes back to the library page", () => window.SlideBackup.signIn(hub.signin, { then: "sync" }), "hp-main") : null, opener), busy];
+      return [h("div", { className: "hp-row hp-backup" }, h("span", { className: "hp-grow" }, h("b", {}, hub.signed_out ? "Signed out of GitHub" : "Not signed in to GitHub"), h("span", { className: "hp-quiet" }, " · your library is safe on this device")),
+        hub.signin && window.SlideBackup ? button("Sign in again", "Opens GitHub, then comes back", () => window.SlideBackup.signIn(hub.signin, { then: "sync" }), "hp-main") : null, opener), busy];
     }
     const where = repo ? h("a", { href: "https://github.com/" + repo, target: "_blank", rel: "noopener noreferrer", title: "Open it on GitHub" }, repo) : s.url;
     const waits = [s.ahead ? `${s.ahead} not sent yet` : "", s.behind ? `${s.behind} not here yet` : ""].filter(Boolean).join(", ");
     return [h("div", { className: "hp-row hp-backup", title: `${s.branch} → ${s.upstream}` },
       h("span", { className: "hp-grow hp-token" }, failed ? h("b", {}, "Backup failed: ") : h("b", {}, "Backed up to "), failed ? failed : where,
         failed ? null : h("span", { className: "hp-quiet" }, ` · ${when(s.sync.pushed || s.fetched)}` + (waits ? ` · ${waits}` : ""))),
-      button(failed ? "Try again" : "Sync now", "Bring in what GitHub has, then send what it lacks", () => act("/api/sync/now", {}, "In step with GitHub."), failed ? "hp-main" : ""), opener), busy];
+      button(failed ? "Try again" : "Sync now", "Fetch, then send", () => act("/api/sync/now", {}, "In step with GitHub."), failed ? "hp-main" : ""), opener), busy];
   }
   // Behind More: the existing controls, moved (the sync address without "Try it": Use this address tries it first).
   function morePart(s) {
@@ -109,9 +109,9 @@ window.SlideHistory = (() => {
     if (s.upstream) {
       const input = h("input", { type: "text", className: "hp-url", placeholder: "https://github.com/owner/repository", value: s.url || "" });
       input.setAttribute("aria-label", "Sync address");
-      input.title = "Where the other copy of this library is kept: a repository on GitHub (owner/repository is enough)";
+      input.title = "A repository on GitHub (owner/repository)";
       parts.push(h("h4", {}, "Sync address"), h("div", { className: "hp-row" }, input,
-        button("Use this address", "Sync with this repository instead: it is tried first, and nothing changes if it does not answer", () => act("/api/sync/upstream", { url: input.value.trim() }, "Syncing: the other copy has everything."))));
+        button("Use this address", "It is tried first", () => act("/api/sync/upstream", { url: input.value.trim() }, "Syncing: the other copy has everything."))));
     }
     if (s.upstream || hub.saved || hub.signed_out) parts.push(...tokenPart(hub, repoOf(s.url).split("/")[1] || ""));
     parts.push(...settingsPart(s, true));
@@ -126,12 +126,12 @@ window.SlideHistory = (() => {
     if (s.own) return [h("h4", {}, "Sync address"), h("p", { className: "hp-quiet hp-own" }, s.own)];
     const input = h("input", { type: "text", className: "hp-url", placeholder: "An address (https://…) or a folder", value: s.url || "" });
     input.setAttribute("aria-label", "Sync address");
-    input.title = "Where another copy of this library is kept: a git address (GitHub, GitLab, a server) or a folder, as a USB stick";
+    input.title = "A git address or a folder";
     const test = button("Try it", "Whether the address answers (it changes nothing)", () => act("/api/sync/test", { url: input.value.trim() }, "The address answers."));
-    const set = button(s.upstream ? "Use this address" : "Start syncing", s.upstream ? "Sync with this address instead" : "Send this library there, then keep the two in step",
+    const set = button(s.upstream ? "Use this address" : "Start syncing", s.upstream ? "Sync with this address instead" : "Send this library there and keep the two in step",
       () => act("/api/sync/upstream", { url: input.value.trim() }, "Syncing: the other copy has everything."), "hp-main");
     return [h("h4", {}, "Sync address"), h("div", { className: "hp-row" }, input, test, set),
-      s.upstream ? null : h("p", { className: "hp-quiet" }, "Give an address to keep another copy of this library in step, on another computer or a server.")];
+      s.upstream ? null : h("p", { className: "hp-quiet" }, "An address keeps another copy of this library in step.")];
   }
 
   // ---------------------------------------------------------------- the GitHub key (browser version)
@@ -140,7 +140,7 @@ window.SlideHistory = (() => {
   let swapping = false;
   function tokenPart(hub, repo) {
     const link = (text, href, tip) => h("a", { href, target: "_blank", rel: "noopener noreferrer", title: tip }, text);
-    const make = () => link("Make a key on GitHub", window.SlideBackup ? window.SlideBackup.keyUrl(repo) : KEYS + "/new", "Opens GitHub's page for a new key, filled in: choose your repository there, then Generate token");
+    const make = () => link("Make a key on GitHub", window.SlideBackup ? window.SlideBackup.keyUrl(repo) : KEYS + "/new", "Opens GitHub: a new key");
     const field = () => {
       const input = h("input", { type: "password", className: "hp-url", placeholder: "Paste the key here (github_pat_…)", autocomplete: "off", spellcheck: false });
       input.setAttribute("aria-label", "GitHub key");
@@ -151,40 +151,40 @@ window.SlideHistory = (() => {
         if (answer && answer.saved) swapping = false;
       };
       input.addEventListener("keydown", (event) => { if (event.key === "Enter") save(); });
-      return [input, button("Save key", "Keep the key on this device, for syncing with GitHub", save, "hp-main")];
+      return [input, button("Save key", "", save, "hp-main")];
     };
     // Signed in with GitHub (the app of core/github-app.json): who, and Sign out. Not handed to another device: its
     // renewal works once, so two devices sharing it would end each other's; the other device signs in.
     if (hub.kind === "app") {
       return [h("h4", {}, "GitHub"),
         h("div", { className: "hp-row" }, h("span", { className: "hp-grow" }, `Signed in to GitHub as ${hub.name || hub.login || "you"}`),
-          button("Sign out", "Remove the sign-in from this device (syncing stops until you sign in again)", () => act("/api/github/token", { token: "" }, "Signed out of GitHub on this device."))),
-        h("p", { className: "hp-quiet hp-token" }, "Signing out removes the access from this device only. Which repositories the tool may use, and removing it from your account, is on GitHub: ",
+          button("Sign out", "Syncing stops until you sign in again", () => act("/api/github/token", { token: "" }, "Signed out of GitHub on this device."))),
+        h("p", { className: "hp-quiet hp-token" }, "Signing out is for this device only. For the repositories the tool may use: ",
           link("manage it there", (hub.signin && hub.signin.manage) || "https://github.com/settings/installations", "GitHub → Settings → Applications"), ".")];
     }
     if (!hub.saved && hub.signin && window.SlideBackup) {
       return [h("h4", {}, "GitHub"),
-        h("div", { className: "hp-row" }, h("span", { className: "hp-grow" }, hub.signed_out ? "Signed out of GitHub: sign in again." : "This device is not signed in to GitHub, so nothing is sent or fetched."),
-          button("Sign in with GitHub", "Goes to GitHub and comes back to the library page", () => window.SlideBackup.signIn(hub.signin, { then: "sync" }), "hp-main")),
-        swapping ? null : h("p", { className: "hp-quiet" }, button("Use a key instead", "Without signing in: paste a key made on GitHub by hand", () => { swapping = true; draw(); }, "hp-more")),
+        h("div", { className: "hp-row" }, h("span", { className: "hp-grow" }, hub.signed_out ? "Signed out of GitHub: sign in again." : "Not signed in to GitHub: nothing is sent or fetched."),
+          button("Sign in with GitHub", "Opens GitHub, then comes back", () => window.SlideBackup.signIn(hub.signin, { then: "sync" }), "hp-main")),
+        swapping ? null : h("p", { className: "hp-quiet" }, button("Use a key instead", "Paste a key made on GitHub", () => { swapping = true; draw(); }, "hp-more")),
         swapping ? h("p", { className: "hp-quiet hp-token" }, make(), ", copy it and paste it here.") : null,
         swapping ? h("div", { className: "hp-row" }, ...field(), button("Cancel", "", () => { swapping = false; draw(); })) : null];
     }
     if (!hub.saved) {
       return [h("h4", {}, "GitHub key"),
-        h("p", { className: "hp-quiet hp-token" }, "No key is saved on this device, so nothing is sent or fetched. A key lets this device read and write your library's repository and nothing else. ",
+        h("p", { className: "hp-quiet hp-token" }, "No key is saved: nothing is sent or fetched. ",
           make(), ", copy it and paste it here."),
         h("div", { className: "hp-row" }, ...field()),
-        h("p", { className: "hp-quiet" }, "It is kept on this device only, never inside the library.")];
+        h("p", { className: "hp-quiet" }, "Kept on this device only.")];
     }
     return [h("h4", {}, "GitHub key"),
       h("p", { className: "hp-quiet hp-token" }, `A key ending in …${hub.ending} is saved on this device. `,
-        link("Edit it on GitHub", KEYS, "Your keys on GitHub: which repositories one covers, when it runs out")),
+        link("Edit it on GitHub", KEYS, "Your keys on GitHub")),
       h("div", { className: "hp-row" },
         swapping ? null : button("Replace…", "Put another key in its place", () => { swapping = true; draw(); }),
-        swapping ? null : button("Use on another device…", "Show this key as a code to scan and a link to copy, so another device can sync without a new key",
+        swapping ? null : button("Use on another device…", "A code or link for another device",
           () => core.load("/core/other-device.js").then(() => window.SlideOtherDevice.share(data.status && data.status.url))),
-        button("Remove", "Forget the key on this device (syncing stops until another is saved; the key itself stays valid on GitHub until you delete it there)",
+        button("Remove", "Syncing stops until another is saved; the key stays valid on GitHub",
           () => { swapping = false; return act("/api/github/token", { token: "" }, "The key is removed from this device."); })),
       swapping ? h("p", { className: "hp-quiet hp-token" }, make(), ", copy it and paste it here.") : null,
       swapping ? h("div", { className: "hp-row" }, ...field(), button("Cancel", "Keep the key that is saved", () => { swapping = false; draw(); })) : null];
@@ -195,7 +195,7 @@ window.SlideHistory = (() => {
     if (!s.git) return [];
     const mode = (value, text, tip) => {
       const input = h("input", { type: "radio", name: "hp-mode", value, checked: s.mode === value });
-      input.addEventListener("change", () => act("/api/history-mode", { mode: value }, value === "manual" ? "Manual history: changes are recorded when you Save version." : "Automatic history."));
+      input.addEventListener("change", () => act("/api/history-mode", { mode: value }, value === "manual" ? "Manual history." : "Automatic history."));
       return h("label", { className: "hp-choice", title: tip }, input, " ", text);
     };
     const auto = h("input", { type: "checkbox", checked: s.sync.auto });
@@ -203,13 +203,13 @@ window.SlideHistory = (() => {
     const every = h("input", { type: "number", min: 1, max: 1440, step: 1, value: s.sync.interval, className: "hp-interval" });
     every.addEventListener("change", () => act("/api/sync/settings", { interval: Number(every.value) }, `Looking for changes every ${every.value} min.`));
     const parts = [h("h4", {}, "Settings"),
-      h("div", { className: "hp-row" }, mode("automatic", "Automatic history", "every visit to a slide becomes a version by itself, marked auto"), mode("manual", "Manual", "nothing is recorded until Save version")),
-      h("label", { className: "hp-choice", title: "With a sync address: look for changes there every few minutes, and send a minute after the last version" }, auto, " Sync by itself",
+      h("div", { className: "hp-row" }, mode("automatic", "Automatic history", "Every visit to a slide becomes a version"), mode("manual", "Manual", "nothing is recorded until Save version")),
+      h("label", { className: "hp-choice", title: "Look for changes every few minutes; send a minute after a version" }, auto, " Sync by itself",
         h("span", { className: "hp-quiet" }, " (look every "), every, h("span", { className: "hp-quiet" }, " min, send a minute after a version)"))];
     if (s.upstream && !s.sync.auto) {
       parts.push(h("div", { className: "hp-row" },
         button("Get changes", "Bring the other copy's new versions here", () => act("/api/sync/pull", {}, "Got the changes.")),
-        button("Send changes", "Send this library's new versions to the other copy", () => act("/api/sync/push", {}, "Sent."))));
+        button("Send changes", "", () => act("/api/sync/push", {}, "Sent."))));
     }
     if (s.sync.error && !hubbed) parts.push(h("p", { className: "hp-warn" }, s.sync.error));  // (the browser version says it in its one line)
     return parts;
@@ -229,11 +229,11 @@ window.SlideHistory = (() => {
     });
     return [h("div", { className: "hp-conflict", role: "alert" },
       h("b", {}, "Syncing is paused."),
-      h("p", {}, `The other copy (${c.upstream}) changed the same lines as this library in ${c.files.length === 1 ? "this file" : "these files"}. Your work here is a version and safe; nothing was combined. Choose, file by file, which one stays:`),
+      h("p", {}, `Both copies changed the same lines in ${c.files.length === 1 ? "this file" : "these files"}. Your work is safe. Choose which stays:`),
       ...rows,
       h("div", { className: "hp-row" },
-        button("Apply and go on", "One merge version that keeps what you chose; syncing goes on", () => act("/api/sync/resolve", { choices }, "Merged as you chose; syncing goes on."), "hp-main"),
-        button("Later", "Leave it; syncing goes on and asks again at the next pull", () => act("/api/sync/continue", {}, "Left for later."))),
+        button("Apply and go on", "Keeps what you chose; syncing goes on", () => act("/api/sync/resolve", { choices }, "Merged as you chose; syncing goes on."), "hp-main"),
+        button("Later", "Asked again at the next sync", () => act("/api/sync/continue", {}, "Left for later."))),
       // (No terminal reaches a library kept in the browser.)
       data.github ? null : h("p", { className: "hp-quiet" }, "Or in a terminal: ", h("code", {}, `cd "${s.library}" && git pull`), " and resolve as git says."))];
   }
@@ -256,10 +256,10 @@ window.SlideHistory = (() => {
         // The tool's: the body's first line (the title), then what it did; one's own: one's subject.
         c.auto && c.title ? h("span", {}, c.title, h("small", { className: "hp-what" }, " " + named(c, c.subject.replace(/^auto [^:]*: /, "")))) : named(c, c.subject.replace(/^auto /, ""))),
       items.length ? h("span", { className: "hp-items" }, ...items, c.items.length > 4 ? h("span", {}, `+${c.items.length - 4}`) : null) : null,
-      restorable.length ? button("Restore…", "Bring a slide or the presentation back to this version: a new version, nothing rewritten", async () => {
+      restorable.length ? button("Restore…", "Restore: a new version, nothing rewritten", async () => {
         const name = (i) => `${i.kind === "presentation" ? "the presentation" : "the slide"} ${i.id}`;
         const said = await core.ask({ title: "Restore to this version?", text: (restorable.length === 1 ? `${name(restorable[0])[0].toUpperCase() + name(restorable[0]).slice(1)} comes back as it was ${day(c.time).toLowerCase()}.` : "Which one comes back as it was then?")
-            + " It is recorded as a new version; nothing is lost.",
+            + " Nothing is lost.",
           choices: restorable.slice(0, 6).map((i, n) => ({ key: String(n), label: restorable.length === 1 ? "Restore" : "Restore " + name(i), primary: restorable.length === 1 })) });
         const item = said === null ? null : restorable[Number(said)];
         if (!item) return;
@@ -373,12 +373,12 @@ window.SlideHistory = (() => {
     ]);
     if (!menu || menu !== mine) return;
     if (status && !status.git) {
-      parts.push(h("p", { className: "hm-note" }, `This library has no history: ${status.reason}. Saving works all the same.`));
+      parts.push(h("p", { className: "hm-note" }, `No history: ${status.reason}. Saving still works.`));
     } else {
       if (status) {
         const waiting = status.uncommitted.length, ahead = status.ahead || 0;
         parts.push(h("p", { className: "hm-note" },
-          waiting ? (status.mode === "manual" ? `${waiting} changed file${waiting === 1 ? "" : "s"} not saved as a version yet (manual history).` : "The changes of this visit become a version when you leave the slide.")
+          waiting ? (status.mode === "manual" ? `This visit's changes become a version when you leave the slide.` : "The changes of this visit become a version when you leave the slide.")
             : status.upstream ? (ahead ? `Every change is a version; ${ahead} not synced yet.` : "Every change is a version, and synced.") : "Every change is a version."));
       }
       // This slide: the current version, then its recent ones; a click shows one in the slide's place.
@@ -388,7 +388,7 @@ window.SlideHistory = (() => {
         current.dataset.id = "";
         parts.push(current);
         for (const version of slide.versions.slice(0, SHOWN)) {
-          const restore = button("Restore", "Make this version the slide again; the one now stays in the history", async () => {
+          const restore = button("Restore", "Make this version the slide again", async () => {
             if (await v.restore()) menuSaid = { text: `This slide is back as it was ${day(Date.parse(version.date) / 1000).toLowerCase()}.`, bad: false };
             drawMenu();
           }, "hm-restore");
@@ -397,10 +397,10 @@ window.SlideHistory = (() => {
             if (await v.preview(version)) markMenu();
           }, { by: by(version), extra: restore });
           row.dataset.id = version.id;
-          row.title = "Show this version in the slide's place (nothing changes until Restore)";
+          row.title = "Show this version (nothing changes)";
           parts.push(row);
         }
-        if (!slide.versions.length) parts.push(h("p", { className: "hm-note" }, "No versions of this slide yet: leaving it after a change makes one."));
+        if (!slide.versions.length) parts.push(h("p", { className: "hm-note" }, "No versions of this slide yet."));
         if (ctx.slidePanel) parts.push(menuRow("This slide's versions and recent steps…", "", () => { closeMenu(); ctx.slidePanel(); }));
       } else if (slide && slide.error) {
         parts.push(h("p", { className: "hm-note bad" }, "This slide's versions could not be read: " + slide.error));
@@ -411,9 +411,9 @@ window.SlideHistory = (() => {
       for (const c of list) {
         const target = ctx.presentation ? { kind: "presentation", path: ctx.presentation, id: ctx.presentationLabel || ctx.presentation }
           : c.items.find((i) => (i.kind === "slide" && i.path) || i.kind === "presentation");
-        const restore = target ? button("Restore…", "Bring it back to this version: recorded as a new version, nothing rewritten", async () => {
+        const restore = target ? button("Restore…", "Restore: a new version, nothing rewritten", async () => {
           const what = target.kind === "presentation" ? `the presentation ${target.id}` : `the slide ${target.id}`;
-          if (!(await core.ask({ title: "Restore to this version?", text: `${what[0].toUpperCase() + what.slice(1)} comes back as it was ${day(c.time).toLowerCase()}. It is recorded as a new version; nothing is lost.`, action: "Restore" }))) return;
+          if (!(await core.ask({ title: "Restore to this version?", text: `${what[0].toUpperCase() + what.slice(1)} comes back as it was ${day(c.time).toLowerCase()}. Nothing is lost.`, action: "Restore" }))) return;
           const answer = await core.post("/api/sync/restore", { commit: c.id, kind: target.kind, id: target.path }).catch((error) => ({ error: error.message }));
           menuSaid = answer && !answer.error && answer.ok !== false ? { text: `${what[0].toUpperCase() + what.slice(1)} is back as it was. Reload to see it.`, bad: false } : { text: (answer && answer.error) || "That did not work.", bad: true };
           drawMenu();
@@ -422,7 +422,7 @@ window.SlideHistory = (() => {
       }
       if (!list.length) parts.push(h("p", { className: "hm-note" }, "No versions yet."));
     }
-    const all = button("Show all versions…", "Every version of the library, its upstream and syncing", () => { closeMenu(); open(); }, "hm-all");
+    const all = button("Show all versions…", "Every version, and syncing", () => { closeMenu(); open(); }, "hm-all");
     const keepScroll = menu.querySelector(".hm-body") ? menu.querySelector(".hm-body").scrollTop : 0;
     const body = h("div", { className: "hm-body" }, ...parts);
     menu.replaceChildren(...[

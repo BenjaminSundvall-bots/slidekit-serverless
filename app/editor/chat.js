@@ -68,7 +68,7 @@
   function changedView(turn) {
     const n = turn.changed.length;
     const list = h("details", { className: "chat-files" }, h("summary", {}, `Changed ${n} file${n === 1 ? "" : "s"}`), ...turn.changed.map((f) => h("div", {}, f)));
-    const undo = turn.commit && !turn.undone ? button("Undo", "Take this turn's changes back (a commit of its own; the history keeps both)", async () => {
+    const undo = turn.commit && !turn.undone ? button("Undo", "Take this turn's changes back", async () => {
       const done = await call("undo", { session: state.connected.id, commit: turn.commit });
       if (done) { host.api.toast(`Took back what Claude changed (${done.changed.length} file${done.changed.length === 1 ? "" : "s"}).`); await afterChange({ changed: done.changed, looks: done.changed.some((f) => /^(themes|layouts)\//.test(f)) }); }
     }, "chat-undo") : null;
@@ -159,7 +159,7 @@
     if (!state.available) {
       head.append(h("span", { className: "chat-title" }, "Chat"));
       body.append(h("div", { className: "chat-empty" }, h("p", {}, state.why),
-        h("p", { className: "chat-hint" }, "With Claude Code installed (the claude command), this panel holds a chat about this presentation that can also be opened in a terminal.")));
+        h("p", { className: "chat-hint" }, "With Claude Code installed, this panel holds a chat about this presentation.")));
       form.hidden = true;
       return;
     }
@@ -169,7 +169,7 @@
       head.append(h("span", { className: "chat-title" }, "Chat"));
       body.append(start());
     } else {
-      const title = button(chat.title + " ▾", "Switch, rename, start a new chat, disconnect, or open this chat in a terminal", (event) => menu(event.currentTarget), "chat-switch");
+      const title = button(chat.title + " ▾", "Chats", (event) => menu(event.currentTarget), "chat-switch");
       // Direct: Claude writes the files, each turn one commit with Undo. Suggest: it proposes, and each piece is accepted or discarded.
       const modeButton = (mode, label, tip) => {
         const b = button(label, tip, async () => { if (chat.mode !== mode && await call("mode", { session: chat.id, mode })) await refresh(); }, "chat-mode-" + mode);
@@ -177,13 +177,13 @@
         return b;
       };
       head.append(title, h("span", { className: "chat-modes", role: "group", "aria-label": "How Claude changes things" },
-        modeButton("direct", "Editing", "Editing: Claude changes your files now; each turn is one entry in the history, with Undo per turn"),
-        modeButton("suggest", "Suggesting", "Suggesting: Claude proposes changes to slides and presentations, which you accept or discard one by one")));
+        modeButton("direct", "Editing", "Editing: Claude changes your files, with Undo per turn"),
+        modeButton("suggest", "Suggesting", "Suggesting: you accept or discard each change")));
       if (chat.note) body.append(h("div", { className: "chat-note" }, chat.note, " ", h("span", { className: "chat-hint" }, "In a terminal: "), h("code", {}, chat.terminal)));
-      if (!chat.history.length && !live) body.append(h("div", { className: "chat-empty" }, h("p", {}, "Ask about this presentation, or ask for changes to it."),
+      if (!chat.history.length && !live) body.append(h("div", { className: "chat-empty" }, h("p", {}, "Ask about this presentation, or for changes to it."),
         h("p", { className: "chat-hint" }, chat.mode === "suggest"
-          ? "Suggesting: Claude proposes changes to slides and presentations, shown on the slide, and you accept or discard each piece."
-          : "Editing: Claude works as it would in a terminal in the library: it can fetch the web, run commands, and change slides, presentations, themes and layouts. What a turn changes is one entry in the history, with Undo.")));
+          ? "Suggesting: Claude proposes changes, and you accept or discard each."
+          : "Editing: Claude can fetch the web, run commands and change your files. Each turn has Undo.")));
       for (const turn of chat.history) body.append(turnView(turn));
     }
     status = h("div", { className: "chat-live" });
@@ -227,12 +227,12 @@
     const all = suggest.pieces.map((p) => p.id);
     box.append(h("div", { className: "chat-suggest-head" }, h("b", {}, `Claude's suggestions (${all.length})`), h("span", { className: "edit-gap" }),
       button("Decline all", "Leave all of them out", () => decide("discard", all)),
-      button("Accept all", "Write all of them into the files, as one entry in the history", () => decide("accept", suggest.pieces.filter((p) => !p.conflict).map((p) => p.id)), "chat-primary")));
+      button("Accept all", "Accept all of them", () => decide("accept", suggest.pieces.filter((p) => !p.conflict).map((p) => p.id)), "chat-primary")));
     const groups = new Map();
     for (const p of suggest.pieces) groups.set(p.file, [...(groups.get(p.file) || []), p]);
     for (const [rel, pieces] of groups) {
       const info = suggest.files[rel];
-      const go = info && info.places.length ? button("Show", "Go to this slide and show the suggestion on it", () => { host.view.go(info.places[0]); setTimeout(() => peek("after"), 300); }) : null;
+      const go = info && info.places.length ? button("Show", "Show it on its slide", () => { host.view.go(info.places[0]); setTimeout(() => peek("after"), 300); }) : null;
       box.append(h("div", { className: "chat-group" }, h("div", { className: "chat-group-head" }, h("span", {}, placeWords(rel)), h("code", {}, slideOf(rel) || rel), go),
         ...pieces.map(pieceView)));
     }
@@ -262,8 +262,8 @@
     const toggle = (which, label, tip) => { const b = button(label, tip, () => peek(which)); b.classList.toggle("on", peeking === which); return b; };
     onSlide.replaceChildren(h("span", { className: "chat-dot-static" }),
       h("span", {}, `Claude suggests ${mine.length} change${mine.length > 1 ? "s" : ""} here`),
-      toggle("before", "Before", "The slide as it is, with what would change outlined"),
-      toggle("after", "After", "The slide as Claude would have it, with what changed outlined"),
+      toggle("before", "Before", "The slide as it is"),
+      toggle("after", "After", "The slide as Claude would have it"),
       button("Accept these", "Write the suggestions for this slide into it", () => decide("accept", mine.filter((p) => !p.conflict).map((p) => p.id)), "chat-primary"),
       button("Discard these", "", () => decide("discard", mine.map((p) => p.id))));
   }
@@ -274,7 +274,7 @@
     // Unsaved changes of one's own to a slide come first: they are never written over.
     const editing = window.SlideEditor.state();
     if (action === "accept" && editing.dirty && chosen.some((p) => p.file === "slides/" + editing.file)) {
-      host.api.toast(`You have changes to ${editing.file} that are not saved. Save or undo them first, then accept.`, true);
+      host.api.toast(`Save or undo your changes to ${editing.file} first, then accept.`, true);
       return;
     }
     if (peeking) { host.api.unpeek(); peeking = ""; }
@@ -313,9 +313,9 @@
     const blocked = busy || (state && state.connected && state.connected.terminal_busy);
     input.readOnly = false;
     form.classList.toggle("busy", Boolean(blocked));
-    input.placeholder = blocked ? "Claude is working. What you send now waits and goes next." : "A message to Claude about this presentation (Enter sends, Shift+Enter a new line)";
+    input.placeholder = blocked ? "Claude is working. What you send now goes next." : "Message Claude (Enter sends, Shift+Enter a new line)";
     if (busy && busy.terminal || (!busy && state && state.connected && state.connected.terminal_busy)) {
-      status.append(h("div", { className: "chat-busy" }, "This session is open in a terminal and working there. Messages wait until it has finished."));
+      status.append(h("div", { className: "chat-busy" }, "This session is working in a terminal. Messages wait until it has finished."));
     } else if (busy) {
       const clock = h("span", { className: "chat-clock" });
       const tick = () => { clock.textContent = seconds(Date.now() - busy.started * 1000); };
@@ -339,8 +339,8 @@
   }
   function start() {
     const box = h("div", { className: "chat-start" });
-    box.append(h("p", { className: "sp-note" }, "A chat is a Claude Code session in the library folder about this presentation; it can be opened in a terminal too. Use counts against your Claude subscription."));
-    box.append(spRow("New chat", "A new Claude Code session", "newChat", "Start a new Claude Code session for this presentation", async () => { if (await call("new")) await refresh(); input.focus(); }, "chat-new"));
+    box.append(h("p", { className: "sp-note" }, "A chat is a Claude Code session about this presentation. Use counts against your Claude subscription."));
+    box.append(spRow("New chat", "A new Claude Code session", "newChat", "", async () => { if (await call("new")) await refresh(); input.focus(); }, "chat-new"));
     box.append(spRow("Connect to another session…", "One started in the library folder, in a terminal say", "link", "A Claude Code session started in the library folder, in a terminal say", () => sessions(box), "chat-link"));
     if (state.chats.length) {
       box.append(h("h4", { className: "chat-heading" }, "Recent chats"));
@@ -358,7 +358,7 @@
     if (!found.length) list.append(h("p", { className: "chat-hint" }, "None were found. Paste a session id below."));
     for (const s of found) {
       const note = [when(new Date(s.time * 1000).toISOString()), s.attached ? "on " + s.attached : "", s.turns ? `${s.turns} turn${s.turns > 1 ? "s" : ""}` : "", s.readable ? "" : "its transcript is not understood"].filter(Boolean).join(" · ");
-      list.append(spRow(s.title || "(no messages yet)", note, "chat", s.attached && s.attached !== host.deck.name ? `Connected to the presentation ${s.attached}; connecting moves it here` : "Connect this session", () => connect(s.id), "chat-recent"));
+      list.append(spRow(s.title || "(no messages yet)", note, "chat", s.attached && s.attached !== host.deck.name ? `Connected to ${s.attached}; connecting moves it here` : "Connect this session", () => connect(s.id), "chat-recent"));
     }
     const pasted = h("input", { type: "text", placeholder: "or paste a session id", className: "chat-paste", spellcheck: false });
     pasted.addEventListener("keydown", (event) => { if (event.key === "Enter") connect(pasted.value.trim()); });
@@ -369,7 +369,7 @@
     const got = await call("connect", { session: id, move: Boolean(move) });
     if (!got) return;
     if (got.elsewhere) {
-      if (await window.SlideCore.ask({ title: "Move this chat here?", text: `It is the chat of the presentation “${got.elsewhere}”. A chat belongs to one presentation at a time.`, action: "Move it here" })) return connect(id, true);
+      if (await window.SlideCore.ask({ title: "Move this chat here?", text: `It is the chat of “${got.elsewhere}”. A chat belongs to one presentation.`, action: "Move it here" })) return connect(id, true);
       return;
     }
     await refresh();
@@ -392,9 +392,9 @@
         if (said && await call("rename", { session: chat.id, title: said.title })) refresh();
       }),
       item("Open in a terminal…", () => terminal(chat)),
-      item("Disconnect", async () => { if (await call("disconnect")) refresh(); }, busy, why || "The session stays; it is only detached from this panel"),
+      item("Disconnect", async () => { if (await call("disconnect")) refresh(); }, busy, why || "The session stays"),
       item("Forget this chat", async () => {
-        if (await window.SlideCore.ask({ title: "Forget this chat?", text: "It leaves this presentation's list. The chat itself stays in Claude Code and can be connected again.", action: "Forget it" })
+        if (await window.SlideCore.ask({ title: "Forget this chat?", text: "The chat stays in Claude Code and can be connected again.", action: "Forget it" })
           && await call("forget", { session: chat.id })) refresh();
       }, busy, why));
     const r = anchor.getBoundingClientRect(), p = panel.getBoundingClientRect();
@@ -409,7 +409,7 @@
     const command = h("code", {}, chat.terminal);
     const copy = button("Copy", "", async () => { try { await navigator.clipboard.writeText(chat.terminal); copy.textContent = "Copied"; } catch (error) { getSelection().selectAllChildren(command); } });
     body.append(h("div", { className: "chat-notice" }, "The same session in a terminal: ", command, " ", copy,
-      h("div", { className: "chat-hint" }, "While it works there, this panel waits. Turns made there show here when Claude Code's transcript can be read.")));
+      h("div", { className: "chat-hint" }, "While it works there, this panel waits.")));
     body.scrollTop = body.scrollHeight;
   }
 
@@ -437,7 +437,7 @@
       event.stopPropagation(); // the editor's keys are not for this box
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); }
     });
-    picture = button("Show Claude this slide", "Send a picture of the slide on screen (as saved) with the next message", () => picture.classList.toggle("on"), "chat-picture");
+    picture = button("Show Claude this slide", "Send a picture of the slide with the next message", () => picture.classList.toggle("on"), "chat-picture");
     form = h("div", { className: "chat-form" }, input, h("div", { className: "chat-row" }, picture,
       h("span", { className: "edit-gap" }), button("Send", "Send (Enter)", send, "chat-primary")),
       h("span", { className: "chat-hint" }, "Counts against your Claude subscription."));

@@ -276,7 +276,7 @@ window.SlideTables = (() => {
       if (rangeNow()) for (const cell of cellsFor(t2)) h.setStyle(cell, { "text-align": side === "left" ? null : side });
       else rows.forEach((tr, r) => { for (let c = a.c0; c <= a.c1; c += 1) { const at = g[r][c]; if (at && !seen.has(at.cell)) { seen.add(at.cell); h.setStyle(at.cell, { "text-align": side === "left" ? null : side }); } } });
     } else return false;
-    if (!done) { h.toast(how === "merge" ? "Select two or more cells to merge them: drag across them, or Shift+click." : how === "split" ? "This cell is not merged." : "A table keeps at least one row and one column."); return false; }
+    if (!done) { h.toast(how === "merge" ? "Select two or more cells to merge them." : how === "split" ? "This cell is not merged." : "A table keeps at least one row and one column."); return false; }
     if (how !== "clear" && !/^align-/.test(how)) range = null, more = [];
     // (As PowerPoint, the new row or column is where the next change acts.)
     if (how === "merge") last = { which, r: a.r0, c: a.c0 };
@@ -1015,7 +1015,7 @@ window.SlideTables = (() => {
         { id: "col-right", label: "Insert column to the right", run: run("col-right") },
         { id: "col-delete", label: rangeNow() && rangeNow().c1 > rangeNow().c0 ? "Delete these columns" : "Delete column", run: run("col-delete") },
       ]) },
-      { id: "merge-cells", label: "Merge cells", enabled: canMerge(), tip: canMerge() ? "" : "Select two or more cells first: drag across them, or Shift+click", run: run("merge") },
+      { id: "merge-cells", label: "Merge cells", enabled: canMerge(), tip: canMerge() ? "" : "Select two or more cells first", run: run("merge") },
       { id: "split-cell", label: "Split cell", enabled: canSplit(), tip: canSplit() ? "" : "Only a merged cell splits", run: run("split") },
       { id: "cols-even", label: "Distribute columns evenly", enabled: canEven("cols"), tip: canEven("cols") ? "" : "Select cells in two or more columns first", run: () => even("cols") },
       { id: "rows-even", label: "Distribute rows evenly", enabled: canEven("rows"), tip: canEven("rows") ? "" : "Select cells in two or more rows first", run: () => even("rows") },

@@ -68,9 +68,7 @@ html.study-shell:not(.st-contents) .st-shell > .vw-outline { display: none; }
 .st-stage { flex: none; display: flex; justify-content: center; gap: var(--ui-space-4); }
 .st-slot { position: relative; flex: none; width: var(--st-slide-w, 640px); height: var(--st-slide-h, 360px); box-shadow: 0 2px 16px var(--ui-shadow); }
 .st-slot > .reveal { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--background); }
-/* The control bar sits in the slide's corner here, not the window's: the same corner as where a talk is only shown. */
-.study-shell .st-slot .deck-controls { position: absolute; }
-.study-shell .st-slot .deck-controls.tiny { right: 6px; bottom: 6px; max-width: calc(100% - 12px); }
+/* (The control bar is at the window's bottom right corner here as in every mode, theme/deck.css; the page ends with room for it.) */
 
 /* The reader's notes: beside the slide, as tall as it. */
 .st-notes {
@@ -93,7 +91,7 @@ html.st-notes-off .st-notes { display: none; }
 .st-again[hidden] { display: none; }
 
 /* The handout text: paper, in a column of about 70 characters, under the slide (and the notes). */
-.st-reader { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding-bottom: 28px; scrollbar-width: thin; }
+.st-reader { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding-bottom: 76px; scrollbar-width: thin; }
 .st-paper {
   box-sizing: border-box; width: calc(var(--st-slide-w, 640px) + var(--st-notes-w, 0px) + 16px); max-width: 100%; padding: 20px 34px 30px;
   background: var(--read-paper, #fff); color: var(--read-text); border-radius: var(--ui-radius); box-shadow: 0 1px 8px var(--ui-shadow); text-align: left;
@@ -151,7 +149,7 @@ html.st-phone .st-stage { gap: 0; }
 html.st-phone .st-slot { box-shadow: none; }
 html.st-phone.st-contents .st-shell > .vw-outline { display: flex; position: fixed; z-index: 55; top: var(--vw-bar-h); left: 0; bottom: 0; width: min(300px, 84vw); box-shadow: 0 0 30px var(--ui-shadow); }
 html.st-phone.st-contents .st-scrim { display: block; position: fixed; inset: var(--vw-bar-h) 0 0 0; z-index: 54; background: var(--ui-scrim); }
-html.st-phone .st-reader { overflow: visible; padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-6); align-items: center; }
+html.st-phone .st-reader { overflow: visible; padding: var(--ui-space-3) var(--ui-space-3) 84px; align-items: center; }
 html.st-phone .st-notes { width: 100%; max-width: 760px; height: auto; margin-bottom: 12px; }
 html.st-phone .st-area { min-height: 96px; }
 html.st-phone .st-notes-title { pointer-events: auto; cursor: pointer; }

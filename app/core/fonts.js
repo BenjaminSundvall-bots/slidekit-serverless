@@ -52,7 +52,7 @@ window.SlideFonts = (() => {
     const total = found.reduce((n, f) => n + f.bytes, 0);
     const keep = await core.ask({ title: found.length === 1 ? `Keep ${found[0].family}?` : "Keep these fonts?", wide: true, action: found.length === 1 ? "Keep it" : "Keep them",
       text: [h("ul", { className: "fw-found" }, ...found.map(line)),
-        `${found.length === 1 ? "It goes" : `They go (${sizeOf(total)} in all)`} into the library's fonts folder, as one version, so the presentation keeps ${found.length === 1 ? "it" : "them"} on any computer, and into your own fonts folder for your other libraries.`] });
+        `${found.length === 1 ? "It goes" : `They go (${sizeOf(total)} in all)`} in the library, so the presentation looks the same on any computer.`] });
     if (!keep) { say("Nothing was kept."); return []; }
     const kept = [];
     for (const f of found) {
@@ -61,7 +61,7 @@ window.SlideFonts = (() => {
         kept.push(f.family);
       } catch (error) { say(`${f.family}: ${error.message}`, true); }
     }
-    if (kept.length) say(`Kept ${both(kept)}: the slides that name ${kept.length === 1 ? "it" : "them"} draw in ${kept.length === 1 ? "it" : "them"} now.`);
+    if (kept.length) say(`Kept ${both(kept)}.`);
     return kept;
   }
 
@@ -73,10 +73,10 @@ window.SlideFonts = (() => {
     const names = theirs.map((f) => f.google);
     const get = await core.ask({ title: "Get its fonts from Google Fonts?", wide: true, action: "Get", cancel: "Not now",
       text: [`This file uses ${both(names)}; get ${names.length === 1 ? "it" : "them"} from Google Fonts?`,
-        h("ul", { className: "fw-found" }, ...theirs.map((f) => h("li", {}, h("b", {}, f.google), `: ${LICENCE}; the size is shown before anything is kept`
+        h("ul", { className: "fw-found" }, ...theirs.map((f) => h("li", {}, h("b", {}, f.google), `: ${LICENCE}`
           + (f.stand ? `. Until then ${f.stand}, of the same letter widths, stands in.` : ".")))),
         ...(not.length ? [`Google Fonts does not have ${both(not.map((f) => f.family))}: ` + not.map((f) => f.stand ? `${f.stand} stands in for ${f.family}` : `the theme's font stands in for ${f.family}`).join("; ") + "."] : []),
-        "Only the fonts' names are sent. Not now keeps the look-alikes; the Fonts window (Fonts…) gets them later."] });
+        "Only the fonts' names are sent. Fonts… gets them later."] });
     return get ? fetchAndAsk(names, toast) : [];
   }
 
@@ -100,7 +100,7 @@ window.SlideFonts = (() => {
     const results = h("ul", { className: "fw-results", hidden: true });
     const body = h("div", { className: "fw-groups" });
     dialog.append(h("div", { className: "fw-head" }, h("h2", {}, "Fonts"), close),
-      h("p", { className: "fw-note" }, "Every font the slides can be drawn in, looked for in this order. A font of the library travels with it; one you add from Google Fonts goes into the library and into your own fonts folder."),
+      h("p", { className: "fw-note" }, "Every font the slides can use. A library's fonts travel with it."),
       h("label", { className: "fw-find" }, h("span", {}, "Get a font from Google Fonts"), search), results, body);
 
     let data = { library: [], personal: [], shipped: [], installed: [] };
@@ -135,7 +135,7 @@ window.SlideFonts = (() => {
         r.append(use);
       }
       if (group === "library" || group === "personal") {
-        const remove = h("button", { type: "button", className: "fw-remove", title: group === "library" ? "Take it out of the library's fonts folder (the history keeps it)" : "Take it out of your fonts folder" }, "Remove");
+        const remove = h("button", { type: "button", className: "fw-remove", title: group === "library" ? "Remove it from the library (History keeps it)" : "Take it out of your fonts folder" }, "Remove");
         remove.addEventListener("click", () => removeNow(family, group));
         r.append(remove);
       }
@@ -147,7 +147,7 @@ window.SlideFonts = (() => {
       body.replaceChildren(...GROUPS.map(([group, heading, where]) => {
         const fonts = data[group] || [];
         return h("section", { className: "fw-group" }, h("h3", {}, heading, h("small", {}, ` ${fonts.length}`)),
-          ...(fonts.length ? fonts.map((f) => row(group, f, where)) : [h("p", { className: "fw-none" }, group === "personal" ? "None yet: a font you add from Google Fonts is kept here too." : "None.")]));
+          ...(fonts.length ? fonts.map((f) => row(group, f, where)) : [h("p", { className: "fw-none" }, group === "personal" ? "None yet." : "None.")]));
       }));
       dialog.querySelectorAll(".fw-group").forEach((s, i) => (s.dataset.group = GROUPS[i][0]));
       if (search.value.trim()) find();
@@ -170,7 +170,7 @@ window.SlideFonts = (() => {
       results.replaceChildren(...hits.slice(0, 12).map(([name, faces_]) => {
         const there = mine.has(keyOf(name));
         const add = h("button", { type: "button", className: "fw-add", disabled: there || data.own === false,
-          title: data.own === false ? "Open a library of your own to keep fonts in (./slide library init)" : there ? "It is here already" : `Fetch ${name} from Google Fonts; its size and licence are shown before anything is kept` }, there ? "Here" : "Add");
+          title: data.own === false ? "Open a library of your own to keep fonts in" : there ? "It is here already" : `Get ${name} from Google Fonts` }, there ? "Here" : "Add");
         add.addEventListener("click", async () => {
           const kept = await fetchAndAsk([name], toast);
           if (!kept.length) return;
@@ -193,11 +193,11 @@ window.SlideFonts = (() => {
       sample.style.cssText = `display: grid; place-items: center; font: 22px "${family.replace(/"/g, "")}", sans-serif; color: var(--ui-text);`;
       const yes = await core.deleteWarning({ title: `Remove ${family}?`,
         things: [{ name: family, swatch: sample }],
-        goes: group === "library" ? "Its files go out of the library's fonts folder." : "Its files go out of your fonts folder; libraries that hold their own copy keep it.",
+        goes: group === "library" ? "Its files are deleted from the library." : "Its files are deleted from your fonts folder.",
         users: users.map((u) => ({ name: u })), heading: `Still used by ${users.length === 1 ? "one thing" : users.length + " things"}:`,
-        then: `${users.length === 1 ? "It is" : "They are"} drawn in another font once it has gone.`,
+        then: `${users.length === 1 ? "It is" : "They are"} drawn in another font then.`,
         none: "Nothing in the library uses it.",
-        keeps: group === "library" ? "The library's history keeps a copy." : "Your fonts folder keeps no history: these files are gone for good." });
+        keeps: group === "library" ? "The library's history keeps a copy." : "Your fonts folder keeps no history: this cannot be undone." });
       if (!yes) return;
       try {
         await core.post("/api/fonts/remove", { family, where: group, really: true });

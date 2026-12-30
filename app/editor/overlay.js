@@ -263,7 +263,7 @@
     // The button, beside the bar's other views (before its free room).
     const bar = document.querySelector(".edit-bar");
     button = core.h("button", { type: "button", className: "tb ov-button", "data-tool": "layout-overlay", "aria-label": "Outlines",
-      title: `Outlines: what the layout places and what is placed by hand, the layout's areas, margins and gaps, and the padding of the thing pointed at; only here, never when presenting (${core.keys.label("editor.layout-overlay")})` });
+      title: `Outlines: what the layout places, what is placed by hand, the areas (${core.keys.label("editor.layout-overlay")})` });
     button.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="1"/><rect x="5" y="6" width="5" height="8"/><rect x="12" y="6" width="3" height="4"/></svg>';
     button.addEventListener("mousedown", (event) => event.preventDefault());
     button.addEventListener("click", () => toggle());

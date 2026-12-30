@@ -157,14 +157,14 @@ window.SlideLayoutEdit = (() => {
     if (to) {
       const other = [...links].find(([from, onto]) => onto === to && from !== name);
       if (other) { toast(`Area ${to} already takes what runs over from area ${other[0]}.`, true); draw(); return; }
-      if (loops(links, name, to)) { toast(`Area ${to} runs on into area ${name} itself, so the text would go round in a circle.`, true); draw(); return; }
+      if (loops(links, name, to)) { toast(`Area ${to} runs on into area ${name}: that would go round in a circle.`, true); draw(); return; }
     }
     change((s) => {
       const a = s.areas.find((x) => x.name === name);
       if (!a) return;
       if (to) a.el.setAttribute("data-continues", to); else a.el.removeAttribute("data-continues");
     });
-    if (!draft) toast(to ? `What runs over in area ${name} now goes on in area ${to}.` : `What runs over in area ${name} stays there now.`);
+    if (!draft) toast(to ? `Area ${name} now runs on into area ${to}.` : `Area ${name} no longer runs on.`);
     draw();
     later();
   }
@@ -224,7 +224,7 @@ window.SlideLayoutEdit = (() => {
     const fits = (g) => (same(g[1], f[1]) && same(g[3], f[3]) && (same(g[0] + g[2], f[0]) || same(f[0] + f[2], g[0])))
       || (same(g[0], f[0]) && same(g[2], f[2]) && (same(g[1] + g[3], f[1]) || same(f[1] + f[3], g[1])));
     const j = boxes.findIndex((g, i) => i !== k && fits(g));
-    if (j < 0) { toast(`No area beside area ${name} shares a whole edge with it, so none can grow into its place. Drag its edges first.`, true); return; }
+    if (j < 0) { toast(`No area shares a whole edge with area ${name}. Drag its edges first.`, true); return; }
     const into = slide.areas[j].name;
     change((s) => {
       const b = fractions(s), A = s.areas[k], B = s.areas[j];
@@ -465,9 +465,9 @@ window.SlideLayoutEdit = (() => {
     if (mine) {
       const n = Number(chosen), others = areas.filter((a) => a !== mine).map((a) => a.name).sort((a, b) => a - b);
       rows.push(h("h4", {}, `Area ${chosen}`),
-        row("A new slide has", choice("lp-default", "What a new slide in this layout has in the area", [["", "Nothing"], ["heading", "A heading"], ["text", "Text"], ["picture", "A picture"]], defaultOf(mine), (v) => setDefault(chosen, v))),
-        row("Continues into", choice("lp-continues", "Where what does not fit goes on, each text, list or picture whole", [["", "Nowhere"], ...others.map((o) => [o, `Area ${o}`])], mine.continues, (v) => setContinues(chosen, v))));
-      const earlier = button("Earlier", "The number before: things keep their area's number when a slide's layout changes", () => move(chosen, -1), "lp-earlier");
+        row("A new slide has", choice("lp-default", "What a new slide has in the area", [["", "Nothing"], ["heading", "A heading"], ["text", "Text"], ["picture", "A picture"]], defaultOf(mine), (v) => setDefault(chosen, v))),
+        row("Continues into", choice("lp-continues", "Where what does not fit goes on", [["", "Nowhere"], ...others.map((o) => [o, `Area ${o}`])], mine.continues, (v) => setContinues(chosen, v))));
+      const earlier = button("Earlier", "Things keep their area's number when the layout changes", () => move(chosen, -1), "lp-earlier");
       const after = button("Later", "The next number", () => move(chosen, 1), "lp-later");
       earlier.disabled = n < 2;
       after.disabled = n >= areas.length;
@@ -484,11 +484,11 @@ window.SlideLayoutEdit = (() => {
     const editable = looks().editable !== false, own = saves(name);
     const filled = h("input", { type: "checkbox", className: "lp-filled", checked: draft.filled, disabled: !draft.mine });
     filled.addEventListener("change", () => { draft.filled = filled.checked; show(); });
-    const save = own ? button(`Save changes to ${label(name)}`, "The layout in your library; slides using it are asked about", () => kit.saveInto(name), "lp-save-changes") : null;
+    const save = own ? button(`Save changes to ${label(name)}`, "Slides using it are asked about", () => kit.saveInto(name), "lp-save-changes") : null;
     if (save) save.disabled = !touched() && !kit.differs();
     const fresh = button("Save as new layout…", "A layout of your own with these areas", () => kit.saveAsNew(), "lp-save-new");
     fresh.disabled = !editable;
-    rows.push(h("div", { className: "lp-foot" }, h("label", { className: "lp-tick", title: draft.mine ? "Something in every area, in place of this slide's own things" : "This slide has another layout" }, filled, " Sample content"), save, fresh));
+    rows.push(h("div", { className: "lp-foot" }, h("label", { className: "lp-tick", title: draft.mine ? "Sample content in every area" : "This slide has another layout" }, filled, " Sample content"), save, fresh));
     // (drawn anew under the keyboard: the control it was on has it again)
     const was = body.contains(document.activeElement) ? document.activeElement : null, same = was && (was.dataset.frame ? `[data-frame=${was.dataset.frame}]` : was.dataset.px ? `[data-px=${was.dataset.px}]` : [...was.classList].filter((c) => c.startsWith("lp-") && c !== "lp-btn").map((c) => "." + c)[0]);
     body.replaceChildren(...rows.filter(Boolean));
@@ -519,12 +519,12 @@ window.SlideLayoutEdit = (() => {
       const apply = () => { const v = Object.fromEntries(fields.map((f) => [f.dataset.px, +f.value])); if (Object.values(v).every(Number.isFinite) && v.w > 0 && v.h > 0) setPx(which, v); };
       fields.forEach((f) => { f.addEventListener("change", apply); f.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); apply(); } }); });
       box.addEventListener("toggle", () => { advancedOpen = box.open; });
-      box.append(h("div", { className: "lp-px-row", title: "In pixels; kept as proportions, so it fits other themes too" },
+      box.append(h("div", { className: "lp-px-row", title: "In pixels" },
         ...fields.map((f, i) => h("label", {}, ["Left", "Top", "Width", "Height"][i], f))));
       return box;
     }
     const css = h("textarea", { className: "lp-css", rows: 6, spellcheck: false, placeholder: "The layout's own CSS, a rule a line" });
-    const saveCss = button("Save CSS", "The layout's CSS in the library: every slide in the layout follows it", async () => {
+    const saveCss = button("Save CSS", "Every slide in the layout follows it", async () => {
       let base;
       try { base = (await core.get(`/api/look?kind=layout&name=${encodeURIComponent(slide.name)}`)).data || {}; } catch (error) { toast("Not saved: " + error.message, true); return; }
       const sent = await kit.post("/api/look/save", { kind: "layout", name: slide.name, data: { ...base, css: css.value.split("\n").map((l) => l.trimEnd()).filter(Boolean) } });
@@ -540,7 +540,7 @@ window.SlideLayoutEdit = (() => {
       css.dataset.read = "1";
       try { css.value = (((await core.get(`/api/look?kind=layout&name=${encodeURIComponent(slide.name)}`)).data || {}).css || []).join("\n"); } catch (error) { css.value = ""; }
     });
-    css.title = "The layout's own CSS in the library, for what the areas cannot say: every slide in the layout follows it";
+    css.title = "For what the areas cannot say";
     box.append(css, saveCss);
     return box;
   }
@@ -554,7 +554,7 @@ window.SlideLayoutEdit = (() => {
     if (!layer) return;
     const open = isOpen();
     // (the panel closed, or the editor left: the draft goes with it, the real slide back)
-    if (!open && draft) { if (touched()) toast("Left the layout editor: its changes were not saved."); drop(); return; }
+    if (!open && draft) { if (touched()) toast("Left the layout editor: changes not saved."); drop(); return; }
     // (the panel open on its picker: the slide's own layout's areas, only to look at, Benjamin 2026-12-23; not while a
     // card under the pointer shows another layout on the slide)
     // (and only with Outlines on: overlay.js, which draws the things and the margins; opening this panel turns them on)
@@ -605,7 +605,7 @@ window.SlideLayoutEdit = (() => {
       // (the whole area chooses it: the slide underneath is not edited meanwhile; chosen again, let go of)
       box.addEventListener("pointerdown", (event) => { if (event.button === 0) { event.preventDefault(); chosen = chosen === a.name ? "" : a.name; draw(); later(); } });
       for (const side of ["l", "r", "t", "b"]) {
-        const grip = h("i", { className: "lp-edge " + side, title: "Drag to move this edge (an edge shared with another area moves both)" });
+        const grip = h("i", { className: "lp-edge " + side, title: "Drag to move this edge" });
         grip.addEventListener("pointerdown", (event) => startDrag(event, i, side));
         box.append(grip);
       }
@@ -736,7 +736,7 @@ window.SlideLayoutEdit = (() => {
     kit = given;
     layer = h("div", { className: "edit-ui lp-layer", hidden: true });
     document.body.append(layer);
-    if (window.Reveal) window.Reveal.on("slidechanged", () => { if (!draft) return; const lost = touched(); drop(false); if (isOpen()) window.SlidePanel.draw(); if (lost) toast("Left the layout editor for another slide: its changes were not saved."); });
+    if (window.Reveal) window.Reveal.on("slidechanged", () => { if (!draft) return; const lost = touched(); drop(false); if (isOpen()) window.SlidePanel.draw(); if (lost) toast("Left the layout editor: changes not saved."); });
     addEventListener("resize", later);
     new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ["class"] });
     // The zoom and the room around the slide move it without a resize of the window.

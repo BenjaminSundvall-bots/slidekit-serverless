@@ -74,7 +74,7 @@
       b.setAttribute("role", role);
       b.setAttribute(role === "radio" ? "aria-checked" : "aria-selected", String(on));
       b.append(t.pic(), h("span", { className: "sp-card-name" }, t.label + (changed ? ", changed" : "")));
-      if (on && spec.outdated) b.append(h("i", { className: "sp-card-dot", title: "Updated in the library since this slide took it" }));
+      if (on && spec.outdated) b.append(h("i", { className: "sp-card-dot", title: "Updated in the library since" }));
       b.addEventListener("click", () => { clearTimeout(lookTimer); lookTimer = 0; looking = null; aimed = null; settled = t.name; spec.apply(t.name); });
       if (spec.open) b.addEventListener("dblclick", () => spec.open(t.name));
       // (pointermove, not pointerenter: a tile that slides under a resting pointer as the picker is drawn anew,
@@ -89,7 +89,7 @@
       const fixed = t.source === "built-in";
       const tools = h("span", { className: "sp-card-tools" },
         fixed || !spec.edit ? null : tool("sp-card-edit", `Edit ${t.label}`, "✎", () => spec.edit(t.name)),
-        spec.copy ? tool("sp-card-copy", fixed ? `Make a copy of ${t.label} to edit (built-in ${spec.noun} are not changed directly)` : `Make a copy of ${t.label} and edit the copy`, "copy", () => spec.copy(t.name)) : null);
+        spec.copy ? tool("sp-card-copy", fixed ? `Make a copy of ${t.label} to edit` : `Make a copy of ${t.label} to edit`, "copy", () => spec.copy(t.name)) : null);
       const entries = spec.actions && spec.actions(t.name);
       if (entries && entries.length) {
         const dots = tool("sp-card-more", `More for ${t.label}`, "⋯", () => spec.menu(dots, spec.actions(t.name) || []));

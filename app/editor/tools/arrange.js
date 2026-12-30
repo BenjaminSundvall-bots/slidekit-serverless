@@ -125,11 +125,11 @@
     host.commit(false);
     host.place();
     host.refresh();
-    if (how === "tidy") host.toast(`Tidied up as a ${made.kind}. Ctrl+Z puts them back.`);
+    if (how === "tidy") host.toast(`Tidied up as a ${made.kind}.`);
     // Lined up on one axis, things that stood apart on it can land on each other (Benjamin aligned
     // left edges, then tops, and everything stacked): said, with the way out.
     if ((ACROSS.has(how) || DOWN.has(how)) && overlaps(made.to) && !overlaps(made.rects)) {
-      host.toast("These now overlap. Ctrl+Z undoes it, or try Arrange as a column or as a row.");
+      host.toast("These now overlap. Ctrl+Z undoes it.");
     }
   }
 
@@ -148,9 +148,9 @@
     };
     // Each axis's state said, a Fixed one with its size (also on the button's tip); the handles change them too.
     const stateOf = (axis) => (now[axis] === "fixed" && now[axis + "px"] ? `Fixed, ${now[axis + "px"]} px` : SIZE_SAID[now[axis]]);
-    const fixed = (axis, word) => (now[axis] === "fixed" && now[axis + "px"] ? `Fixed: ${now[axis + "px"]} px; drag a handle to change it` : `Fixed: keeps the ${word} it has now`);
+    const fixed = (axis, word) => (now[axis] === "fixed" && now[axis + "px"] ? `Fixed: ${now[axis + "px"]} px` : `Fixed: keeps the ${word} it has now`);
     const value = `width ${stateOf("w")}, height ${stateOf("h")}`;
-    return { value, tip: `Size in the layout: ${value}. A side handle sets one, a corner both, a double click on a handle back to Fit`, options: [
+    return { value, tip: `Size in the layout: ${value}. Double-click a handle: back to Fit`, options: [
       entry("w", "fit", "Fit: as wide as what it holds"),
       entry("w", "fill", "Fill: the whole width of its area"),
       entry("w", "fixed", fixed("w", "width")),
@@ -168,10 +168,10 @@
     { id: "backward", name: "Send backward", key: "editor.send-backward", tip: "Send backward (right-click: to back)", icon: "backward", ppt: "Send Backward", gs: "Send backward",
       state: (c) => ({ enabled: !!c.thing && !c.host.also.length && c.host.lifted(c.thing), why: c.thing && !c.host.lifted(c.thing) ? c.host.oneLayer : "" }), run: (c) => c.host.order(-1) },
     { id: "duplicate", name: "Duplicate", key: "editor.duplicate", icon: "duplicate", ppt: "Duplicate", gs: "Duplicate", state: (c) => ({ enabled: !!c.thing }), run: duplicate },
-    { id: "reset-place", name: "Reset to layout", tip: "Reset to layout: back to the layout's place for it", icon: "reset", ppt: "Reset", state: (c) => ({ enabled: !!c.thing && c.host.lifted(c.thing) }), run: (c) => c.host.resetPlace() },
+    { id: "reset-place", name: "Reset to layout", tip: "Reset to layout", icon: "reset", ppt: "Reset", state: (c) => ({ enabled: !!c.thing && c.host.lifted(c.thing) }), run: (c) => c.host.resetPlace() },
     { id: "delete", name: "Delete", keysSaid: "Delete", icon: "remove", ppt: "Delete", gs: "Delete", state: (c) => (c.kind === "multi" ? { tip: `Delete these ${c.host.also.length + 1}` } : { enabled: !!c.thing }), run: (c) => c.host.remove() },
     // Everything for what is selected, in the side panel (as Google Slides' Format options).
-    { id: "format-options", name: "Format options", tip: "Format options: everything for what is selected, in the side panel", icon: "fit", text: "Format options", type: "panel", ppt: "Format Pane", gs: "Format options",
+    { id: "format-options", name: "Format options", tip: "Format options", icon: "fit", text: "Format options", type: "panel", ppt: "Format Pane", gs: "Format options",
       state: (c) => ({ enabled: !!c.thing }), run: () => window.SlidePanel && window.SlidePanel.open("format") },
 
     // Several things at once: lined up, spread, tidied, grouped (plan() says where each goes; shown while pointed at).
@@ -180,9 +180,9 @@
       .map(([id, name, how, ppt, gs]) => ({ id, name, icon: how, ppt, gs: "Align: " + gs, run: () => arrange(how), preview: () => preview(how) })),
     { id: "spread-x", name: "Distribute horizontally", icon: "spreadX", ppt: "Distribute Horizontally", gs: "Distribute horizontally", state: (c) => ({ enabled: c.host.also.length > 1 }), run: () => arrange("spreadX"), preview: () => preview("spreadX") },
     { id: "spread-y", name: "Distribute vertically", icon: "spreadY", ppt: "Distribute Vertically", gs: "Distribute vertically", state: (c) => ({ enabled: c.host.also.length > 1 }), run: () => arrange("spreadY"), preview: () => preview("spreadY") },
-    { id: "tidy", name: "Tidy up", tip: "Tidy up: a neat row, column or grid with even gaps, which one read from where they stand", icon: "spreadX", text: "Tidy up", state: (c) => ({ enabled: c.host.also.length > 0 }), run: () => arrange("tidy"), preview: () => preview("tidy") },
-    { id: "column", name: "Arrange as a column", tip: "Arrange as a column: left edges lined up, one under the other with even gaps", icon: "spreadY", text: "Column", state: (c) => ({ enabled: c.host.also.length > 0 }), run: () => arrange("column"), preview: () => preview("column") },
-    { id: "row", name: "Arrange as a row", tip: "Arrange as a row: tops lined up, side by side with even gaps", icon: "spreadX", text: "Row", state: (c) => ({ enabled: c.host.also.length > 0 }), run: () => arrange("row"), preview: () => preview("row") },
+    { id: "tidy", name: "Tidy up", tip: "Tidy up: a neat row, column or grid", icon: "spreadX", text: "Tidy up", state: (c) => ({ enabled: c.host.also.length > 0 }), run: () => arrange("tidy"), preview: () => preview("tidy") },
+    { id: "column", name: "Arrange as a column", tip: "Arrange as a column", icon: "spreadY", text: "Column", state: (c) => ({ enabled: c.host.also.length > 0 }), run: () => arrange("column"), preview: () => preview("column") },
+    { id: "row", name: "Arrange as a row", tip: "Arrange as a row", icon: "spreadX", text: "Row", state: (c) => ({ enabled: c.host.also.length > 0 }), run: () => arrange("row"), preview: () => preview("row") },
   ]);
   // The floating toolbar's own two for several things: menus of the row's line-up and spreading tools.
   const subTools = (c, b, ids) => ids.map((id) => (id === "-" ? "-" : asTool(window.SlideTools.get(id), c))).filter(Boolean).map((t) => (t === "-" ? t : asEntry(t, b)));
@@ -213,7 +213,7 @@
   // The floating toolbar's Area (tools.js), for a thing selected on the slide (not while typing in it): the layout's
   // areas it may go in (areas.js, loaded after the tool files: read when the tool is drawn).
   const can = () => window.SlideAreas.can(), entries = () => window.SlideAreas.entries();
-  window.SlideTools.register({ id: "area", name: "Put in the layout's area", tip: "Put in the layout's area: the left column, the picture area, the title… (it then follows the layout)",
+  window.SlideTools.register({ id: "area", name: "Put in the layout's area", tip: "Put in a layout area",
     icon: "layout", text: "Area", type: "choice",
     state: (c) => (!c.host.editing && c.host.focus() === "slide" ? { enabled: can() } : null), options: () => entries(), run: (c, b) => window.SlideToolbar.openMenu(b, entries()) });
   window.SlideArrangeTools = { unpreview };

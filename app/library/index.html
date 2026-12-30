@@ -20,25 +20,25 @@
      a phone's bar); the one search finds presentations, slides, layouts and themes (#results). -->
 <aside id="side" class="side" aria-label="The library's sections">
   <a id="brand" class="brand" href="./" title="slidekit: this library's presentations" aria-label="slidekit: this library's presentations"><img class="logo" src="/core/icons/mark-plain.svg" alt="" width="36" height="36"><span class="brand-name">slidekit</span></a>
-  <button id="new" type="button" class="button primary new-button" aria-haspopup="menu" title="New presentation, slide or folder; or bring a presentation in from PowerPoint or Beamer"><span class="ic" data-icon="plus"></span><span class="new-words">New</span></button>
+  <button id="new" type="button" class="button primary new-button" aria-haspopup="menu" title="New"><span class="ic" data-icon="plus"></span><span class="new-words">New</span></button>
   <nav class="tabs" aria-label="Sections">
     <button id="tab-talks" type="button" class="on" aria-current="page" title="Every presentation"><span class="ic" data-icon="presentations"></span><span class="tab-words">Presentations</span></button>
-    <button id="tab-slides" type="button" title="Every slide of the library, in your folders, and where each is used"><span class="ic" data-icon="slides"></span><span class="tab-words">Slides</span></button>
+    <button id="tab-slides" type="button" title="Every slide"><span class="ic" data-icon="slides"></span><span class="tab-words">Slides</span></button>
     <nav id="tree" class="tree" aria-label="Folders of slides" hidden></nav>
-    <button id="tab-layouts" type="button" title="The layouts a slide can pick: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="layouts"></span><span class="tab-words">Layouts</span></button>
-    <button id="tab-themes" type="button" title="The themes: the tool's own and the library's, and an editor for them"><span class="ic" data-icon="themes"></span><span class="tab-words">Themes</span></button>
-    <button id="fonts-open" type="button" class="side-extra" aria-haspopup="dialog" title="Every font there is: the library's, yours, the tool's and this computer's; get one from Google Fonts"><span class="ic" data-icon="fonts"></span><span class="tab-words">Fonts…</span></button>
+    <button id="tab-layouts" type="button" title="Layouts"><span class="ic" data-icon="layouts"></span><span class="tab-words">Layouts</span></button>
+    <button id="tab-themes" type="button" title="Themes"><span class="ic" data-icon="themes"></span><span class="tab-words">Themes</span></button>
+    <button id="fonts-open" type="button" class="side-extra" aria-haspopup="dialog" title="Fonts"><span class="ic" data-icon="fonts"></span><span class="tab-words">Fonts…</span></button>
   </nav>
-  <button id="feedback" type="button" class="side-foot" title="Report a problem or an idea (opens GitHub; you need a GitHub account)"><span class="ic" data-icon="feedback"></span><span class="tab-words">Send feedback…</span></button>
+  <button id="feedback" type="button" class="side-foot" title="Send feedback (opens GitHub)"><span class="ic" data-icon="feedback"></span><span class="tab-words">Send feedback…</span></button>
 </aside>
 <header class="top">
-  <button id="menu" type="button" class="top-button" aria-haspopup="menu" aria-label="Menu" title="Menu: what the list shows, import, fonts, version history, preferences, help"><span class="ic" data-icon="menu"></span></button>
+  <button id="menu" type="button" class="top-button" aria-haspopup="menu" aria-label="Menu" title="Menu"><span class="ic" data-icon="menu"></span></button>
   <label class="search-box"><span class="ic" data-icon="search"></span><input id="search" type="search" placeholder="Search presentations, slides…" aria-label="Search presentations, slides, layouts and themes"></label>
   <span class="top-tools" id="top-tools"></span>
 </header>
 <div id="libs" class="lib-row">
   <div id="lib-tabs" class="lib-tabs"></div>
-  <span id="where" title="The library these pages show: a folder of plain files"></span>
+  <span id="where" title="The open library"></span>
 </div>
 <main>
   <div id="tools" class="tool-line" role="toolbar" aria-label="How the list is shown"><span id="tool-folder"></span><span id="tool-sort"></span><span id="count" role="status"></span><span id="tool-view"></span></div>

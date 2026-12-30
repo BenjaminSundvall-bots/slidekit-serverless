@@ -98,7 +98,7 @@
     const start = el ? said(el) : { text: addressAround(), dark: DARK, light: LIGHT, caption: false };
     host.endText();
     if (!window.SlideQR) { try { await core.load("/core/qr.js"); } catch (error) { /* said below */ } }
-    if (!window.SlideQR) { host.toast("The QR code drawer could not be loaded: try again in a moment.", true); return; }
+    if (!window.SlideQR) { host.toast("The QR code could not be drawn: try again in a moment.", true); return; }
     const input = host.el("input", { type: "text", value: start.text, name: "qr-address", placeholder: "https://…", autocomplete: "off", spellcheck: false });
     input.setAttribute("aria-label", "Address");
     const field = host.el("label", { className: "tb-qr-field" }, host.el("span", {}, "Address"), input);
@@ -116,7 +116,7 @@
     const caption = host.el("label", { className: "tb-qr-check" }, box, " Show the address under it");
     const code = host.el("div", { className: "tb-qr-code" }), under = host.el("div", { className: "tb-qr-under" });
     const preview = host.el("div", { className: "tb-qr-preview" }, code, under);
-    const wrong = (text) => (!text ? "Type the address the code leads to." : !window.SlideQR.make(text) ? "That is more than a QR code holds: about 2,300 characters. Use a shorter address." : "");
+    const wrong = (text) => (!text ? "Type the address the code leads to." : !window.SlideQR.make(text) ? "Too long for a QR code (about 2,300 characters). Use a shorter address." : "");
     function draw() {
       const text = input.value.trim(), figure = text && figureOf({ ...start, text });
       code.replaceChildren(...(figure ? [figure.firstElementChild] : []));
@@ -124,8 +124,8 @@
       under.textContent = figure && box.checked ? shownAs(text) : "";
       const bare = BARE.test(text) && !text.includes("@");
       note.replaceChildren(...(text && !figure ? [wrong(text)]
-        : bare ? ["It has no https:// in front, so a phone may take it for plain words. ", scheme]
-          : text.length > DENSE ? ["A long address makes a dense code that is hard to scan from the back of a room. A shorter link scans better."] : []));
+        : bare ? ["No https:// in front: a phone may take it for plain words. ", scheme]
+          : text.length > DENSE ? ["A long address makes a dense code that is hard to scan. A shorter link scans better."] : []));
       note.classList.toggle("bad", !!text && !figure);
       note.hidden = !note.childNodes.length;
     }
@@ -133,7 +133,7 @@
     box.addEventListener("change", draw);
     draw();
     const asked = core.ask({ title: el ? "QR code" : "Insert a QR code", action: el ? "Use this address" : "Insert QR code", className: "tb-qr-ask",
-      text: ["A phone's camera opens the address. The code is drawn now and kept in the slide.", field, links, note, caption, preview].filter(Boolean),
+      text: ["A phone's camera opens the address.", field, links, note, caption, preview].filter(Boolean),
       check: () => wrong(input.value.trim()) });
     input.focus(); input.select();
     if (!(await asked)) return;
@@ -157,24 +157,24 @@
         const picked = v === null ? (which === "dark" ? DARK : LIGHT) : hexOf(v) || hexOf(window.SlideColour.roleColour(v));
         if (!picked) return;
         const next = { ...now, [which]: picked };
-        if (luminance(next.dark) >= luminance(next.light)) { host.toast("Not changed: scanners need dark squares on a light plate. Choose a colour that keeps the squares darker than the plate.", true); return; }
-        if (redraw(el, next) && weak(next)) host.toast(`${WEAK} (${contrast(next.dark, next.light).toFixed(1)} to 1, and 4.5 is the least). Choose a darker code or a lighter plate.`, true);
+        if (luminance(next.dark) >= luminance(next.light)) { host.toast("Not changed: scanners need dark squares on a light plate.", true); return; }
+        if (redraw(el, next) && weak(next)) host.toast(`${WEAK} (${contrast(next.dark, next.light).toFixed(1)} to 1; at least 4.5). Choose a darker code or a lighter plate.`, true);
       } });
   }
   const opens = (text) => /^(?:https?:\/\/|mailto:|tel:)/i.test(text);
   window.SlideTools.type("qr", { size: { w: SIZE, h: SIZE }, open: (c) => { qrForm(c.el); } }); // (a second click, and Enter: its address)
   window.SlideTools.register([
-    T("qr-code", "QR code", { icon: "qr", ppt: "QR Code", tip: "QR code…: a code a phone's camera reads, drawn from an address and kept in the slide, sharp at every size",
+    T("qr-code", "QR code", { icon: "qr", ppt: "QR Code", tip: "QR code…: a code a phone's camera reads",
       state: (c) => ok(onSlide(c)), run: () => qrForm(null) }),
-    { id: "qr-address", name: "Change address…", tip: "Change address…: what the code leads to (or click the code again)", icon: "qr", text: "Address…",
+    { id: "qr-address", name: "Change address…", tip: "Change address…", icon: "qr", text: "Address…",
       state: only, run: (c) => qrForm(mine(c)) },
     { id: "qr-dark", name: "Code colour", tip: "Code colour: the dark squares. Black scans best", icon: "stroke", type: "colour",
       state: (c) => { const said = mine(c) && weak(coloursOf(mine(c))); return mine(c) ? { value: said || undefined, tip: said ? `Code colour. ${said}: choose a darker code or a lighter plate` : undefined } : null; }, run: (c, b) => colour(c, b, "dark") },
-    { id: "qr-light", name: "Plate colour", tip: "Plate colour: the light square the code stands on. White scans best", icon: "fillShape", type: "colour",
+    { id: "qr-light", name: "Plate colour", tip: "Plate colour (white scans best)", icon: "fillShape", type: "colour",
       state: only, run: (c, b) => colour(c, b, "light") },
-    { id: "qr-caption", name: "Show the address under it", tip: "Show the address under it: for those who cannot scan", icon: "textInShape", type: "toggle",
+    { id: "qr-caption", name: "Show the address under it", tip: "Show the address under it", icon: "textInShape", type: "toggle",
       state: (c) => (mine(c) ? { on: said(mine(c)).caption } : null), run: (c) => { const el = mine(c), now = said(el); redraw(el, { ...now, caption: !now.caption }); } },
-    { id: "qr-open", name: "Open the address", tip: "Open the address in a new tab, to see that it is right", icon: "share",
+    { id: "qr-open", name: "Open the address", tip: "Open the address in a new tab", icon: "share",
       state: (c) => (mine(c) ? { enabled: opens(said(mine(c)).text), why: "It is not an address a browser opens" } : null),
       run: (c) => { window.open(said(mine(c)).text, "_blank", "noopener,noreferrer"); } },
   ]);

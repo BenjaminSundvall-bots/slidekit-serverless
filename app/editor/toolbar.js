@@ -620,7 +620,7 @@
   function newSlideButtons() {
     const layouts = () => ((window.SLIDE_LOOKS || {}).layouts || []).filter((l) => l.name);
     const reuse = window.SlideTools.get("reuse-slides");
-    const more = toolButton({ id: "new-slide-layout", name: "New slide in a layout, or slides from the library", icon: "", text: "▾", run: (b) => openMenu(b, [
+    const more = toolButton({ id: "new-slide-layout", name: "New slide in a layout, or from the library", icon: "", text: "▾", run: (b) => openMenu(b, [
       ...layouts().map((l) => { window.SlideOutline.starter(l.name); /* (drawn at once when chosen: outline.js quickNew) */ return { id: "new-" + l.name, label: l.label || l.name, run: () => window.SlideOutline.newSlide(l.name) }; }),
       "-", { id: reuse.id, label: reuse.name + "…", icon: reuse.icon, run: () => reuse.run(window.SlideTools.ctx(), b) }]) });
     more.setAttribute("aria-haspopup", "menu");

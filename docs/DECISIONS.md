@@ -4203,3 +4203,31 @@ with proper grammar still)". The rule is in docs/DESIGN-LANGUAGE.md (Rules, Word
 work. The dialog is now "16:9 slide, 4:5 page" and three cards, each a small drawing of the page and the slide, a
 label and a two-word note (Show whole · Scaled to fit; Adapt · Here only; Resize slide · Everywhere); choosing a
 card does it. A pass over the tool's older texts follows.
+
+## 2026-12-30: The pass over the tool's words; the control bar in one corner
+
+- The pass: every text the pages show (app/library, core, editor, viewer, theme) was read against the rule "Few of
+  them". About 1,100 texts were shortened or removed, about 9,200 words. What was cut: paragraphs in dialogs (one
+  short sentence at most now, or short rows: Import a presentation is two rows and a tick box); tooltips that
+  explained ("Box fill: a colour behind a text box (for text boxes, paragraphs and lists)" is "Box fill: a colour
+  behind the text"); hints under fields, panel intros, the second line of empty states, the notes of menu rows,
+  status lines; toasts (about eight words, the facts kept); errors (what went wrong and what to do).
+- Kept long, on purpose: what a delete takes and that it cannot be brought back; the trust question ("Slides can run
+  code. Code from … could read your other libraries and your GitHub key."); the setting that lets a slide's code
+  run; what a key reaches, where it is kept and what is sent to GitHub; the steps on GitHub's page (the key's
+  description there); the texts for Claude (comments, chat); aria-labels; messages a developer reads (theme and
+  tool errors). The owner's settled words are unchanged.
+- core.ask leaves out an empty text; `.core-ask-rows` (chrome.css) is the short row of a question: a name in bold
+  and a few words.
+- The control bar is in the same place in every mode (Benjamin: "I want the bar in the same place in each mode
+  (e.g. bottom right) so you always know where to look"): the same pill, 16 px from the window's right edge and
+  14 px from its bottom, the same order and size, in Slides, the Presenter view and Read. In the Presenter view its
+  own buttons (sections, black, white, clock, Teleprompter, audience's window, End) stand left of the pill in a row
+  along the bottom; where they do not fit with their words, the Teleprompter and the audience's window are their
+  icons (names on hover; with room, from about 1,500 px, the words), and on a phone they are a row above the pill.
+  In Read the bar is at the window's corner, not the slide's, stays shown (it hides in the slide's full screen until
+  the pointer moves), and the page ends with room under the last notes. A mode's own button in a floating bar (Edit)
+  stands left of the common ones.
+- Not done, known: the manual's pictures and its longer quotations of old texts were not redrawn; the Python checks
+  that expect old words are listed in the report of this work, not changed.
+- Who: Benjamin asked; built by Claude, 2026-12-30.

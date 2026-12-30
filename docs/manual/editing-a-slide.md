@@ -224,7 +224,7 @@ Hide, Highlight, Dim the rest, Play, Pause, Go to a time, Zoom to, Zoom back, St
 text, Add to a counter, Go to a slide: after a time on the slide, the talk moves on by itself),
 pointing at the thing on the slide. Rows are dragged to reorder; the click numbers stand by the things on the
 slide. The events a thing starts ("When “Answer” is clicked", "When the pointer is over “Map”") have no
-number and sit apart under "Started by a thing on the slide, apart from the clicks": as PowerPoint's
+number and sit apart under "Started by a thing on the slide": as PowerPoint's
 triggers, each click on that thing (each time the pointer comes over it) does its next one, in order,
 and the arrow key goes on with the numbered clicks where they were. The audience's window and the
 Presenter view keep them in step; in the Presenter view the pointer passing over a thing does nothing,

@@ -47,7 +47,7 @@ window.SlideBackup = (() => {
     location.assign(signin.authorize + "?" + new URLSearchParams({ client_id: signin.client_id, state, redirect_uri: home(), ...(another ? { prompt: "select_account" } : {}) }));
   }
   /** What is said before leaving for GitHub to add one more account. */
-  const ANOTHER = "GitHub signs in the account you are using there. To add another one, switch accounts on GitHub when it asks.";
+  const ANOTHER = "To add another account, switch accounts on GitHub when it asks.";
   /** To GitHub's page where a person says which repositories the app may use; it comes back as a sign-in does. */
   function choose(signin, then) {
     local.set(CHOOSE, { then: then || {}, at: Date.now() });
@@ -184,8 +184,8 @@ window.SlideBackup = (() => {
 
   // ---------------------------------------------------------------- the dialog
   // What GitHub said no to, in words with what to do. `r`: an answer holding `problem` and `refused` (the status).
-  const NONE = "This key cannot write to any repository. On GitHub, make the key again with Only select repositories → your repository and Contents: Read and write.";
-  const OFFLINE = "GitHub could not be reached: this device seems to be offline. Nothing was changed; try again when it is connected.";
+  const NONE = "This key cannot write to any repository. Make it again on GitHub with your repository and Contents: Read and write.";
+  const OFFLINE = "GitHub could not be reached. Nothing was changed; try again when you are online.";
 
   /** The dialog. `name`, `path`: the open library's (asked of the server without them). `done(backed)`: it closed. */
   async function open({ name = "", path = "", done = null, repo: wanted = "", account: wantedAs = "" } = {}) {
@@ -222,8 +222,8 @@ window.SlideBackup = (() => {
     const step = (n, on, title, ...inside) => h("li", { className: "bk-step" + (on ? " done" : "") }, tick(on, n),
       h("div", { className: "bk-step-body" }, h("h3", {}, title, on ? h("span", { className: "bk-sr" }, " (done)") : null), ...inside));
     const visit = (what) => () => setTimeout(() => { keep({ [what]: true }); draw(); if (kept().place && kept().key) field.focus(); }, 0);
-    const placeLink = (words, main) => { const a = link(words, placeUrl(name), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new repository, filled in: private, named " + repo); a.addEventListener("click", visit("place")); return a; };
-    const keyLink = (main) => { const a = link("Make a key on GitHub", keyUrl(repo), "button" + (main ? " primary" : ""), "Opens GitHub's page for a new key, filled in"); a.addEventListener("click", visit("key")); return a; };
+    const placeLink = (words, main) => { const a = link(words, placeUrl(name), "button" + (main ? " primary" : ""), "Opens GitHub: a new private repository, named " + repo); a.addEventListener("click", visit("place")); return a; };
+    const keyLink = (main) => { const a = link("Make a key on GitHub", keyUrl(repo), "button" + (main ? " primary" : ""), "Opens GitHub: a new key"); a.addEventListener("click", visit("key")); return a; };
     const busy = (text) => { const bar = core.workBar(); bar.tell(s.progress); return h("div", { className: "bk-busy", role: "status" }, h("p", {}, text, s.progress ? h("span", { className: "hint" }, " " + s.progress) : null), bar); };
     const bad = (text) => h("p", { className: "bk-bad", role: "alert" }, text);
 
@@ -231,35 +231,35 @@ window.SlideBackup = (() => {
     function tail() {
       const again = button("Try again", "", () => listed(), "button");
       if (s.stage === "checking") return [busy("Checking the key…")];
-      if (s.stage === "listing") return [busy("Asking GitHub which repositories this key can write to…")];
+      if (s.stage === "listing") return [busy("Asking GitHub for the repositories…")];
       if (s.stage === "paste") return s.said ? [s.bad ? bad(s.said) : h("p", { className: "hint" }, s.said), s.again ? h("div", { className: "bk-row" }, again) : null] : [];
       if (s.stage === "where") {
         const made = !!kept().place;
         return [h("ol", { className: "bk-steps" },
           step(1, made, "Create a private repository", placeLink("Create on GitHub", !made)),
-          step(2, false, "Give this tool access to it", button("Choose on GitHub", "Opens GitHub's page where you say which repositories the tool may use, then comes back here", () => choose(signin, follow), "button" + (made ? " primary" : "")),
+          step(2, false, "Give this tool access to it", button("Choose on GitHub", "Opens GitHub, then comes back here", () => choose(signin, follow), "button" + (made ? " primary" : "")),
             h("p", { className: "hint" }, "Pick Only select repositories, then the one you made."))),
-          h("div", { className: "bk-row" }, button("Refresh", "Ask GitHub again which repositories the tool may use", () => listed(), "link-button"))];
+          h("div", { className: "bk-row" }, button("Refresh", "Ask GitHub again", () => listed(), "link-button"))];
       }
       if (s.stage === "none") {
         return [bad(NONE), h("div", { className: "bk-row" }, keyLink(true), placeLink("Create a repository first", false)),
           h("label", { className: "bk-field" }, "Then paste the new key ", field),
-          h("div", { className: "bk-row" }, button("Refresh", "If you changed the key on GitHub instead: ask again what it can write to", () => listed(), "link-button"),
-            link("Your keys on GitHub", KEYS_URL, "bk-link", "Which repositories a key covers, when it runs out"))];
+          h("div", { className: "bk-row" }, button("Refresh", "Ask GitHub again", () => listed(), "link-button"),
+            link("Your keys on GitHub", KEYS_URL, "bk-link", ""))];
       }
       if (s.stage === "choose") {
         const go = () => picked(s.pick.value(), s.pick.account());
-        const onGitHub = { label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here", run: () => choose(signin, follow) };
+        const onGitHub = { label: "Not listed? Choose repositories on GitHub", tip: "Opens GitHub, then comes back here", run: () => choose(signin, follow) };
         s.pick = chooser({ groups: (s.groups || []).map((g) => ({ ...g, other: g.account.kind === "app" && signin ? onGitHub : null })), prefer: repo, want: "empty", enter: go,
           typed: !s.list || (s.groups || []).some((g) => g.account.kind !== "app") });
-        return [h("p", {}, s.list ? "Choose a repository:" : `GitHub does not let ${s.app ? "the tool" : "this key"} list its repositories. Type the address of the one you made (owner/repository):`),
+        return [h("p", {}, s.list ? "Choose a repository:" : `GitHub does not let ${s.app ? "the tool" : "this key"} list its repositories. Type the address (owner/repository):`),
           s.said ? bad(s.said) : null, s.pick.el,
-          h("div", { className: "bk-row" }, button("Back up", `Send ${called} to the chosen repository and keep the two in step`, go, "button primary"),
-            placeLink("New repository", false), s.list ? button("Refresh", "Ask GitHub again: a repository made just now is in the list then", () => listed(), "link-button") : null)];
+          h("div", { className: "bk-row" }, button("Back up", ``, go, "button primary"),
+            placeLink("New repository", false), s.list ? button("Refresh", "Ask GitHub again", () => listed(), "link-button") : null)];
       }
       if (s.stage === "confirm") {
-        return [h("p", {}, h("b", {}, s.picked), " already has files. Your library will be joined with them: nothing is deleted on either side, and where both hold the same file you are asked which one to keep."),
-          h("div", { className: "bk-row" }, button("Join them", `Send ${called} to ${s.picked}, joined with what is there`, () => send(s.picked), "button primary"),
+        return [h("p", {}, h("b", {}, s.picked), " already has files. The two are joined: nothing is deleted, and you choose where both hold the same file."),
+          h("div", { className: "bk-row" }, button("Join them", ``, () => send(s.picked), "button primary"),
             button("Choose another", "", () => { s.stage = "choose"; s.said = ""; draw(); }, "button"), placeLink("Create an empty one on GitHub", false))];
       }
       if (s.stage === "sending") return [busy("Sending your library…")];
@@ -278,20 +278,20 @@ window.SlideBackup = (() => {
       const k = kept(), parts = [];
       if (s.stage === "start") {
         parts.push(s.said ? bad(s.said) : null,
-          h("div", { className: "bk-row bk-signin" }, button("Continue with GitHub", "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here", () => signIn(signin, follow, accounts.length > 0), "button primary")),
+          h("div", { className: "bk-row bk-signin" }, button("Continue with GitHub", "Opens GitHub, then comes back here", () => signIn(signin, follow, accounts.length > 0), "button primary")),
           h("hr", { className: "bk-or" }),
-          button("Use a key instead", "Without signing in: make a key on GitHub by hand and paste it here (three steps)", () => { keep({ usekey: true }); s.steps = true; s.stage = "paste"; s.said = ""; draw(); (body.querySelector(".bk-step:not(.done) a.button") || field).focus(); }, "link-button"));
+          button("Use a key instead", "Paste a key made on GitHub", () => { keep({ usekey: true }); s.steps = true; s.stage = "paste"; s.said = ""; draw(); (body.querySelector(".bk-step:not(.done) a.button") || field).focus(); }, "link-button"));
       } else if (s.stage === "have") {
-        parts.push(h("p", {}, `You already have a key on this device (ending …${s.ending}).`),
-          h("div", { className: "bk-row" }, button("Use it", `Back up ${called} with the key that is saved`, () => listed(), "button primary"),
-            button("Make another key", "A key for this library alone: the three steps", () => { keep({ fresh: true }); s.steps = true; s.stage = "paste"; draw(); field.focus(); }, "link-button")));
+        parts.push(h("p", {}, `A key is saved on this device (ending …${s.ending}).`),
+          h("div", { className: "bk-row" }, button("Use it", ``, () => listed(), "button primary"),
+            button("Make another key", "A key for this library alone", () => { keep({ fresh: true }); s.steps = true; s.stage = "paste"; draw(); field.focus(); }, "link-button")));
       } else if (s.steps && s.stage !== "none") {
         const signed = !!s.signed && !["paste", "checking", "none"].includes(s.stage);  // (the key is in and good: the three steps are behind)
         const first = signed || !!k.place, second = signed || !!k.key;
         parts.push(h("ol", { className: "bk-steps" },
           step(1, first, "Create a private repository", ...(signed ? [] : [placeLink("Create on GitHub", !first)])),
           step(2, second, "Make a key", ...(signed ? [] : [keyLink(first && !second),
-            h("p", { className: "hint" }, "Pick Only select repositories, then the one you made. Press Generate token and copy it.")])),
+            h("p", { className: "hint" }, "Pick Only select repositories and the one you made, then Generate token.")])),
           step(3, signed, "Paste the key", ...(signed ? [h("p", { className: "bk-signed" }, `Signed in as ${s.signed}`)] : [field,
             h("p", { className: "hint" }, "Kept on this device only.")]))));
         // (ways back: the key that is saved already; signing in instead)
@@ -322,7 +322,7 @@ window.SlideBackup = (() => {
       s.stage = "paste";
       s.bad = true;
       s.again = r.refused !== 401;  // (a wrong key is pasted again; anything else may be tried again as it is)
-      s.said = r.refused === 401 ? "GitHub did not accept that key: it is wrong, or it has expired. Make a new one (step 2) and paste it here." : r.refused === 0 ? OFFLINE : r.problem;
+      s.said = r.refused === 401 ? "GitHub did not accept that key: it is wrong or has expired. Make a new one (step 2)." : r.refused === 0 ? OFFLINE : r.problem;
       if (r.refused === 401) { keep({ key: false }); field.forget(); }
       draw();
       field.focus();
@@ -383,7 +383,7 @@ window.SlideBackup = (() => {
       if (r.fatal && (r.refused === 401 || r.refused === 0) && accounts.length < 2) return problem(r);
       if (r.fatal) return back(r.problem);
       const app = r.account ? r.account.kind === "app" : s.app;
-      if (!r.repo.push) return back(app ? `GitHub lets you read ${r.repo.name} and not change it. Choose a repository of your own.` : `This key cannot write to ${r.repo.name}. On GitHub, give the key access to that repository with Contents: Read and write, or make another key.`);
+      if (!r.repo.push) return back(app ? `GitHub lets you read ${r.repo.name}, not change it. Choose a repository of your own.` : `This key cannot write to ${r.repo.name}. Give it access on GitHub (Contents: Read and write), or make another key.`);
       s.picked = r.repo.name;
       s.account = r.account ? r.account.id : as;
       if (!r.repo.empty) { s.stage = "confirm"; return draw(); }
@@ -404,7 +404,7 @@ window.SlideBackup = (() => {
       } catch (error) {
         s.stage = "failed";
         s.conflict = !!error.conflict;
-        s.said = error.conflict ? `${named} holds files that differ from the same files in your library, so nothing was joined yet. Your library is safe on this device; choose which copy of each file stays.` : error.message;
+        s.said = error.conflict ? `${named} holds different versions of some files, so nothing was joined. Your library is safe here; choose which copy of each file stays.` : error.message;
       } finally { clearInterval(timer); }
       draw();
       if (dialog) dialog.querySelector(".core-ask-choices > button[type=submit]")?.focus();

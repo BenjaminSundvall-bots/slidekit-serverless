@@ -210,7 +210,7 @@
     };
     // Where the pointer is a finger there is no Ctrl or Shift: "Select more" makes each touch add to the selection.
     const adding = coarse.matches || t.adding ? h("button", { type: "button", className: "button picked-more", ariaPressed: String(!!t.adding),
-      title: "Each slide you touch is added to the selection, or taken out of it" }, "Select more") : null;
+      title: "Select several" }, "Select more") : null;
     if (adding) adding.addEventListener("click", () => { t.adding = !t.adding; drawBar(t); });
     bar.replaceChildren(h("span", { className: "picked-count" }, `${n} ${t.noun[n === 1 ? 0 : 1]} selected`), ...(adding ? [adding] : []),
       ...t.actions([...t.picked]).map(one), none);

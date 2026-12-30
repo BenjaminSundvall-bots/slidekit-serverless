@@ -52,9 +52,9 @@ window.SlidePainter = (() => {
   function copy() {
     // (what the thing shows, inside its wrapper; an attribute read from its side: host.attr)
     const h = host(), el = h && h.selected && h.inner(h.selected);
-    if (!el || h.also.length) { if (h) h.toast(h.also.length ? "Select one thing to copy its format." : "Select something first: its format is what the brush copies."); return false; }
+    if (!el || h.also.length) { if (h) h.toast(h.also.length ? "Select one thing to copy its format." : "Select something first."); return false; }
     const kind = kindNow(), family = familyOf(kind);
-    if (!family) { h.toast("This has no format the brush copies (it works on text, shapes, lines, pictures and tables)."); return false; }
+    if (!family) { h.toast("This has no format to copy."); return false; }
     const style = (props) => Object.fromEntries(props.map((p) => [p, h.styleOf(el, p) || null]));
     const data = (names) => Object.fromEntries(names.map((n) => [n, h.attr(el, "data-" + n)]));
     look = { family, from: h.selected };
@@ -99,14 +99,14 @@ window.SlidePainter = (() => {
     if (boxShape) {
       // A box's fill, border and corners onto a shape, or a shape's onto a text box or heading (nothing else crosses).
       if (family === "shape") {
-        if (!look.box || !BOX_SHAPE.some((n) => look.box[n])) { h.toast("The text copied has no box look (fill, border, corners) to give a shape."); return false; }
+        if (!look.box || !BOX_SHAPE.some((n) => look.box[n])) { h.toast("The text copied has no fill or border to give a shape."); return false; }
         for (const n of BOX_SHAPE) setData(el, n, n === "dash" && look.box[n] === "double" ? null : look.box[n]);
         h.commitSelect(el);
         return true;
       }
       const values = Object.fromEntries(BOX_SHAPE.map((n) => [n, look.data[n]]));
       const target = h.textThing(el);
-      if (!target) { h.toast("This text cannot take a box's look: a text box, a paragraph or list of its own, or a heading can."); return false; }
+      if (!target) { h.toast("This text cannot take a box's look."); return false; }
       for (const n of BOX_SHAPE) setData(target, n, values[n]);
       h.commitSelect(target);
       return true;
@@ -157,7 +157,7 @@ window.SlidePainter = (() => {
   // The words selected while typing: bold, italic, underline, strikethrough, colour and highlight as copied.
   function paintWords() {
     const h = host();
-    if (look.family !== "text") { h.toast("The format copied is not a text's: select a whole thing to give it that format."); return false; }
+    if (look.family !== "text") { h.toast("The format copied is not a text's: select a whole thing."); return false; }
     const st = window.SlideText.state();
     for (const [name] of MARKS) if (!!st[name] !== !!look.marks[name]) h.format(COMMANDS[name]);
     // A theme colour stays a class (it follows the theme), one's own a colour.
@@ -173,7 +173,7 @@ window.SlidePainter = (() => {
   // The format copied, given to what is selected now (or the words selected while typing).
   function paste() {
     const h = host();
-    if (!look) { h.toast("Copy a format first: select something and press the brush (or Ctrl+Alt+C)."); return false; }
+    if (!look) { h.toast("Copy a format first (the brush, or Ctrl+Alt+C)."); return false; }
     if (!h.selected || h.also.length) { h.toast("Select one thing to give it the format."); return false; }
     const r = h.editing && getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
     if (r && !r.collapsed && h.editing.live.contains(r.commonAncestorContainer)) return paintWords();
@@ -194,7 +194,7 @@ window.SlidePainter = (() => {
     if (!armed || h.selected !== (look && look.from)) { if (!copy()) return; }
     armed = { sticky: !!sticky };
     show();
-    h.toast(sticky ? "Format copied: click each thing to give it this format; Esc stops." : "Format copied: click a thing to give it this format (Esc stops).");
+    h.toast(sticky ? "Format copied: click each thing to give it; Esc stops." : "Format copied: click a thing to give it (Esc stops).");
   }
   function stop() { armed = null; show(); }
   // After a click on the slide (the editor has selected what was clicked, or the words are selected while typing).

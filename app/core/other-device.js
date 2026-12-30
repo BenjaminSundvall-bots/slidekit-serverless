@@ -37,17 +37,17 @@ window.SlideOtherDevice = (() => {
       const field = h("input", { type: "password", readOnly: true, value, className: "od-text", spellcheck: false, autocomplete: "off" });
       field.setAttribute("aria-label", label);
       const show = core.button("Show", `Show ${what} here`, () => { const hidden = field.type === "password"; field.type = hidden ? "text" : "password"; show.textContent = hidden ? "Hide" : "Show"; }, "button");
-      const copy = core.button("Copy", `Copy ${what}, to paste it on the other device`, async () => {
+      const copy = core.button("Copy", `Copy ${what}`, async () => {
         try { await navigator.clipboard.writeText(value); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy"; }, 2000); }
         catch (error) { field.type = "text"; show.textContent = "Hide"; field.focus(); field.select(); }
       }, "button");
       return h("div", { className: "od-row" }, h("span", { className: "od-label" }, label), field, show, copy);
     };
     return core.ask({ title: "Use on another device", className: "od-share", notice: true, action: "Done", text: [
-      "Scan this code with the other device's camera, or open the link there. It saves this GitHub key on that device" + (repo ? ` and offers to add the library ${repo}.` : "."),
-      code ? code.parentNode : h("p", { className: "hint" }, "The link is too long for a code: copy it instead."),
+      "Scan this on the other device, or open the link there." + (repo ? ` and offers to add the library ${repo}.` : "."),
+      code ? code.parentNode : h("p", { className: "hint" }, "Too long for a code: copy the link."),
       row("Link", link, "the link"), row("Key", token, "the key"),
-      h("p", { className: "od-warn" }, "Anyone who sees this code or link can change the repositories the key covers. If it gets out, delete the key on GitHub: that cuts off every device that uses it."),
+      h("p", { className: "od-warn" }, "Anyone who sees this can change the key's repositories. If it gets out, delete the key on GitHub."),
     ] });
   }
 
@@ -57,12 +57,12 @@ window.SlideOtherDevice = (() => {
       // (The key becomes one more account of this device; it takes no other account's place. 2026-12-30)
       const saved = await core.post("/api/github/token", { token });
       window.dispatchEvent(new Event("slidekit:accounts"));
-      const done = saved.already ? "This device has the GitHub key from your other device already." : "The GitHub key from your other device is saved on this device.";
+      const done = saved.already ? "This device has that GitHub key already." : "The GitHub key is saved on this device.";
       if (!repo) return say(done);
       const here = (await core.get("/api/github/token?repo=" + encodeURIComponent(repo))).library;
       if (here) return say(`${done} The library ${repo} is on this device too (${here}).`);
       const add = await core.ask({ title: done, action: "Add the library", cancel: "Not now",
-        text: `Your other device syncs a library with ${repo} on GitHub. Add it here now? This device gets a copy that stays in step with it, and opens it.` });
+        text: `Your other device syncs a library with ${repo}. Add it here too?` });
       if (!add) return;
       say("Getting the library from GitHub…");
       const added = await core.post("/api/libraries/add", { path: "https://github.com/" + repo, mine: true, ...(saved.id ? { account: saved.id } : {}) });

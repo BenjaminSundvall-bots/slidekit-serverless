@@ -113,7 +113,7 @@
       ui.tabs.hidden = ui.divider.hidden = !coding;
       const here = deck.slides[view.here()];
       ui.file.textContent = coding && here ? `slides/${here.file}` : "";
-      ui.divider.title = below ? "Drag to give the code more or less height" : "Drag to make the code wider or narrower";
+      ui.divider.title = below ? "Drag to resize the code" : "Drag to make the code wider or narrower";
     }
     // (Under the slide stands its Footer row, as the Header row stands over it: `low` keeps air between that row and
     // the speaker notes or the status bar, at every interface size. It costs the slide 14 px of height at most.)
@@ -271,7 +271,7 @@
     function say(list) {
       if (!find.value) { where.textContent = ""; return; }
       if (!list.length) { where.textContent = "No match."; return; }
-      if (cur < 0) { where.textContent = `${list.length} match${list.length > 1 ? "es" : ""}: Enter goes to the next.`; return; }
+      if (cur < 0) { where.textContent = `${list.length} match${list.length > 1 ? "es" : ""}.`; return; }
       const m = list[cur];
       where.textContent = `Match ${cur + 1} of ${list.length}, slide ${m.i + 1}${m.notes ? ", in its speaker notes" : ""}.`;
     }
@@ -295,7 +295,7 @@
       const m = list[cur];
       if (!(await api.settle())) return;
       if (m.linked && !linkedOk) {
-        const sure = await api.ask("This slide is linked", ["It is also in other presentations: the change shows there too."], [["cancel", "Cancel"], ["go", "Replace"]], "cancel");
+        const sure = await api.ask("This slide is linked", ["Also in other presentations: the change shows there too."], [["cancel", "Cancel"], ["go", "Replace"]], "cancel");
         if (sure !== "go") return;
         linkedOk = true;
       }
@@ -322,7 +322,7 @@
       const list = hits();
       say(matches());
       if (!find.value) return;
-      if (!list.length) { found.append(el("p", {}, "Not found in this presentation's slides or speaker notes.")); return; }
+      if (!list.length) { found.append(el("p", {}, "Not found in this presentation.")); return; }
       found.append(el("p", { className: "ws-found-said" }, `${list.reduce((s, h) => s + h.n, 0)} found on ${list.length} slide${list.length > 1 ? "s" : ""}.`));
       for (const hit of list) {
         // (A flat row: the slide's number and title, then the words around the match; the file on hover. Cohesion audit 26.)
@@ -373,9 +373,9 @@
         find, swap,
         el("div", { className: "ws-find-row" }, el("label", { className: "ws-small" }, kase, " Match case"), where),
         el("div", { className: "ws-find-acts" },
-          button("Find next", "Enter in the Find box; Shift+Enter: the match before", () => step(1), "ws-find-next"),
+          button("Find next", "Next match (Enter); Shift+Enter: the one before", () => step(1), "ws-find-next"),
           button("Replace", "Replace this match and go to the next", replaceOne, "ws-replace-one"),
-          button("Replace all", "Replace every match in this presentation's slides and speaker notes", replaceAll, "ws-replace-all")),
+          button("Replace all", "Replace every match in this presentation", replaceAll, "ws-replace-all")),
         found));
     dialog.addEventListener("keydown", (event) => {
       event.stopPropagation();
@@ -400,7 +400,7 @@
   function tabs() {
     // The Code panel's slim header: its name, the file, ×.
     delete panel.orient; // (Beside/Below, chosen by hand before 2026-12-03: the code is always beside now)
-    const title = el("span", { className: "ws-code-title", title: `The slide file's HTML, edited together with the slide: what is selected is lit up here, and a click here selects it on the slide (${core.keys.label("editor.code")})` }, "Code");
+    const title = el("span", { className: "ws-code-title", title: `The slide's HTML (${core.keys.label("editor.code")})` }, "Code");
     title.dataset.tab = "code";
     ui.tabs = el("div", { className: "edit-ui ws-ui ws-tabs ws-code-head", hidden: true }, title,
       // The code's file, said small in the header (as an editor's tab names its file).
@@ -566,10 +566,10 @@
   }
   // `again`: {at: the slide's place among all slides, clock: the seconds already run}, from Resume.
   function presentNow(fromStart, again) {
-    if (lone) { api.toast("This slide is open by itself. Open a presentation that shows it to present."); return; }
+    if (lone) { api.toast("Open a presentation that shows this slide to present."); return; }
     if (speaking) { try { speaking.win.focus(); } catch (error) { /* it is gone; the watch below ends the presentation */ } return; }
     const shown = deck.slides.map((s, i) => i).filter((i) => !deck.slides[i].hidden);
-    if (!shown.length) { api.toast("Every slide of this presentation is hidden: there is nothing to present.", true); return; }
+    if (!shown.length) { api.toast("Every slide is hidden: nothing to present.", true); return; }
     const from = again ? Math.max(0, shown.filter((i) => i <= again.at).length - 1) : fromStart ? 0 : Math.max(0, shown.findIndex((i) => i >= view.here()));
     // (A hidden slide shown for that run is found by its file: it has no number of its own.)
     const more = again ? `&clock=${again.clock}` + (shown.includes(again.at) || !deck.slides[again.at] ? "" : "&slide=" + encodeURIComponent(deck.slides[again.at].file)) : "";
@@ -577,7 +577,7 @@
     // It starts empty; its address is set once what is on screen is saved.
     const win = window.open("", "slide-deck-audience", "popup,width=1280,height=760");
     if (!win) {
-      api.toast("The browser blocked the presentation window. Allow pop-ups for this page (the icon in the address bar), then press Present again.", true);
+      api.toast("The browser blocked the presentation window. Allow pop-ups for this page, then press Present again.", true);
       return;
     }
     const frame = el("iframe", { className: "edit-ui ws-ui ws-presenter", title: "Presenter view" });
@@ -637,7 +637,7 @@
     const now = window.SlideEditor.state();
     if (!asked && askFirst() && (now.dirty || now.typing)) { saveFirst().then((saved) => { if (saved) singleNow(fromStart, true, again); }); return; }
     const shown = deck.slides.map((s, i) => i).filter((i) => !deck.slides[i].hidden);
-    if (!shown.length) { api.toast("Every slide of this presentation is hidden: there is nothing to present.", true); return; }
+    if (!shown.length) { api.toast("Every slide is hidden: nothing to present.", true); return; }
     const from = again ? Math.max(0, shown.indexOf(again.at)) : fromStart ? 0 : Math.max(0, shown.findIndex((i) => i >= view.here()));
     const began = Date.now() - (again ? again.clock * 1000 : 0);
     // The viewer in its box, the slide's picture over it until the viewer has drawn the slide. Made ahead for this
@@ -848,7 +848,7 @@
     if (leftZone) leftZone.remove();
     // Where the list of slides is a drawer (a narrow window), this button opens it; a slide chosen, the scrim or Esc closes it.
     if (!lone) {
-      const listButton = button("☰", "The slides of this presentation: choose one, or drag to reorder", () => document.documentElement.classList.toggle("ws-list-open"), "ws-list-button");
+      const listButton = button("☰", "Slides: choose one, or drag to reorder", () => document.documentElement.classList.toggle("ws-list-open"), "ws-list-button");
       listButton.setAttribute("aria-label", "Slides");
       const scrim = el("div", { className: "ws-scrim" });
       scrim.addEventListener("click", () => document.documentElement.classList.remove("ws-list-open"));
@@ -890,7 +890,7 @@
             if (window.SlidePanel) window.SlidePanel.open("themes");
             return;
           }
-          api.toast(answer.history ? `Renamed, but no version was recorded: ${answer.history}` : `The presentation is called “${answer.title}” now; its folder is still presentations/${deck.name}/.`, Boolean(answer.history));
+          api.toast(answer.history ? `Renamed, but no version was recorded: ${answer.history}` : `Renamed to “${answer.title}”. Its folder is still presentations/${deck.name}/.`, Boolean(answer.history));
         } catch (error) { api.toast("Not renamed: " + error.message, true); }
       }
       // (Taken at the window, before the editor's own keys: they blur a box on Esc, which would save it.)
@@ -917,7 +917,7 @@
     //  at its right, Notes (fold the strip) and Outlines (Shift+F9).
     const info = el("span", { className: "ws-slide-info" });
     const where = el("span", { className: "ws-where" });
-    const notesToggle = button("Notes", "Fold the speaker notes away, or open them (View → Speaker notes)", () => window.SlideManuscript && window.SlideManuscript.fold(), "ws-status-b ws-notes-toggle");
+    const notesToggle = button("Notes", "Fold or open the speaker notes", () => window.SlideManuscript && window.SlideManuscript.fold(), "ws-status-b ws-notes-toggle");
     const statusEnd = el("span", { className: "ws-status-end" }, notesToggle);
     // − 72% + Fit (zoom.js), as PowerPoint's status bar; Ctrl and the wheel, or a pinch, on the slide.
     if (window.SlideZoom) statusEnd.prepend(window.SlideZoom.start({ relayout: () => fit() }));
@@ -937,7 +937,7 @@
       const others = [...new Set(users.map((u) => u.title))];
       // How many presentations show it, as a number with a small mark; hovering says which, a click lists them to jump to.
       // (The panel, editor/uses.js, lists every place and the slide's likely copies.)
-      const used = button("", (talks > 1 ? `Used in ${talks} presentations: this one, ${others.join(", ")}.` : "Used only in this presentation.") + " Click to see every place, open one, and find copies of this slide.", async (event) => {
+      const used = button("", (talks > 1 ? `Used in ${talks} presentations: this one, ${others.join(", ")}.` : "Used only in this presentation.") + " Click for every place.", async (event) => {
         const anchor = event.currentTarget;
         if (window.SlideUses.isOpen()) { window.SlideUses.close(); return; }
         await window.SlideUses.open(anchor, { deck, view, api, slide: slide.file, onChange: async () => {
@@ -997,7 +997,7 @@
       const own = el("div", { className: "ws-size-own" },
         el("div", { className: "ws-size-fields" }, el("label", {}, "Width ", wide, " px"), el("span", { "aria-hidden": "true" }, "×"), el("label", {}, "Height ", high, " px"), ratio),
         wrong);
-      const custom = choice("custom", "Custom", `Your own width and height, from ${c.least} to ${c.most} pixels a side (1 to 56 inches, as in PowerPoint); a phone held upright is 1080 × 1920`, "ws-size-custom");
+      const custom = choice("custom", "Custom", `${c.least} to ${c.most} px a side`, "ws-size-custom");
       const list = el("div", { className: "ws-size-list", role: "radiogroup", "aria-label": "Slide size" }, ...picks, custom, own);
       const isCustom = () => (list.querySelector("input:checked") || {}).value === "custom";
       // What is wrong with the size typed (the first thing), and on which field; null when it can be used.
@@ -1005,13 +1005,13 @@
         for (const [input, side] of [[wide, "width"], [high, "height"]]) {
           const v = input.value.trim();
           if (!v) return [input, `Type the ${side} in pixels, a whole number such as 1280.`];
-          if (!/^\d+$/.test(v)) return [input, `The ${side} is a whole number of pixels, such as 1280, with no other signs.`];
-          if (+v < c.least) return [input, `The ${side} must be at least ${c.least} px: 1 inch, the smallest slide PowerPoint makes.`];
-          if (+v > c.most) return [input, `The ${side} can be at most ${c.most} px: 56 inches, the largest slide PowerPoint makes.`];
+          if (!/^\d+$/.test(v)) return [input, `The ${side} is a whole number of pixels, such as 1280.`];
+          if (+v < c.least) return [input, `The ${side} must be at least ${c.least} px.`];
+          if (+v > c.most) return [input, `The ${side} can be at most ${c.most} px.`];
         }
         const w = +wide.value.trim(), h = +high.value.trim();
-        if (w > c.ratio * h) return [wide, `A slide can be at most ${c.ratio} times as wide as it is high: make the width ${c.ratio * h} px or less.`];
-        if (h > c.ratio * w) return [high, `A slide can be at most ${c.ratio} times as high as it is wide: make the height ${c.ratio * w} px or less.`];
+        if (w > c.ratio * h) return [wide, `Too wide for its height: make the width ${c.ratio * h} px or less.`];
+        if (h > c.ratio * w) return [high, `Too high for its width: make the height ${c.ratio * w} px or less.`];
         return null;
       };
       const judge = () => {
@@ -1040,9 +1040,9 @@
       // (the presentation's own slides too, when asked: /api/slides-size, deck-write.js resize_slides)
       const all = el("input", { type: "checkbox", name: "size-all" });
       const answer = await core.ask({ title: "Page size", action: "Use this size", wide: true,
-        text: ["The page of this presentation. Slides keep the size they were made at and are shown whole; change a slide with Slide size… in the Slide menu.", el("div", { className: "ws-size-box" }, list),
-          el("label", { className: "ws-size-all" }, all, el("span", {}, "Also make this presentation's own slides this size. They are laid out at the new size; things placed by hand keep their positions and may need moving. Slides that another presentation shows too are left."))],
-        check: () => { const bad = judge(); if (bad) { bad[0].focus(); return "The custom size cannot be used yet: see the words beside it."; } return null; } });
+        text: ["Slides keep their own size and are shown whole.", el("div", { className: "ws-size-box" }, list),
+          el("label", { className: "ws-size-all" }, all, el("span", {}, "Also resize this presentation's own slides"))],
+        check: () => { const bad = judge(); if (bad) { bad[0].focus(); return "The custom size cannot be used yet."; } return null; } });
       const picked = (list.querySelector("input:checked") || {}).value;
       const chosen = picked === "custom" ? core.sizeFor(+wide.value.trim(), +high.value.trim()) : picked;
       if (!answer || !chosen || (chosen === now && !all.checked)) return;
@@ -1067,7 +1067,7 @@
       return `${core.sizeShape(f.name)} on ${/^(A|8|11|18)/.test(page) ? "an" : "a"} ${page} page · ${f.whole ? "shown whole" : "adapted"}`;
     };
     async function slideFit() {
-      if (lone) { api.toast("A slide open by itself is its own page. Its size matters in a presentation: open one that shows it."); return; }
+      if (lone) { api.toast("A slide open by itself is its own page."); return; }
       const f = fitNow();
       if (!f) return;
       const page = deck.size || "16:9", made = core.sizeSaid(f.name), here = core.sizeSaid(page);
@@ -1114,7 +1114,7 @@
     }
     window.SlideWorkspace.fitSaid = fitSaid;
     window.SlideWorkspace.slideFit = slideFit;
-    const share = window.SlideToolbar.toolButton({ id: "share", name: `Export: one file to hand out, a PDF, PowerPoint or Beamer; opens with your last settings, Enter exports (${core.keys.label("editor.export")})`, icon: "share", text: "Export", run: openExport });
+    const share = window.SlideToolbar.toolButton({ id: "share", name: `Export (${core.keys.label("editor.export")})`, icon: "share", text: "Export", run: openExport });
     document.addEventListener("keydown", (event) => {
       if (core.keys.is(event, "editor.export")) { event.preventDefault(); openExport(); }
       else if (core.keys.is(event, "editor.print")) { event.preventDefault(); event.stopPropagation(); if (!document.querySelector(".ex-dialog")) openPrint(); }
@@ -1162,19 +1162,19 @@
         if (window.SlideSource.themeOnly(tree.content)) changes.push({ slide, text: tree.innerHTML });
       }
       const fromFile = themeFromFile(), label = labelOfTheme(themeNow());
-      const another = `The presentation's own theme, ${label}, was made from the imported file, so its slides still look like the file: choose another theme for it too, in the Themes panel`;
+      const another = `Its own theme, ${label}, was made from the imported file: choose another in the Themes panel`;
       const themes = () => { if (fromFile && window.SlidePanel) window.SlidePanel.open("themes"); };
       if (!changes.length) {
-        api.toast(fromFile ? "Every slide already takes the presentation's theme. " + another + "." :"Every slide already takes the presentation's theme: none sets anything of its own.", false, fromFile ? 9000 : 0);
+        api.toast(fromFile ? "Every slide already takes the presentation's theme. " + another + "." :"Every slide already takes the presentation's theme.", false, fromFile ? 9000 : 0);
         themes();
         return;
       }
       const n = changes.length, linked = changes.filter((c) => c.slide.shared && (c.slide.shared.users || []).length).length;
       const slides = (k) => `${k} slide${k === 1 ? "" : "s"}`;
       const go = await core.ask({ title: "Use the presentation's theme on every slide", action: `Change ${slides(n)}`,
-        text: [`${n === seen.size ? (n === 1 ? "The one slide" : `All ${n} slides`) : `${n} of the ${seen.size} slides`} set colours, text sizes or a background of their own, or carry what a PowerPoint file's master drew on them. These are taken away, so that ${n === 1 ? "it takes" : "they take"} the presentation's theme. Words, pictures, places, tables, notes and events stay, and one Ctrl+Z takes it all back.`,
+        text: [`${n === seen.size ? (n === 1 ? "The one slide" : `All ${n} slides`) : `${n} of the ${seen.size} slides`} set colours, sizes or a background of their own. These are removed; words, pictures and notes stay. Ctrl+Z takes it back.`,
           ...(linked ? [`${linked === 1 ? "One of them is" : `${linked} of them are`} also in other presentations: the change shows there too.`] : []),
-          fromFile ? another + ", which opens after." :`The presentation's theme is ${label}.`] });
+          ...(fromFile ? [another + ", which opens after."] : [])] });
       if (!go) return;
       const undo = [];
       for (const { slide, text } of changes) {
@@ -1184,7 +1184,7 @@
         } catch (error) { api.toast(`Not changed: ${slide.file}: ${error.message}`, true); }
       }
       if (undo.length) window.SlideOutline.remember({ kind: "files", files: undo, note: `the presentation's theme used on ${slides(undo.length)}` });
-      await window.SlideOutline.refresh(view.here(), `${slides(undo.length)} take${undo.length === 1 ? "s" : ""} the presentation's theme now. Ctrl+Z takes it back.`);
+      await window.SlideOutline.refresh(view.here(), `${slides(undo.length)} take${undo.length === 1 ? "s" : ""} the presentation's theme now.`);
       themes();
     }
     // The presentation drawn in another theme without leaving the page; the slide list's pictures and the

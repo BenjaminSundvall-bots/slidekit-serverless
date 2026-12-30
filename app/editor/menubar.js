@@ -292,14 +292,14 @@
   function keyRows() {
     const rows = [];
     const more = [["Open a menu", ["menu.file", "menu.edit", "menu.view", "menu.insert"].map(say).filter(Boolean).join(", ") + "…"], ["The menu bar", say("menu.open")],
-      ["Search the menus", say("menu.search")], ["Insert near the pointer or text cursor (type to search)", say("editor.quick-insert")], ["Nudge what is selected", "← → ↑ ↓ (Shift: 10 px)"], ["Move only across or down", "Shift while dragging"], ["Keep the proportions (a picture's or shape's corner)", "Shift while resizing"],["No snapping", "Ctrl while dragging or resizing"], ["Placed by hand (Manual) or by the layout (Auto)", say("editor.placement")], ["Manual or Auto while dragging", say("editor.drag-placement")], ["Edit what is selected", say("editor.edit-text")],
-      ["The next thing on the slide, or the one before", [say("editor.next-object"), say("editor.prev-object")].filter(Boolean).join(", ")],
+      ["Search the menus", say("menu.search")], ["Insert at the pointer (type to search)", say("editor.quick-insert")], ["Nudge what is selected", "← → ↑ ↓ (Shift: 10 px)"], ["Move only across or down", "Shift while dragging"], ["Keep the proportions (a picture's or shape's corner)", "Shift while resizing"],["No snapping", "Ctrl while dragging or resizing"], ["Manual or Auto", say("editor.placement")], ["Manual or Auto while dragging", say("editor.drag-placement")], ["Edit what is selected", say("editor.edit-text")],
+      ["The next thing, or the one before", [say("editor.next-object"), say("editor.prev-object")].filter(Boolean).join(", ")],
       ["Out of editing, then out of the selection", "Esc"], ["What is where, and these keys", say("editor.help")]];
     for (const [what, keys] of more) rows.push({ group: "Anywhere", what, keys });
     // (Insert's shapes and lines with a key of their own are in its submenus.)
     const inside = (m, item) => (m.name === "Insert" && ["ins-shape", "ins-line"].includes(item.id) ? value(item.sub) : [item]);
     for (const m of menus()) for (const item of visible(m.items).flatMap((x) => inside(m, x))) if (item !== "-" && !item.soon && keysOf(item)) rows.push({ group: m.name, what: item.label, keys: keysOf(item) });
-    const text = [["text.bold", "Bold"], ["text.italic", "Italic"], ["text.underline", "Underline"], ["text.link", "Link"], ["text.indent", "One level in (in a list)"], ["text.outdent", "One level out (in a list)"], ["text.next-box", "On to the next text box (from the last, a new slide)"], ["text.level-in", "A point one level in"], ["text.level-out", "A point one level out"]];
+    const text = [["text.bold", "Bold"], ["text.italic", "Italic"], ["text.underline", "Underline"], ["text.link", "Link"], ["text.indent", "One level in (in a list)"], ["text.outdent", "One level out (in a list)"], ["text.next-box", "The next text box (from the last, a new slide)"], ["text.level-in", "A point one level in"], ["text.level-out", "A point one level out"]];
     for (const [action, what] of text) rows.push({ group: "While typing", what, keys: say(action) });
     const list = [["outline.up", "The slide above"], ["outline.down", "The slide below"], ["outline.move-up", "Move the slide up"], ["outline.move-down", "Move the slide down"],
       ["outline.new-slide", "A new slide after this one"], ["outline.duplicate", "Duplicate the slide"], ["outline.hide", "Hide or show the slide"],
@@ -307,8 +307,8 @@
     for (const [action, what] of list) rows.push({ group: "In the slide list", what, keys: say(action) });
     // A table's keys are actions of their own, no tool's (editor/tables.js hears them with a cell selected), so they are
     // listed here as the two groups above are.
-    const table = [[["table.left", "table.right", "table.up", "table.down"], "The cell beside the selected one (Shift: a range of cells)"], [["table.next-cell"], "The next cell, row after row (from the last, a new row)"],
-      [["table.prev-cell"], "The cell before"], [["table.cell-below"], "Into the selected cell; while typing, on to the cell below"], [["table.edit-cell"], "Type in the selected cell, after its words"]];
+    const table = [[["table.left", "table.right", "table.up", "table.down"], "The cell beside (Shift: a range)"], [["table.next-cell"], "The next cell (from the last, a new row)"],
+      [["table.prev-cell"], "The cell before"], [["table.cell-below"], "Into the cell; while typing, the cell below"], [["table.edit-cell"], "Type in the selected cell, after its words"]];
     for (const [actions, what] of table) rows.push({ group: "In a table", what, keys: actions.map(say).filter(Boolean).join(" ") });
     return rows;
   }
@@ -323,17 +323,17 @@
         { at: ".edit-notes", say: "Speaker notes: only you see them, in the Presenter view." }] },
       { title: "The presentation's slides", areas: [
         { at: ".ws-list", say: "Your slides, by section. Drag to reorder; right-click for more." },
-        { at: ".tb-new", say: "A new slide after this one; ▾ chooses its layout. A click between two slides in the list adds there." },
+        { at: ".tb-new", say: "A new slide after this one; ▾ chooses its layout." },
         { at: ".ws-present", say: "Present the talk. ▾ for the other ways to show it." }] },
       { title: "Menus, panels and zoom", areas: [
         { at: ".mb-bar", say: `The menus: every command, with its keys. ${say("menu.search") || "Alt+/"} searches them.` },
-        { at: ".sp-rail", say: "The side panel: one at a time beside the slide. Click again to close it." },
-        { at: '.sp-rail [data-panel="layout"]', say: "Layout: choose how the slide's things are arranged, or edit the layout itself." },
+        { at: ".sp-rail", say: "The side panel: one at a time. Click again to close it." },
+        { at: '.sp-rail [data-panel="layout"]', say: "Layout: how the slide's things are arranged." },
         { at: ".ws-status .zm", say: `Zoom: Ctrl and the wheel, or ${say("editor.zoom-fit") || "Ctrl+Alt+0"} to fit.` }] },
       { title: "Versions and settings", areas: [
-        { at: '.sp-rail [data-panel="history"]', say: "Version history, on the rail: go back to how a slide or the presentation was." },
+        { at: '.sp-rail [data-panel="history"]', say: "Version history: how a slide or the presentation was." },
         { at: ".edit-bar .ui-cog", say: "Preferences: colours, fonts, keys." },
-        { at: ".ws-status", say: "Which slide this is, its layout, and where else it is used. Where its file is kept is under the slide, at the right." }] },
+        { at: ".ws-status", say: "Which slide this is, its layout, and where else it is used." }] },
     ],
     keys: keyRows,
   });

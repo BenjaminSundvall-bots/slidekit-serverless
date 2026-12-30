@@ -38,7 +38,7 @@
   // it is one card in steps: how to begin (Continue with GitHub, Start on this device only, a key), then, signed in,
   // "Open a library from GitHub" or "New library"; the library from GitHub is then one's own (trusted, never asked
   // about). `done()`: the library is there and open. → {el, focus, github, synced, …}
-  const GO_TIP = "Goes to GitHub, which asks you to sign in and which repositories the tool may use, then comes back here";
+  const GO_TIP = "Opens GitHub, then comes back here";
   function adder({ first = false, done, names = [], close = null }) {
     const fail = (error) => say("That did not work: " + error.message, true);
     const name = h("input", { type: "text", value: first ? "slides" : core.freeName("slides", names), spellcheck: false, autocomplete: "off", ariaLabel: "The library's name" });
@@ -46,7 +46,7 @@
     let hub = null;
     const asked = () => get("/api/accounts").then((a) => (hub = a), () => (hub = { accounts: [] }));
     let ready = asked();
-    const onGitHub = (follow) => ({ label: "Not listed? Choose repositories on GitHub", tip: "GitHub's page where you say which repositories the tool may use; it comes back here",
+    const onGitHub = (follow) => ({ label: "Not listed? Choose repositories on GitHub", tip: "Opens GitHub, then comes back here",
       run: async () => { follow.name = name.value.trim(); (await core.backupModule()).choose(hub.signin, follow); } });
     // What GET /api/github/repos said, as the chooser's groups. `write`: only the repositories the account may write to.
     const sets = (groups, follow, write) => groups.map((g) => ({ account: g.account, repos: g.fatal ? (groups.length > 1 ? [] : null) : g.repos && (write ? g.repos.filter((one) => one.push !== false) : g.repos),
@@ -59,7 +59,7 @@
         said.textContent = "Checking the key…";
         try {
           const kept = await post("/api/github/token", { token: key, check: true });
-          if (kept.problem) { said.textContent = kept.refused === 401 ? "GitHub did not accept that key: it is wrong, or it has expired." : kept.problem; token.select(); return; }
+          if (kept.problem) { said.textContent = kept.refused === 401 ? "GitHub did not accept that key: it is wrong or has expired." : kept.problem; token.select(); return; }
           token.forget();
           await (ready = asked());
           then();
@@ -69,7 +69,7 @@
     };
 
     // ---- a new library
-    const create = button("Create library", "A library of your own, kept in this browser", async () => {
+    const create = button("Create library", "", async () => {
       if (!name.value.trim()) return name.focus();
       // Backed up to GitHub from the start: the repository is chosen first (below), the library made, then sent.
       const named = sync.checked ? (syncPick ? syncPick.value() : "") : "", as = named ? syncPick.account() : "";
@@ -102,10 +102,10 @@
         if (!sync.checked) return;
         if (!hub.accounts.length) {
           if (signin) {
-            said.textContent = "Sign in to GitHub, then choose the repository here. Your library's name is kept.";
+            said.textContent = "Sign in to GitHub, then choose the repository here.";
             syncBox.append(h("div", { className: "first-run-row" }, button("Continue with GitHub", GO_TIP, () => { follow.name = name.value.trim(); kit.signIn(signin, follow); }, "button")));
           } else {
-            said.replaceChildren("GitHub lets this page reach the repository with a key (GitHub calls it a token). ", h("a", { href: kit.keyUrl(kit.repoName(name.value)), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"), " and paste it here.");
+            said.replaceChildren(h("a", { href: kit.keyUrl(kit.repoName(name.value)), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"), " and paste it here.");
             syncBox.append(h("div", { className: "first-run-row" }, h("label", {}, "Key ", keyRow(kit, said, syncFields))));
           }
           return seen();
@@ -115,17 +115,17 @@
         if (!sync.checked) return;
         const groups = sets(r.accounts || [], follow, true), one = groups.length === 1 ? groups[0] : null, app = !!one && one.account.kind === "app" && signin;
         const fresh = h("a", { href: kit.placeUrl(name.value), target: "_blank", rel: "noopener noreferrer" }, "New repository");
-        const again_ = button("Refresh", "Ask GitHub again, after making a repository or choosing more", () => syncFields(), "link-button");
+        const again_ = button("Refresh", "Ask GitHub again", () => syncFields(), "link-button");
         const more = h("p", { className: "hint add-sync-more" }, fresh, " on GitHub (opens in a new tab) · ", again_);
         if (app && one.repos && !one.repos.length) {
-          said.textContent = `${signedAs(groups)}The tool may not use a repository of yours yet:`;
+          said.textContent = `${signedAs(groups)}The tool may not use a repository yet:`;
           syncBox.append(h("div", { className: "first-run-row" }, button("Choose repositories on GitHub", one.other.tip, one.other.run, "button")), more);
           return seen();
         }
         syncPick = kit.chooser({ groups, want: "empty", prefer: kit.repoName(name.value), enter: () => create.click(), typed: groups.some((g) => g.account.kind !== "app" || !g.repos) });
         said.textContent = !groups.length ? (r.problem || "GitHub could not be asked.") + " Type the repository's address (owner/repository):"
           : one && one.problem ? one.problem + " Or type the repository's address (owner/repository):"
-            : one && !one.repos ? "Type the address of the repository to back up to (owner/repository):"
+            : one && !one.repos ? "Type the repository's address (owner/repository):"
               : signedAs(groups) + "Choose a repository:";
         syncBox.append(syncPick.el, more);
         seen();
@@ -182,10 +182,10 @@
         said.textContent = "Asking GitHub for your repositories…";
         const r = await get("/api/github/repos").catch((error) => ({ accounts: [], problem: error.message }));
         const groups = sets(r.accounts || [], follow, false), one = groups.length === 1 ? groups[0] : null, app = !!one && one.account.kind === "app" && signin;
-        if (one && one.problem && (r.accounts[0].refused === 401) && one.account.kind !== "app") { said.textContent = "GitHub did not accept the key: it is wrong, or it has expired. Paste another."; tokenRow.hidden = false; token.focus(); return; }
+        if (one && one.problem && (r.accounts[0].refused === 401) && one.account.kind !== "app") { said.textContent = "GitHub did not accept the key: it is wrong or has expired. Paste another."; tokenRow.hidden = false; token.focus(); return; }
         if (app && one.repos && !one.repos.length) {  // (signed in, and the tool may use nothing yet)
           pick = null;
-          said.textContent = `${signedAs(groups)}You have not let the tool use a repository yet:`;
+          said.textContent = `${signedAs(groups)}The tool may not use a repository yet:`;
           place.replaceChildren(h("div", { className: "first-run-row" }, button("Choose repositories on GitHub", one.other.tip, one.other.run, "button primary")));
           return;
         }
@@ -193,8 +193,8 @@
         const total = groups.reduce((n, g) => n + (g.repos || []).length, 0);
         said.textContent = !groups.length ? (r.problem || "GitHub could not be asked.") + " Type the repository's address (owner/repository):"
           : one && one.problem ? one.problem + " Or type the repository's address (owner/repository):"
-            : one && !one.repos ? "GitHub does not let this key list its repositories. Type the address of the library's repository (owner/repository):"
-              : one && !one.repos.length ? "This key reaches no repository yet. Type the address of the library's repository (owner/repository), or give the key access to it on GitHub:"
+            : one && !one.repos ? "This key cannot list its repositories. Type the library's address (owner/repository):"
+              : one && !one.repos.length ? "This key reaches no repository yet. Type the library's address (owner/repository), or give the key access on GitHub:"
                 : signedAs(groups) + (total === 1 ? (app ? "The tool may use one repository:" : one ? "This key reaches one repository:" : "Choose a repository:") : "Which repository is the library?");
         place.replaceChildren(pick.el, h("div", { className: "first-run-row" }, fetchIt, busy));
         if (!first || matchMedia("(pointer: fine)").matches) pick.focus();
@@ -202,13 +202,13 @@
       const token = keyRow(kit, said, () => { tokenRow.hidden = true; return list(); });
       // Where the tool may offer it: Continue with GitHub first, the key under it as the other way.
       const tokenRow = h("div", { className: "first-run-row", hidden: have || !!signin }, h("label", {}, "Key ", token));
-      const keyHelp = h("p", { className: "hint", hidden: !!signin || have }, "GitHub lets this page reach the repository with a key (GitHub calls it a token). ",
+      const keyHelp = h("p", { className: "hint", hidden: !!signin || have },
         h("a", { href: kit.keyUrl(""), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"),
-        " and paste it here, or on a device that has one: History, More, Use on another device, and scan its code here.");
-      const useKey = button("Use a key instead", "Without signing in: paste a key made on GitHub by hand", () => { useKey.hidden = true; keyHelp.hidden = false; tokenRow.hidden = false; token.focus(); }, "link-button");
+        " and paste it here, or scan the code of a device that has one (History, More, Use on another device).");
+      const useKey = button("Use a key instead", "Paste a key made on GitHub", () => { useKey.hidden = true; keyHelp.hidden = false; tokenRow.hidden = false; token.focus(); }, "link-button");
       const one = hub.accounts.length === 1 ? hub.accounts[0] : null;
       form.replaceChildren(...(have
-        ? [one && one.kind === "key" && !first ? h("p", { className: "hint" }, `A GitHub key ending in …${one.ending} is saved on this device.`) : null].filter(Boolean)
+        ? [one && one.kind === "key" && !first ? h("p", { className: "hint" }, `A GitHub key ending in …${one.ending} is saved here.`) : null].filter(Boolean)
         : signin ? [h("div", { className: "first-run-row" }, button("Continue with GitHub", GO_TIP, () => kit.signIn(signin, follow), "button primary")),
           h("p", { className: "hint" }, useKey), keyHelp]
           : [keyHelp]), tokenRow, said, place);
@@ -218,7 +218,7 @@
 
     if (!first) {
       // The dialog: a new library, and under a line the way to one that is on GitHub.
-      const more = button("Add a library from GitHub", "A library that is on GitHub, yours or someone else's", async () => {
+      const more = button("Add a library from GitHub", "", async () => {
         if (!form.hidden) { form.hidden = true; more.setAttribute("aria-expanded", "false"); return; }
         form.hidden = false;
         more.setAttribute("aria-expanded", "true");
@@ -249,11 +249,11 @@
         const go = button("Continue with GitHub", GO_TIP, async () => {
           go.disabled = true; go.textContent = "Opening GitHub…"; go.setAttribute("aria-busy", "true");
           await ready;
-          if (!hub.signin) { show("key"); return tell("Signing in with GitHub is not set up for this copy of the tool: use a key."); }
+          if (!hub.signin) { show("key"); return tell("Signing in with GitHub is not set up here: use a key."); }
           (await core.backupModule()).signIn(hub.signin, { then: "first" }, hub.accounts.length > 0);
         }, "button primary first-big");
-        const alone = button("Start on this device only", "A library kept in this browser. You can back it up to GitHub later", () => show("local"), "button first-big" + (offered ? "" : " primary"));
-        const key = button(offered ? "Use a key instead" : "Use a GitHub key", "Without signing in: paste a key made on GitHub by hand", () => show("key"), "link-button");
+        const alone = button("Start on this device only", "Kept in this browser; back it up later", () => show("local"), "button first-big" + (offered ? "" : " primary"));
+        const key = button(offered ? "Use a key instead" : "Use a GitHub key", "Paste a key made on GitHub", () => show("key"), "link-button");
         el.replaceChildren(h("div", { className: "first-ways" }, ...(offered ? [go] : []), alone), h("p", { className: "hint first-key" }, key), status);
         if (fine()) (offered ? go : alone).focus();
         return null;
@@ -270,9 +270,9 @@
         return core.backupModule().then((kit) => {
           if (stage !== "key") return;
           const token = keyRow(kit, said, () => show("signed"));
-          said.before(h("p", { className: "hint" }, "A key lets this page reach your repositories without signing in (GitHub calls it a token). ",
+          said.before(h("p", { className: "hint" },
             h("a", { href: kit.keyUrl(""), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"),
-            " and paste it here, or on a device that has one: History, More, Use on another device, and scan its code here."),
+            " and paste it here, or scan the code of a device that has one (History, More, Use on another device)."),
           h("div", { className: "first-run-row" }, h("label", {}, "Key ", token)));
           if (fine()) token.focus();
         });
@@ -334,21 +334,21 @@
       said.textContent = "Checking the key…";
       try {
         const kept = await post("/api/github/token", { token: key, check: true });
-        if (kept.problem) { said.textContent = kept.refused === 401 ? "GitHub did not accept that key: it is wrong, or it has expired." : kept.problem; token.select(); return; }
+        if (kept.problem) { said.textContent = kept.refused === 401 ? "GitHub did not accept that key: it is wrong or has expired." : kept.problem; token.select(); return; }
         close();
-        say(kept.already ? "That key is on this device already." : `The key is saved on this device${kept.user ? ": " + kept.user : ""}.`);
+        say(kept.already ? "That key is on this device already." : `The key is saved${kept.user ? ": " + kept.user : ""}.`);
         window.dispatchEvent(new Event("slidekit:accounts"));
         if (done) done(kept.id);
       } catch (error) { said.textContent = error.message; }
     });
     const keyPart = h("div", { hidden: !!hub.signin },
-      h("p", { className: "hint" }, "A key lets this page reach your repositories without signing in (GitHub calls it a token). ", h("a", { href: kit.keyUrl(""), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"), " and paste it here."),
+      h("p", { className: "hint" }, h("a", { href: kit.keyUrl(""), target: "_blank", rel: "noopener noreferrer" }, "Make a key on GitHub"), " and paste it here."),
       h("div", { className: "first-run-row" }, h("label", {}, "Key ", token)));
     const go = hub.signin ? button("Continue with GitHub", GO_TIP, () => {
       go.disabled = true; go.textContent = "Opening GitHub…"; go.setAttribute("aria-busy", "true");
       kit.signIn(hub.signin, { ...follow, another: hub.accounts.length > 0 }, hub.accounts.length > 0);
     }, "button primary first-big") : null;
-    const useKey = button("Use a key instead", "Without signing in: paste a key made on GitHub by hand", () => { useKey.hidden = true; keyPart.hidden = false; token.focus(); }, "link-button");
+    const useKey = button("Use a key instead", "Paste a key made on GitHub", () => { useKey.hidden = true; keyPart.hidden = false; token.focus(); }, "link-button");
     dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
     dialog.append(h("h2", {}, "Add an account"), h("h3", { className: "add-library-part" }, "GitHub"),
       hub.signin && hub.accounts.some((a) => a.service === "github") ? h("p", { className: "hint add-account-another" }, kit.ANOTHER) : null,
@@ -369,7 +369,7 @@
     const kit = await core.backupModule(), hub = await get("/api/accounts").catch(() => ({ accounts: [] }));
     const others = (hub.accounts || []).filter((a) => a.id !== now);
     if (!others.length) return addAccount({ then: "use" }, use);
-    const key = await core.ask({ title: "Back up through which account?", text: "The library keeps its place on GitHub; from now on it is sent and fetched as the account you choose. That account must be able to write to the repository.",
+    const key = await core.ask({ title: "Back up through which account?", text: "That account must be able to write to the repository.",
       choices: [...others.map((a) => ({ key: a.id, label: kit.titled(a), tip: a.host + (a.signed_out ? " · sign in again" : "") })), { key: "+", label: "Add an account…", tip: "Continue with GitHub, or use a key" }] });
     if (!key) return null;
     return key === "+" ? addAccount({ then: "use" }, use) : use(key);
@@ -406,9 +406,9 @@
     return true;
   }
   const trustQuestion = (named) => core.ask({ title: "Trust this library?", className: "trust-ask",
-    text: `Slides can run code. ${named} was not made on this device, and code from a library you do not trust could read your other libraries and your GitHub key. Trust it only if you know who writes its slides. You can change this later from the library's tab.`,
-    choices: [{ key: "trust", label: "Trust it", tip: "Its slides' code runs where they are shown, as your own slides' code does" },
-      { key: "no", label: "Add it without running its code", safe: true, tip: "Its slides are shown without their code; everything else works" }] });
+    text: `Slides can run code. Code from ${named} could read your other libraries and your GitHub key.`,
+    choices: [{ key: "trust", label: "Trust it", tip: "Its code runs, as your own slides' code does" },
+      { key: "no", label: "Add it without running its code", safe: true, tip: "Its slides are shown without their code" }] });
 
   // ---------------------------------------------------------------- opening and removing a library
   async function open(library) {
@@ -426,7 +426,7 @@
   // not hold spaces or å ä ö, needs an owner's rights to change, and need not be one's own.
   async function rename(library) {
     const got = await core.ask({ title: "Rename library", action: "Rename",
-      text: library.from ? `The name goes with the library: everyone who uses it sees it. The repository stays ${library.from}.` : "The name goes with the library, to every device it is on.",
+      text: library.from ? `Its repository stays ${library.from}.` : "",
       fields: [{ name: "name", label: "Name", value: library.name, placeholder: library.folder || "" }] });
     if (!got) return;
     try { await post("/api/libraries/rename", { path: library.path, name: got.name }); again(); } catch (error) { say(error.message, true); }
@@ -443,18 +443,18 @@
     window.SlideMenu.open(anchor, [
       ...(backup ? [{ heading: backup.words }, ...backup.entries, "-"] : []),
       ...(here && !s.own ? [{ heading: (s.from ? `From github.com/${s.from}` : "Added to this device") + (s.tag ? ` · ${s.tag}` : "") },
-        { label: s.trusted ? "Stop running this library's code" : "Trust this library…", tip: s.trusted ? "Its slides are shown without their code from now on" : "Let its slides' code run where they are shown",
+        { label: s.trusted ? "Stop running this library's code" : "Trust this library…", tip: s.trusted ? "Its slides are shown without their code" : "Let its slides' code run",
           run: async () => {
             const answer = s.trusted ? "no" : await trustQuestion(s.from || here.name);
             if (!answer) return;
             try { await post("/api/libraries/trust", { path: here.path, trusted: answer === "trust" }); again(); } catch (error) { say(error.message, true); }
           } }, "-"] : []),
-      ...(here && !here.builtin && !here.readonly ? [{ label: "Rename…", tip: "The library's name, here and wherever it is shared. Its repository keeps its own name", run: () => rename(here) }, "-"] : []),
-      { label: beside ? "Hide the library beside this one" : "Show another library beside this one…", tip: "Two libraries side by side, to copy and move between them", run: () => page().button.click() },
+      ...(here && !here.builtin && !here.readonly ? [{ label: "Rename…", tip: "Its repository keeps its own name", run: () => rename(here) }, "-"] : []),
+      { label: beside ? "Hide the library beside this one" : "Show another library beside this one…", tip: "To copy and move between them", run: () => page().button.click() },
       "-",
       ...(here && moves(here.path).length ? [...moves(here.path), "-"] : []),
-      { label: "Add a library…", tip: "A new library on this device, or one that is on GitHub", run: add },
-      ...(removable.length ? [{ label: "Remove from this device", tip: "Take a library off this device. One that is on GitHub stays there; one that is only here is asked about twice",
+      { label: "Add a library…", tip: "", run: add },
+      ...(removable.length ? [{ label: "Remove from this device", tip: "One on GitHub stays there",
         sub: removable.map((l) => ({ label: l.name, aside: l.tag || (l.from ? "" : "only here"), run: () => remove(l) })) }] : []),
     ], { gap: 4, label: `The library ${here ? here.name : ""}`, focus: true });
     drawTabs();
@@ -463,14 +463,14 @@
     // One that is only on this device: its name typed, since nothing else has a copy.
     if (!force && !library.from) {
       const typed = await core.ask({ title: `Delete ${library.name} for good?`, action: "Delete it for good", danger: true,
-        text: [`${library.name} is only on this device. Nothing else has a copy, so its presentations and slides cannot be brought back.`, "To keep them, open it and choose Back up to GitHub first."],
+        text: [`${library.name} is only on this device. Its presentations and slides cannot be brought back.`],
         fields: [{ name: "name", label: `Type ${library.name} to delete it`, placeholder: library.name }],
         check: (v) => (v.name === library.name ? "" : `Type ${library.name} exactly, or Cancel.`) });
       if (!typed) return;
       return remove(library, true);
     }
     if (!force && !(await core.ask({ title: `Remove ${library.name} from this device?`, action: "Remove it", danger: true,
-      text: `The copy of ${library.from || library.name} on this device goes. Its repository on GitHub is not touched, and it can be added again. Slides you copied from it stay in your libraries.` }))) return;
+      text: `Its repository on GitHub is not touched, and it can be added again.` }))) return;
     try { await post("/api/libraries/remove", { path: library.path, force }); say(`${library.name} is no longer on this device.`); load(); }
     catch (error) {
       if (error.unsent && await core.ask({ title: "It has versions that are not on GitHub", text: error.message + " Remove it all the same?", action: "Remove it and lose them", danger: true })) return remove(library, true);
@@ -487,12 +487,12 @@
   let backup = null;    // the open library's backup, from the page: { mark, words, attention, entries }
   const icon = (name, className) => { const el = h("span", { className: "ic" + (className ? " " + className : ""), ariaHidden: "true" }); el.innerHTML = window.SlideIcons.svg(name, 16); return el; };
   const kept = (l) => (isOpen(l) && backup ? backup
-    : l.from && l.gone ? { mark: "cloud-warn", attention: true, words: `Needs connecting again (${l.from})`, tip: `the account it is backed up through is no longer on this device: the backup to ${l.from} waits` }
+    : l.from && l.gone ? { mark: "cloud-warn", attention: true, words: `Needs connecting again (${l.from})`, tip: `its account is no longer on this device: the backup to ${l.from} waits` }
     : l.from ? (l.ahead > 0 ? { mark: "cloud-up", words: `On GitHub (${l.from}); ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet`, tip: `backed up to ${l.from} on GitHub · ${l.ahead} version${l.ahead === 1 ? "" : "s"} not sent yet` }
       : { mark: "cloud-ok", words: `Backed up to ${l.from}` + (l.as ? ` · as ${l.as}` : ""), tip: `backed up to ${l.from} on GitHub` })
       : { mark: "device", words: "On this device only", tip: "on this device only" });
-  const TAGS = { "read only": "You can read, present and copy from this library, not change it: GitHub does not let your key write to its repository",
-    "not trusted": "Its slides are shown without their code. The library's menu has Trust this library…", shared: "A library you added from GitHub and may change" };
+  const TAGS = { "read only": "Read only: your key may not write to its repository",
+    "not trusted": "Its slides are shown without their code", shared: "Added from GitHub" };
   // The tabs keep the order the person gave them (this browser remembers it): opening a library does not move its
   // tab, and a new one goes last. A tab is dragged to another place, or moved from its menu (touch, keyboard).
   const orderKept = () => { const o = local.get("library:tabs", []); return Array.isArray(o) ? o.filter((p) => typeof p === "string") : []; };
@@ -521,7 +521,7 @@
       // (The whole of it under the pointer and for a screen reader: "slides — backed up to ada/slides on GitHub · 5 min ago".)
       const said = `${l.name} — ${state.tip || state.words}` + (tag ? ` · ${tag}` : "");
       const b = h("button", { type: "button", role: "tab", className: "lib-tab" + (on ? " on library-switch" : ""), ariaSelected: String(on), tabIndex: on ? 0 : -1,
-        title: said + (on ? "\nThis library's menu: its backup, another library beside it, add or remove a library" : "\nOpen this library")
+        title: said + (on ? "\nMenu" : "\nOpen this library")
           + (tag ? "\n" + tag.split(", ").map((t) => TAGS[t] || "").filter(Boolean).join("\n") : ""), ariaLabel: said + (on ? ", open" : "") },
         icon(state.mark, "lib-state"), h("span", { className: "library-name" }, l.name),
         tag ? icon(/read only/.test(tag) ? "lock" : "shield", "lib-tag") : null,
@@ -539,7 +539,7 @@
         b.addEventListener("contextmenu", (event) => {
           event.preventDefault();
           window.SlideMenu.open(null, [{ heading: state.words + (tag ? ` · ${tag}` : "") }, { label: "Open", run: () => open(l) }, ...moves(l.path), "-",
-            { label: "Remove from this device…", tip: "Take it off this device. One that is on GitHub stays there; one that is only here is asked about twice", run: () => remove(l) }],
+            { label: "Remove from this device…", tip: "One on GitHub stays there", run: () => remove(l) }],
           { at: { x: event.clientX, y: event.clientY }, gap: 4, label: `The library ${l.name}`, focus: true });
         });
       }
@@ -553,7 +553,7 @@
       event.preventDefault();
       all[(k + (event.key === "ArrowRight" ? 1 : all.length - 1)) % all.length].focus();
     });
-    const plus = h("button", { type: "button", className: "lib-add", title: "Add a library: a new one on this device, or one that is on GitHub", ariaLabel: "Add a library…" }, icon("plus"));
+    const plus = h("button", { type: "button", className: "lib-add", title: "Add a library", ariaLabel: "Add a library…" }, icon("plus"));
     plus.addEventListener("click", add);
     const scrolled = (host.firstChild || {}).scrollLeft || 0;
     host.replaceChildren(strip, plus);
@@ -579,7 +579,7 @@
   // The same for several selected slides, as the bar's action ({ label, hint, run }), or null where there is nowhere to copy to.
   function copySlides(slides) {
     if (!targets().length || !slides.length) return null;
-    return { label: copyLabel(), hint: "Copies in another of your libraries, which remember where they came from",
+    return { label: copyLabel(), hint: "",
       run: () => (slides.length === 1 ? copyTo("slide", slides[0].slide, slides[0].title) : copyTo("slide", slides.map((s) => s.slide), `${slides.length} slides`)) };
   }
   // (`name`: a slide's key, a presentation's name, or several slides' keys, copied one after another to one library.)
@@ -587,14 +587,14 @@
     if (Array.isArray(name)) return copyMany(name, title);
     try {
       const all = await libraries(), here = all.find((l) => l.open), list = targets();
-      if (!list.length) return say("There is no other library of yours to copy to. Add one with the + beside the libraries' tabs.");
+      if (!list.length) return say("There is no other library to copy to. Add one with +.");
       const look = await post("/api/libraries/borrow", { kind, name, from: here.path, look: true });
       const first = list.find((l) => l.previous) || list[0];
       // A slide that holds code runs it in the library it goes to: said in one line, before it is copied.
       const warning = look.code.length ? (kind === "slide" ? "This slide contains code; it will run in the library you copy it to." : `${look.code.length} of its slides contain${look.code.length === 1 ? "s" : ""} code; it will run in the library you copy them to.`) : "";
       let to = first;
       if (list.length > 1) {
-        const key = await core.ask({ title: `Copy “${title}” to…`, text: (kind === "presentation" ? `The presentation and its ${look.slides} slide${look.slides === 1 ? "" : "s"} are copied. ` : "") + "The copy remembers where it came from. " + warning,
+        const key = await core.ask({ title: `Copy “${title}” to…`, text: warning,
           choices: [...list.filter((l) => l !== first), first].map((l) => ({ key: l.path, label: l.name, safe: l === first, tip: l.from ? `github.com/${l.from}` : "On this device only" })) });
         if (!key) return;
         to = list.find((l) => l.path === key);
@@ -608,14 +608,14 @@
   async function copyMany(names, title) {
     try {
       const all = await libraries(), here = all.find((l) => l.open), list = targets();
-      if (!list.length) return say("There is no other library of yours to copy to. Add one with the + beside the libraries' tabs.");
+      if (!list.length) return say("There is no other library to copy to. Add one with +.");
       let code = 0;
       for (const name of names) code += (await post("/api/libraries/borrow", { kind: "slide", name, from: here.path, look: true })).code.length;
       const first = list.find((l) => l.previous) || list[0];
       const warning = code ? `${code} of them contain${code === 1 ? "s" : ""} code; it will run in the library you copy them to.` : "";
       let to = first;
       if (list.length > 1) {
-        const key = await core.ask({ title: `Copy ${title} to…`, text: "The copies remember where they came from. " + warning,
+        const key = await core.ask({ title: `Copy ${title} to…`, text: warning,
           choices: [...list.filter((l) => l !== first), first].map((l) => ({ key: l.path, label: l.name, safe: l === first, tip: l.from ? `github.com/${l.from}` : "On this device only" })) });
         if (!key) return;
         to = list.find((l) => l.path === key);
@@ -639,18 +639,18 @@
     if (!s) return null;
     const from = h("button", { type: "button", className: "borrowed-from", title: `Copied from ${s.origin.library}` + (s.origin.at ? ` on ${new Date(s.origin.at).toLocaleDateString()}` : "") + ". Click to compare it with the original, update it or stop following it" },
       `from ${s.origin.library}` + (words(s) ? ` · ${words(s)}` : ""));
-    const update = s.state === "update" ? h("button", { type: "button", className: "badge borrowed-update", title: "The original has changed since you copied it: compare the two, then update or keep yours" }, "Update available") : null;
+    const update = s.state === "update" ? h("button", { type: "button", className: "badge borrowed-update", title: "The original has changed: compare, then update or keep yours" }, "Update available") : null;
     for (const b of [from, update]) if (b) b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); compare(slide); });
     return h("span", { className: "borrowed" }, from, update);
   }
   // A ⋯ menu's entry for a borrowed slide.
-  const compareEntry = (slide) => (stateOf(slide) ? [{ label: "Compare with the original…", hint: "This slide was copied from another library: see both, update it or stop following", run: () => compare(slide) }] : []);
+  const compareEntry = (slide) => (stateOf(slide) ? [{ label: "Compare with the original…", hint: "", run: () => compare(slide) }] : []);
   // On a presentation's card: how many of its slides have an update, and where it came from.
   function talkBadge(name) {
     if (!borrowed) return null;
     const n = borrowed.presentations[name], origin = borrowed.origins[name];
     if (!n && !origin) return null;
-    const b = n ? h("button", { type: "button", className: "badge borrowed-update", title: `${n} of its slides ${n === 1 ? "has" : "have"} changed where ${n === 1 ? "it was" : "they were"} copied from: see them on the Slides tab` }, "Update available") : null;
+    const b = n ? h("button", { type: "button", className: "badge borrowed-update", title: `${n} of its slides ${n === 1 ? "has" : "have"} a changed original` }, "Update available") : null;
     if (b) b.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); page().showSlides({ from: "update" }); });
     return h("span", { className: "borrowed" }, origin ? h("span", { className: "borrowed-from", title: `Copied from ${origin.library}` }, `from ${origin.library}`) : null, b);
   }
@@ -658,7 +658,7 @@
   // copies compared again. Nothing where no library was added from GitHub.
   function checker() {
     if (!known.some((l) => !l.own)) return null;
-    const check = button("Check now", "Fetch the libraries you added from GitHub and look for changed originals", async () => {
+    const check = button("Check now", "Look for changed originals", async () => {
       check.disabled = true;
       try { const done = await post("/api/libraries/fetch", {}); const bad = done.fetched.find((f) => !f.ok); if (bad) say("Could not fetch: " + bad.error, true); await load(); } catch (error) { say(error.message, true); }
     }, "link-button");

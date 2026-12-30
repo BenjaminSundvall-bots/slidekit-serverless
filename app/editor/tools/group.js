@@ -7,8 +7,8 @@
   window.SlideTools.register([
     { id: "ungroup", name: "Ungroup", key: "editor.ungroup", tip: "Ungroup: its things on their own again", icon: "box", text: "Ungroup", ppt: "Ungroup", gs: "Ungroup",
       state: (c) => ({ enabled: !!c.of("group") || (!!c.thing && [c.thing, ...c.host.also].some((one) => c.host.isGroup(one))) }), run: (c) => { toGroup(c); c.host.ungroup(); } },
-    { id: "fit-text", name: "Fit text", tip: "Fit text: make the group's text as large as fits its size (resizing a group keeps the type size)", icon: "fit", text: "Fit text", run: (c) => { toGroup(c); if (window.SlideFitText) window.SlideFitText.fit(host); } },
-    { id: "group", name: "Group", key: "editor.group", tip: "Group: one thing that moves, resizes and copies as one", icon: "box", text: "Group", ppt: "Group", gs: "Group",
+    { id: "fit-text", name: "Fit text", tip: "Fit text: as large as fits the group", icon: "fit", text: "Fit text", run: (c) => { toGroup(c); if (window.SlideFitText) window.SlideFitText.fit(host); } },
+    { id: "group", name: "Group", key: "editor.group", tip: "Group: moves, resizes and copies as one", icon: "box", text: "Group", ppt: "Group", gs: "Group",
       state: (c) => ({ enabled: c.host.also.length > 0 && [c.thing, ...c.host.also].every((one) => one && one.parentElement === c.thing.parentElement) }), run: (c) => c.host.group() },
   ]);
 })();

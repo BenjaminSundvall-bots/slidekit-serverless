@@ -81,7 +81,7 @@
     const words = host.el("div", { className: "tb-shape-words", contentEditable: "true", spellcheck: true });
     words.setAttribute("role", "textbox");
     words.setAttribute("aria-multiline", "true");
-    words.setAttribute("aria-label", "Text in the shape: Enter for a new line, Esc when done");
+    words.setAttribute("aria-label", "Text in the shape: Esc when done");
     const onLine = window.SlideDraw.isLine(el.getAttribute("data-shape") || "");
     const field = host.el("div", { className: "edit-ui tb-shape-text" + (onLine ? " tb-line-text" : "") }, words);
     const size = parseFloat(el.getAttribute("data-size")) || (onLine ? 24 : 28);
@@ -207,15 +207,15 @@
     // corners; a shape's words; a line's arrowheads. Each a data attribute, from which the shape is drawn anew.
     // A shape's fill is a colour (the picker), a gradient (Gradient…, the Gradient tool's menu) or a picture (Picture…,
     // the Picture fill tool's): PowerPoint's Shape Fill. A colour chosen makes it a colour again.
-    { id: "shape-fill", name: "Fill", tip: "Fill: a colour of the theme, none, any colour, a gradient or a picture", icon: "fillShape", type: "colour", ppt: "Shape Fill", gs: "Fill color", state: (c) => (isLine(c) ? null : {}),
+    { id: "shape-fill", name: "Fill", tip: "Fill", icon: "fillShape", type: "colour", ppt: "Shape Fill", gs: "Fill color", state: (c) => (isLine(c) ? null : {}),
       run: (c, b) => pickColour(b, { title: "Fill", now: shapeData(c, "fill"), none: "No fill", tool: "shape-fill",
-        extras: [["Gradient…", () => openMenu(b, window.SlideTools.get("shape-gradient").options(c)), "Gradient: the fill going from its colour to a second one"],
-          ["Picture…", () => pictureFill(), "Picture: a picture of your own filling the shape, cut to its outline"]],
+        extras: [["Gradient…", () => openMenu(b, window.SlideTools.get("shape-gradient").options(c)), "Gradient: from its colour to a second one"],
+          ["Picture…", () => pictureFill(), "Picture: fills the shape, cut to its outline"]],
         // (with a gradient, its first colour too; no fill takes the gradient away; a colour takes a picture away)
         write: (v) => { const g = gradientNow(c); attributes([["data-fill", v], ...(g ? [["data-gradient", v && v !== "none" ? gradientText({ ...g, first: v }) : null]] : []), ...(shapeData(c, "picture") ? [["data-picture", null]] : [])]); } }) },
     // A gradient (data-gradient): from the fill colour to a second one, down, across, corner to corner or from the
     // middle out (PowerPoint's Gradient fill, its Linear and Radial). The second colour from the picker.
-    { id: "shape-gradient", name: "Gradient", tip: "Gradient: the fill going from its colour to a second one", icon: "gradient", type: "choice", ppt: "Gradient Fill", gs: "Gradient",
+    { id: "shape-gradient", name: "Gradient", tip: "Gradient: from its colour to a second one", icon: "gradient", type: "choice", ppt: "Gradient Fill", gs: "Gradient",
       state: (c) => (isLine(c) ? null : { value: gradientWay(c) }),
       options: (c) => {
         const g = gradientNow(c), way = gradientWay(c);
@@ -230,7 +230,7 @@
     // A picture filling the shape (data-picture="url(<file>)", the file stored in the slide's folder as any picture):
     // it covers the shape, cut to its outline (PowerPoint's Picture fill). Only chosen here or from Fill ▸ Picture…: a
     // picture dropped on a selected shape is a picture of its own, as before.
-    { id: "shape-picture", name: "Picture fill", tip: "Picture fill: a picture of your own filling the shape, cut to its outline", icon: "poster", type: "choice", ppt: "Picture Fill", gs: "Fill: Image",
+    { id: "shape-picture", name: "Picture fill", tip: "Picture fill: fills the shape, cut to its outline", icon: "poster", type: "choice", ppt: "Picture Fill", gs: "Fill: Image",
       state: (c) => (isLine(c) ? null : { on: !!shapeData(c, "picture"), value: shapeData(c, "picture") ? "Picture" : "None" }),
       options: (c) => [{ id: "picture-fill-choose", label: shapeData(c, "picture") ? "Another picture…" : "Picture…", run: () => pictureFill() },
         { id: "picture-fill-none", label: "None (its colour again)", radio: true, on: !shapeData(c, "picture"), run: () => attribute("data-picture", null) }],
@@ -252,7 +252,7 @@
       options: (c) => [0, 6, 12, 18, 30].map((n) => ({ id: "r" + n, label: n ? `Rounded, ${n} px` : "Square", on: Number(shapeData(c, "radius") || (shapeData(c, "shape") === "rounded" ? 18 : 0)) === n, run: () => attribute("data-radius", String(n)) })),
       run: (c, b) => openMenu(b, window.SlideTools.get("shape-corners").options(c)) },
     { id: "shape-text", name: "Text in the shape", keysSaid: "Enter", icon: "textInShape", ppt: "Edit Text",
-      state: (c) => ({ tip: isLine(c) ? "Text on the line (double-click it too, or just type)" : "Text in the shape (double-click it too)" }), run: (c) => shapeText(c.el) },
+      state: (c) => ({ tip: isLine(c) ? "Text on the line (or just type)" : "Text in the shape (double-click it too)" }), run: (c) => shapeText(c.el) },
     { id: "shape-kind", name: "Change the shape", icon: "shape", type: "choice", ppt: "Change Shape", state: (c) => (isLine(c) ? null : {}),
       options: (c) => window.SlideDraw.SHAPES.map(([k, label]) => ({ id: "kind-" + k, label, icon: "shape-" + k, on: shapeData(c, "shape") === k, run: () => attribute("data-shape", k) })),
       run: (c, b) => openMenu(b, window.SlideTools.get("shape-kind").options(c), { columns: true }) },

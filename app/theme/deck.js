@@ -605,11 +605,20 @@ window.SlideShapes = (() => {
     },
     // o: { mode: "single" | "present" | "read", run: { prev, next, overview, annotate, fullscreen, help, number(n), back, forward,
     // link() (the address of the slide on show), mode(to) }, modes (the switch: false where there is one mode only),
-    // floating (fades two seconds after the pointer rests), extras: [elements] }.
+    // floating (fades two seconds after the pointer rests; `stay`: always shown), extras: [elements] }.
+    // The bar is the same pill at the window's bottom right corner in every mode (2026-12-30, Benjamin). What one mode
+    // adds stands left of it: inside the pill where it floats, in a row along the bottom (.deck-dock) where it is docked.
     build(o) {
       const { button, icon } = window.SlideControls, run = o.run;
       const bar = document.createElement("div");
-      bar.className = "deck-controls" + (o.floating ? " floating" : " docked");
+      bar.className = "deck-controls floating" + (o.floating && !o.stay ? "" : " stay");
+      const line = () => { const made = document.createElement("i"); made.className = "deck-sep"; return made; };
+      let dock = null;
+      if (!o.floating) {
+        dock = document.createElement("div");
+        dock.className = "deck-dock";
+        dock.append(...(o.extras || []), bar);
+      } else if ((o.extras || []).length) bar.append(...o.extras, line());
       bar.dataset.mode = o.mode;
       bar.setAttribute("role", "toolbar");
       bar.setAttribute("aria-label", "Presentation controls");
@@ -631,7 +640,6 @@ window.SlideShapes = (() => {
       if (run.annotate) add("annotate", "Pen (P)", () => run.annotate());
       add("fullscreen", "Full screen (F)", () => run.fullscreen());
       add("help", "Help (?)", () => run.help());
-      const line = () => { const made = document.createElement("i"); made.className = "deck-sep"; return made; };
       if (o.modes !== false) {
         const modes = document.createElement("div");
         modes.className = "deck-modes";
@@ -647,7 +655,6 @@ window.SlideShapes = (() => {
         }
         bar.append(line(), modes);
       }
-      if ((o.extras || []).length) bar.append(line(), ...o.extras);
       // Enter and Space on a focused button press it; they must not also turn the slide.
       bar.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") event.stopPropagation(); });
 
@@ -701,12 +708,21 @@ window.SlideShapes = (() => {
       });
 
       // Where there is little room the switch is icons only (their names on hover), then the buttons narrower and no Help.
-      const room = () => { const w = (bar.parentElement || bar).clientWidth; bar.classList.toggle("compact", w < (o.compact || 760)); bar.classList.toggle("tiny", w < 500); };
+      // (The same widths in every mode, so the pill is the same size in each. A docked row drops its words when
+      // the pill would otherwise go to a row of its own.)
+      const room = () => {
+        const w = (bar.parentElement || bar).clientWidth;
+        bar.classList.toggle("compact", w < 760); bar.classList.toggle("tiny", w < 500);
+        if (!dock || !dock.isConnected) return;
+        dock.classList.toggle("tiny", w < 500);
+        dock.classList.remove("compact");
+        if (bar.offsetTop > dock.firstElementChild.offsetTop + 12) dock.classList.add("compact");
+      };
       if (window.ResizeObserver) requestAnimationFrame(() => { if (!bar.parentElement) return; new ResizeObserver(room).observe(bar.parentElement); room(); });
 
       // Floating: it fades in when the pointer moves over `o.area` (the page) or the screen is tapped, and out two
       // seconds after, but stays while the pointer rests on it, a button has the keyboard, or its box is open.
-      if (o.floating) {
+      if (o.floating && !o.stay) {
         let timer;
         const held = () => bar.matches(":hover") || bar.querySelector(":focus-visible") || pop;
         const hide = () => { if (held()) timer = setTimeout(hide, 500); else bar.classList.remove("shown"); };
@@ -718,7 +734,7 @@ window.SlideShapes = (() => {
       }
       const jumpTip = (word, key, to) => `${word}${to ? ` to ${to.n}${to.title ? ": " + to.title : ""}` : ""} (${key})`;
       return {
-        el: bar, buttons, copyLink,
+        el: dock || bar, pill: bar, buttons, copyLink,
         // What the page knows now: { n, total, first, last, overview, full, marking, back, forward } (any of them).
         set(state) {
           now = { ...now, ...state };
@@ -733,6 +749,7 @@ window.SlideShapes = (() => {
             buttons[name].dataset.tip = jumpTip(word, key, now[name]);
             buttons[name].setAttribute("aria-label", buttons[name].dataset.tip);
           }
+          if (dock) room();
         },
       };
     },
@@ -1723,7 +1740,7 @@ window.SlideShapes = (() => {
     fill();
     if (preview) {
       document.body.append(make("div", "deck-preview-note", deck.slides.some((s) => s.previewed)
-        ? "Preview: the shared slide is shown here with a change that is not saved yet. Close this tab when you have seen it."
+        ? "Preview: a change that is not saved yet. Close this tab when you have seen it."
         : "Preview: the changed slide is not part of this presentation."));
     }
 
@@ -2123,21 +2140,21 @@ window.SlideShapes = (() => {
       // (B . W , in the speaker view's preview are the audience's screen: taken above, with screen().)
       // V plays or pauses the video in the audience's window.
       if (cockpit) Reveal.addKeyBinding({ keyCode: 86 }, () => tell(upstream(), { namespace: "deck-present", kind: "key", key: "v" }));
-      Reveal.registerKeyboardShortcut("ESC, O", "O: overview of all slides; in it every letter searches, O too. Esc closes the help, the overview or the pen, and leaves full screen");
+      Reveal.registerKeyboardShortcut("ESC, O", "O: overview; type in it to search. Esc closes what is open");
     }
     if (!canMark) Reveal.addKeyBinding({ keyCode: 78 }, () => {}); // (N is never next, also where nothing can be drawn)
     if (canMark) {
-      for (const [keyCode, key, description, tool] of [[76, "L", "Laser pointer", "laser"], [80, "P", "Pen; hold Shift while drawing for a straight segment", "pen"], [65, "A", "Arrow", "arrow"],
-        [82, "R", "Box", "rect"], [67, "C", "Circle", "ellipse"], [78, "N", "Numbered marker: 1, 2, 3…; drag to point at something", "number"], [88, "X", "Eraser: click or drag over a mark", "eraser"]]) {
+      for (const [keyCode, key, description, tool] of [[76, "L", "Laser pointer", "laser"], [80, "P", "Pen (Shift: a straight segment)", "pen"], [65, "A", "Arrow", "arrow"],
+        [82, "R", "Box", "rect"], [67, "C", "Circle", "ellipse"], [78, "N", "Numbered marker", "number"], [88, "X", "Eraser: click or drag over a mark", "eraser"]]) {
         Reveal.addKeyBinding({ keyCode, key, description: description + " (again, or Esc, puts it away)" }, () => mark("tool", tool));
       }
       // The settings' keys mean something only while a tool is in hand.
       const set = (keyCode, ...what) => Reveal.addKeyBinding({ keyCode }, () => { if (marking()) mark(...what); });
       for (let i = 0; i < 6; i += 1) set(49 + i, "colour", i);
       set(219, "thinner"); set(221, "thicker"); set(68, "dash"); set(85, "undo"); set(46, "clear"); // (Backspace is Previous, a tool in hand or not)
-      Reveal.registerKeyboardShortcut("1 – 6 , [ ] , D", "With the pen: colour, line width, solid / dashed / dotted");
-      Reveal.registerKeyboardShortcut("Ctrl+Z , Ctrl+Y", "The pen's marks: undo and redo, step by step");
-      Reveal.registerKeyboardShortcut("U , Delete", "While marking: undo the last mark, clear the slide's marks");
+      Reveal.registerKeyboardShortcut("1 – 6 , [ ] , D", "With the pen: colour, width, line type");
+      Reveal.registerKeyboardShortcut("Ctrl+Z , Ctrl+Y", "Undo and redo the pen's marks");
+      Reveal.registerKeyboardShortcut("U , Delete", "Undo the last mark, clear the slide's marks");
       document.addEventListener("keydown", (event) => {
         if (!window.SlideMarks || editing()) return;
         const mod = event.ctrlKey || event.metaKey;
@@ -2499,7 +2516,7 @@ window.SlideShapes = (() => {
         if (best) mark = best.i;
         field.classList.toggle("empty", !query);
         field.querySelector(".overview-query").textContent = query;
-        field.querySelector(".overview-found").textContent = !query ? "Type to search titles, sections, words and notes" : found.size ? `${found.size} of ${index.length} slides · ← → between them · Enter goes there · Esc clears`
+        field.querySelector(".overview-found").textContent = !query ? "Type to search titles, sections, words and notes" : found.size ? `${found.size} of ${index.length} slides · ← → · Enter goes there · Esc clears`
           : "No slide matches · Backspace or Esc";
         show();
         document.dispatchEvent(new Event("deck-overview"));
@@ -2519,7 +2536,7 @@ window.SlideShapes = (() => {
         field = make("div", "overview-search empty");
         field.setAttribute("role", "search");
         field.innerHTML = '<span class="overview-label">Search</span><span class="overview-query"></span><span class="overview-caret"></span>'
-          + '<span class="overview-found" aria-live="polite">Type to search titles, sections, words and notes</span>';
+          + '<span class="overview-found" aria-live="polite">Type to search</span>';
         panel.append(field);
         panel.setAttribute("role", "dialog");
         panel.setAttribute("aria-label", "Overview of the slides by section");
@@ -2801,9 +2818,8 @@ window.SlideShapes = (() => {
       const viewport = Reveal.getViewportElement() || document.documentElement, read = reading === "student";
       const idNow = () => (deck.slides[here()] || {}).id || "";
       const bar = window.SlideControls.build({
-        mode: read ? "read" : "single", floating: true, modes: !!window.SlideViewer, compact: read ? 900 : 760,
-        // (In Read the bar is on the slide, and comes only when the pointer is on the slide.)
-        area: read ? document.querySelector(".reveal") : document, modeKeys: view.modeKeys,
+        // (In Read the bar stays shown, at the window's corner as in the other modes.)
+        mode: read ? "read" : "single", floating: true, stay: read, modes: !!window.SlideViewer, area: document, modeKeys: view.modeKeys,
         run: {
           prev: () => Reveal.prev(), next: () => Reveal.next(), overview: () => overview.toggle(), annotate: canMark ? () => mark("strip") : null,
           // (In Read, the slide alone: viewer/study.js. Elsewhere the page.)
@@ -2817,7 +2833,7 @@ window.SlideShapes = (() => {
         },
         extras: edit ? [Object.assign(window.SlideControls.button("edit", "Edit (E)", edit), { className: "deck-edit" })] : [],
       });
-      document.querySelector(".reveal").append(bar.el);
+      (read ? document.body : document.querySelector(".reveal")).append(bar.el);
       view.bar = bar;
       // A snapshot says what it is: when it was made, from which version, and whether it holds the speaker notes.
       if (snapshot && exported.about) {

@@ -60,11 +60,11 @@ window.SlideAreas = (() => {
   function blocked(els) {
     const ed = host();
     if (!ed || !els.length) return "Select something on the slide first.";
-    if (ed.focus && ed.focus() !== "slide") return "Only the slide's things go into the layout's areas.";
+    if (ed.focus && ed.focus() !== "slide") return "Only the slide's own things go into the layout.";
     const kit = ed.areaKit;
     for (const el of els) {
       const shown = ed.liveOf(el);
-      if (el.parentNode !== kit.content() || !shown || !shown.parentElement || !shown.parentElement.classList.contains("slide-body")) return "Only things placed on the slide itself go into the layout's areas, not things inside a group or a box.";
+      if (el.parentNode !== kit.content() || !shown || !shown.parentElement || !shown.parentElement.classList.contains("slide-body")) return "Only the slide's own things go into the layout, not things inside a group or a box.";
     }
     return "";
   }
@@ -500,7 +500,7 @@ window.SlideAreas = (() => {
     const mid = (band[0] + band[1]) / 2;
     s.rects.slice(1).forEach((r, i) => {
       const a = s.rects[i], from = s.across ? a.x + a.w : a.y + a.h, to = s.across ? r.x : r.y;
-      const handle = h("div", { className: "ag-gap-handle " + (s.across ? "h" : "v"), title: `Drag to change every gap at once (now ${Math.round(s.gap)} px)` });
+      const handle = h("div", { className: "ag-gap-handle " + (s.across ? "h" : "v"), title: `Drag to change every gap (now ${Math.round(s.gap)} px)` });
       const cx = s.across ? (from + to) / 2 : mid, cy = s.across ? mid : (from + to) / 2;
       Object.assign(handle.style, { left: cx * k + "px", top: cy * k + "px" });
       handle.dataset.gap = String(i);

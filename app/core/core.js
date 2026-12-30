@@ -152,7 +152,7 @@
   function presented(n, seconds, resume) {
     const shut = button("×", "Close", () => shutPresented(), "presented-close");
     shut.setAttribute("aria-label", "Close");
-    return [`Presentation ended, ${clockTime(seconds)}`, button(`Resume from slide ${n}`, "Present again from that slide; the clock goes on from this time", resume), shut];
+    return [`Presentation ended, ${clockTime(seconds)}`, button(`Resume from slide ${n}`, "Present again from that slide", resume), shut];
   }
   function shutPresented() {
     const shut = document.querySelector(".presented-close"), message = shut && shut.parentElement;
@@ -518,7 +518,7 @@
         answer = fields.length ? values : true;
         close();
       });
-      form.append(h("h2", {}, title), ...[].concat(text || []).map((t) => (typeof t === "string" ? h("p", {}, t) : t)),
+      form.append(h("h2", {}, title), ...[].concat(text || []).filter((t) => t !== "" && t != null).map((t) => (typeof t === "string" ? h("p", {}, t) : t)),
         ...inputs.map(({ f, input, list }) => h("label", { className: "core-ask-field new-talk-field" }, h("span", {}, f.label), input, list,
           f.hint ? h("span", { className: "hint" }, f.hint) : null)),
         said, choices ? h("div", { className: "other-ask-buttons core-ask-choices" }, cancel, ...picks) : h("div", { className: "other-ask-buttons core-ask-choices" }, other, notice ? null : cancel, ok)); // (the first at the left: Cancel, or an aside before it)
@@ -535,7 +535,7 @@
 
   // When the browser will not let the page copy (no permission, http): the text shown selected in a
   // question of the page's own, for Ctrl+C (cohesion audit 3; never the browser's prompt()).
-  const copyByHand = (title, value) => ask({ title, text: "The browser did not let the page copy it: press Ctrl+C now, then Done.",
+  const copyByHand = (title, value) => ask({ title, text: "The browser did not let the page copy it: press Ctrl+C, then Done.",
     fields: [{ name: "value", label: "", value }], action: "Done" });
 
   // A paste event made by the page (Edit → Paste, Paste as plain text) carrying what it read from the clipboard.
@@ -567,7 +567,7 @@
   const openHistory = () => historyModule().then((m) => m.open());
   const CLOCK = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 10a6.4 6.4 0 1 0 1.9-4.5"/><path d="M3.2 3.6v2.6h2.6"/><path d="M10 6.6V10l2.3 1.5"/></svg>';
   function historyButton() {
-    const b = h("button", { type: "button", className: "ui-history", title: "Version history: recent versions, and all of them with syncing" });
+    const b = h("button", { type: "button", className: "ui-history", title: "Version history" });
     b.setAttribute("aria-label", "Version history");
     b.setAttribute("aria-haspopup", "dialog");
     b.setAttribute("aria-expanded", "false");
@@ -787,7 +787,7 @@
       + "padding:8px 10px 8px 14px;border-radius:8px;font:14px/1.3 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25);"
       + "background:var(--ui-raised,#fff);color:var(--ui-text,#222);border:1px solid var(--ui-line,#ccc);border-left:4px solid var(--ui-warn,#b13f1b)";
     const words = document.createElement("span");
-    words.textContent = "The slide server is older than this page: restart it (stop ./run and start it again), or some things will not work.";
+    words.textContent = "The slide server is older than this page: restart it (stop ./run and start it again).";
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "×";
@@ -805,18 +805,18 @@
   // compares them): the choices in plain words, and the proportions of the slides on show (theme/deck.js sets
   // --slide-ratio from the presentation; 16:9 where no talk is drawn).
   const slideSizes = [
-    { name: "16:9", width: 1280, height: 720, words: "Widescreen (16:9)", note: "Screens and projectors today; the default" },
-    { name: "4:3", width: 960, height: 720, words: "Standard (4:3)", note: "Older projectors, and many Beamer and PowerPoint talks" },
-    { name: "16:10", width: 1152, height: 720, words: "16:10", note: "Many laptop screens" },
-    { name: "a4", width: 1018, height: 720, words: "A4 paper, landscape", note: "Slides that are printed" },
+    { name: "16:9", width: 1280, height: 720, words: "Widescreen (16:9)", note: "Screens and projectors" },
+    { name: "4:3", width: 960, height: 720, words: "Standard (4:3)", note: "Older projectors" },
+    { name: "16:10", width: 1152, height: 720, words: "16:10", note: "Laptop screens" },
+    { name: "a4", width: 1018, height: 720, words: "A4 paper, landscape", note: "Printed slides" },
   ];
   // More pages by name, each a size of one's own in the file ("1080x1350": no name of the format's): offered beside
   // the four above where a presentation's page is chosen (editor/workspace.js), so that nobody types numbers. A page
   // made to be printed says its size in cm too (96 px an inch).
   const morePages = [
-    { name: "1080x1350", words: "Portrait (4:5)", note: "1080 × 1350: a page held upright, a post or a poster on a screen" },
-    { name: "1080x1920", words: "Phone, upright (9:16)", note: "1080 × 1920: the whole screen of a phone held upright" },
-    { name: "794x1123", words: "A4 paper, portrait", note: "21 × 29.7 cm (794 × 1123): pages that are printed" },
+    { name: "1080x1350", words: "Portrait (4:5)", note: "1080 × 1350: a post or a poster" },
+    { name: "1080x1920", words: "Phone, upright (9:16)", note: "1080 × 1920: a phone held upright" },
+    { name: "794x1123", words: "A4 paper, portrait", note: "21 × 29.7 cm: printed pages" },
   ];
   // A size's shape in a few signs ("16:9", "4:5", "A4"), and the size in full ("1280 × 720 (16:9)", "A4, 29.7 × 21 cm").
   const shapeOf = (w, h) => {

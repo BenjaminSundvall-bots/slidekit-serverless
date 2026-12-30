@@ -46,7 +46,7 @@
     const where = [`Slide ${spot.n}`, spot.section ? spot.section : "", spot.hidden ? "hidden" : ""].filter(Boolean).join(" · ");
     const mine = talk.talk === deck.name;
     const row = el("button", { type: "button", className: "us-row" + (here ? " here" : ""),
-      title: mine ? (here ? "This is the place on screen" : "Go to this place in the slide list") : `Open ${talk.title} in a new tab, at this slide` },
+      title: mine ? (here ? "This is the place on screen" : "Go to this place in the slide list") : `Open ${talk.title} at this slide` },
     el("span", { className: "us-where" }, where), el("span", { className: "us-go" }, mine ? (here ? "here" : "go") : "open ↗"));
     row.addEventListener("click", () => {
       if (mine) { close(); if (!here) view.go(spot.n - 1); return; }
@@ -59,9 +59,9 @@
     const where = [...new Set(copy.uses.map((u) => u.title))];
     if (!where.length) return;
     const choice = await api.ask(`Show this slide instead of its copy in ${plural(where.length, "presentation", "presentations")}?`, [
-      `${where.join(", ")} ${where.length === 1 ? "shows" : "show"} ${copy.folder}, which looks like a copy of this slide (${Math.round(copy.alike * 100)}% the same words).`,
-      "They will show this slide at the same places instead, hidden or not as before, so a change made here shows there too.",
-      `The copy's folder stays in the library, used by nothing; the library page's Slides tab can delete it. The History panel (the clock) can put this back.`,
+      `${where.join(", ")} ${where.length === 1 ? "shows" : "show"} ${copy.folder}, a likely copy (${Math.round(copy.alike * 100)}% the same words).`,
+      "They will show this slide instead, so a change here shows there too.",
+      `The copy stays in the library, unused. History can put this back.`,
     ], [["instead", "Show this slide there"], ["cancel", "Cancel"]], "cancel");
     if (choice !== "instead") return;
     try {
@@ -87,13 +87,13 @@
     }
     if (found.copies.length) {
       body.push(el("div", { className: "us-label" }, `Copies of this slide (${found.copies.length})`));
-      body.push(el("p", { className: "us-note" }, "These look like copies: a change made here does not reach them. Showing this slide in their place fixes it once, everywhere."));
+      body.push(el("p", { className: "us-note" }, "These look like copies: a change made here does not reach them."));
       for (const copy of found.copies) {
         const users = copy.uses.length ? copy.uses.map((u) => `${u.title}, slide ${u.n}`).join("; ") : "not in any presentation";
         const item = el("div", { className: "us-copy" },
           el("div", { className: "us-copy-name" }, el("b", {}, copy.title || copy.folder), el("span", {}, ` · ${copy.folder} · ${Math.round(copy.alike * 100)}% the same words`)),
           el("div", { className: "us-copy-uses" }, users));
-        if (copy.uses.length) item.append(core.button("Show this slide there instead", "Those presentations show this slide at the same places instead of the copy",
+        if (copy.uses.length) item.append(core.button("Show this slide there instead", "Those presentations show this slide instead of the copy",
           () => useInstead(copy, slide, api, async () => { await open(anchor, { deck, view, api, slide, onChange }); if (onChange) onChange(); }), "us-instead"));
         body.push(item);
       }

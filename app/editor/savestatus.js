@@ -66,8 +66,8 @@ window.SlideSaveStatus = (() => {
   // What is said about sending, for the hover line and the popup: "" without an upstream.
   function sending(how) {
     if (!brief || !brief.upstream) return "";
-    if (brief.signed_out) return "signed out of GitHub: sign in again from the library page (your work is saved here)";
-    if (brief.paused) return "syncing is paused: the other copy changed the same lines (History says which)";
+    if (brief.signed_out) return "signed out of GitHub: sign in again from the library page";
+    if (brief.paused) return "syncing is paused: both copies changed the same lines";
     if (brief.problem) return "not synced: " + brief.problem;
     if (brief.ahead > 0) return window.SlideCore.unsent(brief);
     if (how.manual || how.open) return "not a version yet, so nothing to send";
@@ -91,9 +91,9 @@ window.SlideSaveStatus = (() => {
     const cloud = !up ? "" : trouble ? "bad" : rest && !brief.ahead && !how.open && !how.manual ? "check" : "dot";
     s.dataset.save = disk === "dot" ? "saving" : disk === "bad" ? "unsaved" : cloud === "bad" ? "trouble" : cloud === "check" ? "synced" : "saved";
     const sent = sending(how);
-    s.prepend(picture("disk", disk), picture("cloud", cloud, up && brief.ahead, up || !brief ? "" : "No remote set up: saved on this computer only"));
+    s.prepend(picture("disk", disk), picture("cloud", cloud, up && brief.ahead, up || !brief ? "" : "Saved on this computer only"));
     if (!rest) { s.title = how.off && !s.textContent.trim() ? "Not saved yet: Save (Ctrl+S)" : s.textContent.trim().replace(/\s*Retry$/, ""); return; }
-    s.title = (how.saved ? "Saved " + clock(how.saved) : "Saved") + (sent ? " · " + sent : how.manual ? " · not a version yet (Save version makes one)" : how.version ? " · version " + clock(how.version) : "");
+    s.title = (how.saved ? "Saved " + clock(how.saved) : "Saved") + (sent ? " · " + sent : how.manual ? " · not a version yet" : how.version ? " · version " + clock(how.version) : "");
   }
   // For the popup: one line about sending and the Sync now button ([] without an upstream). `done`: after a sync.
   // (The browser version, a library kept on this device only: one line saying so and "Back up to GitHub…", the
@@ -106,7 +106,7 @@ window.SlideSaveStatus = (() => {
       button.type = "button";
       button.className = "ss-now";
       button.textContent = "Back up to GitHub…";
-      button.title = "Keep a copy of the library in a GitHub repository, so it is safe and other devices can get it";
+      button.title = "";
       button.addEventListener("click", () => { if (shut) shut(); window.SlideCore.backUp({ done: () => ask() }); });
       return [line, button];
     }
@@ -118,7 +118,7 @@ window.SlideSaveStatus = (() => {
     button.type = "button";
     button.className = "ss-now";
     button.textContent = "Sync now";
-    button.title = "Bring in what the other copy has, then send what it lacks";
+    button.title = "Fetch, then send";
     button.addEventListener("click", async () => {
       button.disabled = true;
       line.textContent = "Syncing…";

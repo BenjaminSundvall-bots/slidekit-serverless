@@ -36,15 +36,15 @@
     // A picture's own corners (data-radius on its wrapper; the reader draws them on the <img>): the theme's without it.
     { id: "picture-corners", name: "Corners", icon: "corners", type: "choice", ppt: "Crop to Shape: Rounded Rectangle",
       state: (c) => { if (tagOf(c) !== "img") return null; const r = c.host.attr(c.el, "data-radius"); const said = r === null ? "the theme's" : r === "0" ? "square" : r + " px";
-        return { on: r !== null, value: said, tip: `Corners: ${said} (how round the picture's corners are; the theme's unless set here)` }; },
+        return { on: r !== null, value: said, tip: `Corners: ${said}` }; },
       options: (c) => [["", "The theme's corners"], ["0", "Square"], ["6", "6 px"], ["18", "18 px"], ["30", "30 px"]].map(([v, label]) => ({ id: "picture-corners-" + (v || "theme"), label, radio: true,
         on: v ? c.host.attr(c.el, "data-radius") === v : c.host.attr(c.el, "data-radius") === null, run: () => attribute("data-radius", v || null) })),
       run: (c, b) => openMenu(b, window.SlideTools.get("picture-corners").options(c)) },
     { id: "replace", name: "Replace picture", tip: "Replace the picture", icon: "replace", ppt: "Change Picture", gs: "Replace image", state: (c) => ({ enabled: tagOf(c) === "img" }),
       run: () => host.pickFile("image/*", async (blob) => { const path = await host.uploadAs(blob); if (path) attribute("src", path); }) },
-    { id: "shrink", name: "Shrink picture…", tip: "Shrink picture…: replace its file by a copy just large enough for the slide (asks first; cannot be undone)", icon: "smaller", ppt: "Compress Pictures", state: (c) => ({ enabled: tagOf(c) === "img" }), run: (c) => c.host.shrink(c.el) },
-    { id: "alt", name: "Alt text", tip: "Alt text: what the picture shows, for those who cannot see it", icon: "alt", ppt: "Alt Text", gs: "Alt text", state: (c) => ({ enabled: tagOf(c) === "img" }),
+    { id: "shrink", name: "Shrink picture…", tip: "Shrink picture…: a smaller file (asks first; cannot be undone)", icon: "smaller", ppt: "Compress Pictures", state: (c) => ({ enabled: tagOf(c) === "img" }), run: (c) => c.host.shrink(c.el) },
+    { id: "alt", name: "Alt text", tip: "Alt text: what the picture shows", icon: "alt", ppt: "Alt Text", gs: "Alt text", state: (c) => ({ enabled: tagOf(c) === "img" }),
       run: (c) => ask("What the picture shows (its alt text):", c.el.getAttribute("alt")).then((said) => { if (said !== null) attribute("alt", said); }) },
-    { id: "reset-size", name: "Reset size", tip: "Its own size again (no crop, no fixed size)", icon: "reset", ppt: "Reset Picture & Size", gs: "Reset image", run: resetSize },
+    { id: "reset-size", name: "Reset size", tip: "Its own size again", icon: "reset", ppt: "Reset Picture & Size", gs: "Reset image", run: resetSize },
   ]);
 })();

@@ -194,10 +194,10 @@
     // it as written, and the Code view shows it. Said once a slide. With the slides' code on (the preference
     // slides.scripts) the code runs where the slide is shown, never here: the page is the file being edited, and what a
     // script drew or changed would be in the way; the script stays in the file as written.
-    if (section.deckCode && ui.toast && show.said !== file()) { show.said = file(); toast("This slide runs code when it is presented or read. It does not run here, where the slide is edited; the Code view shows it."); }
+    if (section.deckCode && ui.toast && show.said !== file()) { show.said = file(); toast("This slide runs code when presented or read, not here."); }
     // (The browser version: a slide copied from another library whose original has changed says so once: core/borrowed.js.)
     if (typeof window.SLIDE_BASE === "string" && ui.toast && file()) { const slide = file(); window.SlideCore.load("/core/borrowed.js").then(() => window.SlideBorrowed.notice(slide, { toast, done: () => location.reload() }), () => {}); }
-    if (section.deckRemoved && ui.toast && show.said !== file()) { show.said = file(); toast(`This slide holds a script, which ${window.SlideCore.product} does not run. The Code view shows it; delete it there to drop it from the file.`, true); }
+    if (section.deckRemoved && ui.toast && show.said !== file()) { show.said = file(); toast(`This slide holds a script, which ${window.SlideCore.product} does not run. Delete it in the Code view.`, true); }
     load(text);
     rising.clear();
     live = [];
@@ -371,7 +371,7 @@
   // or to cancel. Resolves to "all", "copy" or "cancel".
   function askShared(text) {
     const rows = others().map((user) => {
-      const look = el("button", { type: "button", title: "Open that presentation at this slide, with the change not yet saved, in a new tab" }, "Preview");
+      const look = el("button", { type: "button", title: "Open that presentation at this slide" }, "Preview");
       look.addEventListener("click", () => {
         window.SlideCore.local.set("slide-deck-preview", { source: sourceName(), text }); // (shown as saved, when it cannot be kept)
         window.open(`/presentations/${encodeURIComponent(user.talk)}/?preview=1#/${user.n - 1}`, "_blank");
@@ -380,7 +380,7 @@
     });
     const count = new Set(others().map((user) => user.talk)).size + (deck.name ? 1 : 0); // opened by itself, the slide is in no talk here
     return ask("This slide is shared", [
-      `It is one file (${sourceName()}) used in ${count} presentations. Saving changes it in all of them. It is also in:`,
+      `One file (${sourceName()}) in ${count} presentations. Saving changes all of them:`,
       el("ul", { className: "edit-users" }, ...rows),
     ], [["all", `Save for all ${count} presentations`], deck.name && ["copy", "Save a copy just for this presentation"], ["cancel", "Cancel"]].filter(Boolean));
   }
@@ -393,7 +393,7 @@
       const made = await window.SlideCore.post("/api/detach-slide", { deck: deck.name, file: file(), text });
       restart(text);
       // The slide on screen is another file now and no other talk shows it: the talk is read again, in place.
-      return (await window.SlideOutline.refresh(index, `This presentation now shows its own copy of the slide, ${made.file}.`)) !== false;
+      return (await window.SlideOutline.refresh(index, `This presentation now has its own copy, ${made.file}.`)) !== false;
     } catch (error) {
       toast("Not copied: " + error.message, true);
       return false;
@@ -402,9 +402,9 @@
   async function askDetach() {
     if (!deck.name || !others().length) return; // opened by itself, or no other talk shows it: there is nothing to part from
     endText();
-    const choice = await ask("Make this slide a copy just for this presentation?", [
-      `It will no longer be shared: changes here stay here, and changes in ${others().map((user) => user.title).join(", ")} no longer arrive here.`
-      + (dirty() ? " The changes you have not saved go into the copy." : ""),
+    const choice = await ask("Make a copy for this presentation?", [
+      `Changes in ${others().map((user) => user.title).join(", ")} no longer arrive here.`
+      + (dirty() ? " Unsaved changes go into the copy." : ""),
     ], [["copy", "Make a copy"], ["cancel", "Cancel"]]);
     if (choice === "copy") detach(history[at]);
   }
@@ -434,7 +434,7 @@
     if (coding && restore === undefined && window.SlideCode.broken(history[step])) {
       // Text typed in the Code view is saved as typed, so half-finished HTML would go into the file as it is.
       const choice = await ask("This HTML does not parse cleanly", [
-        `${window.SlideCode.broken(history[step])}. It will be saved exactly as typed, and a browser will make the best of it.`,
+        `${window.SlideCode.broken(history[step])}. It is saved exactly as typed.`,
       ], [["cancel", "Go back and fix it"], ["save", "Save as typed"]], "cancel");
       if (choice !== "save") return false;
     }
@@ -484,8 +484,8 @@
       if (error.changed && typeof error.theirs === "string") {
         // The file was changed outside the editor since it was opened here: never written over unasked.
         const choice = await ask("This slide was changed outside the editor", [
-          `${file()} was changed on disk after you opened it here: in a text editor, by git (a pull, a checkout, a commit), or in another window.`,
-          "Load theirs: the file as it is now, and your changes here are dropped. Overwrite: your version replaces theirs (git keeps theirs in the history only if it was committed).",
+          `${file()} was changed on disk after you opened it here.`,
+          "Load theirs drops your changes here. Overwrite replaces theirs with yours.",
         ], [["cancel", "Cancel"], ["theirs", "Load theirs"], ["overwrite", "Overwrite with mine", "danger"]], "cancel");
         if (choice === "theirs") {
           deck.slides[index].text = error.theirs;
@@ -621,7 +621,7 @@
     const lines = [];
     if (lastSaved) lines.push([`Saved ${lastSaved.toLocaleTimeString()}`]);
     if (lastVersion) lines.push([`Version ${lastVersion.toLocaleTimeString()}`]);
-    if (historyMode === "manual") lines.push(["Not a version until Save version (Ctrl+S)", "Manual history: every change is written to the file, and nothing is recorded as a version until you choose Save version."]);
+    if (historyMode === "manual") lines.push(["Not a version until Save version (Ctrl+S)", "Manual history: nothing is a version until you choose Save version."]);
     else if (version && version.open) {
       const closes = ["when you leave the slide", "on Ctrl+S", "when this page closes"];
       if (rule && rule.idle) closes.push(`after ${Math.round(rule.idle / 60)} min without a change`);
@@ -629,7 +629,7 @@
       lines.push(["Not a version yet", `This visit's changes (${plural(Math.max(1, entrySteps), "change")} since ${t(version.began)}) become one version ${closes.join(", ")}.`]);
     }
     ui.savePop = el("div", { className: "edit-ui edit-save-pop" }, ...lines.map(([line, more]) => el("p", more ? { title: more } : {}, line)),
-      button("Version history", "This slide's earlier versions, to look at, compare or restore", () => { closeSavePop(); toggleHistory(); }),
+      button("Version history", "This slide's earlier versions", () => { closeSavePop(); toggleHistory(); }),
       ...(window.SlideSaveStatus ? window.SlideSaveStatus.inPop(saveHow(), null, closeSavePop) : [])); // (with an upstream: what waits to be sent, and Sync now)
     document.body.append(ui.savePop);
     const box = ui.status.getBoundingClientRect();
@@ -662,8 +662,8 @@
     const done = await save();
     if (!done) return done;
     if (historyMode === "manual") {
-      const said = await window.SlideCore.ask({ title: "Save version", text: "A version of every changed file, kept in the history.",
-        fields: [{ name: "words", label: "What changed (optional)", hint: "A few words; they are the version's description." }], action: "Save version" });
+      const said = await window.SlideCore.ask({ title: "Save version", text: "",
+        fields: [{ name: "words", label: "What changed (optional)", hint: "A few words" }], action: "Save version" });
       if (!said) return done;
       const words = said.words;
       try {
@@ -810,12 +810,12 @@
         return row;
       });
       // Recent steps: the undo history, kept across reloads for 7 days; Versions: git's, one per visit.
-      const forget = el("button", { type: "button", className: "edit-steps-forget", title: "Forget this slide's recent steps: Ctrl+Z then starts from here. The versions stay." }, "Forget them");
+      const forget = el("button", { type: "button", className: "edit-steps-forget", title: "Forget this slide's recent steps. The versions stay." }, "Forget them");
       forget.addEventListener("click", () => { forgetSteps(); toggleHistory(); toggleHistory(); });
       const steps = el("div", { className: "edit-steps" }, el("h4", {}, "Recent steps"),
-        el("p", {}, at > 0 ? `${at} step${at === 1 ? "" : "s"} back with Ctrl+Z${history.length - 1 > at ? `, ${history.length - 1 - at} forward with Ctrl+Y` : ""}: kept, also after a reload (the last 100${stepsBytes ? `, ${Math.max(1, Math.round(stepsBytes / 1024))} kB on disk` : ""}).` : "None yet: each change is a step, and Ctrl+Z goes back through them, also after a reload (the last 100 are kept)."),
+        el("p", {}, at > 0 ? `${at} step${at === 1 ? "" : "s"} back with Ctrl+Z${history.length - 1 > at ? `, ${history.length - 1 - at} forward with Ctrl+Y` : ""}: kept, also after a reload (the last 100${stepsBytes ? `, ${Math.max(1, Math.round(stepsBytes / 1024))} kB on disk` : ""}).` : "None yet. Ctrl+Z goes back through the last 100 changes."),
         at > 0 ? forget : null);
-      ui.versions.replaceChildren(steps, el("h4", {}, "Versions"), current, ...rows, ...(rows.length ? [] : [el("p", {}, "No versions yet. The first visit's changes make one.")]));
+      ui.versions.replaceChildren(steps, el("h4", {}, "Versions"), current, ...rows, ...(rows.length ? [] : [el("p", {}, "No versions yet.")]));
     } catch (error) {
       ui.versions.replaceChildren(el("p", {}, "The history could not be read: " + error.message));
     }
@@ -1071,7 +1071,7 @@
   // Bring forward / Send backward (step 1 or -1) and to front / to back ("front", "back"), as in PowerPoint, for a
   // hand-placed thing: past the next layer in the file, the layout's things counting as one. Not for a thing the
   // layout places: the layout is one layer (the commands are greyed, and the keys say so).
-  const LAYOUT_ONE_LAYER = "The things the layout places are one layer together. To put this in front of or behind others, place it by hand first.";
+  const LAYOUT_ONE_LAYER = "The layout's things are one layer. Place it by hand first.";
   function order(step) {
     if (!selected) return;
     if (!handLayer(selected)) { toast(LAYOUT_ONE_LAYER); return; }
@@ -1187,9 +1187,9 @@
   };
   function group() {
     const chosen = [selected, ...also].filter(Boolean);
-    if (chosen.length < 2) { toast("Select two or more things to group them (Shift+click, or drag a rectangle around them)."); return false; }
+    if (chosen.length < 2) { toast("Select two or more things to group them."); return false; }
     const parent = chosen[0].parentElement;
-    if (chosen.some((one) => one.parentElement !== parent || one.matches("aside"))) { toast("These cannot be grouped: they are not side by side on the slide."); return false; }
+    if (chosen.some((one) => one.parentElement !== parent || one.matches("aside"))) { toast("These cannot be grouped: they are not side by side."); return false; }
     endText();
     // In the file's order, which is the order they stand in front of each other.
     const members = [...parent.children].filter((child) => chosen.includes(child));
@@ -1198,14 +1198,14 @@
     // (a heading and its list) they are not grouped, as PowerPoint does not group its placeholders.
     if (parent === content() && members.every((one) => !lifted(one))) {
       const areas = new Set(members.map((one) => one.getAttribute("data-in-area") || ""));
-      if (areas.size > 1) { toast("These are in different places of the layout, so they cannot be grouped. Drag them out of the layout first (they are then placed by hand), then group them."); return false; }
+      if (areas.size > 1) { toast("These are in different places of the layout. Drag them out of the layout first, then group them."); return false; }
       const made = newGroup();
       const area = members[0].getAttribute("data-in-area");
       if (area) made.setAttribute("data-in-area", area);
       members[0].before(made);
       for (const one of members) { one.removeAttribute("data-in-area"); made.append(one); }
       commit(true, [...source.querySelectorAll("*")].indexOf(made));
-      toast("Grouped: they stay in the layout as one. Click again to select one of its things; Ctrl+Shift+G ungroups.");
+      toast("Grouped. Ctrl+Shift+G ungroups.");
       return true;
     }
     if (whenPictures(group, arguments)) return true;
@@ -1216,7 +1216,7 @@
     members[0].before(made);
     members.forEach((one, k) => { made.append(one); setStyle(one, { left: px(rects[k].x - box.x), top: px(rects[k].y - box.y) }); });
     commit(true, [...source.querySelectorAll("*")].indexOf(made));
-    toast("Grouped: it moves and resizes as one. Click again to select one of its things; Ctrl+Shift+G ungroups.");
+    toast("Grouped. Ctrl+Shift+G ungroups.");
     return true;
   }
   function ungroup() {
@@ -1308,11 +1308,11 @@
   const dragKey = () => window.SlideCore.keys.label("editor.drag-placement") || "Tab";
   let pointerWas = null; // where the pointer last was (the page's px), before the event now handled at what it enters
   const MODES = [
-    { id: "manual", get name() { return `Manual: placed by hand where it is; a drag moves it freely (Shift: only across or down; Ctrl: no snapping). ${dragKey()} while dragging, or ${placementKey()}, switches to Auto.`; },
+    { id: "manual", get name() { return `Manual: placed by hand. ${dragKey()} while dragging, or ${placementKey()}, switches to Auto.`; },
       icon: '<path d="M8 1.5v13M1.5 8h13M8 1.5 6.2 3.3M8 1.5l1.8 1.8M8 14.5l-1.8-1.8M8 14.5l1.8-1.8M1.5 8l1.8-1.8M1.5 8l1.8 1.8M14.5 8l-1.8-1.8M14.5 8l-1.8 1.8"/>',
       is: (el) => lifted(el),
       to() { lift(selected); commit(false); place(); } },
-    { id: "auto", get name() { return `Auto: the layout places it, in order with the slide's other things (the arrow keys move it up or down); a drag moves it among the layout's places. ${dragKey()} while dragging, or ${placementKey()}, switches to Manual.`; },
+    { id: "auto", get name() { return `Auto: placed by the layout. ${dragKey()} while dragging, or ${placementKey()}, switches to Manual.`; },
       icon: '<path d="M2.5 2.5h11v11h-11zM2.5 6.5h11M7 6.5v7"/>',
       is: (el) => !lifted(el),
       to() { const to = autoPlace(); setStyle(selected, unplaced(selected)); commit(true, moveTo(selected, to.ref, to.area)); },
@@ -1450,7 +1450,7 @@
     const over = !many && selected.getAttribute && selected.getAttribute("data-fit") === "fixed" && shown.scrollHeight > shown.clientHeight + 1;
     ui.box.classList.toggle("overflow", !!over);
     ui.box.classList.toggle("fits", !many && FITS.test(tagOf(selected)) && !isMedia(selected) && !isGroup(selected));
-    ui.box.title = over ? "The text runs over this box: make the box taller, the text shorter, or choose Fit text or Shrink" : "";
+    ui.box.title = over ? "The text runs over this box: make the box taller, or choose Fit text or Shrink" : "";
     const line = !many && isLineSvg(shown);
     ui.box.classList.toggle("line", line);
     if (line) for (const dot of ui.box.querySelectorAll(".edit-end")) {
@@ -1544,7 +1544,7 @@
     if (!on) return;
     keepSteps();
     ui.file.textContent = file() + (dirty() && !autosaving() ? " •" : "");
-    ui.file.title = autosaving() ? "Every change is saved by itself; Ctrl+S saves now" : dirty() ? "Changed, not saved yet" : "Saved";
+    ui.file.title = autosaving() ? "Saved by itself; Ctrl+S saves now" : dirty() ? "Changed, not saved yet" : "Saved";
     root.classList.toggle("autosave", autosaving());
     indicator();
     showName();
@@ -1560,8 +1560,8 @@
     ui.shared.textContent = [others().length ? (deck.name ? `linked · in ${new Set(others().map((user) => user.talk)).size + 1} presentations` : `in ${new Set(others().map((user) => user.talk)).size} presentation${new Set(others().map((user) => user.talk)).size === 1 ? "" : "s"}`) : "",
       times > 1 ? `appears ${times} times in this presentation` : ""].filter(Boolean).join(" · ");
     ui.shared.title = (others().length ? "Linked: " : "") + `one file, ${sourceName()}` + (others().length ? `, also in: ${others().map((user) => `${user.title} (slide ${user.n})`).join(", ")}. Edits show there too. ` : ". ")
-      + (times > 1 ? `This presentation shows it at ${times} places: a change made at one shows at all of them. ` : "")
-      + (others().length ? "Click to unlink it: a copy just for this presentation." : "");
+      + (times > 1 ? `Shown at ${times} places here: a change at one shows at all. ` : "")
+      + (others().length ? "Click to unlink it." : "");
     ui.save.disabled = !dirty();
     window.SlideToolbar.update();
     for (const hook of refreshHooks) hook();
@@ -1873,18 +1873,18 @@
     // text thing or cell the list is in).
     for (let up = 0; up < 2 && el && isContainer(el.parentElement) && shown.parentElement && sourceOf(shown.parentElement) === el.parentElement; up += 1) { shown = shown.parentElement; el = el.parentElement; }
     if (el && el.closest("[data-contents]")) {  // (a contents list: made from the sections each time it is drawn)
-      toast("This list is made from the presentation's sections: change them in the outline, and it follows.");
+      toast("Made from the presentation's sections: change them in the outline.");
       return false;
     }
     const box = isContainer(el);
     if (box) return startBox(shown, el, event);
     // (An equation and nothing else is text too: a text box holding one display equation, typed in as any text.)
     if (el && el.hasAttribute("data-meta")) {
-      toast(`This shows the presentation's ${el.getAttribute("data-meta")}, which differs from presentation to presentation. Change it under "meta" in the presentation file.`);
+      toast(`This shows the presentation's ${el.getAttribute("data-meta")}. Change it under "meta" in the presentation file.`);
       return false;
     }
     if (!el || !typable(shown, el)) {
-      toast("This text is drawn from the file (maths, code or richer HTML). Change it in the file.");
+      toast("Drawn from the file (maths, code or HTML). Change it in the file.");
       return false;
     }
     // (inCell: a paragraph of a cell that also holds a list, as an import writes it, typed in alone: Tab goes on to the next cell)
@@ -1912,7 +1912,7 @@
 
   function startBox(shown, el, event) {
     if (!typableBox(shown, el)) {
-      toast("This text is drawn from the file (maths, code or richer HTML). Change it in the file.");
+      toast("Drawn from the file (maths, code or HTML). Change it in the file.");
       return false;
     }
     // (cell: the table's cell typed in, or null; paras: it held <p>s; wrapped: its words were put in a <p>, in the page only)
@@ -2022,7 +2022,7 @@
     const shown = liveOf(code);
     if (!shown) return false;
     if (code.children.length) {
-      toast("This code has markup of its own inside it, which typing here would lose. Change it in the Code view.");
+      toast("This code has markup inside it. Change it in the Code view.");
       return false;
     }
     const pre = shown.parentElement;
@@ -2819,7 +2819,7 @@
     if (whenPictures(nudge, arguments)) return;
     const chosen = [selected, ...also].filter(Boolean);
     const moving = chosen.length === 1 ? chosen : chosen.filter((one) => lifted(one) && liveOf(one) && !chosen.some((other) => other !== one && other.contains(one)));
-    if (!moving.length) { toast("The layout places these. Select one alone to move it among the layout's places, or make them Manual to move them by hand."); return; }
+    if (!moving.length) { toast("The layout places these. Select one to move it, or make them Manual."); return; }
     if (chosen.length === 1) lift(selected);
     // (all measured before any moves: a moved thing may move what is measured from it)
     const plans = moving.map((one) => { const r = rectOf(liveOf(one)), o = originOf(one); return [one, { left: px(r.x - o.x + dx), top: px(r.y - o.y + dy) }]; });
@@ -3053,7 +3053,7 @@
   // Edit → Paste in place: what was copied on a slide, at its original's very spot (Manual) or its area and place (Auto),
   // on this slide or another. Only what this browser kept from a slide: the system's clipboard has no places.
   function pasteInPlace() {
-    if (!clipped()) { toast("Copy something on a slide first: Paste in place puts the copy where the original is."); return; }
+    if (!clipped()) { toast("Copy something on a slide first."); return; }
     clipIn({ inPlace: true });
   }
   // Edit → Paste and the right-click menu's Paste: the system's clipboard is read (text, HTML and a
@@ -3077,7 +3077,7 @@
     }
     if (!read) {
       if (clipped()) { clipIn(); return; }
-      toast("The browser did not let the page read the clipboard: press Ctrl+V instead.", true);
+      toast("The browser did not let the page read the clipboard: press Ctrl+V.", true);
       return;
     }
     if (!data.getData("text/plain") && !data.getData("text/html") && !data.files.length) {
@@ -3303,8 +3303,8 @@
       }
     }
     const [words, from] = window.SlideCore.slideStandInOf(text);
-    return from === "heading" ? [words, "Named after its heading. Type to give it a name of its own."]
-      : from ? [words, "Named after its first words. Type to give it a name of its own."] : [words, "Type to give the slide a name."];
+    return from === "heading" ? [words, "Named after its heading. Type to rename."]
+      : from ? [words, "Named after its first words. Type to rename."] : [words, "Type to give the slide a name."];
   }
   const OWN_NAME = "Clear to use the heading again.";
   // What the row shows: the name (without one, greyed, what stands for it) and the id. A name longer than the room wraps, at most
@@ -3660,7 +3660,7 @@
     if (window.SlidePanel) {
       ui.gallery.append(el("button", { type: "button", className: "edit-gallery-edit", title: "The layout's areas, on the slide",
         onclick: async () => { closeGallery(); (await window.SlidePanel.later("layout-panel", "SlideLayoutPanel")).edit(); } }, `Edit the layout ${layoutLabel(current)}…`),
-      el("button", { type: "button", className: "edit-gallery-save", disabled: (window.SLIDE_LOOKS || {}).editable === false, title: "This slide's areas and their places as a layout of your own, asked for by its name: other slides can take it from this menu",
+      el("button", { type: "button", className: "edit-gallery-save", disabled: (window.SLIDE_LOOKS || {}).editable === false, title: "Save this slide's areas as a layout of your own",
         onclick: async () => { closeGallery(); (await window.SlidePanel.later("layout-panel", "SlideLayoutPanel")).saveAsNew(); } }, "Save this slide's arrangement as a layout…"));
     }
     ui.gallery.addEventListener("keydown", (event) => {
@@ -3961,8 +3961,8 @@
             localStorage.setItem("slide-deck-hint-drag-4", "1");
             // (By touch there are no keys to name: the buttons under the thing are the way.)
             const keys = event.pointerType !== "touch";
-            toast(drag.base ? "It moves within the layout. " + (keys ? `Tab while dragging (or Manual under it, ${placementKey()}) places it by hand.` : "Tap Manual under it to place it by hand.")
-              : "Placed by hand. " + (keys ? "Shift: only across or down; Ctrl: no snapping; Tab: into the layout (Auto)." : "Tap Auto under it to put it back in the layout."));
+            toast(drag.base ? "It moves within the layout. " + (keys ? `Tab while dragging places it by hand.` : "Tap Manual under it to place it by hand.")
+              : "Placed by hand. " + (keys ? "Shift: across or down; Ctrl: no snapping; Tab: Auto." : "Tap Auto under it to put it back in the layout."));
           }
         } catch (error) { /* said again next time, then */ }
       }
@@ -4687,7 +4687,7 @@
         a.setAttribute("href", href);
         a.textContent = text.trim();
         p.append(a);
-        if (insert(p)) toast(`Pasted as a link. ${window.SlideCore.keys.label("editor.paste-plain")} pastes it as plain text.`);
+        if (insert(p)) toast(`Pasted as a link. ${window.SlideCore.keys.label("editor.paste-plain")} pastes plain text.`);
         return;
       }
       const rich = richOf(event);
@@ -4872,8 +4872,8 @@
     ui.file = el("span", { className: "edit-file" });
     ui.versions = el("div", { className: "edit-versions" });
     ui.versionActions = el("div", { className: "edit-version-actions", hidden: true },
-      button("Restore this version", "Save this version as the slide; the current one stays in the history", () => restoreVersion(false), { className: "edit-done" }),
-      button("Compare with current", "Show this version and the current slide side by side", compareVersion),
+      button("Restore this version", "The current one stays in the history", () => restoreVersion(false), { className: "edit-done" }),
+      button("Compare with current", "Side by side with the current slide", compareVersion),
       button("Back to current", "Show the current slide again (Esc)", backToCurrent));
     // A side panel as the rail's others (layout.css .sp-panel): beside the slide, which makes room for it.
     const shut = el("button", { type: "button", className: "sp-close", title: "Close this slide's versions (Esc)" }, "×");
@@ -4881,7 +4881,7 @@
     shut.addEventListener("click", () => closeHistory());
     ui.history = el("div", { className: "edit-ui edit-history", hidden: true },
       el("div", { className: "sp-head" }, el("h3", {}, "This slide's versions"), shut),
-      el("div", { className: "sp-body" }, el("p", { className: "sp-note edit-history-note" }, "Each slide keeps its own versions: one for each visit with changes."), ui.versionActions, ui.versions));
+      el("div", { className: "sp-body" }, el("p", { className: "sp-note edit-history-note" }, "One version for each visit with changes."), ui.versionActions, ui.versions));
     ui.picker = el("input", { type: "file", accept: "image/*,video/mp4,video/webm", hidden: true });
     ui.picker.addEventListener("change", () => { const chosen = ui.picker.files[0]; ui.picker.value = ""; if (chosen) (ui.picked || addFile)(chosen); ui.picked = null; });
 
@@ -4917,7 +4917,7 @@
       ...["from", "to"].map((which) => { const dot = el("i", { className: "edit-end", title: which === "from" ? "Drag to move where it starts" : "Drag to move where it ends" }); dot.dataset.end = which; return dot; }),
       ...["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((h) => { const dot = el("i", { className: "edit-handle", title: "Drag to resize. Double-click to fit the " + (/[ew]/.test(h) && h.length === 1 ? "width" : h.length === 1 ? "height" : "size") + " to what it holds" }); dot.dataset.h = h; return dot; }),
       // The turn handle above the frame, and the angle said while turning (rotate in the style).
-      el("i", { className: "edit-rotate", title: "Drag to turn (Shift: steps of 15°). Double-click to turn it straight again" }),
+      el("i", { className: "edit-rotate", title: "Drag to turn (Shift: 15° steps). Double-click: straight" }),
       el("span", { className: "edit-angle", hidden: true }));
     ui.mode = el("div", { className: "edit-mode" }, ...MODES.map((mode) => {
       const part = el("button", { type: "button", title: mode.name });
@@ -4965,12 +4965,12 @@
         if (event.type !== "keydown" || event.repeat || !window.SlideCore.keys.is(event, "editor.drag-placement")) return;
         if (drag.kind !== "move") return;
         if (drag.many) {
-          if (drag.manyMovable === false) { toast("Only things of the slide itself go into the layout: these are placed by hand here."); return; }
+          if (drag.manyMovable === false) { toast("Only the slide's own things go into the layout."); return; }
           drag.tab = !drag.tab;
           if (drag.changed && drag.lastPoint) pointerMove({ ...drag.lastPoint, shiftKey: !!drag.shift, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, target: document.body });
           return;
         }
-        if (!drag.movable) { toast("This one is placed by hand here: only things of the slide itself go into the layout."); return; }
+        if (!drag.movable) { toast("Only the slide's own things go into the layout."); return; }
         drag.tab = !drag.tab;
         if (drag.changed && drag.lastPoint) pointerMove({ ...drag.lastPoint, shiftKey: !!drag.shift, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, target: document.body });
         else place();
@@ -5078,7 +5078,7 @@
     if (!alone || top.querySelector("section")) {
       if (on) leave(); else root.classList.remove("editing"); // (left paused: outline.js's refresh)
       ui.toast.hidden = true;
-      toast("This slide's file holds several slides; it can only be changed as a file.", true);
+      toast("This file holds several slides; it can only be changed as a file.", true);
       return false;
     }
     on = true;
@@ -5295,7 +5295,7 @@
     },
     // Insert → Video… (cohesion audit 4): the tool's own question, titled, Esc cancels; a file instead by its left button.
     videoForm() {
-      SlideCore.ask({ title: "Insert a video", text: "Paste the address of a YouTube video, or choose a video file on this computer (it is copied into the slide's folder).",
+      SlideCore.ask({ title: "Insert a video", text: "A YouTube address, or a video file from this computer.",
         fields: [{ name: "address", label: "YouTube address" }, { name: "start", label: "Start at (optional)", hint: "minutes:seconds, or hours:minutes:seconds, as 1:15:26" }],
         action: "Insert", check: (v) => (v.address ? "" : "Paste a YouTube address first, or choose a file."),
         aside: { label: "Choose a file…", run: () => ui.picker.click() } })

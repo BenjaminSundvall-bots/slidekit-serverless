@@ -86,7 +86,7 @@ window.SlideExport = (() => {
   function printFile(path, toast) {
     const url = `/api/exported?open=1&path=${encodeURIComponent(path)}`;
     if (!window.dispatchEvent(new CustomEvent("slide-deck-print", { detail: { url, path }, cancelable: true }))) return;
-    const tab = () => { window.open(url, "_blank"); if (toast) toast("The PDF opened in a new tab: print it from there."); };
+    const tab = () => { window.open(url, "_blank"); if (toast) toast("The PDF opened in a new tab."); };
     document.querySelectorAll("iframe.ex-print").forEach((old) => old.remove());
     const frame = h("iframe", { className: "ex-print", title: "The PDF being printed", src: url });
     frame.addEventListener("load", () => setTimeout(() => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (error) { tab(); } }, 300));
@@ -106,19 +106,19 @@ window.SlideExport = (() => {
     if (printing) { s.pdf = true; s.slides = pref("export.print", "slides") !== "notes"; }
     const check = (on, text, tip) => { const box = h("input", { type: "checkbox", checked: on }); return [box, h("label", { className: "ex-check", title: tip || "" }, box, " ", text)]; };
     const converting = !printing && !how.backup && !!s.as; // (how.backup: the Checklist's backup opens on HTML or PDF)
-    const [notes, notesRow] = check(converting ? s.fileNotes : s.notes, "Include the speaker notes", "Off: a file to hand out. On: your own copy; its name says so");
+    const [notes, notesRow] = check(converting ? s.fileNotes : s.notes, "Include the speaker notes", "On: your own copy");
     // (PowerPoint and Beamer, files to share and edit: Leave out presenter-only parts, ./slide export --no-presenter.)
     const [only, onlyRow] = check(s.noPresenter, "Leave out presenter-only parts",
-      "On: the slides marked presenter-only, the events only for the Presenter view and what only they show are left out (--no-presenter). Off: they are ordinary content in the file");
-    const [shrink, shrinkRow] = check(s.shrink > 0, "Shrink embedded pictures", "Pictures larger than this are drawn smaller: a lighter file, the same on screen");
+      "Slides and events marked presenter-only are left out");
+    const [shrink, shrinkRow] = check(s.shrink > 0, "Shrink embedded pictures", "A lighter file");
     const maxPx = h("input", { type: "number", min: 320, max: 8000, step: 10, value: s.shrink || 1920, className: "ex-num" });
-    const format = h("select", {}, printing ? null : h("option", { value: "html", selected: !s.pdf && !converting }, "One HTML file: opens in any browser, offline (Read, Present)"),
+    const format = h("select", {}, printing ? null : h("option", { value: "html", selected: !s.pdf && !converting }, "HTML: one file, opens in any browser"),
       h("option", { value: "pdf", selected: s.pdf && !s.slides && !converting }, "PDF: each slide, then its slide notes"),
       h("option", { value: "slides", selected: s.pdf && s.slides && !converting }, "PDF: the slides only"),
-      printing ? null : h("option", { value: "pptx", selected: converting && s.as === "pptx" }, "PowerPoint (.pptx): to share and edit, its text editable"),
-      printing ? null : h("option", { value: "beamer", selected: converting && s.as === "beamer" },"Beamer (.tex for pdflatex, with its pictures, as one .zip)"));
+      printing ? null : h("option", { value: "pptx", selected: converting && s.as === "pptx" }, "PowerPoint (.pptx)"),
+      printing ? null : h("option", { value: "beamer", selected: converting && s.as === "beamer" },"Beamer (.tex, as a .zip)"));
     const [copy, copyRow] = check(s.copy, "Also keep a copy in the presentation's folder", "presentations/<name>/exports/: one copy, always the latest");
-    const [backup, backupRow] = check(s.backup, "And a PDF backup beside it (the slides, no notes)", "<name>.pdf in presentations/<name>/exports/, refreshed with every HTML export: something to present from if the tool or the browser fails. Needs Chromium.");
+    const [backup, backupRow] = check(s.backup, "And a PDF backup beside it", "To present from if the tool or the browser fails. Needs Chromium.");
     const quality = h("input", { type: "number", min: 0.3, max: 1, step: 0.05, value: s.quality, className: "ex-num" });
     const pattern = h("input", { type: "text", value: s.pattern, className: "ex-text", title: "{name}, {title}, {date}, {notes}" });
     const where = h("input", { type: "text", className: "ex-text ex-where", placeholder: "The presentation's folder only", value: "" });
@@ -139,8 +139,8 @@ window.SlideExport = (() => {
       for (const row of rows) row.hidden = !!other();
       onlyRow.hidden = !other();
       shared.hidden = !other();
-      if (other()) shared.textContent = `A ${OTHER[other()]} file is for sharing and editing, so nothing is hidden in it unless you say so: your speaker notes, and the parts for the presenter only as ordinary slides and content. For a copy to hand out, take the notes out and leave out the presenter-only parts.`;
-      notesRow.title = other() ? "Off: the speaker notes are left out (--no-notes)" : "Off: a file to hand out. On: your own copy; its name says so";
+      if (other()) shared.textContent = `A ${OTHER[other()]} file can be edited: untick the notes for a copy to hand out.`;
+      notesRow.title = other() ? "Off: the speaker notes are left out (--no-notes)" : "On: your own copy";
     };
     format.addEventListener("change", shape); // (first: the notes box is that kind's before the file name is made again)
     // Where: the folder chosen last, with the name the settings make; empty, the presentation's own copy only.
@@ -159,11 +159,11 @@ window.SlideExport = (() => {
       }
       const answer = await core.post("/api/choose-file", { folder: c.folder, name, title: `Export ${talk.title || talk.name} as` });
       if (answer.path) { where.value = answer.path; where.dataset.chosen = "system"; handle = null; }
-      else if (answer.unavailable) { where.focus(); where.placeholder = "No save dialog here: type the full path, e.g. ~/Desktop/" + name; }
+      else if (answer.unavailable) { where.focus(); where.placeholder = "Type the full path, e.g. ~/Desktop/" + name; }
     });
     [notes, format].forEach((el) => el.addEventListener("change", () => { if (where.dataset.chosen !== "browser" && where.value) where.value = where.value.replace(/[^\\/]*$/, fileName(talk, current())); }));
     const go = h("button", { type: "submit", className: printing ? "" : "ex-main" }, printing ? "Save as PDF" : "Export");
-    const print = printing ? h("button", { type: "button", className: "ex-main ex-print-go", title: "Make the PDF and open the system's print dialog for it" }, "Print…") : null;
+    const print = printing ? h("button", { type: "button", className: "ex-main ex-print-go", title: "Print the PDF" }, "Print…") : null;
     const cancel = h("button", { type: "button" }, "Cancel");
     const whereRow = h("div", { className: "ex-row" }, h("span", { className: "ex-label" }, "Where"), where, choose);
     const sizeRow = h("div", { className: "ex-row" }, shrinkRow, h("span", { className: "ex-quiet" }, "at most"), maxPx, h("span", { className: "ex-quiet" }, "px"));

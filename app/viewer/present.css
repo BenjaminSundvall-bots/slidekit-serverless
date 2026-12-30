@@ -5,14 +5,14 @@
 
 html, body { height: 100%; margin: 0; background: var(--ui-desk); color: var(--ui-text); font: var(--ui-size-body)/1.4 var(--ui-font); }
 /* (Not the control bar's buttons: theme/deck.css draws those, the same in every mode.) */
-button:where(:not(.deck-controls *)) {
+button:where(:not(.deck-controls *, .deck-dock *)) {
   font: inherit; color: var(--ui-text); background: var(--ui-raised); border: var(--ui-line-width) solid color-mix(in srgb, var(--ui-text) 16%, transparent); border-radius: var(--ui-radius); padding: 5px 11px;
   cursor: pointer; text-decoration: none; white-space: nowrap;
 }
-button:where(:not(.deck-controls *)):hover { border-color: var(--ui-muted); }
-button:where(:not(.deck-controls *)):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-button:where(:not(.deck-controls *)):disabled { opacity: var(--ui-disabled); cursor: default; }
-button:where(:not(.deck-controls *)):disabled:hover { border-color: transparent; }
+button:where(:not(.deck-controls *, .deck-dock *)):hover { border-color: var(--ui-muted); }
+button:where(:not(.deck-controls *, .deck-dock *)):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+button:where(:not(.deck-controls *, .deck-dock *)):disabled { opacity: var(--ui-disabled); cursor: default; }
+button:where(:not(.deck-controls *, .deck-dock *)):disabled:hover { border-color: transparent; }
 
 .pv-main { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent-ink); font-weight: 700; }
 
@@ -78,8 +78,7 @@ button:where(:not(.deck-controls *)):disabled:hover { border-color: transparent;
 
 /* The bar: the control bar every mode has (theme/deck.css, .deck-controls), docked along the bottom, always there.
    Here only what this view adds to it: the clock, the audience's window, End. */
-.pv-bar { grid-column: 1 / -1; zoom: var(--ui-scale, 1); min-height: 48px; }
-.pv-bar .pv-gap { flex: 1 1 8px; }
+.pv-bar { grid-column: 1 / -1; min-height: 48px; }
 .pv-tool { display: inline-grid; place-items: center; width: 30px; height: 34px; padding: 0; border-color: transparent; background: transparent; }
 .pv-tool:hover { background: var(--ui-hover); }
 .pv-tool svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -320,7 +319,7 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
   .present-view.pv-filmstrip .pv-strip { display: none; }
   .pv-side .pv-next, .pv-side .pv-next-head, .pv-side .pv-grip-next, .pv-grip-side { display: none; }
   /* One row of the bar: what is least needed while talking is left to the keys and the full size. */
-  .pv-bar { padding: 2px var(--ui-space-2); min-height: 0; flex-wrap: nowrap; overflow: hidden; }
+  .pv-bar { padding-top: 2px; padding-left: var(--ui-space-2); min-height: 0; row-gap: 2px; }
   .pv-bar [data-tool="chapter-up"], .pv-bar [data-tool="chapter-down"], .pv-bar [data-tool="reset"], .pv-bar [data-tool="preflight"], .pv-bar [data-tool="white"] { display: none; }
   .pv-clock small { display: none; }
 }
@@ -386,12 +385,10 @@ body.pv-popped { margin: 0; background: var(--ui-bar); }
 .pv-run-reset { flex: none; padding: 2px var(--ui-space-2); }
 
 /* The audience's window: what it is and whether it is open, in words; a click lists what can be done. And the Checklist. */
-.pv-bar.compact button:not(.worded) { min-width: 34px; }
-.pv-bar.tiny .pv-window > span:nth-of-type(1), .pv-bar.tiny [data-tool="teleprompter"] > span { display: none; }
-.pv-bar.tiny [data-tool="teleprompter"] { padding: 0; }
-/* (Where the bar wraps, the Teleprompter starts the row that ends in End, at the right.) */
-.pv-bar [data-tool="teleprompter"] { margin-left: auto; }
-.pv-bar.tiny .pv-clock small, .pv-bar.tiny [data-tool="reset"] { display: none; }
+/* (Where the row is short of room, the Teleprompter and the audience's window are their icons; the names are on hover.) */
+.pv-bar.compact .pv-window > span:nth-of-type(1), .pv-bar.compact [data-tool="teleprompter"] > span { display: none; }
+.pv-bar.compact [data-tool="teleprompter"] { padding: 0; }
+.pv-bar.tiny .pv-clock small, .pv-bar.tiny [data-tool="reset"], .pv-bar.tiny [data-tool="chapter-up"], .pv-bar.tiny [data-tool="chapter-down"] { display: none; } /* (a phone: one row above the pill; sections are in the filmstrip) */
 .pv-bar.tiny .pv-window { padding: 0 4px; gap: 4px; }
 .pv-bar.tiny button.pv-end { margin-left: 2px; padding: 0 10px; }
 .pv-checklist { white-space: nowrap; }

@@ -84,9 +84,9 @@
         run: (c, b) => openMenu(b, window.SlideTools.get("code-colours").options(c)) },
       { id: "line-numbers", name: "Line numbers", icon: "lines", type: "toggle", state: (c) => ({ on: codeOf(c.el).lines === "" }), run: (c) => setCode(c.el, "data-line-numbers", codeOf(c.el).lines === "" ? null : "") },
       { id: "highlight", name: "Light up lines", icon: "highlight", type: "toggle",
-        state: (c) => { const { lines } = codeOf(c.el); return { on: Boolean(lines), tip: lines ? `Lines lit up: ${lines} (the others dimmed)` : "Light up lines: 3,5-7 (steps with |: 3|5-7); the others are dimmed" }; },
+        state: (c) => { const { lines } = codeOf(c.el); return { on: Boolean(lines), tip: lines ? `Lines lit up: ${lines} (the others dimmed)` : "Light up lines: 3,5-7 (steps with |: 3|5-7)" }; },
         run: (c) => ask("Lines to light up, as 3,5-7 (steps with |, as 3|5-7); empty for none:", codeOf(c.el).lines).then((said) => { if (said !== null) setCode(c.el, "data-line-numbers", said || null); }) },
-      { id: "code-reset", name: "Back to the defaults", tip: "Back to the defaults: language detected, the theme's colours, no lines lit up", icon: "reset", state: (c) => ({ enabled: codeOf(c.el).byHand }),
+      { id: "code-reset", name: "Back to the defaults", tip: "Back to the defaults", icon: "reset", state: (c) => ({ enabled: codeOf(c.el).byHand }),
         run: (c) => {
           const el = c.el, k = codeOf(el);
           taken();

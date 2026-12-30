@@ -167,7 +167,7 @@
     const nav = keysView
       ? h("div", { className: "coach-nav" }, prefsLink, h("span", { className: "coach-gap" }),
         now.steps.length ? button("What is where", "Back to the outlined areas", () => show("tour")) : null)
-      : h("div", { className: "coach-nav" }, button("All keys", "The keys of this page, searched as you type", () => show("keys")), h("span", { className: "coach-gap" }),
+      : h("div", { className: "coach-nav" }, button("All keys", "Search the keys", () => show("keys")), h("span", { className: "coach-gap" }),
         now.steps.length > 1 ? back : null,
         button(last ? "Done" : "Next", last ? "Close (Enter)" : "The next page (Enter or →)", () => go(1), "primary"));
     const list = keysView ? h("div", { className: "coach-keys", role: "list" }) : null;

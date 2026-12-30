@@ -30,12 +30,12 @@
   function differences() {
     const p = (text) => Object.assign(document.createElement("p"), { textContent: text });
     sheet("How this differs from PowerPoint", [
-      p("Your slides are plain files you own: each slide a folder of its own, a presentation a short list of slides. They open without this tool."),
-      p("A slide can be in several presentations at once (linked): a change shows everywhere it is used. Slides from the library… adds one."),
-      p("Slide notes are what readers get with each slide, in Read and the handout; speaker notes under the slide are only for you."),
-      p("Sizes, colours and fonts are steps of the theme's own, so slides stay alike and a theme can change them all."),
-      p("Every change is saved by itself, and kept in a version history (git) you can go back in: History on the rail at the right."),
-      p("Code shows the slide's HTML under it, both edited at once (View → Code, or right-click → Show code); Chat asks Claude Code to make or change slides."),
+      p("Your slides are plain files you own. They open without this tool."),
+      p("A slide can be in several presentations: a change shows everywhere."),
+      p("Slide notes are for readers; speaker notes are only for you."),
+      p("Sizes, colours and fonts are the theme's, so a theme can change them all."),
+      p("Every change is saved by itself and kept in History."),
+      p("Code shows the slide's HTML; Chat asks Claude Code to change slides."),
     ]);
   }
   async function about() {
@@ -50,16 +50,16 @@
     T("chat", "Chat with Claude Code", { icon: "chat", state: (c) => ok(!c.lone && window.SlideChat), run: () => window.SlideChat.toggle(true) }),
     T("all-looks", "All themes and layouts", { icon: "layout", run: () => { location.href = core.urls.library("themes"); } }),
     soon("translate", "Translate", "Slides and slide notes in several languages, drafted with AI and checked by hand.", { ppt: "Translate", gs: "Translate" }),
-    soon("spelling", "Spelling", "Check the spelling of every slide and its notes, one word at a time, in the presentation's language.", { ppt: "Spelling", gs: "Spelling" }),
+    soon("spelling", "Spelling", "Check the spelling of every slide and its notes.", { ppt: "Spelling", gs: "Spelling" }),
     soon("voice-typing", "Voice typing in the notes", "Draft the speaker notes by saying them aloud.", { ppt: "Dictate", gs: "Voice type speaker notes" }),
     soon("add-ons", "Add-ons", "Plugins that add tools, and themes and layouts shared by others.", { ppt: "Add-ins", gs: "Extensions" }),
     // Help
     T("help", "What is where", { key: "editor.help", icon: "layout", run: () => core.coach.open("editor") }),
     T("shortcuts", "Keyboard shortcuts", { icon: "font", ppt: "Keyboard Shortcuts", gs: "Keyboard shortcuts", run: () => shortcuts() }),
     T("differences", "How this differs from PowerPoint", { icon: "notes", run: () => differences() }),
-    soon("tips", "Tips as you go", "A quiet hint when a feature would help, one at a time, gone for good once dismissed."),
+    soon("tips", "Tips as you go", "A quiet hint when a feature would help."),
     // A new issue on GitHub, prefilled (core/feedback.js; slide-home's).
-    T("feedback", "Send feedback", { icon: "feedback", tip: "Report a problem or an idea (opens GitHub; you need a GitHub account)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
+    T("feedback", "Send feedback", { icon: "feedback", tip: "Send feedback (opens GitHub)", ppt: "Feedback", gs: "Help Slides improve", run: () => window.SlideFeedback.open({ page: "editor" }) }),
     T("about", `About ${core.product}`, { icon: "notes", run: () => about() }),
     T("preferences", "Preferences", { icon: "theme", ppt: "Options", gs: "Settings", run: (c) => c.ws.preferences() }),
   ]);

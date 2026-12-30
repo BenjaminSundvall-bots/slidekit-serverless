@@ -34,13 +34,12 @@
     const select = h("select", { ariaLabel: "The library beside this one", title: "The library shown beside the open one" },
       ...others.map((l) => h("option", { value: l.path, selected: l.path === chosen }, l.builtin ? l.name + (l.readonly ? " · read only" : " · the tool's own") : HOSTED ? l.name + (l.tag ? ` · ${l.tag}` : "") : `${l.name} (${l.path})`)));
     select.addEventListener("change", () => { chosen = select.value; local.set("library:other", chosen); draw(); });
-    const add = button("Add a library…", "Name a folder that is a library (it has slides/ and presentations/), to show it here", async () => {
+    const add = button("Add a library…", "", async () => {
       // (The browser version: the one way to add a library, a new one here or one from GitHub: library/shared.js.)
       if (HOSTED) return window.SlideShared.add();
       // (The browser version also takes a library from GitHub: it is the one that answers /api/github/token.)
       const hub = await fetch("/api/github/token", { cache: "no-store" }).then((r) => r.json()).then((a) => (typeof a.saved === "boolean" ? a : null), () => null);
-      const said = await page.ask({ title: "Add a library", text: "A folder that holds a library: its slides and presentations folders are inside it."
-        + (hub ? " Or the address of a library's repository on GitHub, to get a copy that stays in step with it" + (hub.saved ? "." : " (save a GitHub key first: the library's name, Add a library…).") : ""),
+      const said = await page.ask({ title: "Add a library", text: hub && !hub.saved ? "Save a GitHub key first (Add a library…)." : "",
         fields: [{ name: "path", label: hub ? "Folder or GitHub address" : "Folder", value: "", hint: hub ? "For example slides, or https://github.com/owner/repository" : "For example ~/slides" }], action: "Add it", check: (v) => (v.path ? "" : "Type the folder's place.") });
       const path = said && said.path;
       if (!path) return;
@@ -53,7 +52,7 @@
       } catch (error) { page.toast(["Could not add it: " + error.message], true); }
     }, "button");
     const other = others.find((l) => l.path === chosen);
-    const openIt = button("Open", "Make this the open library (the one these pages show and edit); the one open now goes beside it", async () => {
+    const openIt = button("Open", "Open it here; the open one goes beside it", async () => {
       try {
         const was = known.find((l) => l.open);
         await post("/api/libraries/open", { path: chosen });
@@ -63,14 +62,14 @@
       } catch (error) { page.toast(["Could not open it: " + error.message], true); }
     }, "button");
     openIt.disabled = !other || (other.builtin && other.readonly);
-    if (openIt.disabled && other) openIt.title = "The tool's own examples are read only in an installed tool: copy what you want into your library";
+    if (openIt.disabled && other) openIt.title = "The examples are read only: copy what you want into your library";
     // A way to close the panel where it is (the button that opened it is in the bar's View menu).
     const close = button("×", "Close this panel", () => toggle(), "button other-close");
     close.ariaLabel = "Close other libraries";
     // With no other library there is nothing to choose or open: only the way to add one (library audit, small fix).
     const head = others.length ? h("div", { className: "other-head" }, h("label", {}, "Beside: ", select), openIt, add, close)
       : h("div", { className: "other-head" }, h("span", { className: "other-none" }, "No other library yet."), add, close);
-    if (!other) { panel.replaceChildren(head, h("p", { className: "hint" }, "A library is a folder with your slides and presentations. Add one to see it here, and copy or move things between the two.")); return; }
+    if (!other) { panel.replaceChildren(head, h("p", { className: "hint" }, "Add a library to copy or move things between the two.")); return; }
     let seen;
     try {
       seen = await get("/api/libraries/view?path=" + encodeURIComponent(chosen));
@@ -81,16 +80,16 @@
     const here = known.find((l) => l.open);
     const into = here ? (here.builtin ? "the tool's own examples" : here.name) : "this library";
     const row = (kind, name, title, extra) => {
-      const copy = button(seen.builtin && !(here && here.builtin) ? (HOSTED && here ? `Copy to ${here.name}` : "Copy to my library") : "Copy here", `Copy into ${into}: a ${kind} of its own there, with a fresh id where one would clash`, () => transfer(kind, name, false), "other-act");
-      const move = seen.readonly ? null : button("Move here", `Move into ${into}: taken out of the library beside${kind === "presentation" ? " with the slides no other presentation there shows" : ""}, one commit in each`, () => transfer(kind, name, true), "other-act");
+      const copy = button(seen.builtin && !(here && here.builtin) ? (HOSTED && here ? `Copy to ${here.name}` : "Copy to my library") : "Copy here", `Copy into ${into}`, () => transfer(kind, name, false), "other-act");
+      const move = seen.readonly ? null : button("Move here", `Move into ${into}`, () => transfer(kind, name, true), "other-act");
       // (Flat actions shown on hover or focus, always by touch: cohesion audit 21; they were framed buttons down every row.)
       return h("li", {}, h("span", { className: "other-title", title: name }, title), extra ? h("span", { className: "other-extra" }, extra) : null, h("span", { className: "other-acts" }, copy, move));
     };
     const group = (title, items) => items.length ? [h("h3", {}, title), h("ul", { className: "other-list" }, ...items)] : [];
     const topics = [...new Set(seen.slides.map((s) => s.topic))];
     panel.replaceChildren(head,
-      seen.builtin ? h("p", { className: "hint" }, seen.readonly ? "The examples that come with the tool. Read only here: copy what you want into your library."
-        : "The examples kept in the tool's own folder: a change to them changes the tool itself, so copy what you want into your library.") : null,
+      seen.builtin ? h("p", { className: "hint" }, seen.readonly ? "The examples: read only. Copy what you want into your library."
+        : "Changing these examples changes the tool itself: copy what you want into your library.") : null,
       ...group("Presentations", seen.presentations.map((p) => row("presentation", p.name, p.title, `${p.slides} slide${p.slides === 1 ? "" : "s"}`))),
       ...topics.flatMap((topic) => group(topic ? `Slides · ${topic}` : "Slides · Not in a folder", seen.slides.filter((s) => s.topic === topic).map((s) => row("slide", s.key, s.title)))),
       ...group("Themes", seen.themes.map((t) => row("theme", t, t))),
@@ -104,9 +103,9 @@
     const what = met.presentation ? `the presentation ${met.presentation}` + (met.slides.length ? ` and ${met.slides.length} of its slides` : "")
       : met.look ? `the ${kind} ${met.look}` : `${met.slides.length} slide${met.slides.length === 1 ? "" : "s"}`;
     return page.ask({ title: `This library has ${what} already`,
-      text: `${move ? "Moving" : "Copying"} ${kind} ${name} here meets ${what} with the same ${met.look ? "name" : "id"}, changed since. One commit either way; git keeps every version.`,
-      choices: [{ key: "both", label: "Keep both", tip: "Keep what is here and add the copy beside it, with fresh ids and -2 names" },
-        { key: "replace", label: "Replace the existing one", safe: true, tip: "Write over what is here, in place (its folders and names kept); slides the replaced presentation no longer shows, that nothing else here shows, go" }] });
+      text: `It has the same ${met.look ? "name" : "id"} and has changed since.`,
+      choices: [{ key: "both", label: "Keep both", tip: "The copy gets a new id and a -2 name" },
+        { key: "replace", label: "Replace the existing one", safe: true, tip: "Write over what is here; slides only the replaced presentation showed are deleted" }] });
   }
 
   // The browser version: a slide or a presentation copied from another library of one's own or an added one comes
@@ -132,7 +131,7 @@
         const answer = await ask(kind, name, met, move);
         if (!answer) return;
         replace = answer === "replace";
-      } else if (move && !(await page.ask({ title: `Move ${name} here?`, text: `The ${kind} comes into the open library and leaves the one beside it. Both libraries' histories keep a step for it.`, action: "Move it" }))) return;
+      } else if (move && !(await page.ask({ title: `Move ${name} here?`, text: `It leaves the library beside this one.`, action: "Move it" }))) return;
     } catch (error) {
       page.toast(["Could not look at the libraries: " + error.message], true);
       return;

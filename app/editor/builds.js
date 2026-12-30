@@ -321,7 +321,7 @@ window.SlideBuilds = (() => {
     return answer ? E().seconds(answer.time.replace(/^(\d+(?:\.\d+)?)$/, "$1s")) : null;
   }
   function pointMedia(said, done) {
-    point(said, (el) => { if (isMedia(el)) done(el); else host().toast("That is not a video or a sound: point at one."); });
+    point(said, (el) => { if (isMedia(el)) done(el); else host().toast("Point at a video or a sound."); });
   }
   const mediaOfRow = (e) => (e.actions.find((a) => isMedia(a.el)) || {}).el || null;
   function setTrigger(k, kind) {
@@ -344,7 +344,7 @@ window.SlideBuilds = (() => {
   // Teleprompter scrolls past: where the text cursor was in them (manuscript.js), else at their end (moved by hand).
   function addCue() {
     if (window.SlideManuscript && window.SlideManuscript.cue && window.SlideManuscript.cue("[step auto]")) {
-      host().toast("A “⚡ auto” cue is in the speaker notes where the text cursor was: the Teleprompter does this click as it scrolls past it.");
+      host().toast("Added a “⚡ auto” cue at the text cursor in the speaker notes.");
       return;
     }
     change(() => {
@@ -363,7 +363,7 @@ window.SlideBuilds = (() => {
       else if (notes.textContent.trim()) notes.append(doc.createTextNode(" [step auto]")); // (notes of one paragraph, written without its <p>)
       else notes.append(Object.assign(doc.createElement("p"), { textContent: "[step auto]" }));
     });
-    host().toast("A “⚡ auto” cue is at the end of the speaker notes (there was no text cursor in them): move it to the word where the click should come.");
+    host().toast("Added a “⚡ auto” cue at the end of the speaker notes: move it to the right word.");
   }
   function triggerMenu(button, k) {
     const e = model().events[k], t = e.trigger;
@@ -371,10 +371,10 @@ window.SlideBuilds = (() => {
     const entry = (id, label, note) => ({ id, label, note, radio: true, on: kind === id, run: () => setTrigger(k, id) });
     window.SlideToolbar.openMenu(button, [
       entry("click", "On a click"), entry("with", "With the last one"), entry("after", "After the last one…", "a delay you set"), entry("open", "When the slide opens"),
-      entry("click-on", "When a thing is clicked…", "point at it; apart from the numbered clicks, each click on it does its next event"),
+      entry("click-on", "When a thing is clicked…", "each click on it does its next event"),
       entry("time", "After a time on the slide…", "the slide moves on by itself"),
-      entry("hover", "When the pointer is over…", "point at the thing; a tap on touch screens; apart from the numbered clicks"),
-      entry("cue", "At a cue in the speaker notes", "a ⚡ auto cue where the text cursor is in them (else at their end): the Teleprompter does the click as it scrolls past"),
+      entry("hover", "When the pointer is over…", "or a tap"),
+      entry("cue", "At a cue in the speaker notes", "the Teleprompter does the click at a ⚡ auto cue"),
       entry("end", "When a video or sound ends"), entry("at", "When a video or sound reaches a time…"),
       "-", ...SOON_TRIGGERS.map(([label, soon]) => ({ id: label, label, soon })),
     ]);
@@ -393,7 +393,7 @@ window.SlideBuilds = (() => {
         run: () => (/^(play|pause|seek)$/.test(a.verb) ? pointMedia : point)("Click the thing on the slide.", (el) => set((x) => { x.el = el; x.ref = el.id || null; })) } : null,
       fx || a.verb === "seek" || a.known ? "-" : null,
       { id: "remove", label: "Remove", run: () => set((x, e) => { e.actions.splice(e.actions.indexOf(x), 1); }) },
-      "-", ...[["presenter", "presenter-only", "Only in the Presenter view", "this event's actions are seen only by the speaker"], ["audience", "audience-only", "Only for the audience", "left out of the Presenter view"]]
+      "-", ...[["presenter", "presenter-only", "Only in the Presenter view", "only the speaker sees it"], ["audience", "audience-only", "Only for the audience", "left out of the Presenter view"]]
         .map(([cond, id, label, note]) => ({ id, label, note, radio: true, on: model().events[k].condition === cond,
           run: () => edit((events) => { events[k].condition = events[k].condition === cond ? null : cond; }, k) })),
     ]);
@@ -404,12 +404,12 @@ window.SlideBuilds = (() => {
     return answer ? answer.text : null;
   }
   async function askNumber(now) {
-    const answer = await core.ask({ title: "Add to a counter", text: "The number in the thing's words goes up by (a minus takes away):", fields: [{ name: "n", label: "Number", value: String(now == null ? 1 : now) }],
+    const answer = await core.ask({ title: "Add to a counter", text: "The number goes up by (minus takes away):", fields: [{ name: "n", label: "Number", value: String(now == null ? 1 : now) }],
       action: "OK", check: (v) => (Number.isFinite(Number(v.n.replace(",", "."))) && v.n.trim() ? "" : "Write a number, as 1 or -1.") });
     return answer ? Number(answer.n.replace(",", ".")) : null;
   }
   async function askWhere(now) {
-    const answer = await core.ask({ title: "Go to a slide", text: "Where to: next, prev, first, last, a slide's number in the talk, or a slide's id. After a time on the slide, the talk moves on by itself.",
+    const answer = await core.ask({ title: "Go to a slide", text: "next, prev, first, last, a slide's number or its id.",
       fields: [{ name: "where", label: "Slide", value: now || "next", hint: "next, prev, 5 or a slide's id" }], action: "OK",
       check: (v) => (E().WHERE.test(v.where.trim()) ? "" : "Write next, prev, first, last, a number or a slide's id.") });
     return answer ? answer.where.trim() : null;
@@ -457,11 +457,11 @@ window.SlideBuilds = (() => {
   function draw(body) {
     const h0 = host(), { events } = model(), sel = h0.selected;
     const note = (text) => h("p", { className: "sp-note" }, text);
-    body.append(note("What happens on each click when presenting, and what follows by itself, in order. Click a row to see the slide after it; drag a row to move it."));
+    body.append(note("What happens on each click, in order. Drag a row to move it."));
     // The selection first: the quick ways.
     const tools = h("div", { className: "bo-tools" });
     const tool = (label, small, run, icon) => window.SlidePanel.row(label, small, false, run, icon);
-    if (!sel) tools.append(note("Select something on the slide to make it appear on a click."));
+    if (!sel) tools.append(note("Select something on the slide first."));
     else {
       const what = describe(sel);
       tools.append(shows(sel, events)
@@ -473,13 +473,13 @@ window.SlideBuilds = (() => {
     body.append(tools);
     const adder = h("button", { type: "button", className: "bo-add-event", "aria-haspopup": "menu" }, "+ Add an event");
     adder.addEventListener("click", () => addMenu(adder, null));
-    if (!events.length) { body.append(h("h4", {}, "Events"), note("None yet: everything on this slide shows at once."), adder); listEl = null; return; }
+    if (!events.length) { body.append(h("h4", {}, "Events"), note("None yet."), adder); listEl = null; return; }
     const nums = numbers(events), clicks = Math.max(0, ...nums.filter((n) => n != null));
     body.append(h("h4", {}, `Events · ${clicks} click${clicks === 1 ? "" : "s"}`));
     listEl = h("ol", { className: "bo-list", "aria-label": "Events, in the order they come" });
     events.forEach((e, k) => {
       // (the events a thing on the slide starts sit apart, under a line of their own: they are not among the clicks)
-      if (onThing(e) && !events.slice(0, k).some(onThing)) listEl.append(h("li", { className: "bo-apart", role: "presentation" }, "Started by a thing on the slide, apart from the clicks"));
+      if (onThing(e) && !events.slice(0, k).some(onThing)) listEl.append(h("li", { className: "bo-apart", role: "presentation" }, "Started by a thing on the slide"));
       listEl.append(row(e, k, events, nums));
     });
     body.append(listEl, adder);
@@ -512,7 +512,7 @@ window.SlideBuilds = (() => {
     const plus = h("button", { type: "button", className: "bo-plus", "aria-haspopup": "menu", title: "One more action", "aria-label": "Add an action" }, "+");
     plus.addEventListener("click", (event) => { event.stopPropagation(); addMenu(plus, k); });
     const sentence = h("span", { className: "bo-sentence" }, when, h("span", { className: "bo-colon" }, ":"), ...acts, plus);
-    const drop = h("button", { type: "button", className: "bo-drop", title: "Take this event off (its things shown from the start)", "aria-label": "Take this event off" }, "×");
+    const drop = h("button", { type: "button", className: "bo-drop", title: "Remove this event", "aria-label": "Take this event off" }, "×");
     drop.addEventListener("click", (event) => { event.stopPropagation(); removeEvent(k); });
     li.append(grip, num, h("span", { className: "bo-what" }, sentence), drop);
     li.addEventListener("pointerdown", (event) => startDrag(event, li, k, events));
@@ -650,7 +650,7 @@ window.SlideBuilds = (() => {
     if (!window.SlidePanel || !window.SlidePanel.add) return;
     window.SlidePanel.add("builds", {
       label: "Events", short: "Events", icon: "spreadY",
-      tip: "Events (as PowerPoint's Animation pane): what happens on each click when presenting, what follows by itself, and in which order",
+      tip: "Events: what happens on each click",
       draw: (body) => { draw(body); later(); },
     });
     // (theme/events.js reads and writes the list; the page draws the slide whole while it is edited)

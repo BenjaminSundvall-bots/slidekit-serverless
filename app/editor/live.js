@@ -40,7 +40,7 @@ window.SlideLive = (() => {
     if (!figure) return;
     if (on) figure.setAttribute("data-embed", "live"); else figure.removeAttribute("data-embed");
     host.commitSelect(figure);
-    host.toast(on ? "Shown live: always as the slide is now. The picture stays for exports." : "Shown as its picture again.");
+    host.toast(on ? "Shown live. Exports keep the picture." : "Shown as its picture again.");
   }
   const toggle = (host) => { const el = selectedLink(host); if (el) setLive(host, el, !isLive(host)); };
 
@@ -59,13 +59,13 @@ window.SlideLive = (() => {
     if (host.editing) host.endText();
     let all;
     try { all = await choices(); } catch (error) { host.toast("The library could not be read: " + error.message, true); return; }
-    const field = h("input", { className: "live-query", type: "text", placeholder: "Search by title or id", ariaLabel: "Search the library's presentations and slides by title or id" });
+    const field = h("input", { className: "live-query", type: "text", placeholder: "Search by title or id", ariaLabel: "Search presentations and slides" });
     const results = h("ul", { className: "live-results", role: "listbox" });
     const said = h("p", { className: "live-said" });
     const cancel = h("button", { type: "button", textContent: "Cancel" });
     const sheet = h("div", { className: "edit-sheet live-sheet", role: "dialog", ariaLabel: "Another slide, live" },
       h("h2", { textContent: "Another slide, live" }),
-      h("p", { className: "live-about", textContent: "Shows a slide or a whole presentation inside this slide, always as it is now. Exports keep a picture of it." }),
+      h("p", { className: "live-about", textContent: "A slide or a presentation inside this slide, always as it is now." }),
       field, results, said,
       h("div", { className: "edit-choices" }, cancel));
     const dialog = h("div", { className: "edit-ui ws-ui edit-dialog live-dialog" }, sheet);

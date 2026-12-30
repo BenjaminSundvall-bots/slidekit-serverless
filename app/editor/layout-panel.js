@@ -74,7 +74,7 @@
   }
   // From the pen: a plain copy of `name` (no slide's areas), opened in the layout editor.
   async function copyLayout(name) {
-    if (looks().editable === false) { toast(`${label(name)} is built in, and this library is read only here: layouts are copied and changed in a library of your own.`, true); return; }
+    if (looks().editable === false) { toast(`${label(name)} is built in and this library is read only: use a library of your own.`, true); return; }
     const text = copyLabel(name), to = window.SlideLookForms.fileName(looks(), text, "layout");
     const sent = await postRaw("/api/look/duplicate", { kind: "layout", name, to, label: text });
     if (!sent.ok) { toast("The copy was not made: " + (sent.answer.error || "the library said no"), true); return; }
@@ -91,13 +91,13 @@
   async function saveAsNew() {
     const slide = read();
     if (!slide || !(await internal().settle())) return;
-    if (!slide.areas.length) { toast("This slide has no layout areas to save: what is on it is placed by hand. Choose a layout with areas first (Plain, say).", true); return; }
+    if (!slide.areas.length) { toast("Nothing to save: everything is placed by hand. Choose a layout with areas first.", true); return; }
     const names = looks().layouts || [];
     const now = edit.draft(), mine = !now || now.mine;
     const byHand = now ? 0 : [...slide.sec.children].filter((c) => !c.hasAttribute("data-area") && /position\s*:\s*absolute/.test(c.getAttribute("style") || "")).length;
-    const answer = await core.ask({ title: "Save as a layout", text: [mine ? "A layout of your own with these areas. This slide takes it; the others keep theirs." : "A layout of your own with these areas.",
-      ...(byHand ? [`${byHand === 1 ? "One thing on the slide is placed by hand (Manual) and is" : `${byHand} things on the slide are placed by hand (Manual) and are`} not part of the layout.`] : [])],
-      fields: [{ name: "label", label: "Name", value: core.freeName(`${label(slide.name)} (mine)`, names.map((l) => label(l.name)), " "), hint: "As the Layout menu will show it. The name of a layout of yours overwrites it, after a question." }], action: "Save",
+    const answer = await core.ask({ title: "Save as a layout", text: [mine ? "This slide takes it; the others keep theirs." : "",
+      ...(byHand ? [`${byHand === 1 ? "One thing placed by hand is" : `${byHand} things placed by hand are`} not part of the layout.`] : [])],
+      fields: [{ name: "label", label: "Name", value: core.freeName(`${label(slide.name)} (mine)`, names.map((l) => label(l.name)), " "), hint: "A layout of yours with this name is overwritten, after a question." }], action: "Save",
       check: (v) => { const same = v.label && window.SlideLookForms.taken(names, v.label); return !v.label ? "Give it a name." : v.label.length > 60 ? "At most 60 letters." : same && same.source !== "library" ? `${label(same.name)} is a built-in layout. Choose another name.` : ""; } });
     if (!answer) return;
     // (a name another one has: that layout is overwritten, after a question of its own)
@@ -122,7 +122,7 @@
     if (slide) internal().applyLayout(slide.name);
   }
   async function resetBuiltIn(name) {
-    if (!(await core.ask({ title: `Back to the tool's own ${label(name)}?`, text: "This library's changed copy is thrown away and the tool's own layout is used again. The library's history keeps the copy.", action: "Use the tool's own" }))) return;
+    if (!(await core.ask({ title: `Back to the tool's own ${label(name)}?`, text: "This library's changed copy is deleted. History keeps it.", action: "Use the tool's own" }))) return;
     const sent = await postRaw("/api/look/reset", { kind: "layout", name });
     if (!sent.ok) { toast("Not reset: " + (sent.answer.error || "the library said no"), true); return; }
     await reloadLooks();
@@ -152,14 +152,14 @@
     const listed = await postRaw("/api/look/apply", { kind: "layout", name, dry: true });
     if (!listed.ok) { toast("Not applied: " + (listed.answer.error || "the library said no"), true); return; }
     const slides = listed.answer.slides || [];
-    if (!slides.length) { toast(`Every slide in ${label(name)} has the layout as the library has it.`); return; }
+    if (!slides.length) { toast(`Every slide in ${label(name)} is up to date.`); return; }
     const files = await chooseSlides(slides, { title: `Apply ${label(name)} to the slides using it?`,
-      text: "These slides have an older copy of its areas. Each gets the layout's areas as the library has them, its things in the area of the same number; what they changed on their own is lost (the History panel can restore it).",
+      text: "These slides have an older copy. Each gets the layout's areas; what they changed on their own is lost (History can restore it).",
       action: (k) => `Apply to ${k} slide${k === 1 ? "" : "s"}` });
     if (!files || !files.length) return;
     const n = await applyTo(name, files);
     if (n === null) return;
-    toast(`Applied ${label(name)} to ${n} slide${n === 1 ? "" : "s"}: one version in the History panel, which can restore them.`);
+    toast(`Applied ${label(name)} to ${n} slide${n === 1 ? "" : "s"}. History can restore them.`);
     draw();
   }
   // The library's layout given to `files` (one version), those open here shown so: how many changed, or null when it failed.
@@ -202,8 +202,8 @@
     if (!slide || !(await internal().settle())) return;
     const now = edit.draft(), its = !now || now.mine, whose = now ? "these" : "this slide's", mine = its ? host().slideFile() : "", own = n === slide.name;
     const others = ((lookOf(n) || {}).used || []).filter((f) => f !== mine), k = others.length, slides = `${k} ${mine && own ? "other " : ""}slide${k === 1 ? "" : "s"}`;
-    const text = [`${label(n)} in your library takes ${whose} areas and whether the header and footer show.${own && !now && slide.outdated ? " It was changed after this slide took it, and those changes are replaced." : ""} The library's history keeps the old one.`];
-    if (k) text.push(`${slides} use${k === 1 ? "s" : ""} it. Updated, ${k === 1 ? "its things move" : "their things move"} into the new areas, and areas changed on ${k === 1 ? "that slide" : "those slides"} alone are lost. Left as ${k === 1 ? "it is, it shows" : "they are, they show"} a dot.`);
+    const text = [(own && !now && slide.outdated ? "It was changed after this slide took it; those changes are replaced. " : "") + "History keeps the old one."];
+    if (k) text.push(`${slides} use${k === 1 ? "s" : ""} it. Updating ${k === 1 ? "it" : "them"} loses areas changed on ${k === 1 ? "that slide" : "those slides"} alone.`);
     const title = own ? `Save changes to ${label(n)}?` : `Overwrite ${label(n)} with ${whose} areas?`, verb = own ? "Save" : "Overwrite";
     const answer = await core.ask(k ? { title, text, wide: true, choices: [{ key: "save", label: `${verb}, leave the slides`, safe: true }, { key: "all", label: `${verb} and update ${k} slide${k === 1 ? "" : "s"}` }] } : { title, text, action: verb });
     if (!answer) return;
@@ -265,7 +265,7 @@
       return h("label", { className: "lp-tick", title: now.tip || tool.name }, box, " " + tool.name);
     });
     const users = ((slide.look && slide.look.used) || []).length;
-    const note = old ? h("p", { className: "sp-changed-note" }, h("span", {}, "The layout has changed since this slide took it."), link("Apply", "This slide takes the layout as it is now", resetToLayout),
+    const note = old ? h("p", { className: "sp-changed-note" }, h("span", {}, "The layout has changed since."), link("Apply", "Take the layout as it is now", resetToLayout),
       users > 1 && looks().editable !== false ? link("Apply to all…", "Every slide with an older copy, listed first", applyToAll) : null)
       : own ? h("p", { className: "sp-changed-note" }, h("span", {}, "This slide differs from the layout."), link("Reset", "The areas as the layout has them", resetToLayout)) : null;
     // The legend of Outlines (overlay.js draws them on the slide; the same on and off as Shift+F9 and the bar's button):
@@ -281,13 +281,13 @@
     more.dataset.tool = "outline-details";
     more.addEventListener("change", () => { if (window.SlideOverlay) window.SlideOverlay.setDetails(more.checked); });
     const key = (cls, words, count, extra) => h("li", {}, h("i", { className: "lp-key " + cls, "aria-hidden": "true" }), h("span", {}, words), h("b", {}, count), extra || null);
-    const pick = hand.length ? link("Select", "Select the things placed by hand: the Auto button under them puts them back in the layout", () => host().selectThese(hand.map((one) => one.el))) : null;
+    const pick = hand.length ? link("Select", "Select the things placed by hand", () => host().selectThese(hand.map((one) => one.el))) : null;
     const legend = h("div", { className: "lp-legend" + (show.checked ? "" : " off") },
-      h("label", { className: "lp-tick", title: `Outlines on the slide: what the layout places, what is placed by hand, the layout's areas, and the padding of the thing pointed at. On while this panel is open; ${core.keys.label("editor.layout-overlay")} turns them on and off anywhere. Only in the editor, never when presenting.` }, show, " Show outlines"),
-      h("label", { className: "lp-tick", title: "Also every element's box with its name, the elements inside a thing, and the lines of the text" }, more, " Details: element names and text lines"),
+      h("label", { className: "lp-tick", title: `Outlines of what the layout places, what is placed by hand and the areas (${core.keys.label("editor.layout-overlay")})` }, show, " Show outlines"),
+      h("label", { className: "lp-tick", title: "Also every element's box and name" }, more, " Details: element names and text lines"),
       h("ul", {}, key("auto", "Placed by the layout", String(kinds.length - hand.length)), key("hand", "Placed by hand", String(hand.length), pick),
         key("area", "Layout areas", String(slide.areas.length) + (empty ? ` (${empty} empty)` : ""))),
-      h("p", { className: "lp-order", title: "Each thing's number is its place in the order the slide's things are drawn in, as the Layers panel has them: 1 is at the back. A thing placed by hand has a pin before its number." }, "Numbers: drawing order, higher is on top"));
+      h("p", { className: "lp-order", title: "The number is the drawing order: 1 is at the back. A pin: placed by hand." }, "Numbers: drawing order, higher is on top"));
     const all = link("All layouts…", "The library page's Layouts", () => { location.href = core.urls.library("layouts"); }, "sp-reset lp-all");
     body.replaceChildren(...[top, h("div", { className: "lp-switches" }, ...switches, edit.ticks(slide, "on this slide")), note, legend,
       h("div", { className: "lp-end" }, link("Edit layout…", "Its areas, on the slide", () => edit.start(), "lp-btn lp-edit"), all)].filter(Boolean));

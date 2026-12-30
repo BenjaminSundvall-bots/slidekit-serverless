@@ -12,7 +12,7 @@ window.SlideBackground = (() => {
   const { row } = window.SlidePanel;
   core.load("/editor/background.css");
   const VEILS = [["", "None", "The picture as it is"], ["bg-dark", "Darken", "Darker, with light text on it"], ["bg-white", "Lighten", "Lighter, with dark text on it"]];
-  const FITS = [["", "Fill the slide", "The picture covers the slide; what does not fit is cut at its edges"], ["contain", "Whole picture", "All of the picture shows; the slide's colour shows beside it"]];
+  const FITS = [["", "Fill the slide", "Covers the slide; the edges are cut"], ["contain", "Whole picture", "The whole picture shows"]];
   const note = (text) => h("p", { className: "sp-note" }, text);
   const redraw = () => window.SlidePanel.draw();
   let listing = false, found = null, asked = "";
@@ -38,8 +38,8 @@ window.SlideBackground = (() => {
         const type = item.types.find((t) => t.startsWith("image/"));
         if (type) { const blob = await item.getType(type); await take(new File([blob], "pasted-background." + type.split("/")[1].replace("jpeg", "jpg").replace(/\+.*/, ""), { type })); return; }
       }
-      host().toast("There is no picture on the clipboard: copy one first.");
-    } catch (error) { host().toast("The browser did not let the page read the clipboard. Paste the picture on the slide with Ctrl+V, or choose it from a file.", true); }
+      host().toast("No picture on the clipboard: copy one first.");
+    } catch (error) { host().toast("The browser did not let the page read the clipboard. Paste with Ctrl+V, or choose a file.", true); }
   }
   // The pictures of the library's slides, newest first, searched by the slide's address and the file's name.
   function library() {
@@ -69,7 +69,7 @@ window.SlideBackground = (() => {
     const now = own || ((window.SlideSlideTools.BACKGROUNDS.find((x) => x[0] === cls) || [, "The layout's own"])[1]);
     const colour = row("Background colour…", "Now: " + now, false, () => window.SlideSlideTools.backgroundPick(colour));
     colour.prepend(h("i", { className: "tb-swatch " + (cls ? "bg " + cls : "bg none"), style: own ? `background:${own}` : "" }));
-    body.append(note("This slide's background: its layout's own, a colour, or a picture behind everything on the slide."), h("h4", {}, "Colour"), colour, h("h4", {}, "Picture"));
+    body.append(note("A colour or a picture behind everything on the slide."), h("h4", {}, "Colour"), colour, h("h4", {}, "Picture"));
     if (picture.image) body.append(h("div", { className: "bg-now" }, h("img", { src: h0.folderUrl() + picture.image, alt: "The background picture: " + picture.image })));
     const named = (name, b) => { b.dataset.bg = name; return b; };
     body.append(named("file", row("From this computer…", "", false, () => h0.pickFile("image/*", take))),

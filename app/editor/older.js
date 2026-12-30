@@ -78,10 +78,10 @@
     if (host.slideFile() !== file) return;
     const further = Boolean(state && state.versions && state.versions.length && left(state));
     if (note) note.remove();
-    const go = further ? host.button("Go back further…", "Step into this slide's older saved versions, one at a time (Ctrl+Z then goes on through them; Ctrl+Y comes forward)", () => { close(); goBack(host); }) : null;
+    const go = further ? host.button("Go back further…", "Step into this slide's older versions", () => { close(); goBack(host); }) : null;
     if (go) go.tabIndex = -1;
     note = host.el("div", { className: "edit-ui edit-large older-note", role: "status" },
-      host.el("span", {}, further ? "That's everything from this session. Older saved versions:" : "That's everything from this session; this slide has no older saved versions."), go);
+      host.el("span", {}, further ? "That's everything from this session. Older saved versions:" : "This slide has no older versions."), go);
     document.body.append(note);
     const shown = note, steps = host.steps().length;
     const close = () => { if (shown.isConnected) shown.remove(); if (note === shown) note = null; };
@@ -94,7 +94,7 @@
   async function goBack(host) {
     const file = host.slideFile();
     if (!file || busy) return;
-    if (!host.atFirst()) { host.toast("Undo this session's changes first (Ctrl+Z); then this goes back to the slide's older saved versions."); return; }
+    if (!host.atFirst()) { host.toast("Undo this session's changes first (Ctrl+Z)."); return; }
     const state = await load(file);
     state.inside = true;
     return older(host);
@@ -106,7 +106,7 @@
     busy = true;
     try {
       const state = await load(file);
-      if (!state.versions.length) { host.toast("This is the first step: this slide has no older versions (the library is not kept in git, or the slide is new)."); return; }
+      if (!state.versions.length) { host.toast("This slide has no older versions."); return; }
       const steps = host.steps();
       // (Looked for again when the first step is not the one left last time: "Forget them", a reload.)
       if (state.next < 0 || !same(state.first, steps[0])) { state.next = await start(file, state, steps[0]); state.first = steps[0]; }
@@ -118,10 +118,10 @@
         if (host.slideFile() !== file || !host.atFirst()) return; // (the slide changed meanwhile)
         host.olderStep(text);
         state.first = text;
-        host.toast(`Back to this slide's version of ${when(version.date)}, from its history. Only this slide changed; Ctrl+Y comes forward again.`);
+        host.toast(`Back to this slide's version of ${when(version.date)}. Ctrl+Y comes forward again.`);
         return;
       }
-      host.toast("This is as far back as this slide goes: its oldest version.");
+      host.toast("This is the slide's oldest version.");
     } catch (error) {
       host.toast("Could not reach the slide's older versions: " + error.message, true);
     } finally {

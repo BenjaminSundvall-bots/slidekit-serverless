@@ -30,28 +30,28 @@
       try { await post("/api/borrowed/" + name, { slide: found.slide, ...body }); close(); toast(said); done(name); }
       catch (error) { for (const b of dialog.querySelectorAll("button")) b.disabled = false; toast(error.message, true); }
     };
-    const state = found.state === "update" ? `The original has changed in ${from} since you copied it` + (found.changed ? ", and you have changed your copy too." : ". Your copy is as you copied it.")
-      : found.state === "gone" ? `The original was deleted in ${from}. Your copy stays as it is.`
+    const state = found.state === "update" ? `The original has changed in ${from}` + (found.changed ? ", and you have changed your copy too." : ". Your copy is as you copied it.")
+      : found.state === "gone" ? `The original was deleted in ${from}.`
       : found.state === "away" ? `It was copied from ${from}` + (day(found.origin.at) ? ` on ${day(found.origin.at)}` : "") + ". That library is not on this device, so there is nothing to compare it with: add it from the library's name to follow the original again."
       : `It is the same as the original in ${from}` + (found.changed ? ", apart from what you changed here." : ".");
     const mine = side("Mine", found.changed ? "changed here since it was copied" : `as copied` + (day(found.origin.updated || found.origin.at) ? ` on ${day(found.origin.updated || found.origin.at)}` : ""), preview(found.slide));
     const theirs = side("The original now", found.theirs ? `in ${from}` + (found.theirs.code && !found.theirs.trusted ? " · shown without its code" : "") : "", found.theirs ? preview("original:" + found.slide) : "",
       found.state === "gone" ? "Deleted there" : "Not on this device");
-    const update = found.state === "update" ? button("Update to the original", "Your slide becomes the original as it is now. It keeps its place in your presentations; History can bring yours back", async () => {
+    const update = found.state === "update" ? button("Update to the original", "Your slide becomes the original as it is now", async () => {
       // Mine was changed too: nothing is merged, so replacing it is asked for in so many words.
       if (found.changed && !(await core.ask({ title: "Replace your changes?", danger: true, action: "Replace mine with the original",
-        text: "You changed this slide after copying it. Updating puts the original in its place: your changes are not merged in. They stay in History, where the slide can be brought back." }))) return;
-      act("update", { force: !!found.changed }, "The slide is now the original as it is in " + from + ".");
+        text: "You changed this slide after copying it. Updating replaces your changes; History can bring them back." }))) return;
+      act("update", { force: !!found.changed }, "Updated from " + from + ".");
     }, "button primary") : null;
-    const keep = found.state === "update" ? button("Keep mine", "Leave your slide as it is. Nothing is said again until the original changes once more", () => act("keep", {}, "Your slide is kept. It is offered again when the original changes again."), "button") : null;
-    const stop = button("Stop following", "Forget where this slide came from: it is simply your slide from now on, and no update is offered", async () => {
-      if (await core.ask({ title: "Stop following the original?", action: "Stop following", text: `The slide stays as it is and no longer says it came from ${from}. Updates to the original are not offered any more.` })) act("stop", {}, "The slide no longer follows an original.");
+    const keep = found.state === "update" ? button("Keep mine", "Keep your slide as it is", () => act("keep", {}, "Your slide is kept."), "button") : null;
+    const stop = button("Stop following", "It is simply your slide from now on", async () => {
+      if (await core.ask({ title: "Stop following the original?", action: "Stop following", text: `No more updates from ${from} are offered.` })) act("stop", {}, "The slide no longer follows an original.");
     }, "button");
     dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
     dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } else event.stopPropagation(); });
     dialog.append(h("h2", {}, found.title || "A borrowed slide"), h("p", { className: "borrowed-state" }, state),
       h("div", { className: "borrowed-sides" }, mine, theirs),
-      found.state === "update" ? h("p", { className: "hint" }, "Updating takes the slide whole: its text, pictures and notes. Slides added to the original presentation later are not brought in: copy those from the library itself.") : null,
+      found.state === "update" ? h("p", { className: "hint" }, "Slides added to the original presentation later are not brought in.") : null,
       h("div", { className: "other-ask-buttons" }, stop, button(update ? "Cancel" : "Close", "", close, "button"), keep, update));
     document.body.append(dialog);
     dialog.showModal();
@@ -67,8 +67,8 @@
     try { all = await get("/api/borrowed"); } catch (error) { return; }
     const found = all.slides.find((s) => s.slide === slide && s.state === "update");
     if (!found) return;
-    toast([`The original of this slide has changed in ${found.origin.library}. `,
-      button("Compare…", "See your slide beside the original, then update it or keep yours", () => compare(slide, { toast: (text, bad) => toast([text], bad), done }), "button small")], false, 20000);
+    toast([`The original has changed in ${found.origin.library}. `,
+      button("Compare…", "Compare, then update or keep yours", () => compare(slide, { toast: (text, bad) => toast([text], bad), done }), "button small")], false, 20000);
   }
 
   window.SlideBorrowed = { compare, notice };

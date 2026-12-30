@@ -458,10 +458,11 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
 
 
 /* The control bar (deck.js, SlideControls): one bar for Slides, the Presenter view and Read, the same dark pill in every
-   theme and scheme, so it reads on white and on dark slides alike. Floating bottom right over the slide (Slides, Read),
-   shown by the class "shown"; docked along the bottom of the Presenter view. Sized in screen pixels, not slide pixels.
+   theme and scheme, so it reads on white and on dark slides alike. The same place in every mode: the window's bottom right
+   corner (2026-12-30). It floats over the slide (Slides: shown by the class "shown"; Read: always, "stay"); in the Presenter
+   view it ends a row along the bottom (.deck-dock) that holds what only that view has. Sized in screen pixels, not slide pixels.
    Its colours are its own (the tool's page colours are not loaded where a presentation is only shown). */
-.deck-controls {
+.deck-controls, .deck-dock {
   --bar-ink: #e8eaed; --bar-on: #ffffff; --bar-hover: rgba(255, 255, 255, 0.1); --bar-line: rgba(255, 255, 255, 0.16);
   z-index: 40; box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 5px 7px;
   background: rgba(34, 38, 46, 0.9); color: var(--bar-ink); font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: default;
@@ -471,21 +472,24 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); backdrop-filter: blur(6px);
   opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s;
 }
-.deck-controls.floating.shown { opacity: 1; visibility: visible; }
-.deck-controls.docked { position: relative; flex-wrap: wrap; row-gap: 4px; padding: 6px 10px; background: #22262e; }
-.deck-controls button {
+.deck-controls.floating.shown, .deck-controls.floating.stay { opacity: 1; visibility: visible; }
+html.st-full .deck-controls.floating.stay:not(.shown):not(:hover):not(:focus-within) { opacity: 0; visibility: hidden; }
+/* The row along the bottom: the pill at its right end, the same distance from the window's corner as where it floats. */
+.deck-dock { z-index: 40; flex-wrap: wrap; row-gap: 6px; padding: 8px 16px 14px 10px; background: #22262e; }
+.deck-dock > .deck-controls.floating { position: relative; right: auto; bottom: auto; flex: none; margin-left: auto; max-width: 100%; box-shadow: none; backdrop-filter: none; background: rgba(255, 255, 255, 0.06); }
+:is(.deck-controls, .deck-dock) button {
   position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 38px; height: 34px; padding: 0; margin: 0;
   border: 0; border-radius: 8px; background: none; color: var(--bar-ink); font: inherit; white-space: nowrap; cursor: pointer;
 }
-.deck-controls button[hidden] { display: none; }
-.deck-controls button.worded { padding: 0 10px; }
-.deck-controls svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.deck-controls button:hover, .deck-controls button:focus-visible { color: var(--bar-on); background: var(--bar-hover); }
-.deck-controls button.on { color: #1d1c1a; background: #f3f1ee; }
-.deck-controls button:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
-.deck-controls button:disabled { color: var(--bar-ink); background: none; opacity: 0.32; cursor: default; }
+:is(.deck-controls, .deck-dock) button[hidden] { display: none; }
+:is(.deck-controls, .deck-dock) button.worded { padding: 0 10px; }
+:is(.deck-controls, .deck-dock) svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:is(.deck-controls, .deck-dock) button:hover, :is(.deck-controls, .deck-dock) button:focus-visible { color: var(--bar-on); background: var(--bar-hover); }
+:is(.deck-controls, .deck-dock) button.on { color: #1d1c1a; background: #f3f1ee; }
+:is(.deck-controls, .deck-dock) button:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+:is(.deck-controls, .deck-dock) button:disabled { color: var(--bar-ink); background: none; opacity: 0.32; cursor: default; }
 .deck-controls .deck-place { min-width: 58px; padding: 0 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.deck-controls .deck-sep { flex: none; width: 1px; height: 22px; margin: 0 5px; background: var(--bar-line); }
+:is(.deck-controls, .deck-dock) .deck-sep { flex: none; width: 1px; height: 22px; margin: 0 5px; background: var(--bar-line); }
 /* Slides, Presenter, Read: the three always there, the one in use lit. */
 .deck-modes { flex: none; display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(0, 0, 0, 0.32); }
 .deck-controls .deck-modes button { height: 30px; min-width: 34px; border-radius: 8px; }
@@ -497,26 +501,26 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
 .deck-controls.tiny .deck-place { min-width: 46px; padding: 0 2px; }
 .deck-controls.tiny .deck-sep { margin: 0 3px; }
 .deck-controls.tiny [data-action="help"] { display: none; }
-@media (any-pointer: coarse) { .deck-controls button { height: 40px; } .deck-controls .deck-modes button { height: 36px; } }
+@media (any-pointer: coarse) { :is(.deck-controls, .deck-dock) button { height: 40px; } .deck-controls .deck-modes button { height: 36px; } }
 /* What a mode adds after the line: words on the bar (a clock), a state in a word (open, closed), a ▾, a black screen on. */
-.deck-controls .deck-said { color: #ffffff; }
-.deck-controls .deck-said small, .deck-controls .deck-soft { color: #c3c7cf; }
-.deck-controls .deck-said.stopped { color: #ffb199; }
-.deck-controls .deck-state { padding: 2px 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); font-size: 12px; }
-.deck-controls .deck-state.on { background: #f3f1ee; color: #1d1c1a; }
-.deck-controls .deck-caret { font-size: 10px; opacity: 0.8; }
-.deck-controls button.deck-black.on { background: #000000; color: #ffffff; box-shadow: inset 0 0 0 1px #ffffff; }
+:is(.deck-controls, .deck-dock) .deck-said { color: #ffffff; }
+:is(.deck-controls, .deck-dock) .deck-said small, :is(.deck-controls, .deck-dock) .deck-soft { color: #c3c7cf; }
+:is(.deck-controls, .deck-dock) .deck-said.stopped { color: #ffb199; }
+:is(.deck-controls, .deck-dock) .deck-state { padding: 2px 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); font-size: 12px; }
+:is(.deck-controls, .deck-dock) .deck-state.on { background: #f3f1ee; color: #1d1c1a; }
+:is(.deck-controls, .deck-dock) .deck-caret { font-size: 10px; opacity: 0.8; }
+:is(.deck-controls, .deck-dock) button.deck-black.on { background: #000000; color: #ffffff; box-shadow: inset 0 0 0 1px #ffffff; }
 /* The tooltip: the action and its key, above the button so it never leaves the screen. */
-.deck-controls button[data-tip]::after {
+:is(.deck-controls, .deck-dock) button[data-tip]::after {
   content: attr(data-tip); position: absolute; z-index: 2; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
   padding: 5px 10px; white-space: nowrap; font: 400 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #ffffff;
   background: rgba(22, 25, 31, 0.95); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px;
   opacity: 0; visibility: hidden; transition: opacity 0.15s; pointer-events: none;
 }
-.deck-controls.floating > button:last-child::after, .deck-controls.floating > :last-child button:last-child::after, .deck-controls > .deck-end::after { left: auto; right: -6px; transform: none; }
-.deck-controls.docked > button:nth-child(-n+3)::after, .deck-controls.floating > button:nth-child(-n+2)::after { left: -6px; transform: none; }
-.deck-controls button:hover::after, .deck-controls button:focus-visible::after { opacity: 1; visibility: visible; }
-@media (hover: none) { .deck-controls button[data-tip]::after { display: none; } }
+.deck-controls.floating > button:last-child::after, .deck-controls.floating > :last-child button:last-child::after { left: auto; right: -6px; transform: none; }
+.deck-dock > button:nth-child(-n+3)::after, .deck-controls.floating > button:nth-child(-n+2)::after { left: -6px; transform: none; }
+:is(.deck-controls, .deck-dock) button:hover::after, .deck-controls button:focus-visible::after { opacity: 1; visibility: visible; }
+@media (hover: none) { :is(.deck-controls, .deck-dock) button[data-tip]::after { display: none; } }
 /* The box over the place: a slide's number to go to, and the link to this slide. */
 .deck-go {
   position: absolute; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 6px; padding: 6px 8px; white-space: nowrap;
@@ -527,7 +531,7 @@ html.editing .reveal figure.slide-link .deck-live, html.editing .reveal figure.s
 .deck-go input:focus-visible { outline: 2px solid #ffffff; outline-offset: 0; }
 .deck-go button { height: 30px; margin-left: 4px; background: var(--bar-hover); }
 .deck-go button::after { display: none; }
-@media print { .deck-controls { display: none; } }
+@media print { .deck-controls, .deck-dock { display: none; } }
 
 /* A slide's manuscript is for the handout, the student file and the speaker view; never on the slide. */
 .reveal aside.lecture-notes { display: none; }

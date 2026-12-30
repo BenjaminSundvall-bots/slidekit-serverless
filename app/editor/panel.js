@@ -26,7 +26,7 @@
   const soonShown = () => core.pref("editor.soon", true) !== false;
 
   const PANELS = {
-    themes: { label: "Themes", icon: "theme", tip: "Themes: how the whole presentation looks (as PowerPoint's Design)" },
+    themes: { label: "Themes", icon: "theme", tip: "Themes: how the whole presentation looks" },
     layout: { label: "Layout", icon: "layout", tip: "Layout: where this slide's things go", file: "layout-panel" },
     background: { label: "Background", short: "Back\u00ADground", icon: "background", tip: "Background: this slide's", file: "background" },
     transition: { label: "Transition", icon: "transition", tip: "Transition: how this slide comes in when presenting" },
@@ -51,7 +51,7 @@
   // (The Layout panel is two files: its second view, the layout editor, first.)
   const fetched = (file) => (file === "layout-panel" ? core.load("/editor/layout-edit.js") : Promise.resolve()).then(() => core.load(`/editor/${file}.js`));
   const later = (file, global) => fetched(file).then(() => window[global], () => {
-    window.SlideEditor.internal.toast("A part of the editor did not load. Reload the page to try again.", true);
+    window.SlideEditor.internal.toast("A part of the editor did not load. Reload the page.", true);
     return new Promise(() => {});
   });
 
@@ -86,7 +86,7 @@
     // (Under the tiles: slides that set their own look, an import's, made to take the theme chosen; menubar.js's tool.)
     const all = window.SlideTools.get("use-theme-all");
     if (all) {
-      const b = row(all.name + "…", "Takes each slide's own colours, text sizes and backgrounds away", false, () => all.run(window.SlideTools.ctx()), "theme");
+      const b = row(all.name + "…", "Removes each slide's own colours, sizes and backgrounds", false, () => all.run(window.SlideTools.ctx()), "theme");
       b.dataset.tool = all.id;
       body.append(b);
     }
@@ -95,8 +95,8 @@
   const missing = (body) => body.append(said(`The ${PANELS[now].label} panel did not load.`));
   function transition(body) {
     const h0 = host(), at = h0.occurrence();
-    if (!at) { body.append(said("A slide opened by itself has no transition: it belongs to its place in a presentation.")); return; }
-    body.append(said("How this slide comes in, at this place in the presentation."),
+    if (!at) { body.append(said("A slide opened by itself has no transition.")); return; }
+    body.append(said("How this slide comes in."),
       ...window.SlideSlideTools.TRANSITIONS.map((name) => {
         // (Plain names, a word on each and an icon of its own: cohesion audit item 14; the file keeps reveal.js's names.)
         const [label, note, icon] = window.SlideSlideTools.transitionSaid(name);
@@ -106,7 +106,7 @@
       }));
   }
   function format(body) {
-    if (!host().selected) { body.append(said("Select something on the slide: its options show here.")); return; }
+    if (!host().selected) { body.append(said("Select something on the slide.")); return; }
     // (What is selected now: its type's tools and its parents', as the row has them: tools.js, the one tools rule.)
     const tools = (window.SlideToolbar.toolsFor() || []).filter((t) => t.id !== "format-options" && (!t.soon || soonShown()));
     body.append(...tools.map((t) => {
@@ -120,7 +120,7 @@
   // History (Benjamin, 2026-12-03: on the rail as a panel, no longer the clock in the top bar): the
   // clock's list (core/history.js, embed()): this slide's versions, each shown in the slide's place with
   // Restore, the presentation's with Restore…, Show all versions…. Closing the panel puts the current slide back.
-  const HISTORY = { label: "Version history", short: "History", icon: "history", tip: "Version history: this slide's and this presentation's recent versions, to look at and restore; Show all versions for the library's, with syncing" };
+  const HISTORY = { label: "Version history", short: "History", icon: "history", tip: "Version history" };
   function versions(body) {
     core.historyModule().then((m) => { if (body.isConnected) m.embed(body, () => open(null)); });
   }
@@ -240,7 +240,7 @@
     let old = false;
     try { old = root.classList.contains("editing") && layoutOf(window.SlideEditor.internal.text(), "").outdated; } catch (error) { old = false; }
     b.classList.toggle("lp-updated", old);
-    b.title = old ? "Layout: this slide's layout was updated in the library since it took it (a dot)" : PANELS.layout.tip;
+    b.title = old ? "Layout: updated in the library since this slide took it" : PANELS.layout.tip;
   }
 
   // ---------------------------------------------------------------- the rail
@@ -261,7 +261,7 @@
     rail = h("nav", { className: "edit-ui sp-rail", "aria-label": "Panels" });
     const lone = ctx.lone;
     // The Layers panel (layers.js, loaded when first opened) after the Build order (builds.js), where it added itself.
-    PANELS.layers = PANELS.layers || { file: "layers", label: "Layers", short: "Layers", icon: "layers", tip: "Layers (as PowerPoint's Selection pane): the slide's things front to back; select, rename, hide, lock and reorder them" };
+    PANELS.layers = PANELS.layers || { file: "layers", label: "Layers", short: "Layers", icon: "layers", tip: "Layers: the slide's things front to back" };
     for (const [id, p] of Object.entries(PANELS)) {
       if (lone && (id === "themes" || id === "transition")) continue;
       rail.append(railButton(id, p.label, p.icon, p.tip, () => open(now === id ? null : id), p.short));
@@ -283,18 +283,18 @@
       open(now === "history" ? null : "history");
     }, HISTORY.short);
     rail.append(historyB);
-    const lecture = label(ours.handout, "Slide notes", "Slide notes (not in PowerPoint): the text readers get with each slide, in Read and the handout, written as one document; the speaker notes under the slide are only for you (" + core.keys.label("editor.focus") + ")", "Slide notes");
+    const lecture = label(ours.handout, "Slide notes", "Slide notes: the text readers get with each slide (" + core.keys.label("editor.focus") + ")", "Slide notes");
     if (lecture) lecture.dataset.rail = "lecture";
-    const chat = !lone && window.SlideChat ? railButton("", "Chat", "chat", "Chat (not in PowerPoint): ask Claude Code to make or change slides in this presentation", () => {}) : null;
+    const chat = !lone && window.SlideChat ? railButton("", "Chat", "chat", "Chat: ask Claude Code to make or change slides", () => {}) : null;
     if (chat) chat.dataset.rail = "chat";
-    const code = railButton("", "Code", "code", "Code (not in PowerPoint): this slide's HTML beside it, both edited at once; what is selected is lit up in the code (" + core.keys.label("editor.code") + ")", () => {});
+    const code = railButton("", "Code", "code", "Code: this slide's HTML (" + core.keys.label("editor.code") + ")", () => {});
     code.dataset.rail = "code";
     rail.append(...[lecture, code, chat].filter(Boolean));
     // Comments (comments.js, started after this) puts its button in the bar: the rail takes it in, with its count.
     const comments = () => {
       const b = document.querySelector('.edit-bar [data-tool="comments"]');
       if (!b) return false;
-      label(b, "Comments", "Comments (as PowerPoint's): notes on a slide's elements, for yourself or for the chat to carry out; never presented or exported (" + core.keys.label("editor.comment") + ")");
+      label(b, "Comments", "Comments: notes on a slide, for yourself or for the chat (" + core.keys.label("editor.comment") + ")");
       b.dataset.rail = "comments";
       rail.append(b);
       arrangeRail();

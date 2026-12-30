@@ -41,7 +41,7 @@ window.SlideMatching = (() => {
     h.selectThese([el, ...others]);
     const kind = way.id === "kind" ? PLURAL[want] || "things of this kind" : "";
     if (!others.length) h.toast(`No other thing on this slide has ${way.id === "kind" ? "this kind" : way.what}.`);
-    else h.toast(`Selected ${all.length} ${way.id === "kind" ? kind : "things with " + way.what} on this slide.`);
+    else h.toast(`Selected ${all.length} ${way.id === "kind" ? kind : "things with " + way.what}.`);
   }
   // The menu's entries: greyed where the thing selected has no such setting (a picture has no text style).
   function entries() {
@@ -50,7 +50,7 @@ window.SlideMatching = (() => {
       ...WAYS.map((way) => ({ label: way.label, enabled: () => !!el && h.things().includes(el) && way.of(el) !== null,
         why: () => (el && way.of(el) === null ? `This thing has no ${way.label.replace("Same ", "")}.` : ""), run: () => select(way) })),
       "-",
-      { label: "In the whole presentation", soon: "Select matching across every slide of the presentation; a selection lives on one slide today." },
+      { label: "In the whole presentation", soon: "Select matching across every slide." },
     ];
   }
   return { entries };

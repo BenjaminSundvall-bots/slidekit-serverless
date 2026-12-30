@@ -110,7 +110,7 @@ the library with its placeholders' places; the presentation uses them, and they 
 the slide master draws on every slide (a logo, a band, a line of words) is put on each slide behind its
 own things, named **From the slide master** in the Layers list. A picture each slide holds itself, even
 at the same place on every slide, stays on each slide in either kind of import. With
-`--plain` (in the pages: tick **Use this library's usual theme instead of the file's own look** before
+`--plain` (in the pages: tick **Use this library's theme, not the file's look** before
 choosing the file) it comes in plain instead: the library's generic theme (or the theme of its own that
 holds its fonts, above) and the library's layouts, without the master's things, and the report says so.
 A Beamer file always comes in plain.

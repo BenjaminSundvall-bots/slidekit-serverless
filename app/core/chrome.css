@@ -176,6 +176,10 @@ button.ui-help:hover, button.ui-cog:hover, button.ui-history:hover, button.ui-co
 .core-ask h2 { margin: 0 0 8px; font-size: var(--ui-size-title); }
 .core-ask p { margin: 0 0 8px; }
 .core-ask .hint { color: var(--ui-muted); font-size: var(--ui-size-caption); }
+/* Short rows in a question: a name in bold and a few words after it (Few words, 2026-12-30). */
+.core-ask-rows { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 6px; }
+.core-ask-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.core-ask-rows li b { flex: none; }
 .core-ask-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
 .core-ask-field > span:first-child { font-weight: 700; font-size: var(--ui-size-label); }
 .core-ask-field input[type="text"] { font: inherit; padding: 7px 9px; border: var(--ui-line-width) solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-sunken); color: var(--ui-text); }

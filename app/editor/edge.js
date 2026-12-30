@@ -60,7 +60,7 @@
     const key = slide.getAttribute("data-slide-id") || slide.id || "";
     if (!past || told.has(key) || !api || !api.toast) return;
     told.add(key);
-    api.toast(`${past === 1 ? "One thing placed by hand runs" : past + " things placed by hand run"} past the right edge of this narrower slide. When presenting ${past === 1 ? "it is" : "they are"} drawn smaller to fit; move ${past === 1 ? "it" : "them"} inside to keep ${past === 1 ? "its" : "their"} size.`);
+    api.toast(`${past === 1 ? "One thing runs" : past + " things run"} past the right edge. Move ${past === 1 ? "it" : "them"} inside to keep ${past === 1 ? "its" : "their"} size.`);
   }
   const schedule = () => { if (layer && !frame) frame = requestAnimationFrame(draw); };
 

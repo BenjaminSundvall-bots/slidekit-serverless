@@ -46,7 +46,7 @@
   }
   function open(item, k = kind) {
     const kind = k, url = where(item, kind);
-    if (!url) { page.toast([`There is no slide in this library to show the ${kind} on yet. Make a presentation or a slide first.`], true); return; }
+    if (!url) { page.toast([`Make a presentation or a slide first: there is no slide to show the ${kind} on.`], true); return; }
     location.href = url;
   }
 
@@ -73,13 +73,10 @@
     return made;
   }
   function draw() {
-    const hint = h("p", { className: "look-hint" }, kind === "theme"
-      ? "Click a theme to select it, click again to open it in the editor: there you change it, duplicate it or make a dark copy, on real slides."
-      : "Click a layout to select it, click again to open it in the layout editor.");
     const own = looks.editable ? null : h("div", { className: "look-note look-own" },
-      h("p", {}, `These are the examples that come with the tool. To change a ${kind}, or make one of your own, make a library of your own first.`), page.makeOwn());
+      h("p", {}, `These are the examples: make a library of your own to change a ${kind}.`), page.makeOwn());
     const gallery = h("div", { className: "look-gallery" });
-    host.replaceChildren(h("div", { className: "looks" }, h("div", { className: "look-top" }, hint), own, gallery));
+    host.replaceChildren(h("div", { className: "looks" }, own, gallery));
     picked = tiles(gallery, kind);
     filter(query);
   }
@@ -108,13 +105,13 @@
   // The bar at the bottom for one selected: Open, and Make a copy where the library can be changed.
   // (a layout of the library's own is renamed and deleted here too: core/looks-forms.js, as in the editor)
   const ownActions = (name, k = kind) => (k !== "layout" || !looks.editable || byName(name, k).source !== "library" ? [] : [
-    ["Rename", "The name people see; its file keeps its name", () => changed(F.renameLayout(byName(name, k), looks.layouts, say))],
-    ["Delete", "Out of the library, with a list of the slides that use it", () => changed(F.deleteLayout(byName(name, k), say))]]);
+    ["Rename", "Its file keeps its name", () => changed(F.renameLayout(byName(name, k), looks.layouts, say))],
+    ["Delete", "", () => changed(F.deleteLayout(byName(name, k), say))]]);
   const say = (text, bad) => page.toast([text], bad);
   // (Changed from the search's results, the results are made again: the page's redraw.)
   const changed = async (done) => { if ((await done) === null) return; await read(); if (host && !host.hidden) draw(); page.redraw(); };
-  const actions = (keys, k = kind) => (keys.length !== 1 ? [] : [["Open", `Open it in the editor (Enter, or click it again)`, () => tabs.open(tabId(k)), true],
-    ...(looks.editable ? [["Make a copy", `A copy in your library, opened in the editor to change it`, () => copy(keys[0], k)], ...ownActions(keys[0], k).map(([label, tip, run]) => [label + "…", tip, run])] : [])]);
+  const actions = (keys, k = kind) => (keys.length !== 1 ? [] : [["Open", `Open (Enter)`, () => tabs.open(tabId(k)), true],
+    ...(looks.editable ? [["Make a copy", `A copy in your library`, () => copy(keys[0], k)], ...ownActions(keys[0], k).map(([label, tip, run]) => [label + "…", tip, run])] : [])]);
 
   // The copy icon: "Generic light (copy)" in the library, opened in the editor to change it (as the editor's panels do).
   async function copy(name, k = kind) {
@@ -137,11 +134,11 @@
   async function make(which) {
     kind = which;
     if (!looks) { try { await read(); } catch (error) { page.toast(["The library could not be read: " + error.message], true); return; } }
-    if (!looks.editable) { page.toast([`This library is read only here: make a library of your own first, then make ${tabId()} in it.`], true); return; }
+    if (!looks.editable) { page.toast([`This library is read only: make a library of your own first.`], true); return; }
     const theme = which === "theme", base = looks.default_theme || "generic";
     const answer = await window.SlideCore.ask({ title: theme ? "New theme" : "New layout",
-      text: theme ? `A theme of this library's own. It starts as a copy of ${labelOf(base)}, and opens in the editor to change its colours, fonts and the rest.`
-        : "A layout of this library's own, with a heading and a body to begin with. It opens in the editor on a test slide, to split and size its areas.",
+      text: theme ? `It starts as a copy of ${labelOf(base)}.`
+        : "",
       fields: [{ name: "label", label: "Name", value: theme ? freeLabel("My theme") : "My layout", hint: theme ? "As the theme pickers will show it" : "As the Layout menu will show it" }],
       action: "Make it", check: (v) => (v.label ? "" : "Give it a name.") });
     if (!answer) return;

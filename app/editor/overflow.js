@@ -94,7 +94,7 @@ window.SlideOverflow = (ed) => {
     hideOverflow();
     ui.overflowKey = key;
     ui.overflow = found.map((o) => {
-      const mark = el("div", { className: "edit-ui edit-overflow", title: `This runs past the bottom of its area (${o.area})` });
+      const mark = el("div", { className: "edit-ui edit-overflow", title: `Runs past the bottom of its area (${o.area})` });
       Object.assign(mark.style, { left: o.box.x + "px", top: o.box.y + "px", width: o.box.w + "px", height: Math.max(o.box.h, 4) + "px" });
       mark.style.setProperty("--k", String(1 / scale()));
       const menu = el("button", { type: "button", className: "edit-overflow-button", title: "Fit text, or continue on a new slide" }, "Runs over ▾");
@@ -111,9 +111,9 @@ window.SlideOverflow = (ed) => {
     const o = overflowing().find((one) => one.area === area);
     if (!o) return;
     ui.overflowMenu = window.SlideMenu.open(button, [
-      { id: "fit", label: "Fit text", tip: "Make the text in this area smaller until it fits (a size of its own, which Ctrl+Z or the size box takes back)", run: () => fitOverflow(o.area) },
+      { id: "fit", label: "Fit text", tip: "Make the text smaller until it fits", run: () => fitOverflow(o.area) },
       { id: "continue", label: "Continue on a new slide", enabled: o.canContinue, run: () => continueOverflow(o.area),
-        tip: o.canContinue ? "Move what runs over to a copy of this slide right after it, with the same title and layout" : "Nothing in this area fits on the slide: Fit text instead" },
+        tip: o.canContinue ? "Nothing here fits on the slide: Fit text instead" : "Nothing in this area fits on the slide: Fit text instead" },
     ], { gap: 4, focus: true, label: "Runs over", names: { menu: "edit-ui edit-overflow-menu", row: "edit-overflow-item", tool: false }, closed: () => { ui.overflowMenu = null; } });
   }
   function closeOverflowMenu() {
@@ -139,7 +139,7 @@ window.SlideOverflow = (ed) => {
     shown.forEach((s, n) => { s.style.fontSize = was[n]; });
     o.things.forEach((t, n) => { if (shown[n]) setStyle(t, { "font-size": Math.round(base[n] * k) + "px" }); });
     commit(true);
-    if (overflowing().some((one) => one.area === area)) toast("Made as small as half its size, it still runs over: Continue on a new slide, or take some out.", false, 6000);
+    if (overflowing().some((one) => one.area === area)) toast("It still runs over at half its size: Continue on a new slide, or take some out.", false, 6000);
   }
   async function continueOverflow(area) {
     if (whenPictures(continueOverflow, arguments)) return;

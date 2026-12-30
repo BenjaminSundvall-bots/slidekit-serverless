@@ -271,7 +271,7 @@ library; the question says when a slide also stands at other places of this pres
 **Delete slide file…** goes on to the warning every permanent delete of the tool shares: the slide's
 picture and name (its id small beside it where two have one name), what goes, and every other
 presentation that would lose it, at which slides, each a link to look at first ("Used in 2 other
-presentations: Robots, slide 4; Fia, slides 2, 9", then "Each of them loses the slide too"), or "No
+presentations: Robots, slide 4; Fia, slides 2, 9", then "They lose the slide too"), or "No
 other presentation shows it". Its red button says what it does: **Delete everywhere** when other
 presentations lose the slide, **Delete** when none does. Enter never presses it (Enter there is
 Cancel, which has the focus); Esc and Cancel close it. A deletion is one commit: the files and every

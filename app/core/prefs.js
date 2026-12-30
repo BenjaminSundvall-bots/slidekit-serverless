@@ -149,7 +149,7 @@
       if (!window.SlideMenu) await core.load("/core/menu.js").catch(() => {});
       if (!window.SlideMenu) return;
       schemeMenu = window.SlideMenu.open(choose, () => [...builtIn.map(row), ...(mine.length ? ["-", ...mine.map(row)] : []), "-",
-        { id: "scheme-new", label: "New scheme…", tip: "A scheme of your own, starting as a copy of this one", run: () => duplicate(now) }],
+        { id: "scheme-new", label: "New scheme…", tip: "Starts as a copy of this one", run: () => duplicate(now) }],
         { label: `Colour scheme in ${mode} mode`, focus: keyed, closed: () => hover && hover.closed() });
       const byRow = new Map([...builtIn, ...mine].map((s) => ["scheme-" + s.name, s]));
       if (schemeMenu) paintRows(schemeMenu.el, byRow);
@@ -161,7 +161,7 @@
   function modeSwitch() {
     const box = h("span", { className: "prefs-seg", role: "group", "aria-label": "Mode" });
     for (const [mode, text] of [["light", "Light"], ["dark", "Dark"], ["system", "System"]]) {
-      const b = button(text, mode === "system" ? "As the computer is set: the light scheme or the dark one" : `Always the ${mode} scheme`, () => set("mode", mode));
+      const b = button(text, mode === "system" ? "Light or dark, as the computer is set" : `Always the ${mode} scheme`, () => set("mode", mode));
       b.dataset.mode = mode;
       b.classList.toggle("on", data.effective.mode === mode);
       b.setAttribute("aria-pressed", String(data.effective.mode === mode));
@@ -172,10 +172,9 @@
   function coloursTab() {
     if (editing) return schemeEditor();
     return [
-      row(["mode"], "Mode", modeSwitch(), "System follows the computer's setting between the two schemes."),
+      row(["mode"], "Mode", modeSwitch(), "System follows the computer."),
       row(["scheme.light"], "Light scheme", picker("light")),
       row(["scheme.dark"], "Dark scheme", picker("dark")),
-      h("p", { className: "prefs-hint" }, "Your own schemes are kept as files; About says where."),
     ];
   }
   async function duplicate(from) {
@@ -363,11 +362,11 @@
     warnings = h("div", { className: "prefs-warnings" });
     const out = [
       h("div", { className: "prefs-edit-head" },
-        button("← Back", "Back to the schemes (it is saved as you go)", async () => { await saveNow(); stopEditing(); }),
+        button("← Back", "Back to the schemes", async () => { await saveNow(); stopEditing(); }),
         h("b", {}, "Editing a scheme of yours"), h("span", { className: "prefs-gap" }),
         base ? button("Reset all", `Every colour back to ${base.title}'s`, () => { s.tokens = { ...base.tokens }; saveSoon(); draw(); }) : null,
-        button("Delete", "Delete this scheme (its file); preferences that chose it go back to the default", async () => {
-          if (!(await core.ask({ title: `Delete the scheme “${s.title}”?`, text: "Its file goes; preferences that chose it go back to the default.", action: "Delete", danger: true }))) return;
+        button("Delete", "Delete this scheme", async () => {
+          if (!(await core.ask({ title: `Delete the scheme “${s.title}”?`, text: "Preferences that chose it go back to the default.", action: "Delete", danger: true }))) return;
           try {
             await core.post("/api/preferences/scheme", { action: "delete", name: s.name });
             editing = null;
@@ -418,14 +417,14 @@
     scale.addEventListener("input", () => { shown.textContent = Math.round(scale.value * 100) + " %"; });
     scale.addEventListener("change", () => set("ui.scale", Number(scale.value)));
     return [fonts,
-      row(["font.ui"], "Font of the pages", textPref("font.ui", true, "the system's"), "A family installed here (the list), or any name; empty is the system's."),
+      row(["font.ui"], "Font of the pages", textPref("font.ui", true, "the system's"), "A family installed here, or any name. Empty: the system's."),
       row(["font.code"], "Font of the code pane", textPref("font.code", true, "the system's monospace")),
       row(["font.code.size"], "Code size (px)", numberPref("font.code.size", 9, 28, 0.5)),
-      row(["font.read.size"], "Read text size (px)", numberPref("font.read.size", 14, 26, 0.5), "Read's slide notes on screen; paper and the PDF keep their own size."),
+      row(["font.read.size"], "Read text size (px)", numberPref("font.read.size", 14, 26, 0.5), "Read's slide notes on screen."),
       row(["ui.scale"], "Size of bars and panels", h("span", { className: "prefs-inline" }, scale, shown), label("ui.scale")),
       // The bars' own arrangements (bars.*) are changed in place, in the editor (editor/customize.js); ↺ puts them all back.
-      row(barKeys(), "Toolbars", window.SlideCustomize ? button("Customize toolbars…", "Add, take off and reorder the tools in the row and the menus", () => { close(); window.SlideCustomize.open(); })
-        : h("span", { className: "prefs-default" }, "In the editor: View › Customize toolbars…"), "Which tools the bars show, and in what order.")];
+      row(barKeys(), "Toolbars", window.SlideCustomize ? button("Customize toolbars…", "", () => { close(); window.SlideCustomize.open(); })
+        : h("span", { className: "prefs-default" }, "In the editor: View › Customize toolbars…"), "Which tools the bars show.")];
   }
   const barKeys = () => Object.keys(data.defaults).filter((k) => k.startsWith("bars."));
 
@@ -438,34 +437,34 @@
     chat.addEventListener("change", () => set("editor.chat.open", chat.checked));
     return [
       h("h4", {}, "Editor"),
-      row(["editor.split.beside"], "Code panel width", sharePref("editor.split.beside", 0.2, 0.75, "Width of the code panel, as a share of the window"), label("editor.split.beside")),
-      row(["editor.chat.open"], "Chat open", chat, "The Chat panel beside the slide; it is kept as you open and close it in the editor."),
-      row(["editor.float"], "Floating toolbar", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.float"] !== false }); box.addEventListener("change", () => set("editor.float", box.checked)); return box; })(), "A few tools beside what is selected, as well as the row of tools (Alt+F10 moves the keys into it)."),
-      row(["editor.smart-guides"], "Smart guides", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.smart-guides"] !== false }); box.addEventListener("change", () => set("editor.smart-guides", box.checked)); return box; })(), "While dragging or resizing: a thin line to what it lines up with, equal gaps marked, and its size while resizing."),
-      row(["editor.show-distances"], "Show distances while dragging", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.show-distances"] === true }); box.addEventListener("change", () => set("editor.show-distances", box.checked)); return box; })(), "The distances to its neighbours during every drag. Off: only while Alt is held, as in Figma."),
-      row(["editor.snap"], "Snap to guides", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.snap"] !== false }); box.addEventListener("change", () => set("editor.snap", box.checked)); return box; })(), "While dragging or resizing, edges and middles snap to other things and to the slide (also in View → Snap to guides)."),
-      row(["editor.soon"], "Coming soon", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.soon"] !== false }); box.addEventListener("change", () => set("editor.soon", box.checked)); return box; })(), "Show what is planned but not built yet, stamped SOON in the menus, the row of tools and the side panel."),
-      row(["editor.paste.smart"], "Smart paste", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.paste.smart"] !== false }); box.addEventListener("change", () => set("editor.paste.smart", box.checked)); return box; })(), "A pasted YouTube address becomes the video, a picture's address the picture, a DOI a citation, #quiet-otter a link to that slide, any other address a link. Ctrl+Z or \"Keep as link\" undoes it; Ctrl+Shift+V always pastes plain text."),
-      row(["editor.emoji.names"], "Emoji names while typing (:tada:)", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.emoji.names"] !== false }); box.addEventListener("change", () => set("editor.emoji.names", box.checked)); return box; })(), "A colon and two letters open a list of emojis by name at the text cursor; Enter or Tab inserts the chosen one, Esc closes the list."),
-      row(["editor.new-things"], "New things are", newThings, "Inserted or pasted. A drag keeps a thing's mode (by hand, or among the layout's places) unless Tab is pressed while dragging; the Manual and Auto buttons under it switch it."),
+      row(["editor.split.beside"], "Code panel width", sharePref("editor.split.beside", 0.2, 0.75, "A share of the window."), label("editor.split.beside")),
+      row(["editor.chat.open"], "Chat open", chat, "Beside the slide."),
+      row(["editor.float"], "Floating toolbar", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.float"] !== false }); box.addEventListener("change", () => set("editor.float", box.checked)); return box; })(), "A few tools beside what is selected."),
+      row(["editor.smart-guides"], "Smart guides", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.smart-guides"] !== false }); box.addEventListener("change", () => set("editor.smart-guides", box.checked)); return box; })(), "Lines to what it lines up with, while dragging."),
+      row(["editor.show-distances"], "Show distances while dragging", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.show-distances"] === true }); box.addEventListener("change", () => set("editor.show-distances", box.checked)); return box; })(), "Off: only while Alt is held."),
+      row(["editor.snap"], "Snap to guides", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.snap"] !== false }); box.addEventListener("change", () => set("editor.snap", box.checked)); return box; })(), "Edges and middles snap while dragging."),
+      row(["editor.soon"], "Coming soon", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.soon"] !== false }); box.addEventListener("change", () => set("editor.soon", box.checked)); return box; })(), "Shown stamped SOON."),
+      row(["editor.paste.smart"], "Smart paste", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.paste.smart"] !== false }); box.addEventListener("change", () => set("editor.paste.smart", box.checked)); return box; })(), "A YouTube address becomes the video, a picture's address the picture, a DOI a citation. Ctrl+Shift+V pastes plain text."),
+      row(["editor.emoji.names"], "Emoji names while typing (:tada:)", (() => { const box = h("input", { type: "checkbox", checked: data.effective["editor.emoji.names"] !== false }); box.addEventListener("change", () => set("editor.emoji.names", box.checked)); return box; })(), "A colon and two letters open a list of emojis."),
+      row(["editor.new-things"], "New things are", newThings, "By hand, or among the layout's places."),
       h("h4", {}, "Presenter view"),
       row(["presenter.notes.size"], "Notes size (px)", numberPref("presenter.notes.size", 14, 36, 1), label("presenter.notes.size")),
       row(["presenter.side"], "Side width (px)", numberPref("presenter.side", 260, 2000, 10), label("presenter.side")),
-      row(["presenter.teleprompter"], "Teleprompter at start", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.teleprompter"] === true }); box.addEventListener("change", () => set("presenter.teleprompter", box.checked)); return box; })(), "An experiment: the notes in big type at the top centre, near the camera, scrolling at your pace (T turns it on and off)."),
-      row(["presenter.teleprompter.wpm"], "My speaking pace (words a minute)", numberPref("presenter.teleprompter.wpm", 60, 300, 5), "Every presentation's Teleprompter pace, unless one has its own (set in the Teleprompter's bar)."),
+      row(["presenter.teleprompter"], "Teleprompter at start", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.teleprompter"] === true }); box.addEventListener("change", () => set("presenter.teleprompter", box.checked)); return box; })(), "An experiment: the notes in big type near the camera (T)."),
+      row(["presenter.teleprompter.wpm"], "My speaking pace (words a minute)", numberPref("presenter.teleprompter.wpm", 60, 300, 5), "Unless a presentation has its own."),
       row(["presenter.teleprompter.cue"], "Teleprompter: where I should be", (() => {
         const pick = h("select", {}, ...[["off", "Off"], ["line", "Line: the current line a little stronger"], ["word", "Word: a faint underline at the pace"]]
           .map(([v, t]) => h("option", { value: v, selected: (data.effective["presenter.teleprompter.cue"] || "off") === v }, t)));
         pick.addEventListener("change", () => set("presenter.teleprompter.cue", pick.value));
         return pick;
-      })(), "A quiet cue of where the pace says you are; off by default, so the talk stays yours."),
-      row(["presenter.teleprompter.opacity"], "Teleprompter opacity", numberPref("presenter.teleprompter.opacity", 0.35, 1, 0.05), "Its panel floats over the presenter view; the slide shows through, blurred."),
-      row(["presenter.keep_ready"], "Keep the presentation ready", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.keep_ready"] === true }); box.disabled = innerWidth < 600 || innerHeight < 520; /* (a phone, as the editor's phone layout reckons it: nothing is kept there) */ box.addEventListener("change", () => set("presenter.keep_ready", box.checked)); return box; })(), "After you have presented on this screen only, the presentation stays loaded behind the editor and is made again after each save, so it starts at once. Uses more memory. Not on a phone."),
-      row(["presenter.audience_window"], "Offer the audience's window", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.audience_window"] !== false }); box.addEventListener("change", () => set("presenter.audience_window", box.checked)); return box; })(), "When the presenter view opens without one. Off: present without an audience window (rehearsing, one screen); the Audience button opens one any time."),
-      row(["presenter.strip"], "Filmstrip", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.strip"] !== false }); box.addEventListener("change", () => set("presenter.strip", box.checked)); return box; })(), "Slides before and after the one on show, by section, under it; off: the next slide's preview instead."),
-      row(["presenter.strip.around"], "Filmstrip: slides each side", numberPref("presenter.strip.around", 0, 6, 1), "0 is by the window's width (2, or 3 on a wide screen)."),
+      })(), "A quiet cue of where the pace says you are."),
+      row(["presenter.teleprompter.opacity"], "Teleprompter opacity", numberPref("presenter.teleprompter.opacity", 0.35, 1, 0.05), "Its panel floats over the presenter view."),
+      row(["presenter.keep_ready"], "Keep the presentation ready", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.keep_ready"] === true }); box.disabled = innerWidth < 600 || innerHeight < 520; /* (a phone, as the editor's phone layout reckons it: nothing is kept there) */ box.addEventListener("change", () => set("presenter.keep_ready", box.checked)); return box; })(), "The presentation stays loaded behind the editor, so it starts at once. Uses more memory."),
+      row(["presenter.audience_window"], "Offer the audience's window", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.audience_window"] !== false }); box.addEventListener("change", () => set("presenter.audience_window", box.checked)); return box; })(), "Off: rehearse on one screen; the Audience button opens one."),
+      row(["presenter.strip"], "Filmstrip", (() => { const box = h("input", { type: "checkbox", checked: data.effective["presenter.strip"] !== false }); box.addEventListener("change", () => set("presenter.strip", box.checked)); return box; })(), "Off: the next slide's preview instead."),
+      row(["presenter.strip.around"], "Filmstrip: slides each side", numberPref("presenter.strip.around", 0, 6, 1), "0: by the window's width."),
       h("h4", {}, "Slides"),
-      row(["slides.scripts"], "Slides run their code", (() => { const box = h("input", { type: "checkbox", checked: data.effective["slides.scripts"] !== false }); box.addEventListener("change", () => set("slides.scripts", box.checked)); return box; })(), "A slide's own code (a script in its file, a button that does something) runs when the slide is presented, read or exported; never while it is edited. That code can do everything this tool can in this browser: read and change every library kept here, and use a saved GitHub token. Turn this off before you open slides you did not write. It applies to pages opened after the change."),
+      row(["slides.scripts"], "Slides run their code", (() => { const box = h("input", { type: "checkbox", checked: data.effective["slides.scripts"] !== false }); box.addEventListener("change", () => set("slides.scripts", box.checked)); return box; })(), "A slide's own code runs when the slide is presented, read or exported. It can read and change every library kept here and use a saved GitHub key. Turn this off before you open slides you did not write."),
     ];
   }
 
@@ -478,14 +477,14 @@
       fetch("/api/history-mode", { cache: "no-store" }).then((r) => r.json()).then((answer) => { historyState = answer; draw(); }).catch(() => { historyState = { failed: true }; draw(); });
       return [h("p", { className: "prefs-hint" }, "Asking the library…")];
     }
-    if (historyState.failed) return [h("p", { className: "prefs-hint" }, "The history mode is the library's; it is set where the tool runs (./run).")];
+    if (historyState.failed) return [h("p", { className: "prefs-hint" }, "Set where the tool runs (./run).")];
     const choice = (value, text, tip) => {
       const input = h("input", { type: "radio", name: "prefs-history", value, checked: historyState.mode === value });
       input.addEventListener("change", async () => {
         const answer = await window.SlideCore.post("/api/history-mode", { mode: value });
         historyState = null;
-        said.text = value === "manual" ? "Manual history: changes are written to disk and recorded only when you Save version."
-          : answer.committed && answer.committed.length ? `Automatic history: what manual mode left (${answer.committed.length} file${answer.committed.length === 1 ? "" : "s"}) was recorded as one version.` : "Automatic history.";
+        said.text = value === "manual" ? "Manual history: recorded only when you Save version."
+          : answer.committed && answer.committed.length ? `Automatic history: ${answer.committed.length} file${answer.committed.length === 1 ? "" : "s"} recorded as one version.` : "Automatic history.";
         said.bad = !!answer.history;
         if (answer.history) said.text = "Not recorded: " + answer.history;
         draw();
@@ -494,13 +493,13 @@
     };
     return [
       h("h4", {}, "Version history of this library"),
-      choice("automatic", "Automatic", "every visit to a slide (and every other change) becomes one version by itself, marked \"auto\"; only the tool's own files, never anything else you have staged; nothing is ever rewritten or pushed"),
-      choice("manual", "Manual", "changes are written to disk at once, and nothing is recorded until you choose Save version (Ctrl+S) and say what it is"),
+      choice("automatic", "Automatic", "every visit to a slide becomes one version by itself; nothing is rewritten or pushed"),
+      choice("manual", "Manual", "nothing is recorded until you choose Save version (Ctrl+S)"),
       historyState.waiting && historyState.waiting.length ? h("p", { className: "prefs-hint" }, `Waiting for Save version: ${historyState.waiting.slice(0, 6).join(", ")}${historyState.waiting.length > 6 ? ` and ${historyState.waiting.length - 6} more` : ""}.`) : null,
       h("h4", {}, "When a visit's version is recorded (Automatic)"),
       row(["editor.autosave.idle"], "After a pause of (min)", numberPref("editor.autosave.idle", 0.05, 240, 0.05), label("editor.autosave.idle")),
       row(["editor.autosave.cap"], "At most after (min)", numberPref("editor.autosave.cap", 0, 1440, 5), label("editor.autosave.cap")),
-      h("p", { className: "prefs-hint" }, "Also when you leave the slide, press Ctrl+S, or close the page; and if the page goes quiet (a browser closed, a laptop shut), a few seconds later."),
+      h("p", { className: "prefs-hint" }, "Also when you leave the slide, press Ctrl+S or close the page."),
     ].filter(Boolean);
   }
 
@@ -658,7 +657,7 @@
     drawKeys(list, bar);
     setTimeout(() => { if (document.activeElement === document.body || !pop.contains(document.activeElement)) search.focus(); });
     return [h("div", { className: "prefs-keys-head" }, h("div", { className: "prefs-base" }, h("b", {}, "Base keys"), baseSwitch()), h("div", { className: "prefs-find" }, search, press), bar,
-      h("small", {}, "+ records a key; × takes one away. Keys inside text fields, dialogs and menus are not listed.")), list];
+      h("small", {}, "+ records a key; × takes one away.")), list];
   }
   // One action's row.
   function keyRow(a, clash) {
@@ -696,7 +695,7 @@
     if (!all.some((m) => m[0] === keyMode)) keyMode = all[0][0];
     const tabs = h("span", { className: "prefs-mode-tabs", role: "tablist", "aria-label": "Keys of" }, ...all.map(([id, title, scopes]) => {
       const found = scopes.flatMap(actionsOf).filter(hit).length;
-      const b = button(words ? `${title} ${found}` : title, words ? `${found} found in ${title}. A click shows all of its keys and empties the search.` : "", () => { filter = ""; pressed = null; keyMode = id; draw(); });
+      const b = button(words ? `${title} ${found}` : title, words ? `${found} found in ${title}.` : "", () => { filter = ""; pressed = null; keyMode = id; draw(); });
       b.setAttribute("role", "tab");
       b.dataset.keys = id;
       b.classList.toggle("on", !words && keyMode === id);
@@ -719,7 +718,7 @@
         for (const a of shown) list.append(keyRow(a, clash));
       }
     }
-    if (words && !list.children.length) list.append(h("p", { className: "prefs-hint" }, pressed ? `${filter} does nothing in any mode.` : `No action or key in any mode matches “${filter.trim()}”.`));
+    if (words && !list.children.length) list.append(h("p", { className: "prefs-hint" }, pressed ? `${filter} does nothing in any mode.` : `No action or key matches “${filter.trim()}”.`));
   }
 
   // ---------------------------------------------------------------- the file itself, in the system's editor
@@ -731,7 +730,7 @@
     try {
       const answer = await core.post("/api/open-file", { which: "settings" });
       unopened = answer.failed ? { path: answer.path, why: answer.failed } : null;
-      say(unopened ? "" : `${fileName()} is open in your editor. What you save there shows here in a moment.`);
+      say(unopened ? "" : `${fileName()} is open in your editor.`);
     } catch (error) { say(error.message, true); }
     draw();
   }
@@ -779,7 +778,7 @@
       if (kept.length) out.push(h("h3", { className: "prefs-found-in" }, button(title, `Open ${title}`, () => { query = ""; tab = id; draw(); }, "link-button")), ...kept);
     }
     const keyHit = words.length && Object.keys(data.defaults).some((k) => k.startsWith("keys.") && words.every((w) => k.toLowerCase().includes(w)));
-    if (keyHit || /^(key|keys|shortcut|shortcuts)$/.test(query.trim().toLowerCase())) out.push(h("h3", { className: "prefs-found-in" }, button("Keys", "The keys have their own search", () => { query = ""; tab = "keys"; draw(); }, "link-button")), h("p", { className: "prefs-found-none" }, "Keys are searched in the Keys tab, by action or by the key itself."));
+    if (keyHit || /^(key|keys|shortcut|shortcuts)$/.test(query.trim().toLowerCase())) out.push(h("h3", { className: "prefs-found-in" }, button("Keys", "The keys have their own search", () => { query = ""; tab = "keys"; draw(); }, "link-button")), h("p", { className: "prefs-found-none" }, "Keys are searched in the Keys tab."));
     if (!out.length) out.push(h("p", { className: "prefs-found-none" }, `Nothing in Preferences has “${query.trim()}”.`));
     return out;
   }

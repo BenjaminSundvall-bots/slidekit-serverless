@@ -140,7 +140,7 @@
     const kind = (k, label, title, on) => { const b = btn(label, title, () => { for (const o of kindBox.children) { o.classList.toggle("on", o === b); o.setAttribute("aria-pressed", String(o === b)); } }, on ? "on" : ""); b.dataset.kind = k; b.setAttribute("aria-pressed", String(on)); return b; };
     kindBox = h("div", { className: "cm-kinds", role: "group" },
       kind("note", "Note to self", "A note for yourself; Claude leaves it alone", true),
-      kind("todo", "For Claude to do", "An instruction Claude carries out when asked to do the comments", false));
+      kind("todo", "For Claude to do", "An instruction for Claude", false));
     onLabel = h("div", { className: "cm-on" }, "On: the whole slide");
     // Drawing on the slide with the comment: one tool at a time, pressed again (or Esc) to put it down.
     // (Icon buttons, as the row of tools: cohesion audit item 9.)
@@ -153,10 +153,10 @@
       return b;
     };
     drawRow = h("div", { className: "cm-draw", role: "group", "aria-label": "Draw on the slide with the comment" }, h("span", { className: "cm-draw-said" }, "Draw on the slide"),
-      pick("pen", "Pen", "Draw freehand on the slide; hold Shift while drawing for a straight segment; the drawing is kept with the comment"),
+      pick("pen", "Pen", "Draw on the slide (Shift: straight)"),
       pick("arrow", "Arrow", "Draw an arrow pointing at something"),
       pick("box", "Box", "Draw a box round something"),
-      pick("area", "A place", "Point at a place on the slide instead of a thing (\"put something here\"): drag over it"),
+      pick("area", "A place", "Mark a place on the slide: drag over it"),
       btn("Clear", "Take this comment's drawing away", () => { draft = { marks: [], area: null }; drafted(); }, "cm-draw-clear"));
     list = h("div", { className: "cm-list" });
     const shut = btn("×", "Close the comments", () => open(false), "sp-close cm-close");
@@ -166,7 +166,7 @@
     panel = h("div", { className: "edit-ui cm-panel", role: "complementary", "aria-label": "Comments", hidden: true },
       h("div", { className: "sp-head cm-head" }, h("h3", {}, "Comments"), shut),
       h("div", { className: "cm-new" },
-        h("p", { className: "sp-note cm-note", title: "PowerPoint keeps comments in the file; here they are in comments.json beside the slide, so the slide stays clean." }, "Never shown when presenting or in an export."),
+        h("p", { className: "sp-note cm-note", title: "Kept in comments.json beside the slide." }, "Never shown when presenting or in an export."),
         onLabel, box, drawRow, h("div", { className: "cm-row" }, kindBox, btn("Comment", "Add it (Ctrl+Enter)", add, "cm-primary"))),
       list);
     document.body.append(panel);
@@ -261,7 +261,7 @@
     const text = h("p", { className: "cm-text" }, c.text);
     const head = h("div", { className: "cm-card-head" },
       btn(where, live ? "Choose it on the slide" : "On the whole slide", () => { if (live) { host().select(host().sourceOf(live)); } }, "cm-where"),
-      drawn ? h("span", { className: "cm-drawn", title: "Drawn on the slide; shown while the comments are" }, `${c.id.replace(/^c/, "")} · drawn`) : null,
+      drawn ? h("span", { className: "cm-drawn", title: "Drawn on the slide" }, `${c.id.replace(/^c/, "")} · drawn`) : null,
       h("span", { className: "cm-kind cm-" + (c.kind === "todo" ? "todo" : "note") }, c.kind === "todo" ? "For Claude" : "Note"));
     const meta = h("div", { className: "cm-meta" }, [c.by, when(c.made)].filter(Boolean).join(" · "));
     const actions = h("div", { className: "cm-actions" });
@@ -271,8 +271,8 @@
     } else {
       actions.append(...[btn("Resolve", "Done, or no longer needed (kept below)", () => send({ do: "change", id: c.id, resolved: true }, "Resolved.")),
         btn("Edit", "Change what it says", () => edit(c, text)),
-        btn(c.kind === "todo" ? "Make it a note" : "Make it for Claude", "Switch between a note to self and an instruction for Claude", () => send({ do: "change", id: c.id, kind: c.kind === "todo" ? "note" : "todo" })),
-        drawn ? btn("Remove drawing", "Take its marks off the slide (the words stay)", () => send({ do: "change", id: c.id, marks: [], area: null })) : null,
+        btn(c.kind === "todo" ? "Make it a note" : "Make it for Claude", "A note to self, or an instruction for Claude", () => send({ do: "change", id: c.id, kind: c.kind === "todo" ? "note" : "todo" })),
+        drawn ? btn("Remove drawing", "Remove its marks (the words stay)", () => send({ do: "change", id: c.id, marks: [], area: null })) : null,
         btn("Delete", "Take it away", () => send({ do: "delete", id: c.id }))].filter(Boolean));
     }
     const made = h("div", { className: "cm-card" + (c.resolved ? " resolved" : "") + (c.id === focusId ? " focus" : ""), "data-id": c.id }, head, text,
@@ -304,10 +304,10 @@
     const open = comments.filter((c) => !c.resolved), done = comments.filter((c) => c.resolved);
     const todos = open.filter((c) => c.kind === "todo");
     const parts = [];
-    if (!open.length) parts.push(h("p", { className: "cm-empty" }, done.length ? "No open comments on this slide." : "No comments on this slide yet. Choose something on it and write one above, or write one on the whole slide."));
+    if (!open.length) parts.push(h("p", { className: "cm-empty" }, done.length ? "No open comments on this slide." : "No comments on this slide yet."));
     parts.push(...open.map(card));
     const chat = window.SlideChat && host() && host().deck && host().deck.name;
-    if (todos.length && chat) parts.push(btn(todos.length === 1 ? "Ask Claude to do this one" : `Ask Claude to do these ${todos.length}`, "Puts a message ready in the Chat panel; you send it", askClaude, "cm-claude"));
+    if (todos.length && chat) parts.push(btn(todos.length === 1 ? "Ask Claude to do this one" : `Ask Claude to do these ${todos.length}`, "Puts a message ready in Chat; you send it", askClaude, "cm-claude"));
     if (done.length) {
       const fold = h("details", { className: "cm-done" }, h("summary", {}, `Resolved (${done.length})`), ...done.map(card),
         btn("Delete all resolved", "Take every resolved comment of this slide away", () => send({ do: "delete", id: "resolved" }), "cm-clear"));
