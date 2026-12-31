@@ -367,7 +367,8 @@
     function switchTo(to) {
       const i = Math.max(0, api.here());
       if (inside) { window.parent.postMessage(JSON.stringify({ namespace: "viewer-shell", act: to, file: idOf(i), i }), "*"); return; }
-      location.href = to === "present" ? `${viewer.base || location.pathname}?present&slide=${encodeURIComponent(idOf(i))}#/${i}` : `${viewer.base || location.pathname}?single#/${i}`;
+      const url = to === "present" ? `${viewer.base || location.pathname}?present&slide=${encodeURIComponent(idOf(i))}#/${i}` : `${viewer.base || location.pathname}?single#/${i}`;
+      if (window.parent !== window) location.replace(url); else location.href = url;
     }
     api.toMode = switchTo;
     api.help = showKeys;

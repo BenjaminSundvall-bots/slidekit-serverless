@@ -1100,7 +1100,8 @@ window.SlideShapes = (() => {
   }
 
   // Another mode of the viewer, with the talk at the same slide (the same page or file, another address).
-  const switchMode = (to) => { location.href = location.pathname + "?" + to + location.hash; };
+  // (Inside the editor's frame no step is added to the browser's history: its Back goes back to the editor.)
+  const switchMode = (to) => { const url = location.pathname + "?" + to + location.hash; if (window.parent !== window) location.replace(url); else location.href = url; };
 
   // One slide file becomes its slide: the file's content inside a new <section>, or the
   // file's own <section>. A talk may show a slide at several places, so a slide in the page is

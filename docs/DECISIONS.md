@@ -4316,3 +4316,12 @@ commit. A step the app is known to fail stays in its check, named in the check's
 counted apart, so a known fault neither hides nor fails the run.
 Rejected: installing Playwright for Python here (no dependency is added for a check); rewriting the Python checks
 for the browser version unseen; one large check (a failure would name nothing).
+
+## 2026-12-31: The browser's Back while presenting comes back to the editor
+
+Benjamin: Back from the Presenter view "went back to the library, not the editor". A presentation started in the
+editor is shown over the editor's page and had no step in the browser's history, so Back left the editor. Now
+presenting adds one step: Back ends the presentation and the editor is at the slide that was on show. The step is
+kept across a switch between Slides and Presenter and taken away when the presentation ends another way (End,
+Edit), so none is left behind. The frame the presentation runs in is sent to its address, and switches mode,
+without steps of its own. The jump history inside a presentation is as it was (Ctrl+Left and Right).

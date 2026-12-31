@@ -93,6 +93,25 @@ try {
   ok('(5) the bar has Edit, saying so', await single.locator('.deck-edit').count() === 1 && /^Edit$/.test(await single.locator('.deck-edit').evaluate((b) => b.dataset.tip || b.title || b.getAttribute('aria-label') || '')), await single.locator('.deck-edit').evaluate((b) => b.outerHTML.slice(0, 200)).catch(String));
   await single.locator('.deck-edit').click(); await sleep(1500);
   ok('(5) Edit: back in the editor, at the slide that was shown (2)', await boxes() === 0 && !(await presenting()) && await page.evaluate(() => window.Reveal.getIndices().h) === 1, [await boxes(), await page.evaluate(() => window.Reveal.getIndices().h)]);
+  // (6) the browser's Back while presenting comes back to the editor, at the slide on show; no step is left behind
+  const lenWas = await page.evaluate(() => history.length);
+  await page.locator('.ws-present').click(); await sleep(2500);
+  await page.mouse.move(600, 500); await page.mouse.move(620, 520); await sleep(400);
+  const startedAt = await page.frameLocator('.ws-single-box:not(.ws-waiting) iframe').locator('body').evaluate(() => window.Reveal.getIndices().h);
+  await page.frameLocator('.ws-single-box:not(.ws-waiting) iframe').locator('body').press('ArrowRight'); await sleep(500);
+  const shownAt = await page.frameLocator('.ws-single-box:not(.ws-waiting) iframe').locator('body').evaluate(() => window.Reveal.getIndices().h);
+  await page.goBack(); await sleep(1500);
+  ok('(6) Slides, Back: the editor, at the slide that was shown (one on from where it began)', /\/editor\//.test(page.url()) && await boxes() === 0 && !(await presenting()) && shownAt === startedAt + 1 && await page.evaluate(() => window.Reveal.getIndices().h) === shownAt, [startedAt, shownAt, page.url(), await boxes(), await page.evaluate(() => window.Reveal.getIndices().h)]);
+  await page.locator('.ws-present').click(); await sleep(2500);
+  await page.mouse.move(600, 500); await page.mouse.move(620, 520); await sleep(400);
+  await page.frameLocator('.ws-single-box:not(.ws-waiting) iframe').locator('.deck-modes [data-mode="present"]').click();
+  await page.frameLocator('iframe.ws-presenter:not(.ws-single)').locator('.pv-bar .deck-place').waitFor({ timeout: 30000 }); await sleep(2500);
+  await page.goBack(); await sleep(1500);
+  ok('(6) Slides, Presenter, Back: the editor', /\/editor\//.test(page.url()) && await boxes() === 0 && await page.locator('iframe.ws-presenter:not(.ws-single)').count() === 0 && !(await presenting()), page.url());
+  await page.locator('.ws-present').click(); await sleep(2500);
+  await page.mouse.move(600, 500); await page.mouse.move(620, 520); await sleep(400);
+  await page.frameLocator('.ws-single-box:not(.ws-waiting) iframe').locator('.deck-edit').click(); await sleep(1500);
+  ok('(6) ended by Edit: no step left in the history', await page.evaluate(() => history.state) === null && await page.evaluate(() => history.length) <= lenWas + 1, [lenWas, await page.evaluate(() => history.length)]);
   ok('no console errors', S.errors.length === 0, S.errors);
   ok('no answers ≥ 400', S.bad.filter((b) => !/api\/comments/.test(b)).length === 0, S.bad);
 } catch (e) { ok('ran to the end', false, String(e.stack || e)); }

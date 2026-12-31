@@ -540,7 +540,7 @@
     mine.files = await filesNow();
     if (made !== mine) return;
     if (mine.files === null) { dropReady(); return; }
-    mine.frame.src = core.urls.single(deck.name, from).replace("?single", "?single&warm");
+    aim(mine.frame, core.urls.single(deck.name, from).replace("?single", "?single&warm"));
     document.body.append(mine.box);
   }
   window.addEventListener("message", (event) => {
@@ -565,6 +565,18 @@
     again();
   }
   // `again`: {at: the slide's place among all slides, clock: the seconds already run}, from Resume.
+  // The browser's Back while presenting comes back to the editor: one step in its history while a presentation is
+  // shown over this page (Benjamin, 2026-12-31: Back from the Presenter view "went back to the library, not the
+  // editor"). Kept across a switch between Slides and Presenter; taken away when the presentation ends another way.
+  // (A frame in the page is sent to its address without a step of its own, or Back would go back in the frame.)
+  const aim = (frame, url) => { try { if (frame.isConnected && frame.contentWindow) { frame.contentWindow.location.replace(url); return; } } catch (error) { /* set below */ } frame.src = url; };
+  let staged = false, onBack = null;
+  window.addEventListener("popstate", () => { if (!staged) return; staged = false; const back = onBack; onBack = null; if (back) setTimeout(back, 30); });  // (after the step's own address has been read: the slide on show is gone to last)
+  const stageIn = (back) => { onBack = back; if (!staged) { staged = true; try { history.pushState({ presenting: true }, ""); } catch (error) { staged = false; } } };
+  // (`at`: the slide to be at afterwards. The step gone back to carries the slide the editor was at before; said again.)
+  const stageOut = (at) => { if (!staged) return; staged = false; onBack = null;
+    window.addEventListener("popstate", () => setTimeout(() => { if (at >= 0) view.go(at); }, 0), { once: true });
+    history.back(); };
   // `quiet`: no audience window is opened (the bar's switch from Slides or Read: Benjamin, 2026-12-30, "It should only
   // open when pressing the audience view button"); the Presenter view's own button opens one.
   function presentNow(fromStart, again, quiet) {
@@ -598,6 +610,7 @@
       clearInterval(speaking.watch);
       pipe.close();
       speaking = null;
+      if (!(single && at >= 0)) stageOut(at);
       try { if (win) win.close(); } catch (error) { /* already closed */ }
       frame.remove();
       document.documentElement.classList.remove("presenting");
@@ -615,6 +628,7 @@
       // says "end" if the next one it opens is closed by hand.
       else if (data.kind === "close") clearInterval(speaking.watch);
     });
+    stageIn(() => end());
     speaking = { win, frame, at: again ? again.at : shown[from], end, gone: false, watch: win ? setInterval(() => { if (win.closed && speaking.gone) end(); else speaking.gone = win.closed; }, 500) : 0 }; // (seen closed twice: the button's "close" has come by then)
     frame.addEventListener("load", () => { try { frame.contentWindow.focus(); } catch (error) { /* it keeps the keys it gets */ } });
     saveFirst().then((saved) => {
@@ -665,7 +679,7 @@
         return;
       }
       drawn = false; cleared = true;
-      frame.src = core.urls.single(deck.name, from);
+      aim(frame, core.urls.single(deck.name, from));
     });
     let went = false;
     // `to`: the bar's switch to the Presenter view (the place it was at): the editor's own takes over, no "ended".
@@ -674,6 +688,7 @@
       let at = to === undefined ? -1 : to;
       try { if (to === undefined) at = shown[frame.contentWindow.Reveal.getIndices().h]; } catch (error) { /* not drawn yet */ }
       box.remove();
+      if (to === undefined) stageOut(at);
       document.removeEventListener("fullscreenchange", changed);
       window.removeEventListener("message", heard);
       document.documentElement.classList.remove("presenting");
@@ -695,6 +710,7 @@
       if (data && data.namespace === "deck-single" && data.kind === "leave") leave();
       else if (data && data.namespace === "deck-single" && data.kind === "ready") { drawn = true; show(); }
     };
+    stageIn(() => leave());
     document.addEventListener("fullscreenchange", changed);
     window.addEventListener("message", heard);
     if (!box.isConnected) document.body.append(box); // (one made ahead is there already, unless the click came before it was)
